@@ -1,0 +1,33 @@
+export const meta = {
+  name: 'quanteon-data-ingestion',
+  description: 'Build data ingestion layer - market data providers, time-series storage, validation',
+  phases: [
+    { title: 'Design', detail: 'Architecture for multi-provider data layer' },
+    { title: 'Providers', detail: 'Yahoo, Alpha Vantage, Polygon, IBKR, Twelve Data, IEX, Quandl, Binance, Coinbase' },
+    { title: 'Storage', detail: 'Time-series DB (InfluxDB, TimescaleDB, QuestDB), Parquet, DuckDB' },
+    { title: 'Pipeline', detail: 'ETL, validation, gap-filling, corporate actions, splits/dividends' },
+    { title: 'API', detail: 'Unified async interface, caching, rate limiting, WebSocket feeds' },
+    { title: 'Testing', detail: 'Provider mocks, data quality checks, benchmark throughput' },
+  ],
+}
+phase('Design')
+const design = await agent("Design a multi-provider market data ingestion system for Quanteon.\n\nRequirements:\n1. Provider Abstraction: Trait DataProvider with methods: get_bars(symbol, timeframe, start, end), get_ticks(symbol, start, end), get_snapshot(symbols), subscribe(symbols, callback)\n2. Providers to Implement:\n   - REST: Yahoo Finance (free), Alpha Vantage, Polygon.io, Twelve Data, IEX Cloud, Quandl/Nasdaq\n   - Broker: Interactive Brokers (IBKR) via ibapi/twsapi\n   - Crypto: Binance (spot/futures), Coinbase Pro, Kraken, Bybit\n   - Alternative: Tiingo, Intrinio, EOD Historical Data\n3. Data Models: OHLCV bars, tick trades/quotes, order book snapshots, fundamental data, corporate actions\n4. Timeframes: tick, 1s, 1m, 5m, 15m, 1h, 4h, 1d, 1w, 1M with proper alignment\n5. Symbol Universe: Equity, futures, options, forex, crypto, indices with vendor-specific mappings\n\nReturn architecture with module structure, provider trait, error handling, rate limit strategies.", { label: 'ingestion-design', phase: 'Design', effort: 'high' })
+
+phase('Providers')
+const providers = await agent("Implement data provider modules.\n\nFiles:\n- src/data/providers/mod.rs - Provider trait, registry, factory\n- src/data/providers/yahoo.rs - yfinance-rs or custom HTTP, handles splits/dividends\n- src/data/providers/alpha_vantage.rs - API key, rate limits (5/min free, 1200/min premium)\n- src/data/providers/polygon.rs - WebSocket + REST, reference data, conditions\n- src/data/providers/ibkr.rs - ibapi-rs, contract details, market data subscriptions\n- src/data/providers/twelve_data.rs - REST + WebSocket, forex/crypto focus\n- src/data/providers/binance.rs - Spot/futures, WebSocket streams, depth cache\n- src/data/providers/coinbase.rs - Coinbase Pro/Advanced Trade, WebSocket\n- src/data/providers/mock.rs - Deterministic mock for testing\n\nEach provider: async, handles pagination, retry with backoff, parses to unified Bar/Tick types.", { label: 'providers-impl', phase: 'Providers', effort: 'high' })
+
+phase('Storage')
+const storage = await agent("Implement time-series storage layer.\n\nFiles:\n- src/data/storage/mod.rs - Storage trait, connection pooling\n- src/data/storage/timescaledb.rs - TimescaleDB hypertable, continuous aggregates, compression\n- src/data/storage/influxdb.rs - InfluxDB IOx/3.x, line protocol, Flux/SQL queries\n- src/data/storage/questdb.rs - QuestDB ILP, SQL, partitioned by time\n- src/data/storage/duckdb.rs - Embedded OLAP, Parquet export, fast analytics\n- src/data/storage/parquet.rs - Partitioned Parquet files (symbol/year/month), predicate pushdown\n- src/data/storage/cache.rs - Redis/Memcached layer for recent data, TTL policies\n\nSchema: bars(symbol, ts, open, high, low, close, volume, vwap, trade_count), ticks(symbol, ts, price, size, side, exchange)\nIndices on (symbol, ts) with time partitioning.", { label: 'storage-impl', phase: 'Storage', effort: 'high' })
+
+phase('Pipeline')
+const pipeline = await agent("Implement ETL pipeline and data quality.\n\nFiles:\n- src/data/pipeline/etl.rs - Extract -> Transform -> Load with checkpoints\n- src/data/pipeline/validation.rs - OHLC consistency, gap detection, outlier detection (Z-score, IQR), duplicate removal\n- src/data/pipeline/corporate_actions.rs - Split/dividend adjustment (forward/backward), symbol changes, delisting\n- src/data/pipeline/gap_filling.rs - Forward fill, interpolation, market hours awareness, holiday calendars\n- src/data/pipeline/alignment.rs - Timezone handling (UTC storage, exchange local), session alignment, bar building from ticks\n- src/data/pipeline/scheduler.rs - Cron-based updates, incremental sync, backfill jobs, priority queues\n\nUse cron expressions for scheduling. Track data lineage (source, timestamp, transformations).", { label: 'pipeline-impl', phase: 'Pipeline', effort: 'high' })
+
+phase('API')
+const api = await agent("Implement unified data access API.\n\nFiles:\n- src/data/api/mod.rs - DataService facade, provider selection, fallback chain\n- src/data/api/query.rs - QueryBuilder: symbols, timeframe, date range, adjustments, fields\n- src/data/api/cache.rs - Multi-level cache: L1 (in-memory LRU), L2 (Redis), cache warming\n- src/data/api/rate_limit.rs - Token bucket per provider, priority queues, cost tracking\n- src/data/api/websocket.rs - Unified WebSocket manager, auto-reconnect, subscription multiplexing\n- src/data/api/serialization.rs - Arrow/Parquet/JSON/CSV export, streaming responses\n\nFeatures:\n- AsyncIterator for streaming large datasets\n- Provider fallback: primary -> secondary -> cached\n- Cost tracking per API call for budgeting\n- Request deduplication for concurrent identical queries", { label: 'api-impl', phase: 'API', effort: 'high' })
+
+phase('Testing')
+const testing = await agent("Write tests for data ingestion.\n\nFiles:\n- tests/providers_tests.rs - Mock server tests, rate limit handling, error mapping, pagination\n- tests/storage_tests.rs - Write/read benchmarks, compression ratio, query latency, partition pruning\n- tests/pipeline_tests.rs - Corporate action adjustment correctness, gap fill accuracy, timezone edge cases\n- tests/api_tests.rs - Fallback chain, cache hit/miss, websocket reconnection, streaming\n- tests/integration_tests.rs - End-to-end: fetch -> store -> query -> validate\n- benches/data_benchmarks.rs - Criterion: throughput (bars/sec), latency percentiles, memory usage\n\nTest with real API keys in CI (secrets). Property tests: adjustment preserves returns, no lookahead bias.", { label: 'testing-impl', phase: 'Testing', effort: 'high' })
+
+const results = [design, providers, storage, pipeline, api, testing].filter(Boolean)
+log("Data ingestion workflow complete. " + results.length + "/6 phases succeeded.")
+return { design, providers, storage, pipeline, api, testing }

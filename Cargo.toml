@@ -1,0 +1,108 @@
+[package]
+name = "quanteon-api"
+version = "0.1.0"
+edition = "2021"
+description = "Quanteon Quantitative Finance API Layer"
+license = "MIT OR Apache-2.0"
+
+[workspace]
+members = [
+    "quanteon-core",
+    "quanteon-data",
+    "quanteon-portfolio",
+]
+
+[dependencies]
+# Web framework
+axum = { version = "0.7", features = ["macros", "json", "multipart", "ws", "compression"] }
+axum-extra = { version = "0.9", features = ["typed-header", "cookie"] }
+tower = { version = "0.4", features = ["limit", "timeout", "util"] }
+tower-http = { version = "0.5", features = ["cors", "compression", "trace", "classify", "latency", "sensitive-headers", "fs", "add-extension", "propagate-header", "set-header", "request-id", "auth", "limit", "timeout", "decompression", "decompression-gzip", "decompression-brotli", "decompression-zstd", "normalize-path"] }
+
+# Async runtime
+tokio = { version = "1.38", features = ["full", "tracing"] }
+tokio-stream = "0.1"
+tokio-util = { version = "0.7", features = ["codec", "io", "sync"] }
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_with = "3.6"
+
+# Validation
+validator = { version = "0.19", features = ["derive"] }
+garde = "0.6"
+
+# OpenAPI
+utoipa = { version = "5.0", features = ["axum", "macros", "chrono", "uuid", "serde_json"] }
+utoipa-swagger-ui = { version = "7.0", features = ["axum"] }
+utoipa-redoc = { version = "1.0", features = ["axum"] }
+utoipa-axum = "0.7"
+
+# Authentication
+jsonwebtoken = { version = "9.3", features = ["rsa", "jwk", "chrono"] }
+oauth2 = { version = "5.2", features = ["reqwest", "pkce", "async"] }
+bcrypt = "0.15"
+ring = "0.17"
+base64 = { version = "0.22", features = ["serde"] }
+
+# Rate limiting
+governor = { version = "0.7", features = ["axum", "clock"] }
+dashmap = "6.0"
+
+# Database (for rate limiting, auth)
+redis = { version = "0.25", features = ["tokio-comp", "connection-manager", "scripts", "streams", "json"] }
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "chrono", "uuid", "json", "migrate", "offline"] }
+
+# Observability
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt"] }
+tracing-opentelemetry = "0.25"
+opentelemetry = { version = "0.25", features = ["metrics", "trace", "metrics-api"] }
+opentelemetry-otlp = { version = "0.20", features = ["tonic", "metrics", "trace"] }
+opentelemetry-prometheus = "0.20"
+metrics = "0.21"
+metrics-exporter-prometheus = "0.14"
+
+# Error handling
+thiserror = "1.0"
+anyhow = "1.0"
+eyre = "0.6"
+
+# Utilities
+uuid = { version = "1.8", features = ["v4", "v7", "serde", "fast-rng"] }
+chrono = { version = "0.4", features = ["serde", "clock"] }
+url = "2.5"
+percent-encoding = "2.3"
+mime = "0.3"
+mime_guess = "2.0"
+
+# Configuration
+config = { version = "0.14", features = ["toml", "env"] }
+figment = { version = "0.11", features = ["toml", "env", "serde"] }
+
+# Compression
+async-compression = { version = "0.4", features = ["tokio", "gzip", "brotli", "zstd"] }
+flate2 = "1.0"
+
+# Streaming
+futures = "0.3"
+bytes = "1.5"
+
+# Testing
+#[dev-dependencies]
+# tokio-test = "0.4"
+# axum-test = "0.1"
+# wiremock = "0.6"
+
+[build-dependencies]
+utoipa = { version = "5.0", features = ["macros"] }
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+opt-level = 3
+
+[profile.dev]
+debug = true

@@ -1,0 +1,10 @@
+{
+    "worktree": {
+        "bgIsolation": "none"
+    },
+    "hooks": {
+        "PostToolUse": {
+            "Edit": "npx prettier --write $CLAUDE_FILE_PATH"
+        }
+    }
+}

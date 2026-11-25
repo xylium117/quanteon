@@ -1,0 +1,87 @@
+[package]
+name = "quanteon-model-calibration"
+version = "0.1.0"
+edition = "2021"
+description = "Quanteon Model Calibration - Parameter estimation, MLE, Bayesian inference, MCMC, diagnostics"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/quanteon/quanteon-model-calibration"
+keywords = ["quantitative", "finance", "calibration", "estimation", "mle", "bayesian", "mcmc", "heston", "garch", "sabr"]
+categories = ["finance", "mathematics", "science", "statistics"]
+
+[dependencies]
+# Core dependencies
+quanteon-core = { path = "../quanteon-core", features = ["serde"] }
+quanteon-data = { path = "../quanteon-data", features = ["serde"] }
+
+# Linear algebra
+nalgebra = { version = "0.32", features = ["serde", "rayon"] }
+ndarray = { version = "0.16", features = ["serde"] }
+ndarray-linalg = { version = "0.16", features = ["serde"] }
+
+# Optimization
+argmin = { version = "0.8", features = ["serde", "nlopt", "lm"] }
+# For gradient-based optimization
+autodiff = { version = "0.2", features = ["reverse"] }
+
+# Statistics & MCMC
+statrs = { version = "0.16", features = ["alloc"] }
+rand = "0.8"
+rand_distr = "0.4"
+# MCMC - using custom implementation or optional dependency
+# nutpie = { version = "0.1", optional = true }  # If available
+# blackjax = { version = "0.1", optional = true }  # If available
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_with = "3.6"
+
+# Error handling
+thiserror = "1.0"
+anyhow = "1.0"
+
+# Async runtime
+tokio = { version = "1.38", features = ["full", "tracing"] }
+
+# Utilities
+uuid = { version = "1.8", features = ["v4", "v7", "serde", "fast-rng"] }
+chrono = { version = "0.4", features = ["serde", "clock"] }
+parking_lot = "0.12"
+arc-swap = "1.6"
+once_cell = "1.19"
+indexmap = "2.2"
+num-traits = "0.2"
+approx = "0.5"
+
+# Configuration
+config = { version = "0.14", features = ["toml", "env"] }
+figment = { version = "0.11", features = ["toml", "env", "serde"] }
+
+# Observability
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt"] }
+metrics = "0.21"
+metrics-exporter-prometheus = "0.14"
+
+# Testing
+#[dev-dependencies]
+# proptest = "1.0"
+# criterion = "0.5"
+# statrs = { version = "0.16", features = ["std"] }
+
+[features]
+default = ["std"]
+std = []
+
+# Optional advanced solvers
+# nlopt = ["argmin/nlopt"]
+# mcmc = ["nutpie", "blackjax"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+opt-level = 3
+
+[profile.dev]
+debug = true

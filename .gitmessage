@@ -1,0 +1,18 @@
+# <type>(<scope>): <subject>
+# 
+# Types: feat, fix, docs, style, refactor, perf, test, chore, ci, build, revert
+# Scopes: distributions, rng, statistics, kernel, backtesting, portfolio, calibration, data, api, cli, ui, viz, risk, sensitivity, experiment, export
+# 
+# Subject: imperative mood, lowercase, no period, max 50 chars
+# Body: explain WHAT and WHY (not HOW), wrap at 72 chars
+# Footer: breaking changes, references (closes #123)
+# 
+# Example:
+# feat(distributions): add Beta distribution with MLE fitting
+# 
+# Adds Beta distribution support with maximum likelihood estimation
+# for parameter fitting. Includes PDF, CDF, quantile, and random
+# sampling methods.
+# 
+# Closes #42
+# BREAKING CHANGE: renamed `beta_pdf` to `beta.pdf` for consistency

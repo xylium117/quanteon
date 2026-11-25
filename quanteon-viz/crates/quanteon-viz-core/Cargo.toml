@@ -1,0 +1,24 @@
+[package]
+name = "quanteon-viz-core"
+version = { workspace = true }
+edition = { workspace = true }
+license = { workspace = true }
+repository = { workspace = true }
+description = "Core types for Quanteon Visualization Library: Chart trait, Config, Theme, ChartData, AdapterRegistry, Backend trait"
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_toml = { workspace = true }
+thiserror = { workspace = true }
+anyhow = { workspace = true }
+schemars = { workspace = true }
+indexmap = { workspace = true }
+palette = { workspace = true }
+colorgrad = { workspace = true }
+oklab = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+criterion = { workspace = true }

@@ -1,0 +1,185 @@
+name: Version Bump
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      version_type:
+        description: 'Version bump type'
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+          - pre-alpha
+          - pre-beta
+          - pre-rc
+          - release
+        default: 'patch'
+      skip_changelog:
+        description: 'Skip changelog generation'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  version-bump:
+    name: Bump Version
+    if: github.event.pull_request.merged == true || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-version-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-version-
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Determine version bump type
+        id: version_type
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "type=${{ github.event.inputs.version_type }}" >> $GITHUB_OUTPUT
+          else
+            # Auto-detect from PR labels
+            LABELS=$(jq -r '.pull_request.labels[].name' "$GITHUB_EVENT_PATH" 2>/dev/null || echo "")
+
+            if echo "$LABELS" | grep -q "version:major"; then
+              echo "type=major" >> $GITHUB_OUTPUT
+            elif echo "$LABELS" | grep -q "version:minor"; then
+              echo "type=minor" >> $GITHUB_OUTPUT
+            elif echo "$LABELS" | grep -q "version:patch"; then
+              echo "type=patch" >> $GITHUB_OUTPUT
+            elif echo "$LABELS" | grep -q "version:pre-alpha"; then
+              echo "type=pre-alpha" >> $GITHUB_OUTPUT
+            elif echo "$LABELS" | grep -q "version:pre-beta"; then
+              echo "type=pre-beta" >> $GITHUB_OUTPUT
+            elif echo "$LABELS" | grep -q "version:pre-rc"; then
+              echo "type=pre-rc" >> $GITHUB_OUTPUT
+            elif echo "$LABELS" | grep -q "version:release"; then
+              echo "type=release" >> $GITHUB_OUTPUT
+            else
+              # Default to patch for merged PRs
+              echo "type=patch" >> $GITHUB_OUTPUT
+            fi
+          fi
+
+      - name: Get current version
+        id: current_version
+        run: |
+          VERSION=$(grep '^version = ' cargo-workspace.toml | head -1 | sed 's/version = "\(.*\)"/\1/')
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Bump version
+        id: bump_version
+        run: |
+          TYPE="${{ steps.version_type.outputs.type }}"
+          echo "Bumping version: $TYPE"
+
+          # Run version script
+          NEW_VERSION=$(bash scripts/version.sh $TYPE)
+
+          echo "new_version=$NEW_VERSION" >> $GITHUB_OUTPUT
+          echo "Old version: ${{ steps.current_version.outputs.version }}"
+          echo "New version: $NEW_VERSION"
+
+      - name: Check if version changed
+        id: check_version
+        run: |
+          if [ "${{ steps.current_version.outputs.version }}" = "${{ steps.bump_version.outputs.new_version }}" ]; then
+            echo "changed=false" >> $GITHUB_OUTPUT
+          else
+            echo "changed=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Generate changelog
+        if: steps.check_version.outputs.changed == 'true' && github.event.inputs.skip_changelog != 'true'
+        id: changelog
+        run: |
+          # Build changelog generator
+          cargo build --manifest-path scripts/Cargo.toml --release
+
+          # Generate changelog
+          ./target/release/changelog CHANGELOG.md "https://github.com/${{ github.repository }}"
+
+          # Check if changelog changed
+          if git diff --quiet CHANGELOG.md; then
+            echo "changed=false" >> $GITHUB_OUTPUT
+          else
+            echo "changed=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Commit version bump
+        if: steps.check_version.outputs.changed == 'true'
+        run: |
+          git add cargo-workspace.toml
+          git add $(cargo metadata --format-version=1 | jq -r '.packages[] | .manifest_path' | xargs)
+          git add Cargo.toml 2>/dev/null || true
+
+          if [ "${{ steps.changelog.outputs.changed }}" = "true" ]; then
+            git add CHANGELOG.md
+          fi
+
+          git commit -m "chore: bump version to ${{ steps.bump_version.outputs.new_version }} [skip ci]"
+          git push origin HEAD:main
+
+      - name: Create version tag
+        if: steps.check_version.outputs.changed == 'true'
+        run: |
+          TAG="v${{ steps.bump_version.outputs.new_version }}"
+          git tag -a "$TAG" -m "Release $TAG"
+          git push origin "$TAG"
+
+      - name: Output version info
+        run: |
+          echo "Version bump complete!"
+          echo "Previous version: ${{ steps.current_version.outputs.version }}"
+          echo "New version: ${{ steps.bump_version.outputs.new_version }}"
+          echo "Bump type: ${{ steps.version_type.outputs.type }}"
+
+  notify:
+    name: Notify
+    needs: version-bump
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Success notification
+        if: success()
+        run: |
+          echo "Version bump completed successfully"
+          # Add notification logic here (Slack, Discord, etc.)
+
+      - name: Failure notification
+        if: failure()
+        run: |
+          echo "Version bump failed"
+          # Add notification logic here

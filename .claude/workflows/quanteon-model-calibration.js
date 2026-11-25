@@ -1,0 +1,33 @@
+export const meta = {
+  name: 'quanteon-model-calibration',
+  description: 'Build model calibration - parameter estimation, MLE, Bayesian, MCMC, diagnostics',
+  phases: [
+    { title: 'Design', detail: 'Calibration framework, model trait, parameter space' },
+    { title: 'MLE', detail: 'Maximum likelihood, gradient-based, EM algorithm, profile likelihood' },
+    { title: 'Bayesian', detail: 'MCMC (NUTS, HMC), variational inference, priors, posterior analysis' },
+    { title: 'Models', detail: 'GARCH, Heston, SABR, Bates, SVI, term structure, copulas' },
+    { title: 'Diagnostics', detail: 'Convergence, posterior predictive, residuals, information criteria' },
+    { title: 'Testing', detail: 'Known parameters, simulation recovery, benchmark vs R/Python' },
+  ],
+}
+phase('Design')
+const design = await agent("Design a model calibration framework for Quanteon.\n\nCore Components:\n1. Model Trait: params() -> Vec<Parameter>, log_likelihood(data, params), simulate(params, n_paths)\n2. Parameter: name, bounds, transform (log, logit, identity), prior distribution\n3. CalibrationProblem: model, data, method (MLE/Bayesian), options\n4. CalibrationResult: params, covariance, std_errors, log_likelihood, AIC, BIC, diagnostics\n5. Estimator Trait: estimate(problem) -> CalibrationResult\n\nSupported Model Categories:\n- Volatility: GARCH(1,1), EGARCH, GJR-GARCH, FIGARCH, HAR-RV\n- Stochastic Vol: Heston, Bates, SABR, 3/2 model, rough volatility\n- Term Structure: Nelson-Siegel, Svensson, Smith-Wilson, HJM\n- Copulas: Gaussian, Student-t, Clayton, Gumbel, Frank, vine copulas\n- Jump Diffusion: Merton, Kou, Bates (SV + jumps)\n\nIntegration: use core engine distributions, RNG, optimization solvers.", { label: 'cal-design', phase: 'Design', effort: 'high' })
+
+phase('MLE')
+const mle = await agent("Implement maximum likelihood estimation.\n\nFiles:\n- src/calibration/mle/mod.rs - MLEEstimator, gradient-based optimization\n- src/calibration/mle/gradients.rs - Analytical gradients where available, autodiff fallback\n- src/calibration/mle/em.rs - Expectation-Maximization for latent variable models (Heston, mixture)\n- src/calibration/mle/profile.rs - Profile likelihood for confidence intervals\n- src/calibration/mle/constraints.rs - Bound constraints, reparameterization (exp for positive)\n- src/calibration/mle/standard_errors.rs - Hessian-based, sandwich, bootstrap standard errors\n- src/calibration/mle/multi_start.rs - Multi-start optimization for global optimum\n\nOptimizers: L-BFGS-B (bounds), SLSQP, trust-region, Newton-CG.\nUse core engine solvers. Profile likelihood for non-normal parameters.", { label: 'mle-impl', phase: 'MLE', effort: 'high' })
+
+phase('Bayesian')
+const bayesian = await agent("Implement Bayesian inference.\n\nFiles:\n- src/calibration/bayesian/mod.rs - BayesianEstimator, MCMC, VI\n- src/calibration/bayesian/nuts.rs - No-U-Turn Sampler (NUTS) with dual averaging\n- src/calibration/bayesian/hmc.rs - Hamiltonian Monte Carlo, leapfrog integrator\n- src/calibration/bayesian/variational.rs - ADVI (Automatic Differentiation Variational Inference)\n- src/calibration/bayesian/priors.rs - Prior distributions: Normal, Half-Normal, Gamma, Beta, Horseshoe\n- src/calibration/bayesian/posterior.rs - Posterior samples, ESS, R-hat, quantiles, HDI\n- src/calibration/bayesian/posterior_predictive.rs - PPC: simulate from posterior, compare to data\n\nFeatures:\n- Parallel chains (Rayon), GPU support via wgpu\n- Automatic differentiation via autodiff crate\n- Warm-start from MLE\n- Posterior predictive checks with test quantities", { label: 'bayesian-impl', phase: 'Bayesian', effort: 'high' })
+
+phase('Models')
+const models = await agent("Implement specific financial models for calibration.\n\nFiles:\n- src/calibration/models/garch.rs - GARCH(1,1), EGARCH, GJR, FIGARCH, HAR-RV\n- src/calibration/models/heston.rs - Heston: kappa, theta, sigma, rho, v0 (characteristic function)\n- src/calibration/models/sabr.rs - SABR: alpha, beta, rho, nu (Hagan approximation)\n- src/calibration/models/bates.rs - Bates: Heston + Merton jumps (lambda, mu_j, sigma_j)\n- src/calibration/models/svi.rs - SVI parametrization: a, b, rho, m, sigma (no-arbitrage)\n- src/calibration/models/term_structure.rs - Nelson-Siegel, Svensson, Smith-Wilson\n- src/calibration/models/copulas.rs - Gaussian, t, Archimedean, vine copulas for multivariate\n- src/calibration/models/jump_diffusion.rs - Merton, Kou double-exponential jumps\n\nEach model: characteristic function for FFT pricing, simulation methods, analytical moments.", { label: 'cal-models-impl', phase: 'Models', effort: 'high' })
+
+phase('Diagnostics')
+const diagnostics = await agent("Implement calibration diagnostics.\n\nFiles:\n- src/calibration/diagnostics/convergence.rs - R-hat (Gelman-Rubin), ESS, trace plots, rank plots\n- src/calibration/diagnostics/residuals.rs - Standardized, Pearson, deviance residuals, autocorrelation\n- src/calibration/diagnostics/information.rs - AIC, BIC, DIC, WAIC, LOO-CV (PSIS-LOO)\n- src/calibration/diagnostics/posterior_predictive.rs - PPC plots, test quantities, Bayesian p-values\n- src/calibration/diagnostics/sensitivity.rs - Prior sensitivity, local robustness, influence\n- src/calibration/diagnostics/identification.rs - Profile likelihood plots, parameter correlation, practical identification\n\nVisualization: trace plots, pair plots, posterior densities, PPC histograms.\nExport to JSON/CSV for external plotting.", { label: 'diagnostics-impl', phase: 'Diagnostics', effort: 'high' })
+
+phase('Testing')
+const testing = await agent("Write tests for model calibration.\n\nFiles:\n- tests/mle_tests.rs - Parameter recovery from simulated data, gradient correctness\n- tests/bayesian_tests.rs - Posterior coverage, R-hat approx 1, ESS > threshold\n- tests/model_tests.rs - Each model: simulate -> calibrate -> recover params\n- tests/diagnostics_tests.rs - Known distributions, PPC calibration\n- tests/benchmark_tests.rs - Compare vs R (rugarch, stochvol), Python (arch, PyMC)\n- benches/calibration_benchmarks.rs - Criterion: calibration time, scaling with data size\n\nTest with simulated data (known truth) and real market data (SPX, VIX options).", { label: 'testing-impl', phase: 'Testing', effort: 'high' })
+
+const results = [design, mle, bayesian, models, diagnostics, testing].filter(Boolean)
+log("Model calibration workflow complete. " + results.length + "/6 phases succeeded.")
+return { design, mle, bayesian, models, diagnostics, testing }

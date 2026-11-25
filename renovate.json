@@ -1,0 +1,56 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":automergePatch",
+    ":automergeMinor",
+    ":label(dependencies)",
+    ":label(rust)"
+  ],
+  "packageRules": [
+    {
+      "matchPackagePatterns": ["^tokio", "^tower", "^axum", "^serde", "^tracing", "^anyhow", "^thiserror", "^uuid", "^chrono"],
+      "groupName": "rust-core-ecosystem",
+      "automerge": true,
+      "automergeType": "pr",
+      "schedule": ["after 9am on monday"]
+    },
+    {
+      "matchPackagePatterns": ["^sqlx", "^redis", "^reqwest", "^governor", "^dashmap"],
+      "groupName": "rust-infrastructure",
+      "automerge": true,
+      "automergeType": "pr",
+      "schedule": ["after 9am on monday"]
+    },
+    {
+      "matchPackagePatterns": ["^criterion", "^proptest", "^tempfile", "^assert_cmd", "^predicates"],
+      "matchDepTypes": ["devDependencies"],
+      "groupName": "rust-dev-deps",
+      "automerge": true,
+      "automergeType": "pr"
+    },
+    {
+      "matchDatasources": ["cargo"],
+      "matchUpdateTypes": ["security"],
+      "automerge": true,
+      "priority": 100
+    }
+  ],
+  "cargo": {
+    "fileMatch": ["**/Cargo.toml"],
+    "versioning": "cargo"
+  },
+  "github-actions": {
+    "fileMatch": [".github/workflows/*.yml", ".github/workflows/*.yaml"]
+  },
+  "docker": {
+    "fileMatch": ["Dockerfile*", "docker-compose*.yml", "docker-compose*.yaml"]
+  },
+  "prConcurrentLimit": 10,
+  "prHourlyLimit": 5,
+  "rangeStrategy": "auto",
+  "separateMajorMinor": true,
+  "timezone": "UTC",
+  "schedule": ["after 9am on monday"]
+}

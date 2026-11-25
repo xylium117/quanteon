@@ -1,0 +1,81 @@
+version: 2
+updates:
+  # Rust dependencies
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 10
+    reviewers:
+      - "quanteon/maintainers"
+    assignees:
+      - "quanteon/bot"
+    labels:
+      - "dependencies"
+      - "rust"
+      - "automerge"
+    commit-message:
+      prefix: "chore(deps)"
+      prefix-development: "chore(deps-dev)"
+      include: "scope"
+    groups:
+      rust-std:
+        patterns:
+          - "tokio*"
+          - "tower*"
+          - "axum*"
+          - "serde*"
+          - "tracing*"
+          - "anyhow*"
+          - "thiserror*"
+          - "uuid*"
+          - "chrono*"
+        update-types:
+          - "minor"
+          - "patch"
+      security:
+        patterns:
+          - "*"
+        update-types:
+          - "security"
+
+  # GitHub Actions
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "quanteon/maintainers"
+    labels:
+      - "dependencies"
+      - "github-actions"
+      - "automerge"
+    commit-message:
+      prefix: "ci(deps)"
+      include: "scope"
+
+  # Docker
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    reviewers:
+      - "quanteon/maintainers"
+    labels:
+      - "dependencies"
+      - "docker"
+      - "automerge"
+    commit-message:
+      prefix: "ci(docker)"
+      include: "scope"

@@ -1,0 +1,14 @@
+C:\Users\aayus\OneDrive\Projects\quanteon\scripts\target\release\deps\serde-4b44adb505f6072b.d: C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs C:\Users\aayus\OneDrive\Projects\quanteon\scripts\target\release\build\serde-6c6aa03c174ea981\out/private.rs
+
+C:\Users\aayus\OneDrive\Projects\quanteon\scripts\target\release\deps\libserde-4b44adb505f6072b.rlib: C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs C:\Users\aayus\OneDrive\Projects\quanteon\scripts\target\release\build\serde-6c6aa03c174ea981\out/private.rs
+
+C:\Users\aayus\OneDrive\Projects\quanteon\scripts\target\release\deps\libserde-4b44adb505f6072b.rmeta: C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs C:\Users\aayus\OneDrive\Projects\quanteon\scripts\target\release\build\serde-6c6aa03c174ea981\out/private.rs
+
+C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\lib.rs:
+C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\integer128.rs:
+C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\mod.rs:
+C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\de.rs:
+C:\Users\aayus\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\serde-1.0.229\src\private\ser.rs:
+C:\Users\aayus\OneDrive\Projects\quanteon\scripts\target\release\build\serde-6c6aa03c174ea981\out/private.rs:
+
+# env-dep:OUT_DIR=C:\\Users\\aayus\\OneDrive\\Projects\\quanteon\\scripts\\target\\release\\build\\serde-6c6aa03c174ea981\\out
