@@ -5,9 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1] - 2026-11-29
+
+### Added
+
+- Added MIT LICENSE
+- Added CHANGELOG.md
+- Added README.md
+
 ## [0.2.0] - 2026-11-29
 
 ### Added
+
 - **RNG Module**: Complete random number generation suite
   - `Pcg64` — PCG64 with 128-bit state, jump-ahead, stream splitting
   - `XorShift64Star` — XorShift64* with fast generation
@@ -47,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Documentation**: Complete API documentation for all public items (398+ items documented)
 
 ### Changed
+
 - **MSRV**: Updated to Rust 1.75+
 - **Edition**: Updated to Rust 2024
 - **License**: MIT
@@ -54,11 +64,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Keywords**: quantitative, finance, statistics, distributions, monte-carlo
 
 ### Fixed
+
 - Kendall's tau-b tie handling bug (incorrect tie counting for pairs tied on both variables)
 - All 398+ compiler warnings resolved (missing docs, dead code, unused variables/imports)
 - Non-snake_case variable names (e.g., `dFdS` → `d_fd_s`)
 
 ### Infrastructure
+
 - GitHub Actions CI/CD pipeline (test, lint, docs, security, bench, container, WASM)
 - Automated crate publishing workflow
 - Dependabot, Renovate, auto-merge, labeler, stale bot
@@ -67,6 +79,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.1.0] - 2024-XX-XX
 
 ### Added
+
 - Initial release
 - Core RNG implementations
 - Basic distributions
