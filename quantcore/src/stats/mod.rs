@@ -30,9 +30,3 @@ pub use correlation::*;
 
 #[cfg(feature = "stats")]
 pub use hypothesis::*;
-
-#[cfg(feature = "stats")]
-pub use t_test::*;
-
-#[cfg(feature = "stats")]
-pub use ks_test::*;

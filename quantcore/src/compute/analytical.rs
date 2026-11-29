@@ -27,7 +27,9 @@ use crate::distributions::{Distribution, Normal};
 /// Option type enumeration
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OptionType {
+    /// Call option (right to buy)
     Call,
+    /// Put option (right to sell)
     Put,
 }
 
@@ -112,12 +114,13 @@ pub fn validate_option_params(
     Ok(())
 }
 
-/// Standard normal CDF and PDF
+/// Standard normal CDF
 #[inline]
 pub fn ncdf(x: f64) -> f64 {
     Normal::standard().cdf(x)
 }
 
+/// Standard normal PDF
 #[inline]
 pub fn npdf(x: f64) -> f64 {
     Normal::standard().pdf(x)

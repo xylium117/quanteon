@@ -21,7 +21,10 @@ pub enum ParameterError {
 
     /// Multiple parameters are invalid.
     #[error("multiple parameter errors: {message}")]
-    Multiple { message: String },
+    Multiple {
+        /// Combined error message for all invalid parameters
+        message: String,
+    },
 
     /// Parameter combination is invalid (e.g., a > b for Uniform(a, b)).
     #[error("invalid parameter combination: {message}")]

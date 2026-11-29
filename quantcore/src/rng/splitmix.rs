@@ -20,6 +20,7 @@ use crate::rng::{Rng, Seed, SeedableRng};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct SplitMix64State {
+    /// 64-bit SplitMix state
     pub state: u64,
 }
 
@@ -42,6 +43,7 @@ impl SplitMix64State {
 #[derive(Debug, Clone)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct SplitMix64 {
+    /// 64-bit SplitMix state
     state: u64,
 }
 

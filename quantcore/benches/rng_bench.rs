@@ -2,15 +2,16 @@
 //!
 //! Benchmarks comparing throughput and quality of different RNG implementations.
 
-use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion};
-use quanteon_core::rng::{
-    ChaCha12, ChaCha8, Pcg64, Philox4x32, Philox4x64, Rng, SplitMix64, XorShift64Star,
-};
+use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
+use quantcore::rng::{ChaCha12, ChaCha8, Pcg64, Philox4x32, Rng, SplitMix64, XorShift64Star};
 
 const SAMPLE_SIZE: usize = 1_000_000;
+const SIZES: &[usize] = &[1024, 8192, 65536, 1_048_576];
+const JUMP_SIZES: &[u64] = &[1000, 1_000_000, 1_000_000_000];
 
 fn bench_next_u64(c: &mut Criterion) {
     let mut group = c.benchmark_group("next_u64");
+    group.throughput(Throughput::Elements(SAMPLE_SIZE as u64));
 
     macro_rules! bench_rng {
         ($name:expr, $rng_type:ty) => {
@@ -35,13 +36,13 @@ fn bench_next_u64(c: &mut Criterion) {
     bench_rng!("ChaCha8", ChaCha8);
     bench_rng!("ChaCha12", ChaCha12);
     bench_rng!("Philox4x32", Philox4x32);
-    bench_rng!("Philox4x64", Philox4x64);
 
     group.finish();
 }
 
 fn bench_next_f64(c: &mut Criterion) {
     let mut group = c.benchmark_group("next_f64");
+    group.throughput(Throughput::Elements(SAMPLE_SIZE as u64));
 
     macro_rules! bench_rng {
         ($name:expr, $rng_type:ty) => {
@@ -66,19 +67,19 @@ fn bench_next_f64(c: &mut Criterion) {
     bench_rng!("ChaCha8", ChaCha8);
     bench_rng!("ChaCha12", ChaCha12);
     bench_rng!("Philox4x32", Philox4x32);
-    bench_rng!("Philox4x64", Philox4x64);
 
     group.finish();
 }
 
 fn bench_fill_bytes(c: &mut Criterion) {
     let mut group = c.benchmark_group("fill_bytes");
-    let sizes = [1024, 8192, 65536];
 
-    for size in sizes {
+    for size in SIZES {
+        group.throughput(Throughput::Bytes(*size as u64));
+
         macro_rules! bench_rng {
             ($name:expr, $rng_type:ty) => {
-                group.bench_with_input(BenchmarkId::new($name, size), &size, |b, &size| {
+                group.bench_with_input(BenchmarkId::new($name, size), size, |b, &size| {
                     let mut rng = <$rng_type>::seed_from_u64(42);
                     let mut buf = vec![0u8; size];
                     b.iter(|| {
@@ -95,7 +96,6 @@ fn bench_fill_bytes(c: &mut Criterion) {
         bench_rng!("ChaCha8", ChaCha8);
         bench_rng!("ChaCha12", ChaCha12);
         bench_rng!("Philox4x32", Philox4x32);
-        bench_rng!("Philox4x64", Philox4x64);
     }
 
     group.finish();
@@ -103,14 +103,13 @@ fn bench_fill_bytes(c: &mut Criterion) {
 
 fn bench_jump(c: &mut Criterion) {
     let mut group = c.benchmark_group("jump");
-    let jump_sizes = [1000, 1_000_000, 1_000_000_000];
 
-    for jump_size in jump_sizes {
+    for jump_size in JUMP_SIZES {
         macro_rules! bench_rng {
             ($name:expr, $rng_type:ty) => {
                 group.bench_with_input(
                     BenchmarkId::new($name, jump_size),
-                    &jump_size,
+                    jump_size,
                     |b, &jump_size| {
                         let mut rng = <$rng_type>::seed_from_u64(42);
                         b.iter(|| {
@@ -128,7 +127,6 @@ fn bench_jump(c: &mut Criterion) {
         bench_rng!("ChaCha8", ChaCha8);
         bench_rng!("ChaCha12", ChaCha12);
         bench_rng!("Philox4x32", Philox4x32);
-        bench_rng!("Philox4x64", Philox4x64);
     }
 
     group.finish();
@@ -155,12 +153,13 @@ fn bench_split(c: &mut Criterion) {
     bench_rng!("ChaCha8", ChaCha8);
     bench_rng!("ChaCha12", ChaCha12);
     bench_rng!("Philox4x32", Philox4x32);
-    bench_rng!("Philox4x64", Philox4x64);
 
     group.finish();
 }
 
+#[cfg(feature = "serde")]
 fn bench_serialization(c: &mut Criterion) {
+    use serde::{Deserialize, Serialize};
     let mut group = c.benchmark_group("serialization");
 
     macro_rules! bench_rng {
@@ -182,32 +181,22 @@ fn bench_serialization(c: &mut Criterion) {
         };
     }
 
-    bench_rng!("Pcg64", Pcg64, quanteon_core::rng::Pcg64State);
+    bench_rng!("Pcg64", Pcg64, quantcore::rng::Pcg64State);
     bench_rng!(
         "XorShift64Star",
         XorShift64Star,
-        quanteon_core::rng::XorShift64StarState
+        quantcore::rng::XorShift64StarState
     );
-    bench_rng!(
-        "SplitMix64",
-        SplitMix64,
-        quanteon_core::rng::SplitMix64State
-    );
-    bench_rng!("ChaCha8", ChaCha8, quanteon_core::rng::ChaChaState);
-    bench_rng!("ChaCha12", ChaCha12, quanteon_core::rng::ChaChaState);
-    bench_rng!(
-        "Philox4x32",
-        Philox4x32,
-        quanteon_core::rng::Philox4x32State
-    );
-    bench_rng!(
-        "Philox4x64",
-        Philox4x64,
-        quanteon_core::rng::Philox4x64State
-    );
+    bench_rng!("SplitMix64", SplitMix64, quantcore::rng::SplitMix64State);
+    bench_rng!("ChaCha8", ChaCha8, quantcore::rng::ChaChaState);
+    bench_rng!("ChaCha12", ChaCha12, quantcore::rng::ChaChaState);
+    bench_rng!("Philox4x32", Philox4x32, quantcore::rng::Philox4x32State);
 
     group.finish();
 }
+
+#[cfg(not(feature = "serde"))]
+fn bench_serialization(_c: &mut Criterion) {}
 
 criterion_group!(
     benches,

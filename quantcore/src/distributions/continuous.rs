@@ -1091,11 +1091,10 @@ impl Distribution for Gamma {
         // Method of moments initial guess
         let variance = data.iter().map(|x| (x - mean).powi(2)).sum::<f64>() / n;
         let mut shape = mean * mean / variance;
-        let mut scale = variance / mean;
+        let mut _scale = 1.0; // Will be recomputed after Newton-Raphson
 
         // Ensure valid initial values
         shape = shape.clamp(1e-3, 1e6);
-        scale = scale.clamp(1e-6, 1e6);
 
         // Newton-Raphson for shape parameter (solving ψ(k) - ln(k) = mean(log(x)) - ln(mean))
         let target = log_data_mean - mean.ln();
@@ -1123,7 +1122,7 @@ impl Distribution for Gamma {
             }
             shape = new_shape.clamp(1e-3, 1e6);
         }
-        scale = mean / shape;
+        let scale = mean / shape;
 
         // Final validation
         if !shape.is_finite() || !scale.is_finite() || shape <= 0.0 || scale <= 0.0 {

@@ -20,9 +20,12 @@ use crate::rng::{Rng, Seed, SeedableRng};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct ChaChaState {
-    pub key: [u32; 8],   // 256-bit key
-    pub counter: u64,    // 64-bit counter
-    pub nonce: [u32; 2], // 64-bit nonce (for 96-bit nonce mode, we use 2 words)
+    /// 256-bit key (8 x u32)
+    pub key: [u32; 8],
+    /// 64-bit block counter
+    pub counter: u64,
+    /// 64-bit nonce (for 96-bit nonce mode, we use 2 words)
+    pub nonce: [u32; 2],
 }
 
 impl ChaChaState {

@@ -39,15 +39,28 @@ pub enum Support {
     /// Support is non-negative real numbers [0, ∞).
     NonNegative,
     /// Support is a bounded interval [a, b].
-    Bounded { min: f64, max: f64 },
+    Bounded {
+        /// Lower bound (inclusive)
+        min: f64,
+        /// Upper bound (inclusive)
+        max: f64,
+    },
     /// Support is a bounded interval (a, b).
-    BoundedOpen { min: f64, max: f64 },
+    BoundedOpen {
+        /// Lower bound (exclusive)
+        min: f64,
+        /// Upper bound (exclusive)
+        max: f64,
+    },
     /// Support is the interval [0, 1].
     UnitInterval,
     /// Support is the interval (0, 1).
     UnitIntervalOpen,
     /// Support is integers {0, 1, ..., n}.
-    Integers { max: u64 },
+    Integers {
+        /// Maximum integer value (inclusive)
+        max: u64,
+    },
     /// Support is non-negative integers {0, 1, 2, ...}.
     NonNegativeIntegers,
     /// Support is positive integers {1, 2, 3, ...}.

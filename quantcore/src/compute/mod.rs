@@ -70,7 +70,7 @@ pub use utils::{
 pub use monte_carlo::{
     AntitheticConfig, BatchStatistics, ControlVariateConfig, ConvergenceDiagnostics,
     EulerSimulator, ImportanceProposalParams, ImportanceSampler, ImportanceSamplingConfig,
-    LatinHypercubeSampler, MilsteinSimulator, MonteCarloEngine, PathSimulator, PercentileConfig,
+    LatinHypercubeSampler, MilsteinSimulator, MonteCarloEngine, PercentileConfig,
     QmcGenerator, QmcSequenceType, RunningStatistics, SamplingEngine, SamplingStrategy,
     SimulationOutput, SimulationStatistics, SimulationSummary, StratificationConfig,
     StratifiedSampler, Stratifier, VarianceReducer, VarianceReductionConfig,

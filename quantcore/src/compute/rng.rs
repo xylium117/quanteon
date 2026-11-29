@@ -24,10 +24,15 @@ pub struct SharedRng {
 
 /// Core RNG operations needed for simulation (dyn-compatible subset).
 pub trait RngCore: Send + Sync + Debug {
+    /// Generate the next 64-bit unsigned integer.
     fn next_u64(&mut self) -> u64;
+    /// Generate the next 64-bit floating-point number in [0, 1).
     fn next_f64(&mut self) -> f64;
+    /// Fill a byte slice with random bytes.
     fn fill_bytes(&mut self, dest: &mut [u8]);
+    /// Get the algorithm name.
     fn algorithm_name(&self) -> &'static str;
+    /// Split the RNG into a new independent instance.
     fn split_boxed(&mut self) -> Box<dyn RngCore>;
 }
 
@@ -326,6 +331,7 @@ pub trait SimulationRng: RngCore {
         (u, 1.0 - u)
     }
 
+    /// Generate antithetic normal pair using Box-Muller transform: (z, -z).
     fn next_antithetic_normal(&mut self) -> (f64, f64) {
         let u1 = self.next_f64();
         let u2 = self.next_f64();

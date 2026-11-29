@@ -330,6 +330,7 @@ pub struct DeterministicEntropy {
 }
 
 impl DeterministicEntropy {
+    /// Create a new deterministic entropy source with the given seed.
     pub fn new(seed: u64) -> Self {
         Self { counter: seed }
     }
