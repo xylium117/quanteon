@@ -113,7 +113,7 @@ impl From<Volume> for f64 {
 }
 
 /// Market data timeframe/interval.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Timeframe {
     /// Tick data (every trade/quote).
@@ -835,7 +835,7 @@ pub enum OptionType {
 }
 
 /// Pagination parameters.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PaginationParams {
     /// Maximum number of items per page.
     pub limit: u32,

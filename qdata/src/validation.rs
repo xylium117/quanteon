@@ -1,13 +1,14 @@
 //! Data validation for market data.
 
-use chrono::{DateTime, Duration, Utc};
+use chrono::Duration;
+use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 use crate::error::{DataError, Result};
-use crate::types::{Bar, DataQuality, Price, TimeRange, Timeframe, Volume};
+use crate::types::{Bar, DataQuality, TimeRange, Timeframe};
 
 /// Configuration for data validation.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ValidationConfig {
     /// Enable OHLC consistency checks.
     pub check_ohlc: bool,
@@ -49,7 +50,8 @@ impl Default for ValidationConfig {
 }
 
 /// Outlier detection method.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum OutlierMethod {
     /// Interquartile range method.
     IQR,
@@ -701,7 +703,7 @@ mod tests {
         let range = TimeRange::new(now - Duration::hours(1), now).unwrap();
         assert!(validate_time_range(&range).is_ok());
 
-        let bad_range = TimeRange::new(now, now - Duration::hours(1)).unwrap();
-        assert!(validate_time_range(&bad_range).is_err());
+        let bad_range = TimeRange::new(now, now - Duration::hours(1));
+        assert!(bad_range.is_err());
     }
 }

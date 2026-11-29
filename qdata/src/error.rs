@@ -229,12 +229,12 @@ impl DataError {
 
     /// Check if the error is retryable.
     pub fn is_retryable(&self) -> bool {
-        matches!(
-            self,
-            Self::NetworkError(_)
-                | Self::Timeout { .. }
-                | Self::HttpError { status, .. } if *status >= 500 || *status == 429
-        )
+        match self {
+            Self::NetworkError(_) => true,
+            Self::Timeout { .. } => true,
+            Self::HttpError { status, .. } if *status >= 500 || *status == 429 => true,
+            _ => false,
+        }
     }
 
     /// Check if the error is a rate limit error.

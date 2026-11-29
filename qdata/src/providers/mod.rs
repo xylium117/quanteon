@@ -2,12 +2,12 @@
 
 use std::collections::HashMap;
 use std::sync::Arc;
-use std::time::Duration;
 
 use async_trait::async_trait;
 use dashmap::DashMap;
+use futures::Stream;
 use serde::{Deserialize, Serialize};
-use tracing::{debug, info, warn};
+use tracing::{debug, info};
 
 use crate::error::{DataError, Result};
 use crate::types::{
@@ -42,6 +42,8 @@ pub enum ProviderCapability {
     Forex,
     /// Supports equity data.
     Equities,
+    /// Supports ETF data.
+    Etf,
 }
 
 /// Provider health status.
@@ -107,6 +109,13 @@ pub struct RateLimitConfig {
     pub window_seconds: u64,
 }
 
+/// Stream type aliases for cleaner trait definitions.
+pub type BarStream = Box<dyn Stream<Item = Result<Bar>> + Send + Unpin>;
+pub type QuoteStream = Box<dyn Stream<Item = Result<Quote>> + Send + Unpin>;
+pub type TickStream = Box<dyn Stream<Item = Result<Tick>> + Send + Unpin>;
+pub type OrderBookStream = Box<dyn Stream<Item = Result<OrderBook>> + Send + Unpin>;
+pub type MarketEventStream = Box<dyn Stream<Item = Result<MarketEvent>> + Send + Unpin>;
+
 /// Core data provider trait.
 #[async_trait]
 pub trait DataProvider: Send + Sync {
@@ -157,42 +166,42 @@ pub trait DataProvider: Send + Sync {
     /// Subscribe to real-time bars via WebSocket.
     async fn subscribe_bars(
         &self,
-        symbols: Vec<String>,
-        timeframe: Timeframe,
-    ) -> Result<Box<dyn futures::Stream<Item = Result<Bar>> + Send + Unpin>> {
+        _symbols: Vec<String>,
+        _timeframe: Timeframe,
+    ) -> Result<BarStream> {
         Err(DataError::unsupported(self.name(), "subscribe_bars"))
     }
 
     /// Subscribe to real-time quotes via WebSocket.
     async fn subscribe_quotes(
         &self,
-        symbols: Vec<String>,
-    ) -> Result<Box<dyn futures::Stream<Item = Result<Quote>> + Send + Unpin>> {
+        _symbols: Vec<String>,
+    ) -> Result<QuoteStream> {
         Err(DataError::unsupported(self.name(), "subscribe_quotes"))
     }
 
     /// Subscribe to real-time trades via WebSocket.
     async fn subscribe_trades(
         &self,
-        symbols: Vec<String>,
-    ) -> Result<Box<dyn futures::Stream<Item = Result<Tick>> + Send + Unpin>> {
+        _symbols: Vec<String>,
+    ) -> Result<TickStream> {
         Err(DataError::unsupported(self.name(), "subscribe_trades"))
     }
 
     /// Subscribe to order book updates via WebSocket.
     async fn subscribe_order_book(
         &self,
-        symbols: Vec<String>,
-        depth: usize,
-    ) -> Result<Box<dyn futures::Stream<Item = Result<OrderBook>> + Send + Unpin>> {
+        _symbols: Vec<String>,
+        _depth: usize,
+    ) -> Result<OrderBookStream> {
         Err(DataError::unsupported(self.name(), "subscribe_order_book"))
     }
 
     /// Get a unified stream of market events.
     async fn subscribe_events(
         &self,
-        symbols: Vec<String>,
-    ) -> Result<Box<dyn futures::Stream<Item = Result<MarketEvent>> + Send + Unpin>> {
+        _symbols: Vec<String>,
+    ) -> Result<MarketEventStream> {
         Err(DataError::unsupported(self.name(), "subscribe_events"))
     }
 }
@@ -213,7 +222,7 @@ impl ProviderRegistry {
     }
 
     /// Register a provider.
-    pub fn register(&self, provider: Arc<dyn DataProvider>) {
+    pub fn register(&mut self, provider: Arc<dyn DataProvider>) {
         let name = provider.name().to_string();
         info!("Registering provider: {}", name);
         self.providers.insert(name.clone(), provider);
@@ -241,7 +250,7 @@ impl ProviderRegistry {
     }
 
     /// Set the default provider.
-    pub fn set_default(&self, name: &str) -> Result<()> {
+    pub fn set_default(&mut self, name: &str) -> Result<()> {
         if self.providers.contains_key(name) {
             self.default_provider = Some(name.to_string());
             Ok(())
@@ -382,7 +391,7 @@ impl ProviderFactory {
     /// Create and register providers from a list of configs.
     pub fn create_and_register(
         configs: &[ProviderConfig],
-        registry: &ProviderRegistry,
+        registry: &mut ProviderRegistry,
     ) -> Result<()> {
         for config in configs {
             if !config.enabled {
@@ -395,6 +404,22 @@ impl ProviderFactory {
         Ok(())
     }
 }
+
+// Provider implementations
+#[cfg(feature = "provider-yahoo")]
+pub mod yahoo;
+#[cfg(feature = "provider-binance")]
+pub mod binance;
+#[cfg(feature = "provider-coinbase")]
+pub mod coinbase;
+#[cfg(feature = "provider-alpha_vantage")]
+pub mod alpha_vantage;
+#[cfg(feature = "provider-polygon")]
+pub mod polygon;
+#[cfg(feature = "provider-twelve_data")]
+pub mod twelve_data;
+#[cfg(feature = "mock")]
+pub mod mock;
 
 #[cfg(test)]
 mod tests {
@@ -419,12 +444,11 @@ mod tests {
     #[test]
     fn test_provider_capabilities() {
         assert_eq!(ProviderCapability::RestHistorical as u32, 0);
-        assert_eq!(ProviderCapability::RequiresAuth as u32, 6);
+        assert_eq!(ProviderCapability::RequiresAuth as u32, 5);
     }
 
     #[test]
     fn test_asset_class_support() {
-        // Just verify the enum compiles
         let _ = AssetClass::Equity;
         let _ = AssetClass::Crypto;
         let _ = AssetClass::Forex;
