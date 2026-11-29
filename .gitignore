@@ -1,49 +1,25 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-node_modules
-dist
-dist-ssr
-*.local
-
-# Rust
-target/
-Cargo.lock
-**/*.pdb
+# Environment files
+.env
+.env.*
 
 # Build artifacts
-*.exe
-*.dll
-*.so
-*.dylib
+target/
+Cargo.lock
 
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
 
 # OS
+.DS_Store
 Thumbs.db
-ehthumbs.db
-Desktop.ini
 
-# Test outputs
-test_output*.txt
+# Logs
+*.log
 
-# Generated reports
-*_VERIFICATION_REPORT.md
-
-# Claude Code local settings
-.claude/
+# Test output
+*.profraw
+*.profdata
+coverage/
