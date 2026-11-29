@@ -144,7 +144,7 @@ jobs:
   # Publish Python wheels to PyPI
   publish-pypi:
     name: Publish to PyPI
-    uses: ./.github/workflows/publish-pypi.yml
+    uses: .github/workflows/publish-pypi.yml
     needs: [validate, test]
     if: github.event.inputs.dry_run != 'true' && needs.validate.outputs.is_prerelease == 'false'
     with:
@@ -156,7 +156,7 @@ jobs:
   # Publish TypeScript SDK to npm
   publish-npm:
     name: Publish to npm
-    uses: ./.github/workflows/publish-npm.yml
+    uses: .github/workflows/publish-npm.yml
     needs: [validate, test]
     if: github.event.inputs.dry_run != 'true' && needs.validate.outputs.is_prerelease == 'false'
     with:
@@ -260,7 +260,7 @@ jobs:
   # Deploy documentation
   deploy-docs:
     name: Deploy Documentation
-    uses: ./.github/workflows/deploy-docs.yml
+    uses: .github/workflows/deploy-docs.yml
     needs: [validate, test]
     with:
       version: ${{ needs.validate.outputs.version }}
@@ -273,7 +273,7 @@ jobs:
   # Deploy to staging
   deploy-staging:
     name: Deploy to Staging
-    uses: ./.github/workflows/deploy-api.yml
+    uses: .github/workflows/deploy-api.yml
     needs: [validate, test, publish-docker, github-release]
     if: github.event.inputs.dry_run != 'true' && (github.event.inputs.deploy_staging == 'true' || github.event_name == 'push')
     with:
@@ -292,7 +292,7 @@ jobs:
   # Deploy to production (after staging)
   deploy-production:
     name: Deploy to Production
-    uses: ./.github/workflows/deploy-api.yml
+    uses: .github/workflows/deploy-api.yml
     needs: [deploy-staging]
     if: github.event.inputs.dry_run != 'true' && github.event.inputs.deploy_production == 'true'
     with:
@@ -306,7 +306,7 @@ jobs:
       RAILWAY_PROJECT_ID: ${{ secrets.RAILWAY_PROJECT_ID }}
       RAILWAY_SERVICE_ID: ${{ secrets.RAILWAY_SERVICE_ID }}
       FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
-      FLY_APP_NAME: ${{ secrets.FLY_APP_NAME }}
+      FLY_APP_NAME: ${{ secrets.FLY_API_NAME }}
 
   notify:
     name: Notify
