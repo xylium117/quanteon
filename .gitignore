@@ -6,6 +6,12 @@
 target/
 Cargo.lock
 
+# Node.js
+node_modules/
+
+# Claude Code
+.claude/
+
 # IDE
 .vscode/
 .idea/
