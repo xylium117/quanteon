@@ -107,6 +107,7 @@ pub trait Rng: Debug + Send + Sync + 'static {
     type State: Clone + Debug + Send + Sync + Serialize + for<'de> Deserialize<'de>;
 
     #[cfg(not(feature = "serde"))]
+    /// The internal state type of this RNG.
     type State: Clone + Debug + Send + Sync;
 
     /// Create a new RNG from a 64-bit seed.

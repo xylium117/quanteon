@@ -15,7 +15,7 @@
 
 use crate::compute::config::{ConfidenceInterval, SimulationResult};
 use crate::compute::errors::ComputeResult;
-use crate::compute::monte_carlo::engine::{MonteCarloEngine, PathSimulator};
+use crate::compute::monte_carlo::engine::MonteCarloEngine;
 use crate::compute::rng::{RngStream, SimulationRng};
 use crate::compute::traits::{PayoffFn, SdeModel};
 use crate::compute::utils::{KahanSum, OnlineMoments};
@@ -24,20 +24,31 @@ use std::time::Instant;
 /// Variance reduction method enumeration
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VarianceReductionMethod {
+    /// No variance reduction
     None,
+    /// Antithetic variates (negative correlation pairs)
     Antithetic,
+    /// Control variates (known expectation)
     ControlVariate,
+    /// Importance sampling (change of measure)
     ImportanceSampling,
+    /// Stratified sampling
     Stratified,
+    /// Latin Hypercube sampling
     LatinHypercube,
 }
 
 /// Configuration for variance reduction
 pub struct VarianceReductionConfig {
+    /// The variance reduction method to use
     pub method: VarianceReductionMethod,
+    /// Antithetic variates configuration
     pub antithetic: Option<AntitheticConfig>,
+    /// Control variate configuration
     pub control_variate: Option<ControlVariateConfig>,
+    /// Importance sampling configuration
     pub importance_sampling: Option<ImportanceSamplingConfig>,
+    /// Stratification configuration
     pub stratification: Option<StratificationConfig>,
 }
 
@@ -110,26 +121,35 @@ pub struct StratificationConfig {
 
 /// Trait for control variates
 pub trait ControlVariate: Send + Sync {
+    /// State type for the control variate
     type State;
+    /// Get the control variate value for a given state.
     fn control_value(&self, state: &Self::State) -> f64;
+    /// Get the known expected value of the control variate.
     fn expected_value(&self) -> f64;
 }
 
 /// Trait for importance sampling
 pub trait ImportanceSampler: Send + Sync {
+    /// Parameters for the proposal distribution
     type ProposalParams;
+    /// Get proposal parameters given target parameters.
     fn proposal_params(&self, target_params: &Self::ProposalParams) -> Self::ProposalParams;
+    /// Compute the likelihood ratio (target / proposal) for samples.
     fn likelihood_ratio(&self, samples: &[f64], proposal: &Self::ProposalParams) -> f64;
 }
 
 /// Trait for stratification
 pub trait Stratifier: Send + Sync {
+    /// Get stratum boundaries for a given dimension.
     fn strata(&self, dimension: usize) -> Vec<f64>;
+    /// Map a uniform sample to a specific stratum.
     fn stratify(&self, u: f64, stratum: usize) -> f64;
 }
 
 /// Generic variance reducer trait
 pub trait VarianceReducer {
+    /// Run the simulation with variance reduction applied.
     fn reduce<S, P>(
         &self,
         engine: &MonteCarloEngine,
@@ -148,10 +168,12 @@ pub struct AntitheticReducer {
 }
 
 impl AntitheticReducer {
+    /// Create a new AntitheticReducer with the given configuration.
     pub fn new(config: AntitheticConfig) -> Self {
         Self { config }
     }
 
+    /// Create a new AntitheticReducer with default configuration.
     pub fn default() -> Self {
         Self::new(AntitheticConfig::default())
     }
@@ -278,6 +300,7 @@ pub struct ControlVariateReducer {
 }
 
 impl ControlVariateReducer {
+    /// Create a new ControlVariateReducer with the given configuration.
     pub fn new(config: ControlVariateConfig) -> Self {
         Self { config }
     }
@@ -420,6 +443,7 @@ pub struct ImportanceSamplingReducer {
 }
 
 impl ImportanceSamplingReducer {
+    /// Create a new ImportanceSamplingReducer with the given configuration.
     pub fn new(config: ImportanceSamplingConfig) -> Self {
         Self { config }
     }

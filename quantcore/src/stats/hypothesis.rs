@@ -4,14 +4,7 @@
 //! with a focus on numerical correctness, proper handling of edge cases,
 //! and clear documentation of assumptions and limitations.
 
-use crate::stats::errors::{StatisticalError, StatsResult};
-use crate::stats::traits::{
-    validate_confidence_level, validate_dof, validate_finite, validate_min_length,
-    validate_non_empty,
-};
-use num_traits::Float;
-use statrs::distribution::{ChiSquared, ContinuousCDF, FisherSnedecor, Normal, StudentsT};
-use statrs::function::gamma::gamma_lr;
+use statrs::distribution::ContinuousCDF;
 
 // Re-export test types for public API (from stats::t_test and stats::ks_test modules)
 pub use crate::stats::ks_test::*;
@@ -65,11 +58,13 @@ pub enum Alternative {
 
 impl Alternative {
     /// Compute two-sided p-value from one-sided p-value.
+    #[allow(dead_code)]
     fn two_sided_p(one_sided_p: f64) -> f64 {
         2.0 * one_sided_p.min(1.0 - one_sided_p)
     }
 
     /// Compute p-value from CDF value based on alternative hypothesis.
+    #[allow(dead_code)]
     fn p_value_from_cdf<T: ContinuousCDF<f64, f64>>(&self, dist: &T, stat: f64) -> f64 {
         let cdf = dist.cdf(stat);
         match self {
@@ -80,6 +75,7 @@ impl Alternative {
     }
 
     /// Compute p-value from survival function (upper tail).
+    #[allow(dead_code)]
     fn p_value_from_sf<T: ContinuousCDF<f64, f64>>(&self, dist: &T, stat: f64) -> f64 {
         let sf = 1.0 - dist.cdf(stat);
         match self {
@@ -194,7 +190,6 @@ pub fn cohens_d(x: &[f64], y: &[f64], equal_var: bool) -> f64 {
 /// Compute Hedge's g (bias-corrected Cohen's d).
 pub fn hedges_g(x: &[f64], y: &[f64], equal_var: bool) -> f64 {
     let d = cohens_d(x, y, equal_var);
-    let n = x.len() + y.len();
     // Correction factor J = 1 - 3/(4*df - 1)
     let df = if equal_var {
         x.len() + y.len() - 2

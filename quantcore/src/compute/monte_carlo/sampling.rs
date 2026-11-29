@@ -338,34 +338,38 @@ impl SamplingEngine {
 
 /// Quasi-Monte Carlo sequence generator (placeholder for Sobol, Halton, etc.)
 pub struct QmcGenerator {
-    sequence_type: QmcSequenceType,
+    _sequence_type: QmcSequenceType,
     dimension: usize,
     current_index: usize,
-    scrambled: bool,
+    _scrambled: bool,
 }
 
+/// Quasi-Monte Carlo sequence types
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QmcSequenceType {
+    /// Sobol sequence - low-discrepancy sequence with good uniformity
     Sobol,
+    /// Halton sequence - low-discrepancy sequence based on radical inverse
     Halton,
+    /// Niederreiter sequence - (t,s)-sequence with optimal discrepancy
     Niederreiter,
 }
 
 impl QmcGenerator {
     /// Create a new QMC generator
     pub fn new(
-        sequence_type: QmcSequenceType,
+        _sequence_type: QmcSequenceType,
         dimension: usize,
-        scrambled: bool,
+        _scrambled: bool,
     ) -> ComputeResult<Self> {
         if dimension == 0 {
             return Err(ComputeError::invalid_configuration("dimension must be > 0"));
         }
         Ok(Self {
-            sequence_type,
+            _sequence_type,
             dimension,
             current_index: 0,
-            scrambled,
+            _scrambled,
         })
     }
 

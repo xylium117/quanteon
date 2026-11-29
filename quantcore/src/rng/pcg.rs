@@ -21,7 +21,9 @@ use crate::rng::{Rng, Seed, SeedableRng};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Pcg64State {
+    /// LCG state (128-bit)
     pub state: u128,
+    /// LCG increment (128-bit, must be odd for full period)
     pub inc: u128,
 }
 
@@ -43,7 +45,9 @@ impl Pcg64State {
 #[derive(Debug, Clone)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Pcg64 {
+    /// 128-bit LCG state
     state: u128,
+    /// 128-bit increment (must be odd for full period)
     inc: u128,
 }
 

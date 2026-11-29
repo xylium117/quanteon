@@ -5,7 +5,7 @@
 
 #[cfg(feature = "stats")]
 mod ks_test_impl {
-    use crate::stats::errors::{StatisticalError, StatsResult};
+    use crate::stats::errors::StatsResult;
     use crate::stats::hypothesis::{Alternative, CriticalValues, TestResult};
     use crate::stats::traits::{validate_finite, validate_min_length, validate_non_empty};
 

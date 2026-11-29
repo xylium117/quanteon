@@ -21,7 +21,9 @@ use crate::rng::{Rng, Seed, SeedableRng};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Philox4x32State {
+    /// 128-bit counter (4 x u32)
     pub counter: [u32; 4],
+    /// 128-bit key (2 x u32)
     pub key: [u32; 2],
 }
 
@@ -36,7 +38,9 @@ impl Philox4x32State {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct Philox4x64State {
+    /// 256-bit counter (4 x u64)
     pub counter: [u64; 4],
+    /// 256-bit key (4 x u64)
     pub key: [u64; 4],
 }
 
@@ -49,7 +53,6 @@ impl Philox4x64State {
 
 /// Philox4x32 constants (from the Random123 library)
 const PHILOX4X32_ROUNDS: u32 = 10;
-const PHILOX4X32_K0: u64 = 0x9E3779B97F4A7C15; // Not used directly, but for reference
 const PHILOX4X32_MUL0: u64 = 0xD2511F53;
 const PHILOX4X32_MUL1: u64 = 0xCD9E8D57;
 

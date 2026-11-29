@@ -78,7 +78,9 @@ pub trait ConfidenceIntervalEstimator {
 
 /// Trait for confidence interval types that have lower and upper bounds.
 pub trait ConfidenceIntervalBounds {
+    /// Get the lower bound of the confidence interval.
     fn lower(&self) -> f64;
+    /// Get the upper bound of the confidence interval.
     fn upper(&self) -> f64;
 }
 

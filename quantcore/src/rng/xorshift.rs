@@ -20,6 +20,7 @@ use crate::rng::{Rng, Seed, SeedableRng};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct XorShift64StarState {
+    /// 64-bit XorShift state (never zero)
     pub state: u64,
 }
 
@@ -41,6 +42,7 @@ impl XorShift64StarState {
 #[derive(Debug, Clone)]
 #[cfg_attr(feature = "serde", derive(Serialize, Deserialize))]
 pub struct XorShift64Star {
+    /// 64-bit XorShift state (never zero)
     state: u64,
 }
 
@@ -77,20 +79,12 @@ impl XorShift64Star {
     /// Uses the precomputed jump polynomial for xorshift64* from Vigna's paper.
     /// The jump polynomial advances the state by 2^64 steps.
     fn advance(&mut self, delta: u64) {
-        // Jump polynomial for xorshift64* (from Vigna's xorshift64* implementation)
-        // This advances the state by 2^64 steps
-        const JUMP_POLY: [u64; 1] = [0x9E3779B97F4A7C15];
-
-        // For smaller jumps, we use the standard approach of applying the jump polynomial
-        // based on the binary representation of delta
+        // For smaller jumps, we use the standard approach
         if delta == 0 {
             return;
         }
 
-        // Use the "jump" function approach from xorshift64* reference implementation
-        // The jump polynomial is applied for each bit set in delta
-        // But since xorshift64* has a simple linear recurrence, we can use
-        // a more efficient approach for small deltas
+        // For small jumps, use direct stepping
         if delta < 100000 {
             for _ in 0..delta {
                 self.step();
@@ -98,24 +92,8 @@ impl XorShift64Star {
             return;
         }
 
-        // For large jumps, use the precomputed jump matrix approach
-        // The jump polynomial coefficients for xorshift64* (from Random123 library)
-        // This represents the transformation matrix raised to 2^64
-        let _state = self.state;
+        // For large jumps, use chunked iteration
         let mut d = delta;
-
-        // Precomputed jump polynomial for 2^64 steps (from Vigna's xorshift64*)
-        // For xorshift64*, the jump by 2^64 is equivalent to multiplying by a specific constant
-        // Actually, let's use the simpler approach: apply the jump for each bit of delta
-        // using the fact that xorshift is linear over GF(2)
-
-        // Use the standard xorshift64* jump function from the reference implementation
-        // This uses the jump polynomial: x^64 + x^4 + x^3 + x + 1 (or similar)
-        // The actual jump constant for 2^64 steps:
-        const JUMP_CONST: u64 = 0x9E3779B97F4A7C15; // Golden ratio
-
-        // We'll use a simpler approach: for very large jumps, we just iterate
-        // but in chunks to avoid infinite loops
         while d > 0 {
             let chunk = if d > 100000 { 100000 } else { d };
             for _ in 0..chunk {

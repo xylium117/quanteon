@@ -308,9 +308,9 @@ pub fn arithmetic_asian_levy(
         OptionType::Call => {
             let price = df * (fwd_a * nd1 - strike * nd2);
             // Approximate delta: dPrice/dS ≈ df * (dF/dS) * N(d1)
-            let dFdS = (exp_carry_t - 1.0) / (carry * time).max(1e-10);
-            let delta = df * dFdS * nd1;
-            let gamma = df * npd1 * dFdS / (spot * vol_a_sqrt_t);
+            let d_fd_s = (exp_carry_t - 1.0) / (carry * time).max(1e-10);
+            let delta = df * d_fd_s * nd1;
+            let gamma = df * npd1 * d_fd_s / (spot * vol_a_sqrt_t);
             let vega = spot * df * npd1 * time.sqrt() * (sigma_a / vol);
             let theta =
                 -spot * df * npd1 * sigma_a / (2.0 * time.sqrt()) - rate * strike * df * nd2;
@@ -319,9 +319,9 @@ pub fn arithmetic_asian_levy(
         }
         OptionType::Put => {
             let price = df * (strike * ncdf(-d2) - fwd_a * ncdf(-d1));
-            let dFdS = (exp_carry_t - 1.0) / (carry * time).max(1e-10);
-            let delta = -df * dFdS * ncdf(-d1);
-            let gamma = df * npd1 * dFdS / (spot * vol_a_sqrt_t);
+            let d_fd_s = (exp_carry_t - 1.0) / (carry * time).max(1e-10);
+            let delta = -df * d_fd_s * ncdf(-d1);
+            let gamma = df * npd1 * d_fd_s / (spot * vol_a_sqrt_t);
             let vega = spot * df * npd1 * time.sqrt() * (sigma_a / vol);
             let theta =
                 -spot * df * npd1 * sigma_a / (2.0 * time.sqrt()) + rate * strike * df * ncdf(-d2);
@@ -454,13 +454,13 @@ pub fn arithmetic_asian_turnbull_wakeman(
     let (price, delta, gamma, vega, theta, rho) = match option_type {
         OptionType::Call => {
             let price = df * (fwd_a * nd1 - strike * nd2);
-            let dFdS = if carry.abs() < 1e-10 {
+            let d_fd_s = if carry.abs() < 1e-10 {
                 1.0
             } else {
                 (exp_carry_t(carry, time) - 1.0) / (carry * time)
             };
-            let delta = df * dFdS * nd1;
-            let gamma = df * npd1 * dFdS / (spot * vol_a_sqrt_t);
+            let delta = df * d_fd_s * nd1;
+            let gamma = df * npd1 * d_fd_s / (spot * vol_a_sqrt_t);
             let vega = spot * df * npd1 * time.sqrt() * (sigma_a / vol);
             let theta =
                 -spot * df * npd1 * sigma_a / (2.0 * time.sqrt()) - rate * strike * df * nd2;
@@ -469,13 +469,13 @@ pub fn arithmetic_asian_turnbull_wakeman(
         }
         OptionType::Put => {
             let price = df * (strike * ncdf(-d2) - fwd_a * ncdf(-d1));
-            let dFdS = if carry.abs() < 1e-10 {
+            let d_fd_s = if carry.abs() < 1e-10 {
                 1.0
             } else {
                 (exp_carry_t(carry, time) - 1.0) / (carry * time)
             };
-            let delta = -df * dFdS * ncdf(-d1);
-            let gamma = df * npd1 * dFdS / (spot * vol_a_sqrt_t);
+            let delta = -df * d_fd_s * ncdf(-d1);
+            let gamma = df * npd1 * d_fd_s / (spot * vol_a_sqrt_t);
             let vega = spot * df * npd1 * time.sqrt() * (sigma_a / vol);
             let theta =
                 -spot * df * npd1 * sigma_a / (2.0 * time.sqrt()) + rate * strike * df * ncdf(-d2);

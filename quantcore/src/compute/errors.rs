@@ -11,55 +11,103 @@ pub type ComputeResult<T> = Result<T, ComputeError>;
 pub enum ComputeError {
     /// Invalid configuration provided to a computation method.
     #[error("Invalid configuration: {message}")]
-    InvalidConfiguration { message: String },
+    InvalidConfiguration {
+        /// Human-readable error message
+        message: String,
+    },
 
     /// Invalid dimensions for arrays, tensors, or parameter vectors.
     #[error("Invalid dimensions: expected {expected}, got {actual}")]
-    InvalidDimensions { expected: String, actual: String },
+    InvalidDimensions {
+        /// Expected dimension specification
+        expected: String,
+        /// Actual dimension specification
+        actual: String,
+    },
 
     /// Invalid parameter value (out of range, NaN, infinite, etc.).
     #[error("Invalid parameter '{parameter}': {reason}")]
-    InvalidParameter { parameter: String, reason: String },
+    InvalidParameter {
+        /// Name of the invalid parameter
+        parameter: String,
+        /// Reason why the parameter is invalid
+        reason: String,
+    },
 
     /// Numerical instability detected during computation.
     #[error("Numerical instability: {message}")]
-    NumericalInstability { message: String },
+    NumericalInstability {
+        /// Description of the numerical issue
+        message: String,
+    },
 
     /// Failure during random sampling or sequence generation.
     #[error("Sampling failure: {message}")]
-    SamplingFailure { message: String },
+    SamplingFailure {
+        /// Description of the sampling failure
+        message: String,
+    },
 
     /// The requested method is not supported for the given problem.
     #[error("Unsupported method: {method} for {context}")]
-    UnsupportedMethod { method: String, context: String },
+    UnsupportedMethod {
+        /// Name of the unsupported method
+        method: String,
+        /// Context in which the method was requested
+        context: String,
+    },
 
     /// Convergence was not achieved within the maximum iterations.
     #[error("Convergence failed after {iterations} iterations: {message}")]
-    ConvergenceFailed { iterations: usize, message: String },
+    ConvergenceFailed {
+        /// Number of iterations attempted
+        iterations: usize,
+        /// Description of why convergence failed
+        message: String,
+    },
 
     /// Insufficient samples for the requested computation.
     #[error("Insufficient samples: need at least {minimum}, got {actual}")]
-    InsufficientSamples { minimum: usize, actual: usize },
+    InsufficientSamples {
+        /// Minimum required samples
+        minimum: usize,
+        /// Actual number of samples provided
+        actual: usize,
+    },
 
     /// Dimension mismatch in tensor/array operations.
     #[error("Dimension mismatch: {operation} requires {expected} dimensions, got {actual}")]
     DimensionMismatch {
+        /// Name of the operation that failed
         operation: String,
+        /// Expected number of dimensions
         expected: usize,
+        /// Actual number of dimensions provided
         actual: usize,
     },
 
     /// Invalid state for the operation (e.g., uninitialized, already consumed).
     #[error("Invalid state: {message}")]
-    InvalidState { message: String },
+    InvalidState {
+        /// Description of the invalid state
+        message: String,
+    },
 
     /// Resource exhaustion (memory, time, file handles).
     #[error("Resource exhausted: {resource} ({details})")]
-    ResourceExhausted { resource: String, details: String },
+    ResourceExhausted {
+        /// Name of the exhausted resource
+        resource: String,
+        /// Additional details about the exhaustion
+        details: String,
+    },
 
     /// Internal error indicating a bug in the library.
     #[error("Internal error: {message}")]
-    Internal { message: String },
+    Internal {
+        /// Internal error message
+        message: String,
+    },
 }
 
 impl ComputeError {

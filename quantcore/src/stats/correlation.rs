@@ -173,7 +173,6 @@ pub fn pearson(x: &[f64], y: &[f64], config: Option<&CorrelationConfig>) -> Stat
 pub fn spearman(x: &[f64], y: &[f64], config: Option<&CorrelationConfig>) -> StatsResult<f64> {
     let config = config.cloned().unwrap_or_default();
     let (x_clean, y_clean) = prepare_correlation_data(x, y, &config)?;
-    let n = x_clean.len();
 
     // Rank the data
     let rank_x = rank_data(&x_clean);
@@ -223,7 +222,6 @@ pub fn kendall_tau(x: &[f64], y: &[f64], config: Option<&CorrelationConfig>) -> 
     let mut discordant = 0;
     let mut ties_x = 0;
     let mut ties_y = 0;
-    let mut ties_xy = 0;
 
     for i in 0..n {
         for j in (i + 1)..n {
@@ -231,7 +229,8 @@ pub fn kendall_tau(x: &[f64], y: &[f64], config: Option<&CorrelationConfig>) -> 
             let dy = y_clean[i] - y_clean[j];
 
             if dx == 0.0 && dy == 0.0 {
-                ties_xy += 1;
+                // Tied on both x and y - NOT counted in ties_x or ties_y for tau-b
+                // Ties on both don't affect the correlation denominator
             } else if dx == 0.0 {
                 ties_x += 1;
             } else if dy == 0.0 {
@@ -261,7 +260,7 @@ pub fn kendall_tau(x: &[f64], y: &[f64], config: Option<&CorrelationConfig>) -> 
 /// Compute Kendall's tau-a (without tie correction).
 ///
 /// Simpler version that doesn't correct for ties.
-fn kendall_tau_a(x: &[f64], y: &[f64]) -> f64 {
+fn _kendall_tau_a(x: &[f64], y: &[f64]) -> f64 {
     let pairs: Vec<(f64, f64)> = x.iter().copied().zip(y.iter().copied()).collect();
     let n = pairs.len();
     let mut concordant = 0;
@@ -320,7 +319,7 @@ fn rank_data(data: &[f64]) -> Vec<usize> {
 }
 
 /// Count concordant, discordant, and tied pairs using merge sort (O(n log n)).
-fn count_concordant_discordant(y: &[f64]) -> (usize, usize, usize, usize, usize) {
+fn _count_concordant_discordant(y: &[f64]) -> (usize, usize, usize, usize, usize) {
     let n = y.len();
     if n <= 1 {
         return (0, 0, 0, 0, 0);
