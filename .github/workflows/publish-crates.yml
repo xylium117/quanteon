@@ -75,8 +75,6 @@ jobs:
           fi
 
       - name: Publish crates (smart: only changed/version-bumped)
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: |
           # Force re-parse
           # Define crate publish order based on dependencies
