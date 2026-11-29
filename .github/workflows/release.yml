@@ -354,13 +354,15 @@ jobs:
             }
 
       - name: Rollback - Yank Crates
-        if: secrets.CARGO_REGISTRY_TOKEN != ''
+        if: ${{ env.CARGO_REGISTRY_TOKEN != '' }}
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: |
           VERSION="${{ github.event.inputs.version }}"
           VERSION_NO_V="${VERSION#v}"
           crates=(quantcore quanteon-data quanteon-portfolio quanteon-model-calibration quanteon-viz quanteon-cli quanteon-api)
           for crate in "${crates[@]}"; do
-            cargo yank -p $crate --version $VERSION_NO_V --token ${{ secrets.CARGO_REGISTRY_TOKEN }} || true
+            cargo yank -p $crate --version $VERSION_NO_V --token "${CARGO_REGISTRY_TOKEN}" || true
           done
 
       - name: Rollback - Retract Docker Tags
