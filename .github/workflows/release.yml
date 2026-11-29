@@ -118,7 +118,7 @@ jobs:
   # Publish to crates.io
   publish-crates:
     name: Publish Crates
-    uses: ./.github/workflows/publish-crates.yml
+    uses: .github/workflows/publish-crates.yml
     needs: [validate, test]
     with:
       version: ${{ needs.validate.outputs.version }}
@@ -129,7 +129,7 @@ jobs:
   # Build and push Docker images
   publish-docker:
     name: Publish Docker Images
-    uses: ./.github/workflows/publish-docker.yml
+    uses: .github/workflows/publish-docker.yml
     needs: [validate, test]
     with:
       version: ${{ needs.validate.outputs.version }}
