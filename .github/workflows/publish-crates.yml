@@ -28,8 +28,10 @@ jobs:
     name: Publish to crates.io
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    if: inputs.dry_run != 'true'
     steps:
+      - name: Check dry run
+        if: inputs.dry_run == 'true'
+        run: echo "Dry run mode - skipping publish"
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
