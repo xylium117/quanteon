@@ -5,7 +5,7 @@ edition = "2024"
 description = "QuantCore - Probability distributions, Monte Carlo simulation, and statistical computation"
 license = "MIT"
 repository = "https://github.com/xylium117/quanteon"
-keywords = ["quantitative", "finance", "statistics", "distributions", "monte-carlo", "risk"]
+keywords = ["quantitative", "finance", "statistics", "distributions", "monte-carlo"]
 categories = ["mathematics", "science", "finance"]
 
 [dependencies]
