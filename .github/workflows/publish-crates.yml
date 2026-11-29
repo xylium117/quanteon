@@ -79,7 +79,7 @@ jobs:
           # Define crate publish order based on dependencies
           crates=(
             "quantcore"
-            "quanteon-data"
+            "qdata"
             "quanteon-portfolio"
             "quanteon-model-calibration"
             "quanteon-viz/crates/quanteon-viz-core"

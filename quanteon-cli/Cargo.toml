@@ -67,7 +67,7 @@ colored = "2.0"
 
 # Quanteon Core (internal - path dependencies for workspace)
 quanteon-core = { path = "../quanteon-core", optional = true }
-quanteon-data = { path = "../quanteon-data", optional = true }
+qdata = { path = "../qdata", optional = true }
 quanteon-portfolio = { path = "../quanteon-portfolio", optional = true }
 quanteon-calibration = { path = "../quanteon-calibration", optional = true }
 
@@ -96,7 +96,7 @@ debug = true
 [workspace]
 members = [
     "quanteon-core",
-    "quanteon-data",
+    "qdata",
     "quanteon-portfolio",
     "quanteon-calibration",
     "quanteon-cli",

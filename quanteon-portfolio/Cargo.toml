@@ -11,7 +11,7 @@ categories = ["finance", "mathematics", "optimization"]
 [dependencies]
 # Core dependencies
 quantcore = { path = "../quantcore", features = ["serde"] }
-quanteon-data = { path = "../quanteon-data" }
+qdata = { path = "../qdata" }
 
 # Linear algebra
 nalgebra = { version = "0.32", features = ["serde", "rayon"] }
