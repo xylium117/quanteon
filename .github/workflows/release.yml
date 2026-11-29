@@ -323,7 +323,7 @@ jobs:
         deploy-docs,
         deploy-staging,
       ]
-    if: always() && github.event.inputs.dry_run != 'true'
+    if: always() && (github.event.inputs.dry_run != 'true' || github.event_name != 'workflow_dispatch')
     steps:
       - name: Send notification
         if: failure()
