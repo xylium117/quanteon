@@ -5,7 +5,6 @@
 [![License](https://img.shields.io/crates/l/quantcore.svg)](https://opensource.org/licenses/MIT)
 [![Rust Version](https://img.shields.io/badge/rust-1.75%2B-orange.svg)](https://www.rust-lang.org)
 [![Edition](https://img.shields.io/badge/edition-2024-blue.svg)](https://doc.rust-lang.org/edition-guide/rust-2024/index.html)
-[![CI](https://github.com/xylium117/quanteon/workflows/CI/badge.svg)](https://github.com/xylium117/quanteon/actions)
 [![Dependencies](https://deps.rs/repo/github/xylium117/quanteon/status.svg)](https://deps.rs/repo/github/xylium117/quanteon)
 
 > **QuantCore** — Core quantitative finance engine providing probability distributions, random number generation, statistical computation, and Monte Carlo simulation.
