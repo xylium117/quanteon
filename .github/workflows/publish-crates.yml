@@ -32,6 +32,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Need full history for git diff
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -47,7 +49,30 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cargo-publish-
 
-      - name: Publish crates in dependency order
+      - name: Install cargo-workspaces
+        run: |
+          cargo install cargo-workspaces --locked 2>/dev/null || echo "cargo-workspaces not available, using fallback"
+
+      - name: Detect changed crates via git diff
+        id: changed-crates
+        run: |
+          # Find last tag (or initial commit if no tags)
+          LAST_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || git rev-list --max-parents=0 HEAD)
+          echo "Last tag/commit: $LAST_TAG"
+
+          # Get crates with Cargo.toml changes since last tag
+          CHANGED=$(git diff --name-only "$LAST_TAG"..HEAD -- '*/Cargo.toml' 2>/dev/null | xargs -I{} dirname {} | sort -u || echo "")
+
+          if [ -n "$CHANGED" ]; then
+            echo "Changed crates (git diff):"
+            echo "$CHANGED" | sed 's/^/  - /'
+            echo "changed_crates=$CHANGED" >> $GITHUB_OUTPUT
+          else
+            echo "No Cargo.toml changes detected via git diff"
+            echo "changed_crates=" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Publish crates (smart: only changed/version-bumped)
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
         run: |
@@ -67,12 +92,84 @@ jobs:
             "quanteon-cli"
           )
 
+          # Get changed crates from git diff (if any)
+          CHANGED_CRATES="${{ steps.changed-crates.outputs.changed_crates }}"
+
+          # Function to get local version from Cargo.toml
+          get_local_version() {
+            grep '^version' "$1/Cargo.toml" 2>/dev/null | head -1 | cut -d'"' -f2
+          }
+
+          # Function to get published version from crates.io
+          get_published_version() {
+            cargo search -q "$1" --limit 1 2>/dev/null | cut -d' ' -f2 | tr -d '"' || echo ""
+          }
+
+          # Function to check if crate should be published
+          should_publish() {
+            local crate_path="$1"
+            local crate_name=$(basename "$crate_path")
+            local local_version=$(get_local_version "$crate_path")
+
+            if [ -z "$local_version" ]; then
+              echo "  → Skipping $crate_name (no version found)"
+              return 1
+            fi
+
+            # If git diff detected changes, only publish those crates
+            if [ -n "$CHANGED_CRATES" ]; then
+              if echo "$CHANGED_CRATES" | grep -q "^$crate_path$"; then
+                echo "  → $crate_name: changed (git diff), will publish v$local_version"
+                return 0
+              else
+                echo "  → Skipping $crate_name v$local_version (no changes since last tag)"
+                return 1
+              fi
+            fi
+
+            # Fallback: version comparison with crates.io
+            local published_version=$(get_published_version "$crate_name")
+
+            if [ -n "$published_version" ] && [ "$local_version" = "$published_version" ]; then
+              echo "  → Skipping $crate_name v$local_version (already published)"
+              return 1
+            elif [ -n "$published_version" ]; then
+              echo "  → $crate_name: version bump v$published_version → v$local_version, will publish"
+              return 0
+            else
+              echo "  → $crate_name: new crate v$local_version, will publish"
+              return 0
+            fi
+          }
+
+          # First, try cargo-workspaces for workspace-aware publishing
+          echo "=== Attempting cargo workspace publish ==="
+          if command -v cargo-workspace &> /dev/null; then
+            # Dry-run first to see what would be published
+            echo "Running cargo workspace publish --dry-run..."
+            if cargo workspace publish --dry-run 2>&1 | tee /tmp/workspace_publish.log; then
+              echo "Dry-run successful, publishing..."
+              if cargo workspace publish 2>&1; then
+                echo "=== cargo workspace publish succeeded ==="
+                exit 0
+              fi
+            fi
+            echo "cargo workspace publish failed or not applicable, falling back to manual publish"
+          else
+            echo "cargo-workspaces not installed, using manual publish"
+          fi
+
+          echo "=== Manual smart publish ==="
           for crate in "${crates[@]}"; do
             if [ -f "$crate/Cargo.toml" ]; then
-              echo "Publishing $crate..."
-              cargo publish -p $(basename $crate) --manifest-path "$crate/Cargo.toml" --locked
-              sleep 15  # Wait for crates.io to index
+              if should_publish "$crate"; then
+                echo "Publishing $crate..."
+                cargo publish -p $(basename "$crate") --manifest-path "$crate/Cargo.toml" --locked
+                sleep 15  # Wait for crates.io to index
+              fi
             else
               echo "Skipping $crate (not found)"
             fi
           done
+
+          echo "=== Publish complete ==="
