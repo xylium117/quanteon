@@ -42,6 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.extract_version.outputs.version }}
+      version_no_v: ${{ steps.extract_version_no_v.outputs.version_no_v }}
       crates: ${{ steps.extract_crates.outputs.crates }}
       is_prerelease: ${{ steps.check_prerelease.outputs.is_prerelease }}
     steps:
@@ -57,6 +58,11 @@ jobs:
           else
             echo "version=${GITHUB_REF#refs/tags/}" >> $GITHUB_OUTPUT
           fi
+      - name: Extract version without v prefix
+        id: extract_version_no_v
+        run: |
+          VERSION="${{ steps.extract_version.outputs.version }}"
+          echo "version_no_v=${VERSION#v}" >> $GITHUB_OUTPUT
       - name: Extract crate names
         id: extract_crates
         run: |
@@ -238,12 +244,12 @@ jobs:
 
             ### Python (PyPI)
             ```bash
-            pip install quanteon-viz==${{ needs.validate.outputs.version#v }}
+            pip install quanteon-viz==${{ needs.validate.outputs.version_no_v }}
             ```
 
             ### TypeScript (npm)
             ```bash
-            npm install @quanteon/sdk@${{ needs.validate.outputs.version#v }}
+            npm install @quanteon/sdk@${{ needs.validate.outputs.version_no_v }}
             ```
           draft: false
           prerelease: ${{ needs.validate.outputs.is_prerelease }}

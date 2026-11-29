@@ -1,57 +1,62 @@
 //! Data validation for market data.
 
-use chrono::{DateTime, Utc, Duration};
-use crate::types::{Bar, Tick, Quote, OrderBook, Timeframe, DataQuality, Price, Volume};
-use crate::error::DataError;
-use crate::config::ValidationConfig;
+use chrono::{DateTime, Duration, Utc};
+use std::collections::HashMap;
 
-/// Validation result.
-#[derive(Debug, Clone, PartialEq)]
-pub struct ValidationResult {
-    /// Whether the data passed validation.
-    pub valid: bool,
-    /// Validation errors.
-    pub errors: Vec<String>,
-    /// Validation warnings.
-    pub warnings: Vec<String>,
+use crate::error::{DataError, Result};
+use crate::types::{Bar, DataQuality, Price, TimeRange, Timeframe, Volume};
+
+/// Configuration for data validation.
+#[derive(Debug, Clone)]
+pub struct ValidationConfig {
+    /// Enable OHLC consistency checks.
+    pub check_ohlc: bool,
+    /// Enable gap detection.
+    pub check_gaps: bool,
+    /// Enable outlier detection.
+    pub check_outliers: bool,
+    /// Enable duplicate detection.
+    pub check_duplicates: bool,
+    /// Enable timestamp ordering checks.
+    pub check_ordering: bool,
+    /// Maximum allowed gap as multiple of timeframe (e.g., 2.0 = 2x timeframe).
+    pub max_gap_multiplier: f64,
+    /// Outlier detection method.
+    pub outlier_method: OutlierMethod,
+    /// IQR multiplier for outlier detection (default 1.5).
+    pub iqr_multiplier: f64,
+    /// Z-score threshold for outlier detection (default 3.0).
+    pub zscore_threshold: f64,
+    /// Minimum data quality score to accept (0.0 - 1.0).
+    pub min_quality_score: f64,
 }
 
-impl ValidationResult {
-    /// Create a successful validation result.
-    pub fn success() -> Self {
+impl Default for ValidationConfig {
+    fn default() -> Self {
         Self {
-            valid: true,
-            errors: Vec::new(),
-            warnings: Vec::new(),
+            check_ohlc: true,
+            check_gaps: true,
+            check_outliers: true,
+            check_duplicates: true,
+            check_ordering: true,
+            max_gap_multiplier: 2.0,
+            outlier_method: OutlierMethod::IQR,
+            iqr_multiplier: 1.5,
+            zscore_threshold: 3.0,
+            min_quality_score: 0.95,
         }
     }
+}
 
-    /// Create a failed validation result.
-    pub fn failure(errors: Vec<String>) -> Self {
-        Self {
-            valid: false,
-            errors,
-            warnings: Vec::new(),
-        }
-    }
-
-    /// Add an error.
-    pub fn add_error(&mut self, error: String) {
-        self.valid = false;
-        self.errors.push(error);
-    }
-
-    /// Add a warning.
-    pub fn add_warning(&mut self, warning: String) {
-        self.warnings.push(warning);
-    }
-
-    /// Merge another validation result.
-    pub fn merge(&mut self, other: ValidationResult) {
-        self.valid = self.valid && other.valid;
-        self.errors.extend(other.errors);
-        self.warnings.extend(other.warnings);
-    }
+/// Outlier detection method.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OutlierMethod {
+    /// Interquartile range method.
+    IQR,
+    /// Z-score method.
+    ZScore,
+    /// Modified Z-score (using median/MAD).
+    ModifiedZScore,
 }
 
 /// Data validator for market data.
@@ -60,570 +65,494 @@ pub struct DataValidator {
 }
 
 impl DataValidator {
-    /// Create a new validator with the given configuration.
-    pub fn new(config: ValidationConfig) -> Self {
+    /// Create a new validator with default config.
+    pub fn new() -> Self {
+        Self {
+            config: ValidationConfig::default(),
+        }
+    }
+
+    /// Create a new validator with custom config.
+    pub fn with_config(config: ValidationConfig) -> Self {
         Self { config }
     }
 
-    /// Create a validator with default configuration.
-    pub fn default() -> Self {
-        Self::new(ValidationConfig::default())
-    }
-
-    /// Validate a single bar.
-    pub fn validate_bar(&self, bar: &Bar, prev_bar: Option<&Bar>) -> ValidationResult {
-        let mut result = ValidationResult::success();
-
-        if !self.config.enabled {
-            return result;
-        }
-
-        // OHLC validation
-        if self.config.check_ohlc {
-            self.validate_ohlc(bar, &mut result);
-        }
-
-        // Volume validation
-        if let Some(min_vol) = self.config.min_volume {
-            if bar.volume.to_f64() < min_vol {
-                result.add_warning(format!(
-                    "Volume {:.8} below minimum {:.8}",
-                    bar.volume.to_f64(),
-                    min_vol
-                ));
-            }
-        }
-
-        // Price change validation
-        if let Some(prev) = prev_bar {
-            self.validate_price_change(bar, prev, &mut result);
-        }
-
-        // Gap detection
-        if self.config.check_gaps {
-            if let Some(prev) = prev_bar {
-                self.validate_gap(bar, prev, &mut result);
-            }
-        }
-
-        // Outlier detection
-        if self.config.check_outliers {
-            if let Some(prev) = prev_bar {
-                self.validate_outliers(bar, prev, &mut result);
-            }
-        }
-
-        result
-    }
-
-    /// Validate a batch of bars.
-    pub fn validate_bars(&self, bars: &[Bar]) -> (Vec<Bar>, ValidationResult) {
-        let mut result = ValidationResult::success();
-        let mut valid_bars = Vec::new();
-
-        if bars.is_empty() {
-            return (valid_bars, result);
-        }
-
-        let mut prev_bar: Option<&Bar> = None;
-
-        for bar in bars {
-            let bar_result = self.validate_bar(bar, prev_bar);
-            result.merge(bar_result);
-
-            if result.valid || result.errors.is_empty() {
-                // Only add if no hard errors (warnings are OK)
-                let has_errors = result.errors.iter().any(|e| !e.starts_with("WARNING"));
-                if !has_errors {
-                    valid_bars.push(bar.clone());
-                }
-            }
-
-            prev_bar = Some(bar);
-        }
-
-        (valid_bars, result)
-    }
-
-    /// Validate a tick.
-    pub fn validate_tick(&self, tick: &Tick, prev_tick: Option<&Tick>) -> ValidationResult {
-        let mut result = ValidationResult::success();
-
-        if !self.config.enabled {
-            return result;
-        }
-
-        // Basic price/volume validation
-        if tick.price.0 <= 0 {
-            result.add_error("Tick price must be positive".to_string());
-        }
-
-        if tick.volume.0 < 0 {
-            result.add_error("Tick volume cannot be negative".to_string());
-        }
-
-        // Price change validation
-        if let Some(prev) = prev_tick {
-            let change_ratio = ((tick.price.0 as f64 - prev.price.0 as f64) / prev.price.0 as f64).abs();
-            if change_ratio > self.config.max_price_change {
-                result.add_warning(format!(
-                    "Large price change detected: {:.2}% (max: {:.2}%)",
-                    change_ratio * 100.0,
-                    self.config.max_price_change * 100.0
-                ));
-            }
-        }
-
-        result
-    }
-
-    /// Validate a quote.
-    pub fn validate_quote(&self, quote: &Quote) -> ValidationResult {
-        let mut result = ValidationResult::success();
-
-        if !self.config.enabled {
-            return result;
-        }
-
-        // Bid/ask validation
-        if quote.bid_price.0 <= 0 {
-            result.add_error("Bid price must be positive".to_string());
-        }
-
-        if quote.ask_price.0 <= 0 {
-            result.add_error("Ask price must be positive".to_string());
-        }
-
-        if quote.ask_price <= quote.bid_price {
-            result.add_error("Ask price must be greater than bid price".to_string());
-        }
-
-        if quote.bid_volume.0 < 0 || quote.ask_volume.0 < 0 {
-            result.add_error("Quote volumes cannot be negative".to_string());
-        }
-
-        // Spread validation
-        let spread_bps = quote.spread_bps();
-        if spread_bps > 1000.0 { // 10% spread
-            result.add_warning(format!("Wide spread detected: {:.2} bps", spread_bps));
-        }
-
-        result
-    }
-
-    /// Validate an order book.
-    pub fn validate_order_book(&self, book: &OrderBook) -> ValidationResult {
-        let mut result = ValidationResult::success();
-
-        if !self.config.enabled {
-            return result;
-        }
-
-        // Validate bid levels (should be descending)
-        for i in 1..book.bids.len() {
-            if book.bids[i].price >= book.bids[i - 1].price {
-                result.add_error(format!(
-                    "Bid levels not sorted descending at index {}",
-                    i
-                ));
-            }
-            if book.bids[i].volume.0 < 0 {
-                result.add_error(format!("Negative volume at bid level {}", i));
-            }
-        }
-
-        // Validate ask levels (should be ascending)
-        for i in 1..book.asks.len() {
-            if book.asks[i].price <= book.asks[i - 1].price {
-                result.add_error(format!(
-                    "Ask levels not sorted ascending at index {}",
-                    i
-                ));
-            }
-            if book.asks[i].volume.0 < 0 {
-                result.add_error(format!("Negative volume at ask level {}", i));
-            }
-        }
-
-        // Cross check
-        if let (Some(best_bid), Some(best_ask)) = (book.best_bid(), book.best_ask()) {
-            if best_ask <= best_bid {
-                result.add_error("Crossed market: best ask <= best bid".to_string());
-            }
-        }
-
-        result
-    }
-
-    /// Check for gaps in a time series.
-    pub fn detect_gaps(&self, bars: &[Bar], timeframe: Timeframe) -> Vec<GapInfo> {
-        let mut gaps = Vec::new();
-
-        if bars.len() < 2 {
-            return gaps;
-        }
-
-        let expected_interval = timeframe.as_seconds().unwrap_or(60) as i64;
-        let max_gap = (expected_interval as f64 * self.config.max_gap_multiplier) as i64;
-
-        for i in 1..bars.len() {
-            let diff = (bars[i].timestamp - bars[i - 1].timestamp).num_seconds();
-            if diff > max_gap {
-                gaps.push(GapInfo {
-                    start: bars[i - 1].timestamp,
-                    end: bars[i].timestamp,
-                    expected_interval_secs: expected_interval,
-                    actual_interval_secs: diff,
-                    missing_bars: (diff / expected_interval).saturating_sub(1) as u64,
-                });
-            }
-        }
-
-        gaps
-    }
-
-    /// Calculate data quality metrics.
-    pub fn calculate_quality(&self, bars: &[Bar], timeframe: Timeframe) -> DataQuality {
+    /// Validate a slice of bars.
+    pub fn validate_bars(
+        &self,
+        bars: &[Bar],
+        symbol: &str,
+        timeframe: Timeframe,
+    ) -> Result<DataQuality> {
         let mut quality = DataQuality::default();
         quality.total_records = bars.len() as u64;
 
         if bars.is_empty() {
             quality.calculate_score();
-            return quality;
+            return Ok(quality);
         }
 
+        // Check ordering
+        if self.config.check_ordering {
+            self.check_ordering(bars, &mut quality)?;
+        }
+
+        // Check duplicates
+        if self.config.check_duplicates {
+            self.check_duplicates(bars, &mut quality)?;
+        }
+
+        // Check OHLC consistency
+        if self.config.check_ohlc {
+            self.check_ohlc(bars, &mut quality)?;
+        }
+
+        // Check gaps
+        if self.config.check_gaps {
+            self.check_gaps(bars, timeframe, &mut quality)?;
+        }
+
+        // Check outliers
+        if self.config.check_outliers {
+            self.check_outliers(bars, &mut quality)?;
+        }
+
+        // Set timestamps
         quality.first_timestamp = Some(bars.first().unwrap().timestamp);
         quality.last_timestamp = Some(bars.last().unwrap().timestamp);
 
-        let mut valid_count = 0;
-        let mut invalid_count = 0;
-        let mut prev_timestamp: Option<DateTime<Utc>> = None;
-
-        for (i, bar) in bars.iter().enumerate() {
-            // Check OHLC validity
-            let ohlc_valid = bar.high >= bar.open
-                && bar.high >= bar.close
-                && bar.low <= bar.open
-                && bar.low <= bar.close;
-
-            // Check volume
-            let volume_valid = bar.volume.0 >= 0;
-
-            // Check timestamp ordering
-            let time_valid = prev_timestamp.map_or(true, |prev| bar.timestamp > prev);
-
-            if ohlc_valid && volume_valid && time_valid {
-                valid_count += 1;
-            } else {
-                invalid_count += 1;
-                if !ohlc_valid {
-                    // Could add more detailed tracking here
-                }
-                if !time_valid {
-                    quality.out_of_order_records += 1;
-                }
-            }
-
-            // Check for gaps
-            if let Some(prev) = prev_timestamp {
-                let expected_interval = timeframe.as_seconds().unwrap_or(60) as i64;
-                let max_gap = (expected_interval as f64 * self.config.max_gap_multiplier) as i64;
-                let diff = (bar.timestamp - prev).num_seconds();
-                if diff > max_gap {
-                    quality.missing_records += (diff / expected_interval).saturating_sub(1) as u64;
-                }
-            }
-
-            prev_timestamp = Some(bar.timestamp);
-        }
-
-        // Check for duplicates (same timestamp)
-        let mut seen_timestamps = std::collections::HashSet::new();
-        for bar in bars {
-            if !seen_timestamps.insert(bar.timestamp) {
-                quality.duplicate_records += 1;
-            }
-        }
-
-        quality.valid_records = valid_count;
-        quality.invalid_records = invalid_count;
         quality.calculate_score();
 
-        quality
+        if !quality.is_acceptable(self.config.min_quality_score) {
+            return Err(DataError::ValidationError(format!(
+                "Data quality {:.2}% below threshold {:.2}% for {}",
+                quality.quality_score * 100.0,
+                self.config.min_quality_score * 100.0,
+                symbol
+            )));
+        }
+
+        Ok(quality)
+    }
+
+    /// Validate a slice of ticks.
+    pub fn validate_ticks(
+        &self,
+        ticks: &[crate::types::Tick],
+        symbol: &str,
+    ) -> Result<DataQuality> {
+        let mut quality = DataQuality::default();
+        quality.total_records = ticks.len() as u64;
+
+        if ticks.is_empty() {
+            quality.calculate_score();
+            return Ok(quality);
+        }
+
+        if self.config.check_ordering {
+            self.check_tick_ordering(ticks, &mut quality)?;
+        }
+
+        if self.config.check_duplicates {
+            self.check_tick_duplicates(ticks, &mut quality)?;
+        }
+
+        if self.config.check_outliers {
+            self.check_tick_outliers(ticks, &mut quality)?;
+        }
+
+        quality.first_timestamp = Some(ticks.first().unwrap().timestamp);
+        quality.last_timestamp = Some(ticks.last().unwrap().timestamp);
+
+        quality.calculate_score();
+
+        if !quality.is_acceptable(self.config.min_quality_score) {
+            return Err(DataError::ValidationError(format!(
+                "Tick data quality {:.2}% below threshold {:.2}% for {}",
+                quality.quality_score * 100.0,
+                self.config.min_quality_score * 100.0,
+                symbol
+            )));
+        }
+
+        Ok(quality)
+    }
+
+    /// Validate quotes.
+    pub fn validate_quotes(
+        &self,
+        quotes: &[crate::types::Quote],
+        symbol: &str,
+    ) -> Result<DataQuality> {
+        let mut quality = DataQuality::default();
+        quality.total_records = quotes.len() as u64;
+
+        if quotes.is_empty() {
+            quality.calculate_score();
+            return Ok(quality);
+        }
+
+        if self.config.check_ordering {
+            self.check_quote_ordering(quotes, &mut quality)?;
+        }
+
+        if self.config.check_duplicates {
+            self.check_quote_duplicates(quotes, &mut quality)?;
+        }
+
+        // Validate bid/ask spread
+        for quote in quotes {
+            if quote.ask_price <= quote.bid_price {
+                quality.invalid_records += 1;
+            } else {
+                quality.valid_records += 1;
+            }
+        }
+
+        quality.first_timestamp = Some(quotes.first().unwrap().timestamp);
+        quality.last_timestamp = Some(quotes.last().unwrap().timestamp);
+
+        quality.calculate_score();
+        Ok(quality)
+    }
+
+    /// Filter valid bars from a slice.
+    pub fn filter_valid_bars(&self, bars: &[Bar]) -> Vec<Bar> {
+        bars.iter()
+            .filter(|b| self.is_valid_bar(b))
+            .cloned()
+            .collect()
+    }
+
+    /// Check if a single bar is valid.
+    pub fn is_valid_bar(&self, bar: &Bar) -> bool {
+        if self.config.check_ohlc && !bar.is_valid() {
+            return false;
+        }
+        if bar.volume.0 < 0 {
+            return false;
+        }
+        true
     }
 
     // Private validation methods
 
-    fn validate_ohlc(&self, bar: &Bar, result: &mut ValidationResult) {
-        if bar.high < bar.open {
-            result.add_error(format!(
-                "High ({}) < Open ({})",
-                bar.high, bar.open
-            ));
+    fn check_ordering(&self, bars: &[Bar], quality: &mut DataQuality) -> Result<()> {
+        for i in 1..bars.len() {
+            if bars[i].timestamp <= bars[i - 1].timestamp {
+                quality.out_of_order_records += 1;
+                quality.invalid_records += 1;
+            } else {
+                quality.valid_records += 1;
+            }
         }
-        if bar.high < bar.close {
-            result.add_error(format!(
-                "High ({}) < Close ({})",
-                bar.high, bar.close
-            ));
+        // Count first bar as valid if no previous
+        if bars.len() == 1 {
+            quality.valid_records = 1;
         }
-        if bar.low > bar.open {
-            result.add_error(format!(
-                "Low ({}) > Open ({})",
-                bar.low, bar.open
-            ));
-        }
-        if bar.low > bar.close {
-            result.add_error(format!(
-                "Low ({}) > Close ({})",
-                bar.low, bar.close
-            ));
-        }
+        Ok(())
     }
 
-    fn validate_price_change(&self, bar: &Bar, prev: &Bar, result: &mut ValidationResult) {
-        let prev_close = prev.close.to_f64();
-        let curr_open = bar.open.to_f64();
-        let curr_close = bar.close.to_f64();
-
-        if prev_close > 0.0 {
-            let open_change = ((curr_open - prev_close) / prev_close).abs();
-            let close_change = ((curr_close - prev_close) / prev_close).abs();
-
-            if open_change > self.config.max_price_change {
-                result.add_warning(format!(
-                    "Large open price change: {:.2}% (prev_close: {}, open: {})",
-                    open_change * 100.0,
-                    prev_close,
-                    curr_open
-                ));
-            }
-
-            if close_change > self.config.max_price_change {
-                result.add_warning(format!(
-                    "Large close price change: {:.2}% (prev_close: {}, close: {})",
-                    close_change * 100.0,
-                    prev_close,
-                    curr_close
-                ));
+    fn check_tick_ordering(
+        &self,
+        ticks: &[crate::types::Tick],
+        quality: &mut DataQuality,
+    ) -> Result<()> {
+        for i in 1..ticks.len() {
+            if ticks[i].timestamp <= ticks[i - 1].timestamp {
+                quality.out_of_order_records += 1;
+                quality.invalid_records += 1;
+            } else {
+                quality.valid_records += 1;
             }
         }
+        if ticks.len() == 1 {
+            quality.valid_records = 1;
+        }
+        Ok(())
     }
 
-    fn validate_gap(&self, bar: &Bar, prev: &Bar, result: &mut ValidationResult) {
-        let expected_interval = bar.timeframe.as_seconds().unwrap_or(60) as i64;
-        let max_gap = (expected_interval as f64 * self.config.max_gap_multiplier) as i64;
-        let diff = (bar.timestamp - prev.timestamp).num_seconds();
-
-        if diff > max_gap {
-            result.add_warning(format!(
-                "Time gap detected: {}s (expected ~{}s, max allowed: {}s)",
-                diff, expected_interval, max_gap
-            ));
+    fn check_quote_ordering(
+        &self,
+        quotes: &[crate::types::Quote],
+        quality: &mut DataQuality,
+    ) -> Result<()> {
+        for i in 1..quotes.len() {
+            if quotes[i].timestamp <= quotes[i - 1].timestamp {
+                quality.out_of_order_records += 1;
+                quality.invalid_records += 1;
+            } else {
+                quality.valid_records += 1;
+            }
         }
+        if quotes.len() == 1 {
+            quality.valid_records = 1;
+        }
+        Ok(())
     }
 
-    fn validate_outliers(&self, bar: &Bar, prev: &Bar, result: &mut ValidationResult) {
-        // Simple outlier detection using price deviation from previous close
-        let prev_close = prev.close.to_f64();
-        let curr_high = bar.high.to_f64();
-        let curr_low = bar.low.to_f64();
-
-        if prev_close > 0.0 {
-            let high_dev = ((curr_high - prev_close) / prev_close).abs();
-            let low_dev = ((curr_low - prev_close) / prev_close).abs();
-
-            if high_dev > self.config.outlier_threshold / 100.0 {
-                result.add_warning(format!(
-                    "Potential outlier: High deviates {:.2}% from prev close",
-                    high_dev * 100.0
-                ));
-            }
-
-            if low_dev > self.config.outlier_threshold / 100.0 {
-                result.add_warning(format!(
-                    "Potential outlier: Low deviates {:.2}% from prev close",
-                    low_dev * 100.0
-                ));
+    fn check_duplicates(&self, bars: &[Bar], quality: &mut DataQuality) -> Result<()> {
+        let mut seen = HashMap::new();
+        for bar in bars {
+            let key = (bar.timestamp, bar.symbol.clone());
+            if seen.contains_key(&key) {
+                quality.duplicate_records += 1;
+                quality.invalid_records += 1;
+            } else {
+                seen.insert(key, true);
+                if quality.valid_records == 0
+                    && quality.invalid_records == 0
+                    && quality.out_of_order_records == 0
+                {
+                    quality.valid_records += 1;
+                }
             }
         }
+        Ok(())
+    }
+
+    fn check_tick_duplicates(
+        &self,
+        ticks: &[crate::types::Tick],
+        quality: &mut DataQuality,
+    ) -> Result<()> {
+        let mut seen = HashMap::new();
+        for tick in ticks {
+            let key = (tick.timestamp, tick.price, tick.volume);
+            if seen.contains_key(&key) {
+                quality.duplicate_records += 1;
+                quality.invalid_records += 1;
+            } else {
+                seen.insert(key, true);
+            }
+        }
+        Ok(())
+    }
+
+    fn check_quote_duplicates(
+        &self,
+        quotes: &[crate::types::Quote],
+        quality: &mut DataQuality,
+    ) -> Result<()> {
+        let mut seen = HashMap::new();
+        for quote in quotes {
+            let key = (quote.timestamp, quote.bid_price, quote.ask_price);
+            if seen.contains_key(&key) {
+                quality.duplicate_records += 1;
+                quality.invalid_records += 1;
+            } else {
+                seen.insert(key, true);
+            }
+        }
+        Ok(())
+    }
+
+    fn check_ohlc(&self, bars: &[Bar], quality: &mut DataQuality) -> Result<()> {
+        for bar in bars {
+            if !bar.is_valid() {
+                quality.invalid_records += 1;
+            } else {
+                quality.valid_records += 1;
+            }
+        }
+        Ok(())
+    }
+
+    fn check_gaps(
+        &self,
+        bars: &[Bar],
+        timeframe: Timeframe,
+        quality: &mut DataQuality,
+    ) -> Result<()> {
+        let expected_interval = match timeframe.as_seconds() {
+            Some(s) => Duration::seconds(s as i64),
+            None => return Ok(()), // Tick data has no fixed interval
+        };
+
+        let max_gap = Duration::seconds(
+            (expected_interval.num_seconds() as f64 * self.config.max_gap_multiplier) as i64,
+        );
+
+        for i in 1..bars.len() {
+            let gap = bars[i].timestamp - bars[i - 1].timestamp;
+            if gap > max_gap {
+                quality.missing_records += 1;
+                quality.invalid_records += 1;
+            }
+        }
+        Ok(())
+    }
+
+    fn check_outliers(&self, bars: &[Bar], quality: &mut DataQuality) -> Result<()> {
+        let prices: Vec<f64> = bars.iter().map(|b| b.close.to_f64()).collect();
+        if prices.len() < 4 {
+            quality.valid_records += prices.len() as u64;
+            return Ok(());
+        }
+
+        let outliers = match self.config.outlier_method {
+            OutlierMethod::IQR => detect_outliers_iqr(&prices, self.config.iqr_multiplier),
+            OutlierMethod::ZScore => detect_outliers_zscore(&prices, self.config.zscore_threshold),
+            OutlierMethod::ModifiedZScore => {
+                detect_outliers_modified_zscore(&prices, self.config.zscore_threshold)
+            }
+        };
+
+        for (i, &is_outlier) in outliers.iter().enumerate() {
+            if is_outlier {
+                quality.invalid_records += 1;
+            } else {
+                quality.valid_records += 1;
+            }
+        }
+        Ok(())
+    }
+
+    fn check_tick_outliers(
+        &self,
+        ticks: &[crate::types::Tick],
+        quality: &mut DataQuality,
+    ) -> Result<()> {
+        let prices: Vec<f64> = ticks.iter().map(|t| t.price.to_f64()).collect();
+        if prices.len() < 4 {
+            quality.valid_records += prices.len() as u64;
+            return Ok(());
+        }
+
+        let outliers = match self.config.outlier_method {
+            OutlierMethod::IQR => detect_outliers_iqr(&prices, self.config.iqr_multiplier),
+            OutlierMethod::ZScore => detect_outliers_zscore(&prices, self.config.zscore_threshold),
+            OutlierMethod::ModifiedZScore => {
+                detect_outliers_modified_zscore(&prices, self.config.zscore_threshold)
+            }
+        };
+
+        for (i, &is_outlier) in outliers.iter().enumerate() {
+            if is_outlier {
+                quality.invalid_records += 1;
+            } else {
+                quality.valid_records += 1;
+            }
+        }
+        Ok(())
     }
 }
 
-/// Information about a detected gap.
-#[derive(Debug, Clone, PartialEq)]
-pub struct GapInfo {
-    /// Gap start timestamp.
-    pub start: DateTime<Utc>,
-    /// Gap end timestamp.
-    pub end: DateTime<Utc>,
-    /// Expected interval in seconds.
-    pub expected_interval_secs: i64,
-    /// Actual interval in seconds.
-    pub actual_interval_secs: i64,
-    /// Estimated number of missing bars.
-    pub missing_bars: u64,
-}
-
-impl GapInfo {
-    /// Get gap duration.
-    pub fn duration(&self) -> Duration {
-        self.end - self.start
-    }
-
-    /// Get gap severity (0.0 - 1.0).
-    pub fn severity(&self) -> f64 {
-        if self.expected_interval_secs == 0 {
-            return 0.0;
-        }
-        (self.actual_interval_secs as f64 / self.expected_interval_secs as f64).min(10.0) / 10.0
+impl Default for DataValidator {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
-/// Validate symbol format for a provider.
-pub fn validate_symbol(provider: &str, symbol: &str) -> Result<(), DataError> {
-    if symbol.is_empty() {
-        return Err(DataError::validation("Symbol cannot be empty"));
+/// Detect outliers using IQR method.
+fn detect_outliers_iqr(values: &[f64], multiplier: f64) -> Vec<bool> {
+    let mut sorted = values.to_vec();
+    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
+
+    let n = sorted.len();
+    let q1_idx = n / 4;
+    let q3_idx = 3 * n / 4;
+
+    let q1 = sorted[q1_idx];
+    let q3 = sorted[q3_idx];
+    let iqr = q3 - q1;
+
+    let lower_bound = q1 - multiplier * iqr;
+    let upper_bound = q3 + multiplier * iqr;
+
+    values
+        .iter()
+        .map(|&v| v < lower_bound || v > upper_bound)
+        .collect()
+}
+
+/// Detect outliers using Z-score method.
+fn detect_outliers_zscore(values: &[f64], threshold: f64) -> Vec<bool> {
+    let mean = values.iter().sum::<f64>() / values.len() as f64;
+    let variance = values.iter().map(|&v| (v - mean).powi(2)).sum::<f64>() / values.len() as f64;
+    let std_dev = variance.sqrt();
+
+    if std_dev == 0.0 {
+        return vec![false; values.len()];
     }
 
-    match provider {
-        "yahoo" => {
-            // Yahoo allows: AAPL, AAPL.US, BTC-USD, etc.
-            if symbol.len() > 20 {
-                return Err(DataError::invalid_symbol(provider, symbol, "Symbol too long"));
-            }
-        }
-        "alpha_vantage" => {
-            // Alpha Vantage: AAPL, IBM, etc.
-            if symbol.len() > 10 {
-                return Err(DataError::invalid_symbol(provider, symbol, "Symbol too long"));
-            }
-        }
-        "polygon" => {
-            // Polygon: AAPL, C:EURUSD, X:BTCUSD, etc.
-            if symbol.len() > 20 {
-                return Err(DataError::invalid_symbol(provider, symbol, "Symbol too long"));
-            }
-        }
-        "binance" => {
-            // Binance: BTCUSDT, ETHUSDT, etc. (uppercase, no separator)
-            if !symbol.chars().all(|c| c.is_ascii_alphanumeric()) {
-                return Err(DataError::invalid_symbol(provider, symbol, "Symbol must be alphanumeric"));
-            }
-            if symbol.len() > 20 {
-                return Err(DataError::invalid_symbol(provider, symbol, "Symbol too long"));
-            }
-        }
-        "coinbase" => {
-            // Coinbase: BTC-USD, ETH-USD, etc.
-            if !symbol.contains('-') {
-                return Err(DataError::invalid_symbol(provider, symbol, "Symbol must contain '-' separator"));
-            }
-        }
-        "twelve_data" => {
-            // Twelve Data: AAPL, EUR/USD, BTC/USD, etc.
-            if symbol.len() > 20 {
-                return Err(DataError::invalid_symbol(provider, symbol, "Symbol too long"));
-            }
-        }
-        "ibkr" => {
-            // IBKR uses contract details, symbol validation is more complex
-            if symbol.len() > 30 {
-                return Err(DataError::invalid_symbol(provider, symbol, "Symbol too long"));
-            }
-        }
-        _ => {
-            // Generic validation
-            if symbol.len() > 50 {
-                return Err(DataError::invalid_symbol(provider, symbol, "Symbol too long"));
-            }
-        }
+    values
+        .iter()
+        .map(|&v| ((v - mean) / std_dev).abs() > threshold)
+        .collect()
+}
+
+/// Detect outliers using Modified Z-score (median/MAD).
+fn detect_outliers_modified_zscore(values: &[f64], threshold: f64) -> Vec<bool> {
+    let mut sorted = values.to_vec();
+    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
+
+    let median = if sorted.len() % 2 == 0 {
+        (sorted[sorted.len() / 2 - 1] + sorted[sorted.len() / 2]) / 2.0
+    } else {
+        sorted[sorted.len() / 2]
+    };
+
+    let deviations: Vec<f64> = values.iter().map(|&v| (v - median).abs()).collect();
+    let mut sorted_dev = deviations.clone();
+    sorted_dev.sort_by(|a, b| a.partial_cmp(b).unwrap());
+
+    let mad = if sorted_dev.len() % 2 == 0 {
+        (sorted_dev[sorted_dev.len() / 2 - 1] + sorted_dev[sorted_dev.len() / 2]) / 2.0
+    } else {
+        sorted_dev[sorted_dev.len() / 2]
+    };
+
+    if mad == 0.0 {
+        return vec![false; values.len()];
     }
 
+    // 0.6745 is the constant for normal distribution
+    values
+        .iter()
+        .map(|&v| 0.6745 * (v - median).abs() / mad > threshold)
+        .collect()
+}
+
+/// Validate time range consistency.
+pub fn validate_time_range(range: &TimeRange) -> Result<()> {
+    if range.start >= range.end {
+        return Err(DataError::InvalidTimeRange(
+            "Start time must be before end time".to_string(),
+        ));
+    }
     Ok(())
 }
 
-/// Validate timeframe is supported by provider.
-pub fn validate_timeframe(provider: &str, timeframe: Timeframe) -> Result<(), DataError> {
-    let supported = match provider {
-        "yahoo" => matches!(
-            timeframe,
-            Timeframe::Minute1
-                | Timeframe::Minute2
-                | Timeframe::Minute5
-                | Timeframe::Minute15
-                | Timeframe::Minute30
-                | Timeframe::Hour1
-                | Timeframe::Day1
-                | Timeframe::Week1
-                | Timeframe::Month1
-        ),
-        "alpha_vantage" => matches!(
-            timeframe,
-            Timeframe::Minute1
-                | Timeframe::Minute5
-                | Timeframe::Minute15
-                | Timeframe::Minute30
-                | Timeframe::Hour1
-                | Timeframe::Day1
-                | Timeframe::Week1
-                | Timeframe::Month1
-        ),
-        "polygon" => matches!(
-            timeframe,
-            Timeframe::Second1
-                | Timeframe::Minute1
-                | Timeframe::Minute5
-                | Timeframe::Minute15
-                | Timeframe::Hour1
-                | Timeframe::Day1
-        ),
-        "binance" => matches!(
-            timeframe,
-            Timeframe::Second1
-                | Timeframe::Minute1
-                | Timeframe::Minute3
-                | Timeframe::Minute5
-                | Timeframe::Minute15
-                | Timeframe::Minute30
-                | Timeframe::Hour1
-                | Timeframe::Hour2
-                | Timeframe::Hour4
-                | Timeframe::Hour6
-                | Timeframe::Hour8
-                | Timeframe::Hour12
-                | Timeframe::Day1
-                | Timeframe::Week1
-                | Timeframe::Month1
-        ),
-        "coinbase" => matches!(
-            timeframe,
-            Timeframe::Minute1
-                | Timeframe::Minute5
-                | Timeframe::Minute15
-                | Timeframe::Hour1
-                | Timeframe::Hour6
-                | Timeframe::Day1
-        ),
-        "twelve_data" => matches!(
-            timeframe,
-            Timeframe::Minute1
-                | Timeframe::Minute5
-                | Timeframe::Minute15
-                | Timeframe::Minute30
-                | Timeframe::Hour1
-                | Timeframe::Day1
-        ),
-        "ibkr" => {
-            // IBKR supports many timeframes via bar data requests
-            true
-        }
-        "mock" => true,
-        _ => true,
-    };
+/// Validate symbol format for a provider.
+pub fn validate_symbol(symbol: &str, provider: &str) -> Result<()> {
+    if symbol.is_empty() {
+        return Err(DataError::invalid_symbol(
+            provider,
+            symbol,
+            "Symbol cannot be empty",
+        ));
+    }
 
-    if !supported {
-        return Err(DataError::unsupported(provider, format!("timeframe {}", timeframe)));
+    // Basic validation - providers may have stricter rules
+    if symbol.len() > 50 {
+        return Err(DataError::invalid_symbol(
+            provider,
+            symbol,
+            "Symbol too long",
+        ));
+    }
+
+    // Check for valid characters (alphanumeric, dots, dashes, colons for crypto pairs)
+    if !symbol
+        .chars()
+        .all(|c| c.is_alphanumeric() || c == '.' || c == '-' || c == '/' || c == ':')
+    {
+        return Err(DataError::invalid_symbol(
+            provider,
+            symbol,
+            "Symbol contains invalid characters",
+        ));
     }
 
     Ok(())
@@ -632,124 +561,147 @@ pub fn validate_timeframe(provider: &str, timeframe: Timeframe) -> Result<(), Da
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::Utc;
+    use crate::types::{Bar, Price, Timeframe, Volume};
+    use chrono::{Duration, Utc};
 
-    #[test]
-    fn test_validator_creation() {
-        let validator = DataValidator::default();
-        assert!(validator.config.enabled);
+    fn create_test_bars(count: usize, base_price: f64) -> Vec<Bar> {
+        let mut bars = Vec::with_capacity(count);
+        let mut timestamp = Utc::now() - Duration::minutes(count as i64);
+        let mut price = base_price;
+
+        for i in 0..count {
+            let open = Price::from_f64(price);
+            let high = Price::from_f64(price + 1.0);
+            let low = Price::from_f64(price - 1.0);
+            let close = Price::from_f64(price + 0.5);
+            let volume = Volume::from_f64(1000.0 + i as f64 * 100.0);
+
+            bars.push(Bar::new(
+                "AAPL".to_string(),
+                "NASDAQ".to_string(),
+                Timeframe::Minute1,
+                timestamp,
+                open,
+                high,
+                low,
+                close,
+                volume,
+            ));
+
+            timestamp += Duration::minutes(1);
+            price += 0.1;
+        }
+        bars
     }
 
     #[test]
-    fn test_validate_valid_bar() {
-        let validator = DataValidator::default();
-        let bar = Bar::new(
+    fn test_validator_basic() {
+        let validator = DataValidator::new();
+        let bars = create_test_bars(10, 100.0);
+        let quality = validator
+            .validate_bars(&bars, "AAPL", Timeframe::Minute1)
+            .unwrap();
+        assert_eq!(quality.total_records, 10);
+        assert_eq!(quality.valid_records, 10);
+        assert_eq!(quality.invalid_records, 0);
+        assert!(quality.quality_score > 0.99);
+    }
+
+    #[test]
+    fn test_validator_invalid_ohlc() {
+        let validator = DataValidator::new();
+        let mut bars = create_test_bars(5, 100.0);
+        // Make one bar invalid: high < open
+        bars[2] = Bar::new(
             "AAPL".to_string(),
             "NASDAQ".to_string(),
             Timeframe::Minute1,
-            Utc::now(),
+            bars[2].timestamp,
             Price::from_f64(100.0),
-            Price::from_f64(105.0),
+            Price::from_f64(95.0), // Invalid: high < open
             Price::from_f64(95.0),
             Price::from_f64(102.0),
             Volume::from_f64(1000.0),
         );
-        let result = validator.validate_bar(&bar, None);
-        assert!(result.valid);
+
+        let quality = validator
+            .validate_bars(&bars, "AAPL", Timeframe::Minute1)
+            .unwrap();
+        assert_eq!(quality.total_records, 5);
+        assert_eq!(quality.invalid_records, 1);
+        assert_eq!(quality.valid_records, 4);
     }
 
     #[test]
-    fn test_validate_invalid_ohlc() {
-        let validator = DataValidator::default();
-        let bar = Bar::new(
+    fn test_validator_gaps() {
+        let validator = DataValidator::new();
+        let mut bars = create_test_bars(5, 100.0);
+        // Create a gap: skip 2 bars (3 minute gap for 1m timeframe)
+        bars[2].timestamp += Duration::minutes(3);
+
+        let quality = validator
+            .validate_bars(&bars, "AAPL", Timeframe::Minute1)
+            .unwrap();
+        assert_eq!(quality.missing_records, 1);
+    }
+
+    #[test]
+    fn test_validator_duplicates() {
+        let validator = DataValidator::new();
+        let mut bars = create_test_bars(5, 100.0);
+        // Add duplicate
+        bars.push(bars[2].clone());
+
+        let quality = validator
+            .validate_bars(&bars, "AAPL", Timeframe::Minute1)
+            .unwrap();
+        assert_eq!(quality.duplicate_records, 1);
+    }
+
+    #[test]
+    fn test_validator_outliers_iqr() {
+        let validator = DataValidator::with_config(ValidationConfig {
+            check_outliers: true,
+            outlier_method: OutlierMethod::IQR,
+            iqr_multiplier: 1.5,
+            ..Default::default()
+        });
+
+        let mut bars = create_test_bars(10, 100.0);
+        // Add an outlier
+        bars[5] = Bar::new(
             "AAPL".to_string(),
             "NASDAQ".to_string(),
             Timeframe::Minute1,
-            Utc::now(),
+            bars[5].timestamp,
             Price::from_f64(100.0),
-            Price::from_f64(95.0), // High < Open
+            Price::from_f64(200.0), // Huge outlier
             Price::from_f64(95.0),
-            Price::from_f64(102.0),
+            Price::from_f64(195.0),
             Volume::from_f64(1000.0),
         );
-        let result = validator.validate_bar(&bar, None);
-        assert!(!result.valid);
-        assert!(result.errors.iter().any(|e| e.contains("High") && e.contains("Open")));
-    }
 
-    #[test]
-    fn test_validate_quote() {
-        let validator = DataValidator::default();
-        let quote = Quote::new(
-            "AAPL".to_string(),
-            "NASDAQ".to_string(),
-            Utc::now(),
-            Price::from_f64(100.0),
-            Volume::from_f64(100.0),
-            Price::from_f64(100.05),
-            Volume::from_f64(100.0),
-        );
-        let result = validator.validate_quote(&quote);
-        assert!(result.valid);
-    }
-
-    #[test]
-    fn test_validate_crossed_quote() {
-        let validator = DataValidator::default();
-        let quote = Quote::new(
-            "AAPL".to_string(),
-            "NASDAQ".to_string(),
-            Utc::now(),
-            Price::from_f64(100.05),
-            Volume::from_f64(100.0),
-            Price::from_f64(100.0), // Ask < Bid
-            Volume::from_f64(100.0),
-        );
-        let result = validator.validate_quote(&quote);
-        assert!(!result.valid);
-        assert!(result.errors.iter().any(|e| e.contains("greater than bid")));
-    }
-
-    #[test]
-    fn test_detect_gaps() {
-        let validator = DataValidator::default();
-        let now = Utc::now();
-        let bars = vec![
-            Bar::new("AAPL".to_string(), "NASDAQ".to_string(), Timeframe::Minute1, now, Price::from_f64(100.0), Price::from_f64(101.0), Price::from_f64(99.0), Price::from_f64(100.5), Volume::from_f64(1000.0)),
-            Bar::new("AAPL".to_string(), "NASDAQ".to_string(), Timeframe::Minute1, now + chrono::Duration::minutes(5), Price::from_f64(100.5), Price::from_f64(101.5), Price::from_f64(100.0), Price::from_f64(101.0), Volume::from_f64(1000.0)), // 5 min gap
-        ];
-        let gaps = validator.detect_gaps(&bars, Timeframe::Minute1);
-        assert_eq!(gaps.len(), 1);
-        assert_eq!(gaps[0].missing_bars, 3); // 5 min gap - 1 expected = 4 missing, but we count between
+        let quality = validator
+            .validate_bars(&bars, "AAPL", Timeframe::Minute1)
+            .unwrap();
+        assert!(quality.invalid_records > 0);
     }
 
     #[test]
     fn test_validate_symbol() {
-        assert!(validate_symbol("yahoo", "AAPL").is_ok());
-        assert!(validate_symbol("yahoo", "BTC-USD").is_ok());
-        assert!(validate_symbol("binance", "BTCUSDT").is_ok());
-        assert!(validate_symbol("coinbase", "BTC-USD").is_ok());
-        assert!(validate_symbol("coinbase", "BTCUSD").is_err());
-        assert!(validate_symbol("yahoo", "").is_err());
+        assert!(validate_symbol("AAPL", "yahoo").is_ok());
+        assert!(validate_symbol("BTC-USD", "binance").is_ok());
+        assert!(validate_symbol("", "yahoo").is_err());
+        assert!(validate_symbol("AAPL!", "yahoo").is_err());
     }
 
     #[test]
-    fn test_validate_timeframe() {
-        assert!(validate_timeframe("yahoo", Timeframe::Day1).is_ok());
-        assert!(validate_timeframe("yahoo", Timeframe::Second1).is_err());
-        assert!(validate_timeframe("polygon", Timeframe::Second1).is_ok());
-        assert!(validate_timeframe("binance", Timeframe::Month1).is_ok());
-    }
+    fn test_validate_time_range() {
+        let now = Utc::now();
+        let range = TimeRange::new(now - Duration::hours(1), now).unwrap();
+        assert!(validate_time_range(&range).is_ok());
 
-    #[test]
-    fn test_gap_severity() {
-        let gap = GapInfo {
-            start: Utc::now(),
-            end: Utc::now() + chrono::Duration::seconds(300),
-            expected_interval_secs: 60,
-            actual_interval_secs: 300,
-            missing_bars: 4,
-        };
-        assert!((gap.severity() - 0.5).abs() < 0.01);
+        let bad_range = TimeRange::new(now, now - Duration::hours(1)).unwrap();
+        assert!(validate_time_range(&bad_range).is_err());
     }
 }

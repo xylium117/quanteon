@@ -87,10 +87,6 @@ pub enum DataError {
     #[error("Configuration error: {0}")]
     ConfigError(String),
 
-    /// Pagination error.
-    #[error("Pagination error: {0}")]
-    PaginationError(String),
-
     /// Timeout error.
     #[error("Request timeout after {seconds}s for provider '{provider}'")]
     Timeout {
@@ -280,17 +276,5 @@ impl From<serde_json::Error> for DataError {
 impl From<std::io::Error> for DataError {
     fn from(err: std::io::Error) -> Self {
         Self::IoError(err.to_string())
-    }
-}
-
-impl From<sqlx::Error> for DataError {
-    fn from(err: sqlx::Error) -> Self {
-        Self::StorageError(err.to_string())
-    }
-}
-
-impl From<redis::RedisError> for DataError {
-    fn from(err: redis::RedisError) -> Self {
-        Self::StorageError(err.to_string())
     }
 }

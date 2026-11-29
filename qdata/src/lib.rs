@@ -1,6 +1,7 @@
-//! Quanteon Data Ingestion Layer
+//! QData - Market data ingestion layer
 //!
-//! Market data providers, time-series storage, validation, and unified data access.
+//! Provides unified access to market data from multiple providers with
+//! built-in validation, storage, and caching.
 
 pub mod config;
 pub mod error;
