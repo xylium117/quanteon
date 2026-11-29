@@ -1,0 +1,108 @@
+name: Publish to PyPI
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: 'Version to publish (e.g., v0.2.0)'
+        required: true
+        type: string
+      dry_run:
+        description: 'Dry run (no publish)'
+        required: false
+        type: boolean
+        default: true
+    secrets:
+      PYPI_API_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-wheels:
+    name: Build Python Wheels
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    outputs:
+      has_python: ${{ steps.check-python.outputs.has_python }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          - os: ubuntu-latest
+            target: manylinux2014
+          - os: macos-latest
+            target: macosx-universal2
+          - os: windows-latest
+            target: win32
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check for Python crate
+        id: check-python
+        run: |
+          if [ -f "./quanteon-viz/crates/quanteon-viz-python/Cargo.toml" ]; then
+            echo "has_python=true" >> $GITHUB_OUTPUT
+          else
+            echo "has_python=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Install Rust toolchain
+        if: steps.check-python.outputs.has_python == 'true'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target == 'macosx-universal2' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Install Python
+        if: steps.check-python.outputs.has_python == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Install maturin
+        if: steps.check-python.outputs.has_python == 'true'
+        run: pip install maturin
+
+      - name: Build wheels
+        if: steps.check-python.outputs.has_python == 'true'
+        working-directory: ./quanteon-viz/crates/quanteon-viz-python
+        run: |
+          maturin build --release --target ${{ matrix.target }} --out dist
+
+      - name: Upload wheels
+        if: steps.check-python.outputs.has_python == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheels-${{ matrix.os }}
+          path: quanteon-viz/crates/quanteon-viz-python/dist/
+          retention-days: 1
+
+  publish-pypi:
+    name: Publish to PyPI
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: build-wheels
+    if: inputs.dry_run != 'true' && needs.build-wheels.outputs.has_python == 'true'
+    steps:
+      - name: Download all wheels
+        uses: actions/download-artifact@v4
+        with:
+          path: dist/
+          pattern: wheels-*
+          merge-multiple: true
+
+      - name: Verify wheels
+        run: |
+          ls -la dist/
+          pip install twine
+          twine check dist/*
+
+      - name: Publish to PyPI
+        env:
+          TWINE_USERNAME: __token__
+          TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
+        run: |
+          twine upload dist/*

@@ -3,23 +3,34 @@ name: Release
 on:
   push:
     tags:
-      - 'v*'
+      - "v*"
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to release (e.g., v0.2.0)'
+        description: "Version to release (e.g., v0.2.0)"
         required: true
         type: string
       dry_run:
-        description: 'Dry run (no publish)'
+        description: "Dry run (no publish/deploy)"
         required: false
         type: boolean
         default: true
+      deploy_staging:
+        description: "Deploy to staging after release"
+        required: false
+        type: boolean
+        default: false
+      deploy_production:
+        description: "Deploy to production after staging"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
   packages: write
   pull-requests: write
+  id-token: write
 
 env:
   CARGO_TERM_COLOR: always
@@ -98,71 +109,55 @@ jobs:
       - name: Build release
         run: cargo build --workspace --all-features --release
 
+  # Publish to crates.io
   publish-crates:
-    name: Publish to crates.io
-    runs-on: ubuntu-latest
+    name: Publish Crates
+    uses: ./.github/workflows/publish-crates.yml
+    needs: [validate, test]
+    with:
+      version: ${{ needs.validate.outputs.version }}
+      dry_run: ${{ github.event.inputs.dry_run }}
+    secrets:
+      CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+
+  # Build and push Docker images
+  publish-docker:
+    name: Publish Docker Images
+    uses: ./.github/workflows/publish-docker.yml
+    needs: [validate, test]
+    with:
+      version: ${{ needs.validate.outputs.version }}
+      dry_run: ${{ github.event.inputs.dry_run }}
+    secrets:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+      GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+      COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
+      COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
+
+  # Publish Python wheels to PyPI
+  publish-pypi:
+    name: Publish to PyPI
+    uses: ./.github/workflows/publish-pypi.yml
     needs: [validate, test]
     if: github.event.inputs.dry_run != 'true' && needs.validate.outputs.is_prerelease == 'false'
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Cache cargo registry
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-publish-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-publish-
-      - name: Publish crates in dependency order
-        env:
-          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
-        run: |
-          # Publish in dependency order: core -> data -> portfolio -> calibration -> viz -> cli -> api
-          for crate in quanteon-core quanteon-data quanteon-portfolio quanteon-calibration quanteon-viz quanteon-cli quanteon-api; do
-            if cargo metadata --format-version=1 | jq -e ".packages[] | select(.name == \"$crate\")" >/dev/null; then
-              echo "Publishing $crate..."
-              cargo publish -p $crate --locked
-              sleep 15  # Wait for crates.io to index
-            else
-              echo "Skipping $crate (not found in workspace)"
-            fi
-          done
+    with:
+      version: ${{ needs.validate.outputs.version }}
+      dry_run: ${{ github.event.inputs.dry_run }}
+    secrets:
+      PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
 
-  docker:
-    name: Build and Push Docker Image
-    runs-on: ubuntu-latest
+  # Publish TypeScript SDK to npm
+  publish-npm:
+    name: Publish to npm
+    uses: ./.github/workflows/publish-npm.yml
     needs: [validate, test]
-    if: github.event.inputs.dry_run != 'true'
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-      - name: Login to GHCR
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: Extract metadata
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ghcr.io/${{ github.repository }}/quanteon-api
-          tags: |
-            type=ref,event=tag
-            type=raw,value=latest,enable={{is_default_branch}}
-      - name: Build and push
-        uses: docker/build-push-action@v5
-        with:
-          context: .
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+    if: github.event.inputs.dry_run != 'true' && needs.validate.outputs.is_prerelease == 'false'
+    with:
+      version: ${{ needs.validate.outputs.version }}
+      dry_run: ${{ github.event.inputs.dry_run }}
+    secrets:
+      NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   generate-changelog:
     name: Generate Changelog
@@ -181,14 +176,10 @@ jobs:
         id: generate
         run: |
           VERSION="${{ needs.validate.outputs.version }}"
-          # Strip 'v' prefix for version
           VERSION_NO_V="${VERSION#v}"
 
-          # Generate changelog using our tool
           ./target/release/changelog CHANGELOG_TEMP.md "https://github.com/${{ github.repository }}" 20
 
-          # Extract the section for this version
-          # Find the version header and extract until next version header
           awk -v ver="$VERSION_NO_V" '
             /^## \[/ {
               if (found && $0 !~ "\\[" ver "\\]") exit
@@ -197,7 +188,6 @@ jobs:
             found { print }
           ' CHANGELOG_TEMP.md > CHANGELOG_VERSION.md
 
-          # If not found (e.g., first release), use unreleased section
           if [ ! -s CHANGELOG_VERSION.md ]; then
             awk '
               /^## \[Unreleased\]/ { found=1; next }
@@ -206,7 +196,6 @@ jobs:
             ' CHANGELOG_TEMP.md > CHANGELOG_VERSION.md
           fi
 
-          # Read changelog and escape for GitHub Actions output
           CHANGELOG_CONTENT=$(cat CHANGELOG_VERSION.md)
           echo "changelog<<EOF" >> $GITHUB_OUTPUT
           echo "$CHANGELOG_CONTENT" >> $GITHUB_OUTPUT
@@ -215,7 +204,7 @@ jobs:
   github-release:
     name: Create GitHub Release
     runs-on: ubuntu-latest
-    needs: [validate, test, generate-changelog]
+    needs: [validate, test, generate-changelog, publish-crates, publish-docker]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -230,31 +219,104 @@ jobs:
             ${{ needs.generate-changelog.outputs.changelog }}
 
             ## Installation
+
+            ### Rust (crates.io)
             ```bash
-            cargo add quanteon-core@${{ needs.validate.outputs.version }}
+            cargo add quantcore@${{ needs.validate.outputs.version }}
             cargo add quanteon-data@${{ needs.validate.outputs.version }}
             cargo add quanteon-portfolio@${{ needs.validate.outputs.version }}
-            cargo add quanteon-calibration@${{ needs.validate.outputs.version }}
+            cargo add quanteon-model-calibration@${{ needs.validate.outputs.version }}
             cargo add quanteon-viz@${{ needs.validate.outputs.version }}
             cargo add quanteon-cli@${{ needs.validate.outputs.version }}
             cargo add quanteon-api@${{ needs.validate.outputs.version }}
             ```
 
-            ## Docker
+            ### Docker (GHCR)
             ```bash
             docker pull ghcr.io/${{ github.repository }}/quanteon-api:${{ needs.validate.outputs.version }}
+            ```
+
+            ### Python (PyPI)
+            ```bash
+            pip install quanteon-viz==${{ needs.validate.outputs.version#v }}
+            ```
+
+            ### TypeScript (npm)
+            ```bash
+            npm install @quanteon/sdk@${{ needs.validate.outputs.version#v }}
             ```
           draft: false
           prerelease: ${{ needs.validate.outputs.is_prerelease }}
           generate_release_notes: false
           files: |
             target/release/quanteon
-            target/release/quanteon-api
+
+  # Deploy documentation
+  deploy-docs:
+    name: Deploy Documentation
+    uses: ./.github/workflows/deploy-docs.yml
+    needs: [validate, test]
+    with:
+      version: ${{ needs.validate.outputs.version }}
+      dry_run: ${{ github.event.inputs.dry_run }}
+      deploy_target: "github-pages"
+    secrets:
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+
+  # Deploy to staging
+  deploy-staging:
+    name: Deploy to Staging
+    uses: ./.github/workflows/deploy-api.yml
+    needs: [validate, test, publish-docker, github-release]
+    if: github.event.inputs.dry_run != 'true' && (github.event.inputs.deploy_staging == 'true' || github.event_name == 'push')
+    with:
+      version: ${{ needs.validate.outputs.version }}
+      environment: staging
+      dry_run: ${{ github.event.inputs.dry_run }}
+      platform: k8s
+    secrets:
+      KUBECONFIG_STAGING: ${{ secrets.KUBECONFIG_STAGING }}
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_PROJECT_ID: ${{ secrets.RAILWAY_PROJECT_ID }}
+      RAILWAY_SERVICE_ID: ${{ secrets.RAILWAY_SERVICE_ID }}
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      FLY_APP_NAME: ${{ secrets.FLY_APP_NAME }}
+
+  # Deploy to production (after staging)
+  deploy-production:
+    name: Deploy to Production
+    uses: ./.github/workflows/deploy-api.yml
+    needs: [deploy-staging]
+    if: github.event.inputs.dry_run != 'true' && github.event.inputs.deploy_production == 'true'
+    with:
+      version: ${{ needs.validate.outputs.version }}
+      environment: production
+      dry_run: ${{ github.event.inputs.dry_run }}
+      platform: k8s
+    secrets:
+      KUBECONFIG_PRODUCTION: ${{ secrets.KUBECONFIG_PRODUCTION }}
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      RAILWAY_PROJECT_ID: ${{ secrets.RAILWAY_PROJECT_ID }}
+      RAILWAY_SERVICE_ID: ${{ secrets.RAILWAY_SERVICE_ID }}
+      FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+      FLY_APP_NAME: ${{ secrets.FLY_APP_NAME }}
 
   notify:
     name: Notify
     runs-on: ubuntu-latest
-    needs: [validate, test, publish-crates, docker, github-release]
+    needs:
+      [
+        validate,
+        test,
+        publish-crates,
+        publish-docker,
+        publish-pypi,
+        publish-npm,
+        github-release,
+        deploy-docs,
+        deploy-staging,
+      ]
     if: always() && github.event.inputs.dry_run != 'true'
     steps:
       - name: Send notification
@@ -265,4 +327,41 @@ jobs:
       - name: Success notification
         if: success()
         run: |
-          echo "Release ${{ needs.validate.outputs.version }} published successfully!"
+          echo "Release ${{ needs.validate.outputs.version }} published and deployed successfully!"
+
+  # Rollback job - manual trigger only
+  rollback:
+    name: Rollback Release
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.rollback == 'true'
+    steps:
+      - name: Rollback - Delete GitHub Release
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const version = '${{ github.event.inputs.version }}'
+            const { data: releases } = await github.rest.repos.listReleases({ owner: context.repo.owner, repo: context.repo.repo })
+            const release = releases.find(r => r.tag_name === version)
+            if (release) {
+              await github.rest.repos.deleteRelease({ owner: context.repo.owner, repo: context.repo.repo, release_id: release.id })
+              console.log(`Deleted GitHub release for ${version}`)
+            }
+
+      - name: Rollback - Yank Crates
+        if: secrets.CARGO_REGISTRY_TOKEN != ''
+        run: |
+          VERSION="${{ github.event.inputs.version }}"
+          VERSION_NO_V="${VERSION#v}"
+          crates=(quantcore quanteon-data quanteon-portfolio quanteon-model-calibration quanteon-viz quanteon-cli quanteon-api)
+          for crate in "${crates[@]}"; do
+            cargo yank -p $crate --version $VERSION_NO_V --token ${{ secrets.CARGO_REGISTRY_TOKEN }} || true
+          done
+
+      - name: Rollback - Retract Docker Tags
+        run: |
+          VERSION="${{ github.event.inputs.version }}"
+          # Note: Docker Hub and GHCR don't support tag retraction via API easily
+          # This would need manual intervention or using the respective CLIs
+          echo "Manual step required: retract Docker tags for $VERSION"
+          echo "GHCR: ghcr.io/${{ github.repository }}/quanteon-api:$VERSION"
+          echo "Docker Hub: ${{ secrets.DOCKERHUB_USERNAME }}/quanteon-api:$VERSION"

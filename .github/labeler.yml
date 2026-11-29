@@ -1,0 +1,202 @@
+# Labeler configuration for auto-labeling PRs based on file paths
+# Used by actions/labeler@v5
+
+# Core modules
+"core":
+  - "quanteon-core/**"
+  - "!quanteon-core/target/**"
+
+"distributions":
+  - "quanteon-core/src/distributions/**"
+  - "quanteon-core/src/rng/**"
+
+"rng":
+  - "quanteon-core/src/rng/**"
+  - "!quanteon-core/src/distributions/**"
+
+"statistics":
+  - "quanteon-core/src/statistics/**"
+  - "quanteon-core/src/compute/**"
+
+"compute":
+  - "quanteon-core/src/compute/**"
+
+# Data ingestion
+"data":
+  - "quanteon-data/**"
+  - "!quanteon-data/target/**"
+
+"market-data":
+  - "quanteon-data/src/providers/**"
+  - "quanteon-data/src/validation/**"
+
+"time-series":
+  - "quanteon-data/src/storage/**"
+  - "quanteon-data/src/timeseries/**"
+
+# Portfolio optimization
+"portfolio":
+  - "quanteon-portfolio/**"
+  - "!quanteon-portfolio/target/**"
+
+"optimization":
+  - "quanteon-portfolio/src/optimization/**"
+  - "quanteon-portfolio/src/risk/**"
+
+"risk":
+  - "quanteon-portfolio/src/risk/**"
+  - "quanteon-portfolio/src/risk-parity/**"
+
+"black-litterman":
+  - "quanteon-portfolio/src/black-litterman/**"
+
+"hrp":
+  - "quanteon-portfolio/src/hrp/**"
+
+# Model calibration
+"calibration":
+  - "quanteon-calibration/**"
+  - "!quanteon-calibration/target/**"
+
+"parameter-estimation":
+  - "quanteon-calibration/src/estimation/**"
+
+"bayesian":
+  - "quanteon-calibration/src/bayesian/**"
+
+"mcmc":
+  - "quanteon-calibration/src/mcmc/**"
+
+# Visualization
+"viz":
+  - "quanteon-viz/**"
+  - "!quanteon-viz/target/**"
+
+"charts":
+  - "quanteon-viz/crates/quanteon-viz-charts/**"
+  - "quanteon-viz/crates/quanteon-viz-wasm/**"
+
+"distribution-plots":
+  - "quanteon-viz/crates/quanteon-viz-charts/src/distribution/**"
+
+"payoff-diagrams":
+  - "quanteon-viz/crates/quanteon-viz-charts/src/payoff/**"
+
+"greeks":
+  - "quanteon-viz/crates/quanteon-viz-charts/src/greeks/**"
+
+# CLI
+"cli":
+  - "quanteon-cli/**"
+  - "!quanteon-cli/target/**"
+
+"cli-commands":
+  - "quanteon-cli/src/commands/**"
+
+# API layer
+"api":
+  - "quanteon-api/**"
+  - "!quanteon-api/target/**"
+
+"rest":
+  - "quanteon-api/src/rest/**"
+
+"graphql":
+  - "quanteon-api/src/graphql/**"
+
+"grpc":
+  - "quanteon-api/src/grpc/**"
+
+"websocket":
+  - "quanteon-api/src/websocket/**"
+
+"auth":
+  - "quanteon-api/src/auth/**"
+
+"rate-limiting":
+  - "quanteon-api/src/rate_limit/**"
+
+# SDKs
+"typescript-sdk":
+  - "packages/quanteon-sdk/**"
+
+"python-sdk":
+  - "packages/quanteon-python/**"
+
+# Infrastructure
+"docker":
+  - "Dockerfile*"
+  - "docker/**"
+  - ".docker/**"
+
+"k8s":
+  - "k8s/**"
+
+"github-actions":
+  - ".github/workflows/**"
+
+"ci":
+  - ".github/workflows/ci.yml"
+  - ".github/workflows/test.yml"
+  - ".github/workflows/lint.yml"
+
+# Documentation
+"documentation":
+  - "*.md"
+  - "docs/**"
+  - "book/**"
+  - "!CHANGELOG*"
+
+"readme":
+  - "README.md"
+
+"changelog":
+  - "CHANGELOG*.md"
+
+# Scripts and tools
+"scripts":
+  - "scripts/**"
+  - "!scripts/target/**"
+
+"changelog-tool":
+  - "scripts/src/**"
+  - "scripts/Cargo.toml"
+
+# Configuration
+"config":
+  - "Cargo.toml"
+  - "Cargo.lock"
+  - "rust-toolchain.toml"
+  - ".rustfmt.toml"
+  - "clippy.toml"
+  - "cargo-deny.toml"
+  - "renovate.json"
+  - "dependabot.yml"
+  - ".github/labeler.yml"
+  - ".github/CODEOWNERS"
+
+# Testing
+"tests":
+  - "**/tests/**"
+  - "**/*test*.rs"
+  - "**/*_test.rs"
+  - "**/benches/**"
+
+"integration-tests":
+  - "tests/integration/**"
+  - "quanteon-*/tests/**"
+
+# Release and publishing
+"release":
+  - ".github/workflows/release.yml"
+  - ".github/workflows/publish-*.yml"
+  - ".github/workflows/version.yml"
+  - "RELEASE*.md"
+
+# Dependencies
+"dependencies":
+  - "Cargo.lock"
+  - "package.json"
+  - "package-lock.json"
+  - "pnpm-lock.yaml"
+  - "yarn.lock"

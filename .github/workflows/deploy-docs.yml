@@ -1,0 +1,179 @@
+name: Deploy Documentation
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: 'Version being deployed (e.g., v0.2.0)'
+        required: true
+        type: string
+      dry_run:
+        description: 'Dry run (no deploy)'
+        required: false
+        type: boolean
+        default: true
+      deploy_target:
+        description: 'Deployment target (github-pages, netlify)'
+        required: false
+        type: string
+        default: 'github-pages'
+    secrets:
+      NETLIFY_AUTH_TOKEN:
+        required: false
+      NETLIFY_SITE_ID:
+        required: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build-docs:
+    name: Build Documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Cache cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-docs-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-docs-
+
+      - name: Generate Rust documentation
+        run: cargo doc --workspace --all-features --no-deps --document-private-items
+
+      - name: Check for broken links
+        run: |
+          cargo install cargo-deadlinks --locked
+          cargo deadlinks --workspace
+
+      - name: Generate README from docs
+        run: |
+          cat > target/doc/index.html << 'EOF'
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="utf-8">
+            <title>Quanteon Documentation</title>
+            <meta http-equiv="refresh" content="0; url=quanteon_core/index.html">
+          </head>
+          <body>
+            <p>Redirecting to <a href="quanteon_core/index.html">Quanteon Core Documentation</a>...</p>
+          </body>
+          </html>
+          EOF
+
+      - name: Build TypeScript SDK documentation
+        if: hashFiles('packages/quanteon-sdk/**') != ''
+        working-directory: ./packages/quanteon-sdk
+        run: |
+          npm ci
+          npm run docs || true
+
+      - name: Build Python SDK documentation
+        if: hashFiles('quanteon-viz/crates/quanteon-viz-python/**') != ''
+        run: |
+          pip install pdoc
+          pdoc -o target/doc/python quanteon_viz || true
+
+      - name: Upload documentation artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: documentation
+          path: target/doc/
+          retention-days: 30
+
+  deploy-github-pages:
+    name: Deploy to GitHub Pages
+    needs: build-docs
+    if: inputs.dry_run != 'true' && inputs.deploy_target == 'github-pages'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Download documentation artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: documentation
+          path: docs/
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v4
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  deploy-netlify:
+    name: Deploy to Netlify
+    needs: build-docs
+    if: inputs.dry_run != 'true' && inputs.deploy_target == 'netlify'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download documentation artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: documentation
+          path: docs/
+
+      - name: Deploy to Netlify
+        uses: nwtgck/actions-netlify@v3.0
+        with:
+          publish-dir: './docs'
+          production-branch: main
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          deploy-message: "Deploy docs for ${{ inputs.version }}"
+          enable-pull-request-comment: false
+          enable-commit-comment: true
+          overwrites-pull-request-comment: true
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+
+  # Create versioned docs archive for releases
+  archive-docs:
+    name: Archive Release Documentation
+    needs: build-docs
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download documentation artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: documentation
+          path: docs/
+
+      - name: Create release docs archive
+        run: |
+          VERSION=${GITHUB_REF#refs/tags/v}
+          tar -czf quanteon-docs-${VERSION}.tar.gz -C docs .
+
+      - name: Upload release documentation
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-docs-${{ github.ref_name }}
+          path: quanteon-docs-*.tar.gz
+          retention-days: 365

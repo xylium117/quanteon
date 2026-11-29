@@ -1,0 +1,127 @@
+name: Feature Request
+description: Suggest an idea for this project
+title: "[FEAT] "
+labels: ["enhancement", "triage"]
+assignees: ""
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting a new feature! Please provide as much detail as possible.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: A clear and concise description of what the problem is
+      placeholder: I'm always frustrated when...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: A clear and concise description of what you want to happen
+      placeholder: I'd like to see...
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternative Solutions
+      description: A clear and concise description of any alternative solutions or features you've considered
+      placeholder: Alternative approaches...
+    validations:
+      required: false
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: How important is this feature to you?
+      options:
+        - Critical (blocking my work)
+        - High (significantly improves workflow)
+        - Medium (nice to have)
+        - Low (minor improvement)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: crates
+    attributes:
+      label: Affected Crates
+      description: Which crates would this feature affect?
+      options:
+        - quanteon-core
+        - quanteon-data
+        - quanteon-portfolio
+        - quanteon-model-calibration
+        - quanteon-cli
+        - quanteon-api
+        - quanteon-backtest
+        - quanteon-viz
+        - Multiple/Other
+      multiple: true
+    validations:
+      required: true
+
+  - type: textarea
+    id: use_cases
+    attributes:
+      label: Use Cases
+      description: Describe specific use cases for this feature
+      placeholder: |
+        1. **Use Case 1**:
+        2. **Use Case 2**:
+    validations:
+      required: false
+
+  - type: textarea
+    id: api_design
+    attributes:
+      label: API Design (if applicable)
+      description: If this involves API changes, sketch out the proposed API
+      placeholder: |
+        ```rust
+        // Example API design
+        ```
+      render: rust
+    validations:
+      required: false
+
+  - type: textarea
+    id: implementation
+    attributes:
+      label: Implementation Considerations
+      description: Any technical considerations, dependencies, or breaking changes
+      placeholder: |
+        - **Breaking Changes**: [Yes/No - describe if yes]
+        - **Dependencies**: [New dependencies needed]
+        - **Performance Impact**: [Expected impact]
+        - **Migration Path**: [If breaking, how to migrate]
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: Additional Context
+      description: Add any other context, mockups, or screenshots about the feature request here
+      placeholder: Additional context...
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I have searched for existing feature requests
+          required: true
+        - label: This aligns with the project's goals
+          required: true
+        - label: I'm willing to contribute to the implementation
+          required: false

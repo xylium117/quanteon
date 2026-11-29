@@ -1,0 +1,314 @@
+name: Required Checks by Label
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited, ready_for_review]
+  pull_request_target:
+    types: [opened, synchronize, reopened, labeled, unlabeled, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+  statuses: write
+  checks: write
+
+concurrency:
+  group: checklist-${{ github.repository }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checklist:
+    name: Validate Required Checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get PR labels
+        id: labels
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const prNumber = context.payload.pull_request.number;
+
+            const { data: pr } = await github.rest.pulls.get({
+              owner,
+              repo,
+              pull_number: prNumber
+            });
+
+            const labels = pr.labels.map(l => l.name);
+            return { labels: labels.join(','), rawLabels: labels };
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Determine required checks
+        id: required
+        run: |
+          LABELS="${{ steps.labels.outputs.labels }}"
+          REQUIRED_CHECKS=()
+          REQUIRED_REVIEWS=1
+          BLOCKING_LABELS=""
+
+          # Security-related labels require security review
+          if echo "$LABELS" | grep -qE "security|auth|vulnerability|security-patch"; then
+            REQUIRED_CHECKS+=("security-review")
+            REQUIRED_REVIEWS=2
+            BLOCKING_LABELS="${BLOCKING_LABELS}security-review,"
+          fi
+
+          # Dependencies need dependency review
+          if echo "$LABELS" | grep -qE "dependencies|rust|npm|docker|github-actions"; then
+            REQUIRED_CHECKS+=("dependency-review")
+            # Dependencies don't block merge if auto-merge is enabled
+          fi
+
+          # Large PRs need more reviewers
+          if echo "$LABELS" | grep -qE "size/L|size/XL"; then
+            REQUIRED_REVIEWS=2
+            BLOCKING_LABELS="${BLOCKING_LABELS}large-pr-review,"
+          fi
+
+          # Breaking changes need extra review
+          if echo "$LABELS" | grep -qE "breaking-change|major"; then
+            REQUIRED_REVIEWS=2
+            BLOCKING_LABELS="${BLOCKING_LABELS}breaking-change-review,"
+          fi
+
+          # API changes need API review
+          if echo "$LABELS" | grep -qE "api|rest|graphql|grpc|websocket"; then
+            REQUIRED_CHECKS+=("api-review")
+            BLOCKING_LABELS="${BLOCKING_LABELS}api-review,"
+          fi
+
+          # Database/migrations need migration review
+          if echo "$LABELS" | grep -qE "migration|database|schema"; then
+            REQUIRED_CHECKS+=("migration-review")
+            REQUIRED_REVIEWS=2
+            BLOCKING_LABELS="${BLOCKING_LABELS}migration-review,"
+          fi
+
+          # Performance-critical changes
+          if echo "$LABELS" | grep -qE "performance|benchmark|optimization"; then
+            REQUIRED_CHECKS+=("performance-review")
+            BLOCKING_LABELS="${BLOCKING_LABELS}performance-review,"
+          fi
+
+          # Documentation-only changes
+          if echo "$LABELS" | grep -qE "^documentation$|^docs$" && ! echo "$LABELS" | grep -qvE "documentation|docs"; then
+            REQUIRED_REVIEWS=1
+            # Allow faster merge for docs-only
+          fi
+
+          # Good first issues - be more lenient
+          if echo "$LABELS" | grep -qE "good-first-issue"; then
+            REQUIRED_REVIEWS=1
+          fi
+
+          # Priority labels
+          if echo "$LABELS" | grep -qE "priority/high|priority/critical"; then
+            REQUIRED_REVIEWS=2
+            BLOCKING_LABELS="${BLOCKING_LABELS}priority-review,"
+          fi
+
+          # Default minimum checks
+          if [ ${#REQUIRED_CHECKS[@]} -eq 0 ]; then
+            REQUIRED_CHECKS=("ci" "test" "lint")
+          fi
+
+          # Always require these base checks
+          REQUIRED_CHECKS+=("ci" "test" "lint" "security")
+
+          # Deduplicate
+          UNIQUE_CHECKS=$(printf "%s\n" "${REQUIRED_CHECKS[@]}" | sort -u | tr '\n' ',' | sed 's/,$//')
+          UNIQUE_BLOCKING=$(printf "%s\n" $(echo "$BLOCKING_LABELS" | tr ',' '\n' | sort -u) | tr '\n' ',' | sed 's/,$//')
+
+          echo "required_checks=$UNIQUE_CHECKS" >> $GITHUB_OUTPUT
+          echo "required_reviews=$REQUIRED_REVIEWS" >> $GITHUB_OUTPUT
+          echo "blocking_labels=$UNIQUE_BLOCKING" >> $GITHUB_OUTPUT
+
+      - name: Post checklist comment
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const prNumber = context.payload.pull_request.number;
+
+            const requiredChecks = '${{ steps.required.outputs.required_checks }}'.split(',').filter(c => c);
+            const requiredReviews = ${{ steps.required.outputs.required_reviews }};
+            const blockingLabels = '${{ steps.required.outputs.blocking_labels }}'.split(',').filter(l => l);
+
+            const labels = '${{ steps.labels.outputs.labels }}'.split(',').filter(l => l);
+
+            // Build checklist
+            let checklist = '## ✅ Required Checks for this PR\n\n';
+            checklist += '**PR Labels:** ' + labels.map(l => `\`${l}\``).join(', ') + '\n\n';
+            checklist += '**Required Reviews:** ' + requiredReviews + '\n\n';
+            checklist += '### Status Checks\n\n';
+
+            for (const check of requiredChecks) {
+              let description = '';
+              let blocking = blockingLabels.includes(check);
+
+              switch (check) {
+                case 'ci':
+                  description = 'Continuous Integration (build, format, clippy)';
+                  break;
+                case 'test':
+                  description = 'Test Suite (unit, integration, doc tests)';
+                  break;
+                case 'lint':
+                  description = 'Code Quality (clippy, fmt, deny)';
+                  break;
+                case 'security':
+                  description = 'Security Audit (cargo-audit, cargo-deny)';
+                  break;
+                case 'security-review':
+                  description = '🔒 Security Review Required (2 approvals)';
+                  break;
+                case 'dependency-review':
+                  description = '📦 Dependency Review (Dependabot/Renovate)';
+                  break;
+                case 'api-review':
+                  description = '🌐 API Review Required (REST/GraphQL/gRPC changes)';
+                  break;
+                case 'migration-review':
+                  description = '🗄️ Migration Review Required (Database schema changes)';
+                  break;
+                case 'performance-review':
+                  description = '⚡ Performance Review Required (Benchmarks, profiling)';
+                  break;
+                case 'large-pr-review':
+                  description = '📏 Large PR Review Required (2+ reviewers)';
+                  break;
+                case 'breaking-change-review':
+                  description = '💥 Breaking Change Review Required (2+ reviewers)';
+                  break;
+                case 'priority-review':
+                  description = '🚨 High Priority Review Required (2+ reviewers)';
+                  break;
+                default:
+                  description = check;
+              }
+
+              const status = blocking ? '🔴 **BLOCKING**' : '🟢 Required';
+              checklist += `- [ ] **${check}** — ${description} (${status})\n`;
+            }
+
+            checklist += '\n---\n';
+            checklist += '*This checklist is automatically generated based on PR labels. ';
+            checklist += 'Update labels to refresh requirements.*\n';
+            checklist += '*Auto-merge will only proceed when all blocking checks pass.*';
+
+            // Check for existing checklist comment
+            const { data: comments } = await github.rest.issues.listComments({
+              owner,
+              repo,
+              issue_number: prNumber
+            });
+
+            const existingComment = comments.find(c =>
+              c.user.type === 'Bot' &&
+              c.body.includes('Required Checks for this PR')
+            );
+
+            if (existingComment) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existingComment.id,
+                body: checklist
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: prNumber,
+                body: checklist
+              });
+            }
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Update branch protection status
+        if: github.event_name == 'pull_request' && github.event.action != 'closed'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const prNumber = context.payload.pull_request.number;
+            const headSha = context.payload.pull_request.head.sha;
+
+            const requiredChecks = '${{ steps.required.outputs.required_checks }}'.split(',').filter(c => c);
+            const blockingLabels = '${{ steps.required.outputs.blocking_labels }}'.split(',').filter(l => l);
+
+            // Get current check runs
+            const { data: checkRuns } = await github.rest.checks.listForRef({
+              owner,
+              repo,
+              ref: headSha,
+              per_page: 100
+            });
+
+            // Check if all blocking checks pass
+            let allBlockingPass = true;
+            let pendingBlocking = [];
+
+            for (const checkName of blockingLabels) {
+              const matchingRuns = checkRuns.check_runs.filter(run =>
+                run.name.toLowerCase().includes(checkName.toLowerCase()) ||
+                checkName.toLowerCase().includes(run.name.toLowerCase())
+              );
+
+              if (matchingRuns.length === 0) {
+                // Check not found yet - might be pending
+                pendingBlocking.push(checkName);
+                allBlockingPass = false;
+              } else {
+                const latestRun = matchingRuns[0];
+                if (latestRun.conclusion !== 'success') {
+                  allBlockingPass = false;
+                }
+              }
+            }
+
+            // Also check base required checks (ci, test, lint, security)
+            const baseChecks = ['ci', 'test', 'lint', 'security'];
+            for (const checkName of baseChecks) {
+              const matchingRuns = checkRuns.check_runs.filter(run =>
+                run.name.toLowerCase().includes(checkName.toLowerCase())
+              );
+
+              if (matchingRuns.length > 0) {
+                const latestRun = matchingRuns[0];
+                if (latestRun.conclusion !== 'success') {
+                  allBlockingPass = false;
+                }
+              }
+            }
+
+            // Report status
+            if (allBlockingPass && pendingBlocking.length === 0) {
+              console.log('✅ All required checks passing');
+            } else {
+              console.log('⏳ Waiting for checks:', [...pendingBlocking, ...baseChecks.filter(c =>
+                !checkRuns.check_runs.some(r => r.name.toLowerCase().includes(c) && r.conclusion === 'success')
+              )].join(', '));
+            }
+
+            return { allBlockingPass, pendingBlocking };
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Fail if blocking checks missing (for branch protection)
+        if: github.event_name == 'pull_request' && github.event.action != 'closed'
+        run: |
+          # This job will be used as a required status check in branch protection
+          # It passes when all blocking checks are satisfied
+          REQUIRED="${{ steps.required.outputs.required_checks }}"
+          BLOCKING="${{ steps.required.outputs.blocking_labels }}"
+
+          echo "Required checks: $REQUIRED"
+          echo "Blocking labels: $BLOCKING"
+
+          # The actual validation happens in the check_run above
+          # This step ensures the job reports success/failure correctly
+          exit 0

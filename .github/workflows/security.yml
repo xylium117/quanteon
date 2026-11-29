@@ -1,0 +1,236 @@
+name: Security
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * *'  # Daily at 3 AM
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  cargo-audit:
+    name: Cargo Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-cargo-audit-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-audit-
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+
+      - name: Run security audit
+        run: cargo audit --workspace --json > audit-results.json || true
+
+      - name: Upload audit results
+        uses: actions/upload-artifact@v4
+        with:
+          name: audit-results
+          path: audit-results.json
+          retention-days: 30
+
+      - name: Check for vulnerabilities
+        run: |
+          if [ -f audit-results.json ]; then
+            VULN_COUNT=$(jq '.vulnerabilities.found // 0' audit-results.json)
+            if [ "$VULN_COUNT" -gt 0 ]; then
+              echo "::error::Found $VULN_COUNT vulnerabilities"
+              jq -r '.vulnerabilities.list[] | "\(.id): \(.package) \(.version) - \(.title)"' audit-results.json
+              exit 1
+            fi
+          fi
+
+  cargo-deny:
+    name: Cargo Deny
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-cargo-deny-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-deny-
+
+      - name: Install cargo-deny
+        run: cargo install cargo-deny --locked
+
+      - name: Check licenses
+        run: cargo deny check licenses --workspace --format json > deny-licenses.json || true
+
+      - name: Check advisories
+        run: cargo deny check advisories --workspace --format json > deny-advisories.json || true
+
+      - name: Check bans
+        run: cargo deny check bans --workspace --format json > deny-bans.json || true
+
+      - name: Check sources
+        run: cargo deny check sources --workspace --format json > deny-sources.json || true
+
+      - name: Upload deny results
+        uses: actions/upload-artifact@v4
+        with:
+          name: cargo-deny-results
+          path: deny-*.json
+          retention-days: 30
+
+      - name: Fail on deny violations
+        run: |
+          for file in deny-*.json; do
+            if [ -f "$file" ]; then
+              VIOLATIONS=$(jq '.results[].violations | length // 0' "$file" 2>/dev/null || echo 0)
+              if [ "$VIOLATIONS" -gt 0 ]; then
+                echo "::error::Found violations in $file"
+                jq -r '.results[].violations[] | "\(.id): \(.message)"' "$file"
+                exit 1
+              fi
+            fi
+          done
+
+  dependabot:
+    name: Dependabot Alerts
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      security-events: read
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check for Dependabot alerts
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const alerts = await github.rest.dependabot.getDependabotAlerts({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100
+            });
+
+            const critical = alerts.data.filter(a => a.security_advisory.severity === 'critical');
+            const high = alerts.data.filter(a => a.security_advisory.severity === 'high');
+            const medium = alerts.data.filter(a => a.security_advisory.severity === 'medium');
+            const low = alerts.data.filter(a => a.security_advisory.severity === 'low');
+
+            console.log(`Critical: ${critical.length}`);
+            console.log(`High: ${high.length}`);
+            console.log(`Medium: ${medium.length}`);
+            console.log(`Low: ${low.length}`);
+
+            if (critical.length > 0 || high.length > 0) {
+              console.log('::error::Critical or High severity Dependabot alerts found');
+              process.exit(1);
+            }
+
+  # Check for secrets in code
+  secret-scan:
+    name: Secret Scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run TruffleHog
+        uses: trufflesecurity/trufflehog@main
+        with:
+          path: ./
+          base: main
+          head: HEAD
+          extra_args: --fail --json
+
+  # Check for supply chain issues
+  supply-chain:
+    name: Supply Chain
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-cargo-supply-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-supply-
+
+      - name: Install cargo-deny
+        run: cargo install cargo-deny --locked
+
+      - name: Generate advisory database
+        run: cargo deny fetch --workspace
+
+      - name: Check for yanked crates
+        run: |
+          cargo deny check yanked --workspace --format json > deny-yanked.json || true
+
+          if [ -f deny-yanked.json ]; then
+            YANKED=$(jq '.results[].violations | length // 0' deny-yanked.json 2>/dev/null || echo 0)
+            if [ "$YANKED" -gt 0 ]; then
+              echo "::warning::Found $YANKED yanked crate(s)"
+              jq -r '.results[].violations[] | "\(.id): \(.message)"' deny-yanked.json
+            fi
+          fi
+
+      - name: Check for outdated crates
+        run: |
+          cargo install cargo-outdated --locked
+          cargo outdated --workspace --format json > outdated.json || true
+
+          if [ -f outdated.json ]; then
+            OUTDATED=$(jq '.outdated | length // 0' outdated.json 2>/dev/null || echo 0)
+            if [ "$OUTDATED" -gt 20 ]; then
+              echo "::warning::Found $OUTDATED outdated crates"
+            fi
+          fi
+
+      - name: Upload supply chain results
+        uses: actions/upload-artifact@v4
+        with:
+          name: supply-chain-results
+          path: |
+            deny-yanked.json
+            outdated.json
+          retention-days: 30

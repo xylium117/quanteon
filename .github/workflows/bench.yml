@@ -1,0 +1,159 @@
+name: Benchmarks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * 0'  # Weekly on Sunday
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  benchmark:
+    name: Criterion Benchmarks
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Need history for baseline comparison
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            ~/.cache/criterion
+          key: ${{ runner.os }}-cargo-bench-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-bench-
+
+      - name: Install cargo-criterion
+        run: cargo install cargo-criterion --locked
+
+      - name: Build benchmarks
+        run: cargo bench --workspace --all-features -- --no-run
+
+      - name: Run benchmarks
+        run: cargo bench --workspace --all-features -- --output-format=json > benchmark-results.json
+
+      - name: Save baseline
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p .criterion-baselines
+          cp -r target/criterion .criterion-baselines/${{ github.sha }}
+          echo "Baseline saved for commit ${{ github.sha }}"
+
+      - name: Compare with baseline
+        if: github.event_name == 'pull_request'
+        run: |
+          # Find the baseline from main branch
+          BASELINE_SHA=$(git merge-base origin/main HEAD)
+          echo "Comparing against baseline from $BASELINE_SHA"
+
+          if [ -d "target/criterion" ] && [ -d ".criterion-baselines/$BASELINE_SHA" ]; then
+            # Install criterion-compare for comparison
+            cargo install criterion-compare --locked || true
+
+            # Run comparison
+            criterion-compare \
+              --baseline .criterion-baselines/$BASELINE_SHA \
+              --current target/criterion \
+              --output markdown > benchmark-comparison.md || true
+
+            # Display comparison
+            cat benchmark-comparison.md
+          else
+            echo "No baseline found for comparison"
+          fi
+
+      - name: Upload benchmark results (JSON)
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: benchmark-results.json
+          retention-days: 90
+
+      - name: Upload criterion data
+        uses: actions/upload-artifact@v4
+        with:
+          name: criterion-data
+          path: target/criterion/
+          retention-days: 90
+
+      - name: Upload comparison report
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-comparison
+          path: benchmark-comparison.md
+          retention-days: 90
+
+      - name: Comment on PR with benchmark comparison
+        if: github.event_name == 'pull_request' && success()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = 'benchmark-comparison.md';
+
+            if (fs.existsSync(path)) {
+              const content = fs.readFileSync(path, 'utf8');
+
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.payload.pull_request.number,
+                body: `## 📊 Benchmark Comparison\n\n${content}`
+              });
+            }
+
+  # Microbenchmarks for specific hot paths
+  microbenchmarks:
+    name: Microbenchmarks
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-microbench-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-microbench-
+
+      - name: Run microbenchmarks
+        run: |
+          # Run quick benchmarks for CI
+          cargo bench --workspace --all-features -- --quick
+
+      - name: Upload microbenchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: microbenchmark-results
+          path: target/criterion/
+          retention-days: 30

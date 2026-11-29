@@ -1,0 +1,221 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":semanticCommits",
+    ":prConcurrentLimit10",
+    ":prHourlyLimit2"
+  ],
+  "labels": ["dependencies", "renovate"],
+  "assignees": ["iSark"],
+  "reviewers": ["iSark"],
+  "teamReviewers": [],
+  "schedule": ["every weekend"],
+  "timezone": "UTC",
+  "branchPrefix": "renovate/",
+  "prTitle": "{{depName}}: {{currentValue}} → {{newValue}}",
+  "prBody": "{{{header}}}\n\n{{{changelog}}}\n\n{{{config}}}",
+  "commitMessagePrefix": "chore(deps)",
+  "commitMessageTopic": "{{depName}}",
+  "commitMessageAction": "update",
+  "commitMessageExtra": "from {{currentValue}} to {{newValue}}",
+  "semanticCommits": "enabled",
+  "automerge": true,
+  "automergeType": "pr",
+  "automergeSchedule": ["every weekend"],
+  "platformAutomerge": true,
+  "requireStatusChecks": ["ci", "test", "security"],
+  "statusCheckFilter": "all",
+  "rangeStrategy": "auto",
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["every weekend"],
+    "automerge": true
+  },
+  "dependencyDashboard": true,
+  "dependencyDashboardTitle": "Renovate Dependency Dashboard",
+  "dependencyDashboardHeader": "This issue tracks all dependency updates managed by Renovate.",
+  "dependencyDashboardFooter": "Managed by [Renovate](https://github.com/renovatebot/renovate).",
+  "packageRules": [
+    {
+      "description": "Group all Cargo patch updates together",
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["patch"],
+      "groupName": "rust-deps (patch)",
+      "groupSlug": "rust-deps-patch",
+      "automerge": true,
+      "automergeType": "pr",
+      "labels": ["dependencies", "rust", "patch"],
+      "schedule": ["every weekend"]
+    },
+    {
+      "description": "Group all Cargo minor updates together",
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["minor"],
+      "groupName": "rust-deps (minor)",
+      "groupSlug": "rust-deps-minor",
+      "automerge": true,
+      "automergeType": "pr",
+      "labels": ["dependencies", "rust", "minor"],
+      "schedule": ["every weekend"]
+    },
+    {
+      "description": "Handle Cargo major updates individually",
+      "matchManagers": ["cargo"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "rust-deps (major)",
+      "groupSlug": "rust-deps-major",
+      "automerge": false,
+      "labels": ["dependencies", "rust", "major", "breaking-change"],
+      "reviewers": ["iSark"]
+    },
+    {
+      "description": "Group Docker base image updates",
+      "matchManagers": ["dockerfile"],
+      "matchDatasources": ["docker"],
+      "groupName": "docker-base",
+      "groupSlug": "docker-base",
+      "automerge": true,
+      "automergeType": "pr",
+      "labels": ["dependencies", "docker", "base-image"],
+      "schedule": ["every weekend"]
+    },
+    {
+      "description": "Group GitHub Actions updates",
+      "matchManagers": ["github-actions"],
+      "groupName": "github-actions",
+      "groupSlug": "github-actions",
+      "automerge": true,
+      "automergeType": "pr",
+      "labels": ["dependencies", "github-actions"],
+      "schedule": ["every weekend"]
+    },
+    {
+      "description": "Group npm updates for TypeScript SDK",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["packages/quanteon-sdk/**/package.json"],
+      "matchUpdateTypes": ["patch", "minor"],
+      "groupName": "npm-deps",
+      "groupSlug": "npm-deps",
+      "automerge": true,
+      "automergeType": "pr",
+      "labels": ["dependencies", "npm", "typescript-sdk"],
+      "schedule": ["every weekend"]
+    },
+    {
+      "description": "Handle npm major updates individually for TypeScript SDK",
+      "matchManagers": ["npm"],
+      "matchFileNames": ["packages/quanteon-sdk/**/package.json"],
+      "matchUpdateTypes": ["major"],
+      "groupName": "npm-deps (major)",
+      "groupSlug": "npm-deps-major",
+      "automerge": false,
+      "labels": ["dependencies", "npm", "major", "breaking-change"],
+      "reviewers": ["iSark"]
+    },
+    {
+      "description": "Security patches - auto-merge immediately",
+      "matchPackagePatterns": ["*"],
+      "matchUpdateTypes": ["security"],
+      "automerge": true,
+      "automergeType": "pr",
+      "priority": "high",
+      "labels": ["dependencies", "security", "security-patch"],
+      "schedule": ["anytime"]
+    },
+    {
+      "description": "Pin GitHub Actions to commit SHA",
+      "matchManagers": ["github-actions"],
+      "pinDigests": true,
+      "automerge": true,
+      "automergeType": "pr",
+      "labels": ["dependencies", "github-actions", "security"]
+    },
+    {
+      "description": "Ignore specific packages that need manual attention",
+      "matchPackageNames": ["tokio", "serde", "async-trait"],
+      "automerge": false,
+      "labels": ["dependencies", "rust", "manual-review"]
+    },
+    {
+      "description": "Custom grouping for workspace crates",
+      "matchManagers": ["cargo"],
+      "matchPackageNames": ["quanteon-core", "quanteon-data", "quanteon-portfolio", "quanteon-calibration", "quanteon-viz", "quanteon-cli", "quanteon-api"],
+      "groupName": "quanteon-workspace",
+      "groupSlug": "quanteon-workspace",
+      "automerge": false,
+      "labels": ["dependencies", "rust", "workspace", "internal"]
+    }
+  ],
+  "managers": {
+    "cargo": {
+      "enabled": true,
+      "fileMatch": ["**/Cargo.toml"],
+      "registryUrls": ["https://github.com/rust-lang/crates.io-index"]
+    },
+    "dockerfile": {
+      "enabled": true,
+      "fileMatch": ["**/Dockerfile*", "**/.docker/**/*.dockerfile"],
+      "registryUrls": ["https://index.docker.io/v1/"]
+    },
+    "github-actions": {
+      "enabled": true,
+      "fileMatch": [".github/workflows/**/*.yml", ".github/workflows/**/*.yaml"]
+    },
+    "npm": {
+      "enabled": true,
+      "fileMatch": ["packages/quanteon-sdk/**/package.json"],
+      "registryUrl": "https://registry.npmjs.org/"
+    }
+  },
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "labels": ["security", "vulnerability"],
+    "automerge": true,
+    "automergeType": "pr",
+    "priority": "high"
+  },
+  "osvVulnerabilityAlerts": true,
+  "privateRegistryUrls": [],
+  "hostRules": [
+    {
+      "hostType": "github",
+      "endpoint": "https://api.github.com",
+      "token": "${{ secrets.GITHUB_TOKEN }}"
+    }
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "fileMatch": ["**/Cargo.toml"],
+      "matchStrings": [
+        "# renovate: datasource=crates-io depName={{depName}} versioning=semver\\s+name = \"{{depName}}\"\\s+version = \"{{currentValue}}\""
+      ],
+      "versioningTemplate": "semver",
+      "datasourceTemplate": "crates-io"
+    }
+  ],
+  "ignorePaths": [
+    "**/target/**",
+    "**/node_modules/**",
+    "**/.git/**"
+  ],
+  "postUpdateOptions": [
+    "cargoUpdateLockfile",
+    "npmDedupe",
+    "yarnDedupe"
+  ],
+  "postUpgradeTasks": {
+    "commands": [
+      "cargo fmt --all -- --check",
+      "cargo clippy --workspace --all-targets --all-features -- -D warnings"
+    ],
+    "fileFilters": ["**/*.rs"]
+  },
+  "prBodyDefinitions": {
+    "header": "This PR updates {{depName}} from {{currentValue}} to {{newValue}}.\n\n**Type**: {{updateType}}\n**Datasource**: {{datasource}}\n**Schedule**: {{schedule}}",
+    "changelog": "{{#if changelog}}## Changelog\n{{changelog}}{{/if}}",
+    "config": "## Configuration\n{{{config}}}"
+  }
+}

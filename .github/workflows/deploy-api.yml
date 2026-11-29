@@ -1,0 +1,213 @@
+name: Deploy API
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: 'Version to deploy (e.g., v0.2.0)'
+        required: true
+        type: string
+      environment:
+        description: 'Target environment (staging, production)'
+        required: true
+        type: string
+      dry_run:
+        description: 'Dry run (no deploy)'
+        required: false
+        type: boolean
+        default: true
+      platform:
+        description: 'Deployment platform (k8s, railway, flyio)'
+        required: false
+        type: string
+        default: 'k8s'
+    secrets:
+      # Kubernetes
+      KUBECONFIG_STAGING:
+        required: false
+      KUBECONFIG_PRODUCTION:
+        required: false
+      # Railway
+      RAILWAY_TOKEN:
+        required: false
+      RAILWAY_PROJECT_ID:
+        required: false
+      RAILWAY_SERVICE_ID:
+        required: false
+      # Fly.io
+      FLY_API_TOKEN:
+        required: false
+      FLY_APP_NAME:
+        required: false
+
+permissions:
+  contents: read
+  packages: read
+  id-token: write
+
+jobs:
+  deploy-k8s:
+    name: Deploy to Kubernetes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: inputs.dry_run != 'true' && inputs.platform == 'k8s'
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/k8s-set-context@v4
+        with:
+          kubeconfig: ${{ inputs.environment == 'production' && secrets.KUBECONFIG_PRODUCTION || secrets.KUBECONFIG_STAGING }}
+
+      - name: Set image tag
+        id: vars
+        run: |
+          VERSION="${{ inputs.version }}"
+          VERSION_NO_V="${VERSION#v}"
+          echo "image_tag=$VERSION_NO_V" >> $GITHUB_OUTPUT
+
+      - name: Update deployment manifests
+        run: |
+          cd k8s/${{ inputs.environment }}
+          sed -i "s|IMAGE_TAG|${{ steps.vars.outputs.image_tag }}|g" deployment.yaml
+          sed -i "s|IMAGE_REGISTRY|ghcr.io/${{ github.repository }}|g" deployment.yaml
+
+      - name: Deploy to Kubernetes
+        run: |
+          cd k8s/${{ inputs.environment }}
+          kubectl apply -f namespace.yaml
+          kubectl apply -f deployment.yaml
+          kubectl apply -f service.yaml
+          kubectl apply -f ingress.yaml
+          kubectl apply -f hpa.yaml
+
+      - name: Wait for rollout
+        run: |
+          kubectl rollout status deployment/quanteon-api -n ${{ inputs.environment }} --timeout=300s
+
+      - name: Run smoke tests
+        run: |
+          # Get service URL
+          if [ "${{ inputs.environment }}" = "production" ]; then
+            SERVICE_URL="https://api.quanteon.io"
+          else
+            SERVICE_URL="https://staging-api.quanteon.io"
+          fi
+
+          # Wait for service to be ready
+          for i in {1..30}; do
+            if curl -f -s "$SERVICE_URL/health" > /dev/null; then
+              echo "Service is healthy"
+              break
+            fi
+            echo "Waiting for service... ($i/30)"
+            sleep 10
+          done
+
+          # Run basic API tests
+          curl -f -s "$SERVICE_URL/health" | jq -e '.status == "ok"'
+          curl -f -s "$SERVICE_URL/api/v1/info" | jq -e '.version == "${{ steps.vars.outputs.image_tag }}"'
+
+  deploy-railway:
+    name: Deploy to Railway
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: inputs.dry_run != 'true' && inputs.platform == 'railway'
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Railway CLI
+        run: npm install -g @railway/cli
+
+      - name: Login to Railway
+        run: railway login --token ${{ secrets.RAILWAY_TOKEN }}
+
+      - name: Set image tag
+        id: vars
+        run: |
+          VERSION="${{ inputs.version }}"
+          VERSION_NO_V="${VERSION#v}"
+          echo "image_tag=$VERSION_NO_V" >> $GITHUB_OUTPUT
+
+      - name: Deploy to Railway
+        run: |
+          railway link --project ${{ secrets.RAILWAY_PROJECT_ID }} --environment ${{ inputs.environment }}
+          railway up --service ${{ secrets.RAILWAY_SERVICE_ID }} --image ghcr.io/${{ github.repository }}/quanteon-api:${{ steps.vars.outputs.image_tag }}
+
+      - name: Run smoke tests
+        run: |
+          SERVICE_URL=$(railway status --json | jq -r '.url')
+          for i in {1..30}; do
+            if curl -f -s "$SERVICE_URL/health" > /dev/null; then
+              echo "Service is healthy"
+              break
+            fi
+            echo "Waiting for service... ($i/30)"
+            sleep 10
+          done
+          curl -f -s "$SERVICE_URL/health" | jq -e '.status == "ok"'
+
+  deploy-flyio:
+    name: Deploy to Fly.io
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: inputs.dry_run != 'true' && inputs.platform == 'flyio'
+    environment: ${{ inputs.environment }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup flyctl
+        uses: superfly/flyctl-actions/setup-flyctl@master
+
+      - name: Set image tag
+        id: vars
+        run: |
+          VERSION="${{ inputs.version }}"
+          VERSION_NO_V="${VERSION#v}"
+          echo "image_tag=$VERSION_NO_V" >> $GITHUB_OUTPUT
+
+      - name: Deploy to Fly.io
+        run: |
+          flyctl deploy \
+            --app ${{ secrets.FLY_APP_NAME }}-${{ inputs.environment }} \
+            --image ghcr.io/${{ github.repository }}/quanteon-api:${{ steps.vars.outputs.image_tag }} \
+            --yes
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+
+      - name: Run smoke tests
+        run: |
+          SERVICE_URL="https://${{ secrets.FLY_APP_NAME }}-${{ inputs.environment }}.fly.dev"
+          for i in {1..30}; do
+            if curl -f -s "$SERVICE_URL/health" > /dev/null; then
+              echo "Service is healthy"
+              break
+            fi
+            echo "Waiting for service... ($i/30)"
+            sleep 10
+          done
+          curl -f -s "$SERVICE_URL/health" | jq -e '.status == "ok"'
+
+  promote-to-production:
+    name: Promote to Production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: inputs.dry_run != 'true' && inputs.environment == 'staging'
+    needs: [deploy-k8s, deploy-railway, deploy-flyio]
+    steps:
+      - name: Create promotion workflow dispatch
+        uses: benc-uk/workflow-dispatch@v1
+        with:
+          workflow: Deploy API
+          inputs: |
+            version: ${{ inputs.version }}
+            environment: production
+            dry_run: false
+            platform: ${{ inputs.platform }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

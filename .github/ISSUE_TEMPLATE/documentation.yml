@@ -1,0 +1,112 @@
+name: Documentation
+description: Report missing, unclear, or incorrect documentation
+title: "[DOCS] "
+labels: ["documentation", "triage"]
+assignees: ""
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping improve our documentation!
+
+  - type: textarea
+    id: issue
+    attributes:
+      label: Documentation Issue
+      description: What documentation needs to be improved?
+      placeholder: Describe the issue...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: location
+    attributes:
+      label: Location
+      description: Where is the documentation located?
+      options:
+        - README.md
+        - Crate-level docs (doc comments)
+        - Module-level docs
+        - Function/struct docs
+        - Examples
+        - Guides/Tutorials
+        - API Reference (docs.rs)
+        - CHANGELOG.md
+        - CONTRIBUTING.md
+        - Other
+      multiple: true
+    validations:
+      required: true
+
+  - type: textarea
+    id: current
+    attributes:
+      label: Current State
+      description: What does the documentation currently say? (or what's missing?)
+      placeholder: Current state...
+    validations:
+      required: true
+
+  - type: textarea
+    id: suggested
+    attributes:
+      label: Suggested Improvement
+      description: What should the documentation say instead?
+      placeholder: Suggested improvement...
+    validations:
+      required: true
+
+  - type: textarea
+    id: code_example
+    attributes:
+      label: Code Example (if applicable)
+      description: Provide a code example that would help clarify the documentation
+      placeholder: |
+        ```rust
+        // Example usage
+        ```
+      render: rust
+    validations:
+      required: false
+
+  - type: dropdown
+    id: crates
+    attributes:
+      label: Related Crates
+      description: Which crates does this documentation affect?
+      options:
+        - quanteon-core
+        - quanteon-data
+        - quanteon-portfolio
+        - quanteon-model-calibration
+        - quanteon-cli
+        - quanteon-api
+        - quanteon-backtest
+        - quanteon-viz
+        - Multiple/Other
+      multiple: true
+    validations:
+      required: false
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: How critical is this documentation issue?
+      options:
+        - Critical (blocking users)
+        - High (confusing/misleading)
+        - Medium (could be clearer)
+        - Low (nice to have)
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I have verified this isn't already documented
+          required: true
+        - label: I have checked the latest version on docs.rs
+          required: true

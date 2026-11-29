@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: quanteon-staging
+  labels:
+    name: quanteon-staging
+    environment: staging

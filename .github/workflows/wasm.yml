@@ -1,0 +1,243 @@
+name: WASM
+
+on:
+  push:
+    branches: [main, develop]
+    paths:
+      - 'quanteon-viz/crates/quanteon-viz-wasm/**'
+      - '.github/workflows/wasm.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - 'quanteon-viz/crates/quanteon-viz-wasm/**'
+      - '.github/workflows/wasm.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  wasm-build:
+    name: WASM Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+            quanteon-viz/crates/quanteon-viz-wasm/pkg
+          key: ${{ runner.os }}-cargo-wasm-${{ hashFiles('quanteon-viz/crates/quanteon-viz-wasm/Cargo.toml', '**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-wasm-
+
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --locked
+
+      - name: Build WASM package (release)
+        run: |
+          cd quanteon-viz/crates/quanteon-viz-wasm
+          wasm-pack build --target web --release --out-dir pkg
+
+      - name: Build WASM package (dev)
+        run: |
+          cd quanteon-viz/crates/quanteon-viz-wasm
+          wasm-pack build --target web --dev --out-dir pkg-dev
+
+      - name: Verify package contents
+        run: |
+          cd quanteon-viz/crates/quanteon-viz-wasm
+          ls -la pkg/
+          cat pkg/package.json
+
+      - name: Upload WASM package (release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasm-pkg-release
+          path: quanteon-viz/crates/quanteon-viz-wasm/pkg/
+          retention-days: 30
+
+      - name: Upload WASM package (dev)
+        uses: actions/upload-artifact@v4
+        with:
+          name: wasm-pkg-dev
+          path: quanteon-viz/crates/quanteon-viz-wasm/pkg-dev/
+          retention-days: 30
+
+  wasm-test:
+    name: WASM Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: wasm-build
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-wasm-test-${{ hashFiles('quanteon-viz/crates/quanteon-viz-wasm/Cargo.toml', '**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-wasm-test-
+
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --locked
+
+      - name: Run WASM tests (headless Firefox)
+        run: |
+          cd quanteon-viz/crates/quanteon-viz-wasm
+          wasm-pack test --headless --firefox --release
+
+      - name: Run WASM tests (headless Chrome)
+        run: |
+          cd quanteon-viz/crates/quanteon-viz-wasm
+          wasm-pack test --headless --chrome --release
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wasm-test-results
+          path: quanteon-viz/crates/quanteon-viz-wasm/target/wasm32-unknown-unknown/test-results/
+          retention-days: 30
+
+  wasm-browser-test:
+    name: WASM Browser Tests (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: wasm-build
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download WASM package
+        uses: actions/download-artifact@v4
+        with:
+          name: wasm-pkg-release
+          path: wasm-pkg/
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: quanteon-viz/crates/quanteon-viz-wasm/package-lock.json
+
+      - name: Install Playwright
+        run: |
+          cd quanteon-viz/crates/quanteon-viz-wasm
+          npm ci
+          npx playwright install --with-deps chromium firefox webkit
+
+      - name: Create test HTML page
+        run: |
+          mkdir -p test-page
+          cat > test-page/index.html << 'EOF'
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="utf-8">
+            <title>Quanteon WASM Test</title>
+            <script type="module">
+              import init, { run_tests } from '../wasm-pkg/quanteon_viz_wasm.js';
+
+              async function run() {
+                await init();
+                const results = await run_tests();
+                window.testResults = results;
+                console.log('Test results:', results);
+              }
+
+              run().catch(console.error);
+            </script>
+          </head>
+          <body>
+            <h1>Quanteon WASM Browser Tests</h1>
+            <div id="results">Running tests...</div>
+            <script>
+              // Poll for test results
+              const checkResults = setInterval(() => {
+                if (window.testResults) {
+                  clearInterval(checkResults);
+                  document.getElementById('results').innerText =
+                    'Tests completed: ' + JSON.stringify(window.testResults, null, 2);
+                }
+              }, 100);
+            </script>
+          </body>
+          </html>
+          EOF
+
+      - name: Copy WASM files to test page
+        run: |
+          cp wasm-pkg/*.js test-page/
+          cp wasm-pkg/*.wasm test-page/
+          cp wasm-pkg/*.d.ts test-page/ 2>/dev/null || true
+
+      - name: Run Playwright tests
+        run: |
+          cd quanteon-viz/crates/quanteon-viz-wasm
+          npx playwright test test-page/ --reporter=line
+
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-report
+          path: quanteon-viz/crates/quanteon-viz-wasm/playwright-report/
+          retention-days: 30
+
+  # Publish to npm (if configured)
+  wasm-publish:
+    name: Publish to npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: [wasm-build, wasm-test, wasm-browser-test]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download WASM package
+        uses: actions/download-artifact@v4
+        with:
+          name: wasm-pkg-release
+          path: wasm-pkg/
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Publish to npm
+        run: |
+          cd wasm-pkg
+          npm publish --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -1,0 +1,135 @@
+name: Bug Report
+description: Create a report to help us improve
+title: "[BUG] "
+labels: ["bug", "triage"]
+assignees: ""
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to fill out this bug report! Please provide as much detail as possible.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: A clear and concise description of what the bug is
+      placeholder: Describe the bug...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Steps to reproduce the behavior
+      placeholder: |
+        1. Go to '...'
+        2. Click on '....'
+        3. Scroll down to '....'
+        4. See error
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: A clear and concise description of what you expected to happen
+      placeholder: What should happen...
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior
+      description: What actually happened
+      placeholder: What actually happened...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      description: What operating system are you using?
+      options:
+        - Ubuntu 22.04
+        - Ubuntu 24.04
+        - Debian 12
+        - Fedora 39/40
+        - Arch Linux
+        - Windows 11
+        - Windows 10
+        - macOS 14 (Sonoma)
+        - macOS 15 (Sequoia)
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: rust_version
+    attributes:
+      label: Rust Version
+      description: What version of Rust are you using? (run `rustc --version`)
+      placeholder: e.g., 1.75.0
+    validations:
+      required: true
+
+  - type: input
+    id: quanteon_version
+    attributes:
+      label: Quanteon Version
+      description: What version of Quanteon are you using?
+      placeholder: e.g., 0.1.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: crate
+    attributes:
+      label: Crate(s) Affected
+      description: Which crate(s) does this bug affect?
+      options:
+        - quanteon-core
+        - quanteon-data
+        - quanteon-portfolio
+        - quanteon-model-calibration
+        - quanteon-cli
+        - quanteon-api
+        - quanteon-backtest
+        - quanteon-viz
+        - Multiple/Other
+      multiple: true
+    validations:
+      required: true
+
+  - type: textarea
+    id: additional_context
+    attributes:
+      label: Additional Context
+      description: Add any other context about the problem here
+      placeholder: |
+        Error messages:
+        Stack traces:
+        Logs:
+
+  - type: textarea
+    id: possible_solution
+    attributes:
+      label: Possible Solution
+      description: If you have ideas on how to fix the bug, describe them here
+      placeholder: Describe your fix idea...
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I have searched for existing issues
+          required: true
+        - label: I have provided all required information
+          required: true
+        - label: This is not a duplicate
+          required: true

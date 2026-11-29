@@ -1,55 +1,35 @@
-## Description
+## Summary of Changes
 <!-- Provide a brief description of the changes -->
 
-## Type of Change
-<!-- Check all that apply -->
-- [ ] 🐛 Bug fix (non-breaking change which fixes an issue)
-- [ ] ✨ New feature (non-breaking change which adds functionality)
-- [ ] 💥 Breaking change (fix or feature that would cause existing functionality to not work as expected)
-- [ ] 📚 Documentation update
-- [ ] 🔧 Refactoring (no functional changes)
-- [ ] ⚡ Performance improvement
-- [ ] ✅ Test addition or improvement
-- [ ] 🏗️ Build/CI changes
-- [ ] 🔒 Security fix
+## Related Issue
+<!-- Link related issues: Fixes #123, Related to #456 -->
 
-## Related Issues
-<!-- Link to related issues using keywords like "Fixes #123" or "Relates to #123" -->
-Fixes #
-
-## Changes Made
-<!-- List the specific changes made in this PR -->
--
--
--
-
-## Testing
-<!-- Describe how you tested your changes -->
-- [ ] Unit tests pass
-- [ ] Integration tests pass
-- [ ] Benchmarks run (if applicable)
+## Testing Performed
+- [ ] All existing tests pass (`cargo test --workspace`)
+- [ ] New tests added for new functionality
 - [ ] Manual testing performed
+- [ ] Integration tests pass (if applicable)
+- [ ] Benchmarks run (if performance-related)
 
-### Test Commands
-```bash
-cargo test --workspace --all-features
-cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo fmt --all -- --check
-```
+## Breaking Changes
+<!-- If this PR introduces breaking changes, describe them here and the migration path -->
+- [ ] No breaking changes
+- [ ] Breaking changes (describe below)
+
+**Migration Guide:**
+<!-- How should users migrate their code? -->
 
 ## Checklist
-<!-- Ensure all items are checked before requesting review -->
-- [ ] My code follows the project's style guidelines
-- [ ] I have performed a self-review of my own code
-- [ ] I have commented my code, particularly in hard-to-understand areas
-- [ ] I have made corresponding changes to the documentation
-- [ ] My changes generate no new warnings
-- [ ] I have added tests that prove my fix is effective or that my feature works
-- [ ] New and existing unit tests pass locally with my changes
-- [ ] Any dependent changes have been merged and published
+- [ ] Code follows the project's style guidelines (`cargo fmt --check`)
+- [ ] Self-review of the code completed
+- [ ] Code is commented, particularly in hard-to-understand areas
+- [ ] Corresponding changes to documentation made
+- [ ] No new clippy warnings introduced (`cargo clippy --workspace -- -D warnings`)
+- [ ] CHANGELOG.md updated (for user-facing changes)
+- [ ] Version bump label added if needed (version:patch | version:minor | version:major | version:pre-alpha | version:pre-beta | version:pre-rc | version:release)
 
 ## Screenshots (if applicable)
 <!-- Add screenshots for UI changes -->
 
 ## Additional Notes
-<!-- Any additional information, configuration, or data that might be necessary to reproduce the issue -->
+<!-- Any additional context, concerns, or considerations for reviewers -->

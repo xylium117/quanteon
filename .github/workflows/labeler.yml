@@ -1,0 +1,96 @@
+name: Auto Label PRs
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: labeler-${{ github.repository }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    name: Label PR by Path
+    runs-on: ubuntu-latest
+    steps:
+      - name: Label PR
+        uses: actions/labeler@v5
+        with:
+          repo-token: "${{ secrets.GITHUB_TOKEN }}"
+          sync-labels: true
+          configuration-path: .github/labeler.yml
+
+  label-size:
+    name: Label PR by Size
+    runs-on: ubuntu-latest
+    needs: label
+    steps:
+      - name: Calculate PR size
+        id: size
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const prNumber = context.payload.pull_request.number;
+
+            const { data: files } = await github.rest.pulls.listFiles({
+              owner,
+              repo,
+              pull_number: prNumber,
+              per_page: 100
+            });
+
+            let additions = 0;
+            let deletions = 0;
+            for (const file of files) {
+              additions += file.additions;
+              deletions += file.deletions;
+            }
+
+            const totalChanges = additions + deletions;
+            let sizeLabel = '';
+
+            if (totalChanges <= 10) {
+              sizeLabel = 'size/XS';
+            } else if (totalChanges <= 50) {
+              sizeLabel = 'size/S';
+            } else if (totalChanges <= 200) {
+              sizeLabel = 'size/M';
+            } else if (totalChanges <= 500) {
+              sizeLabel = 'size/L';
+            } else {
+              sizeLabel = 'size/XL';
+            }
+
+            return { sizeLabel, totalChanges, additions, deletions };
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Apply size label
+        if: steps.size.outputs.sizeLabel != ''
+        run: |
+          gh pr edit ${{ github.event.pull_request.number }} --add-label "${{ steps.size.outputs.sizeLabel }}"
+          echo "PR size: ${{ steps.size.outputs.sizeLabel }} (${{ steps.size.outputs.totalChanges }} changes)"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Add review routing comment for large PRs
+        if: steps.size.outputs.sizeLabel == 'size/L' || steps.size.outputs.sizeLabel == 'size/XL'
+        run: |
+          gh pr comment ${{ github.event.pull_request.number }} --body "## 📏 PR Size: ${{ steps.size.outputs.sizeLabel }}
+
+This PR has **${{ steps.size.outputs.totalChanges }}** total changes (${{ steps.size.outputs.additions }} additions, ${{ steps.size.outputs.deletions }} deletions).
+
+**Review Recommendations:**
+- **${{ steps.size.outputs.sizeLabel == 'size/L' && 'L' || 'XL' }}** PRs should be reviewed by **2+ reviewers**
+- Consider breaking into smaller PRs if possible
+- Ensure adequate test coverage
+- Allow extra time for thorough review"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

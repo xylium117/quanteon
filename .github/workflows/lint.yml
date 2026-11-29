@@ -1,0 +1,175 @@
+name: Lint
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  fmt:
+    name: Format Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+  clippy:
+    name: Clippy Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-clippy-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-clippy-
+
+      - name: Run clippy (all features)
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+      - name: Run clippy (no default features)
+        run: cargo clippy --workspace --all-targets --no-default-features -- -D warnings
+
+  cargo-deny:
+    name: Cargo Deny
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-cargo-deny-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-deny-
+
+      - name: Install cargo-deny
+        run: cargo install cargo-deny --locked
+
+      - name: Check licenses
+        run: cargo deny check licenses --workspace
+
+      - name: Check advisories
+        run: cargo deny check advisories --workspace
+
+      - name: Check bans
+        run: cargo deny check bans --workspace
+
+      - name: Check sources
+        run: cargo deny check sources --workspace
+
+  # Check for TODO/FIXME comments
+  todo-check:
+    name: TODO/FIXME Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check for TODO/FIXME
+        run: |
+          # Allow TODOs in test files and examples, but warn on main code
+          echo "Checking for TODO/FIXME in source code..."
+          TODO_COUNT=$(grep -r "TODO\|FIXME" --include="*.rs" \
+            --exclude-dir=target \
+            --exclude-dir=.git \
+            --exclude="*.test.rs" \
+            --exclude="*_test.rs" \
+            --exclude="test*.rs" \
+            . | grep -v "// TODO:" | grep -v "// FIXME:" | wc -l)
+          echo "Found $TODO_COUNT TODO/FIXME comments in non-test code"
+          if [ "$TODO_COUNT" -gt 50 ]; then
+            echo "::warning::High number of TODO/FIXME comments ($TODO_COUNT)"
+          fi
+
+  # Check for common issues
+  common-issues:
+    name: Common Issues
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check for unwrap/expect in non-test code
+        run: |
+          echo "Checking for unwrap/expect in source code..."
+          UNWRAP_COUNT=$(grep -r "\.unwrap()\|\.expect(" --include="*.rs" \
+            --exclude-dir=target \
+            --exclude-dir=.git \
+            --exclude="*.test.rs" \
+            --exclude="*_test.rs" \
+            --exclude="test*.rs" \
+            . | grep -v "// " | wc -l)
+          echo "Found $UNWRAP_COUNT unwrap/expect calls in non-test code"
+          if [ "$UNWRAP_COUNT" -gt 20 ]; then
+            echo "::warning::High number of unwrap/expect calls ($UNWRAP_COUNT)"
+          fi
+
+      - name: Check for println! in non-test code
+        run: |
+          echo "Checking for println! in source code..."
+          PRINTLN_COUNT=$(grep -r "println!" --include="*.rs" \
+            --exclude-dir=target \
+            --exclude-dir=.git \
+            --exclude="*.test.rs" \
+            --exclude="*_test.rs" \
+            --exclude="test*.rs" \
+            . | grep -v "// " | wc -l)
+          echo "Found $PRINTLN_COUNT println! calls in non-test code"
+          if [ "$PRINTLN_COUNT" -gt 10 ]; then
+            echo "::warning::High number of println! calls ($PRINTLN_COUNT)"
+          fi
+
+      - name: Check for dbg! in code
+        run: |
+          echo "Checking for dbg! in code..."
+          DBG_COUNT=$(grep -r "dbg!" --include="*.rs" \
+            --exclude-dir=target \
+            --exclude-dir=.git \
+            . | wc -l)
+          if [ "$DBG_COUNT" -gt 0 ]; then
+            echo "::error::Found $DBG_COUNT dbg! calls (should not be committed)"
+            exit 1
+          fi

@@ -7,164 +7,234 @@ on:
     branches: [main, develop]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
   RUSTFLAGS: "-D warnings"
+  RUST_BACKTRACE: 1
 
 jobs:
-  fmt:
-    name: Format Check
-    runs-on: ubuntu-latest
+  # Matrix build job - runs on all OS/Rust/Feature combinations
+  matrix-build:
+    name: Build (${{ matrix.os }}, ${{ matrix.rust }}, ${{ matrix.features }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        rust: [stable, beta, "1.75"]
+        features: [default, full, no-default-features]
+        exclude:
+          # MSRV only on ubuntu with default features
+          - rust: "1.75"
+            os: macos-latest
+          - rust: "1.75"
+            os: windows-latest
+          - rust: "1.75"
+            features: full
+          - rust: "1.75"
+            features: no-default-features
+          # Beta only on ubuntu
+          - rust: beta
+            os: macos-latest
+          - rust: beta
+            os: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (${{ matrix.rust }})
+        uses: dtolnay/rust-toolchain@master
         with:
-          components: rustfmt
+          toolchain: ${{ matrix.rust }}
+          components: rustfmt, clippy
+
+      - name: Setup sccache
+        uses: mozilla-actions/sccache-action@v0.0.5
+        with:
+          bucket: quanteon-sccache
+          region: us-east-1
+        if: runner.os == 'Linux'
+
+      - name: Cache cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ matrix.rust }}-${{ matrix.features }}-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-${{ matrix.rust }}-${{ matrix.features }}-
+            ${{ runner.os }}-cargo-${{ matrix.rust }}-
+            ${{ runner.os }}-cargo-
+
+      - name: Configure features
+        id: features
+        run: |
+          if [ "${{ matrix.features }}" = "default" ]; then
+            echo "features=" >> $GITHUB_OUTPUT
+          elif [ "${{ matrix.features }}" = "full" ]; then
+            echo "features=--all-features" >> $GITHUB_OUTPUT
+          else
+            echo "features=--no-default-features" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build workspace
+        run: cargo build --workspace ${{ steps.features.outputs.features }}
+
       - name: Check formatting
         run: cargo fmt --all -- --check
 
-  clippy:
-    name: Clippy Lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
       - name: Run clippy
-        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+        run: cargo clippy --workspace --all-targets ${{ steps.features.outputs.features }} -- -D warnings
 
-  test:
-    name: Test Suite
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Cache cargo registry
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-
-      - name: Run tests
-        run: cargo test --workspace --all-features
-
-  test-no-default-features:
-    name: Test (no default features)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Cache cargo registry
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-no-default-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-no-default-
-      - name: Run tests without default features
-        run: cargo test --workspace --no-default-features
-
-  bench:
-    name: Benchmarks
-    runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Cache cargo registry
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: ${{ runner.os }}-cargo-bench-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-bench-
-      - name: Run benchmarks
-        run: cargo bench --workspace --all-features -- --no-run
-      - name: Run quick benchmarks
-        run: cargo bench --workspace --all-features -- --quick
-
-  security-audit:
-    name: Security Audit
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Install cargo-audit
-        run: cargo install cargo-audit --locked
-      - name: Run security audit
-        run: cargo audit --workspace
-      - name: Check for denied licenses
-        run: cargo deny check licenses --workspace
-        continue-on-error: true
-
+  # Documentation build
   docs:
     name: Documentation
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Generate docs
-        run: cargo doc --workspace --all-features --no-deps --document-private-items
-      - name: Check for broken links
-        run: cargo install cargo-deadlinks --locked && cargo deadlinks --workspace
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-  msrv:
-    name: MSRV Check
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@1.75
-      - name: Check MSRV compatibility
-        run: cargo check --workspace --all-features
-
-  container:
-    name: Container Build
-    runs-on: ubuntu-latest
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    steps:
-      - uses: actions/checkout@v4
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-      - name: Build container
-        run: docker build -t quanteon-api:test .
-      - name: Test container
-        run: docker run --rm quanteon-api:test cargo test --workspace --all-features
-
-  coverage:
-    name: Code Coverage
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
         with:
-          components: llvm-tools-preview
-      - name: Cache cargo registry
+          components: rustfmt
+
+      - name: Cache cargo registry and target
         uses: actions/cache@v4
         with:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-cov-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-docs-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-cov-
-      - name: Install cargo-llvm-cov
-        run: cargo install cargo-llvm-cov --locked
-      - name: Generate coverage
-        run: cargo llvm-cov --workspace --all-features --lcov --output-path lcov.info
-      - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v4
+            ${{ runner.os }}-cargo-docs-
+
+      - name: Generate documentation
+        run: cargo doc --workspace --all-features --no-deps --document-private-items
+
+      - name: Check for broken links
+        run: |
+          cargo install cargo-deadlinks --locked
+          cargo deadlinks --workspace
+
+      - name: Upload documentation artifact
+        uses: actions/upload-artifact@v4
         with:
-          files: lcov.info
-          fail_ci_if_error: false
+          name: docs
+          path: target/doc/
+          retention-days: 30
+
+  # Security audit (separate for faster feedback)
+  security:
+    name: Security Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: ${{ runner.os }}-cargo-security-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-security-
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --locked
+
+      - name: Run security audit
+        run: cargo audit --workspace
+
+      - name: Install cargo-deny
+        run: cargo install cargo-deny --locked
+
+      - name: Check licenses
+        run: cargo deny check licenses --workspace
+
+      - name: Check advisories
+        run: cargo deny check advisories --workspace
+
+      - name: Check bans
+        run: cargo deny check bans --workspace
+
+      - name: Check sources
+        run: cargo deny check sources --workspace
+
+  # Container build verification
+  container:
+    name: Container Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build container (amd64)
+        run: docker build --platform linux/amd64 -t quanteon-api:test-amd64 .
+
+      - name: Test container (amd64)
+        run: docker run --rm --platform linux/amd64 quanteon-api:test-amd64 cargo test --workspace --all-features
+
+      - name: Build container (arm64)
+        run: docker build --platform linux/arm64 -t quanteon-api:test-arm64 .
+
+      - name: Test container (arm64)
+        run: docker run --rm --platform linux/arm64 quanteon-api:test-arm64 cargo test --workspace --all-features
+
+  # WASM build verification
+  wasm:
+    name: WASM Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-wasm-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-wasm-
+
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --locked
+
+      - name: Build WASM package
+        run: |
+          cd quanteon-viz/crates/quanteon-viz-wasm
+          wasm-pack build --target web --release
+
+      - name: Test WASM package
+        run: |
+          cd quanteon-viz/crates/quanteon-viz-wasm
+          wasm-pack test --headless --firefox --release

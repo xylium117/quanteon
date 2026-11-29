@@ -1,6 +1,6 @@
 version: 2
 updates:
-  # Rust dependencies
+  # Rust dependencies - grouped by crate
   - package-ecosystem: "cargo"
     directory: "/"
     schedule:
@@ -8,41 +8,55 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "UTC"
-    open-pull-requests-limit: 10
-    reviewers:
-      - "quanteon/maintainers"
-    assignees:
-      - "quanteon/bot"
+    open-pull-requests-limit: 15
+    groups:
+      rust-deps:
+        patterns:
+          - "*"
+        update-types:
+          - "version-update:semver-patch"
+          - "version-update:semver-minor"
+        exclude-patterns:
+          - "tokio*"
+          - "serde*"
+          - "async-trait*"
     labels:
       - "dependencies"
       - "rust"
-      - "automerge"
+      - "rust-deps"
     commit-message:
       prefix: "chore(deps)"
       prefix-development: "chore(deps-dev)"
       include: "scope"
+    rebase-strategy: "auto"
+
+  # Rust major updates - separate group for manual review
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
     groups:
-      rust-std:
-        patterns:
-          - "tokio*"
-          - "tower*"
-          - "axum*"
-          - "serde*"
-          - "tracing*"
-          - "anyhow*"
-          - "thiserror*"
-          - "uuid*"
-          - "chrono*"
-        update-types:
-          - "minor"
-          - "patch"
-      security:
+      rust-deps-major:
         patterns:
           - "*"
         update-types:
-          - "security"
+          - "version-update:semver-major"
+    labels:
+      - "dependencies"
+      - "rust"
+      - "rust-deps"
+      - "major"
+      - "breaking-change"
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+    rebase-strategy: "auto"
 
-  # GitHub Actions
+  # GitHub Actions - grouped
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
@@ -50,18 +64,24 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "UTC"
-    open-pull-requests-limit: 5
-    reviewers:
-      - "quanteon/maintainers"
+    open-pull-requests-limit: 10
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+        update-types:
+          - "version-update:semver-patch"
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
     labels:
       - "dependencies"
       - "github-actions"
-      - "automerge"
     commit-message:
-      prefix: "ci(deps)"
+      prefix: "chore(ci)"
       include: "scope"
+    rebase-strategy: "auto"
 
-  # Docker
+  # Docker base images - grouped
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
@@ -69,13 +89,152 @@ updates:
       day: "monday"
       time: "09:00"
       timezone: "UTC"
-    open-pull-requests-limit: 5
-    reviewers:
-      - "quanteon/maintainers"
+    open-pull-requests-limit: 10
+    groups:
+      docker-base:
+        patterns:
+          - "*"
+        update-types:
+          - "version-update:semver-patch"
+          - "version-update:semver-minor"
+          - "version-update:semver-major"
     labels:
       - "dependencies"
       - "docker"
-      - "automerge"
+      - "docker-base"
     commit-message:
-      prefix: "ci(docker)"
+      prefix: "chore(docker)"
       include: "scope"
+    rebase-strategy: "auto"
+
+  # npm dependencies for TypeScript SDK - grouped
+  - package-ecosystem: "npm"
+    directory: "/packages/quanteon-sdk"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 10
+    groups:
+      npm-deps:
+        patterns:
+          - "*"
+        update-types:
+          - "version-update:semver-patch"
+          - "version-update:semver-minor"
+        exclude-patterns:
+          - "@types/*"
+          - "typescript"
+    labels:
+      - "dependencies"
+      - "npm"
+      - "npm-deps"
+      - "typescript-sdk"
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+    rebase-strategy: "auto"
+
+  # npm major updates for TypeScript SDK - separate
+  - package-ecosystem: "npm"
+    directory: "/packages/quanteon-sdk"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    groups:
+      npm-deps-major:
+        patterns:
+          - "*"
+        update-types:
+          - "version-update:semver-major"
+    labels:
+      - "dependencies"
+      - "npm"
+      - "npm-deps"
+      - "major"
+      - "breaking-change"
+      - "typescript-sdk"
+    commit-message:
+      prefix: "chore(deps)"
+      include: "scope"
+    rebase-strategy: "auto"
+
+  # Security updates - separate config for immediate processing
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "daily"
+      time: "06:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "rust"
+      - "security"
+      - "security-patch"
+    commit-message:
+      prefix: "security(deps)"
+      include: "scope"
+    rebase-strategy: "auto"
+    allow:
+      - dependency-type: "direct"
+      - dependency-type: "indirect"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "daily"
+      time: "06:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "github-actions"
+      - "security"
+      - "security-patch"
+    commit-message:
+      prefix: "security(ci)"
+      include: "scope"
+    rebase-strategy: "auto"
+
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "daily"
+      time: "06:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "docker"
+      - "security"
+      - "security-patch"
+    commit-message:
+      prefix: "security(docker)"
+      include: "scope"
+    rebase-strategy: "auto"
+
+  - package-ecosystem: "npm"
+    directory: "/packages/quanteon-sdk"
+    schedule:
+      interval: "daily"
+      time: "06:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+      - "npm"
+      - "security"
+      - "security-patch"
+      - "typescript-sdk"
+    commit-message:
+      prefix: "security(deps)"
+      include: "scope"
+    rebase-strategy: "auto"
+    allow:
+      - dependency-type: "direct"
+      - dependency-type: "indirect"

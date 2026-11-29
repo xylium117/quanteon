@@ -1,0 +1,67 @@
+name: Stale Issues and PRs
+
+on:
+  schedule:
+    - cron: '0 9 * * *'  # Daily at 9 AM UTC
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: stale-${{ github.repository }}
+  cancel-in-progress: true
+
+jobs:
+  stale:
+    name: Mark Stale Issues/PRs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stale Issues
+        uses: actions/stale@v9
+        with:
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
+          stale-issue-message: |
+            This issue has been automatically marked as stale because it has not had recent activity for 60 days.
+
+            It will be closed in 7 days if no further activity occurs.
+
+            If this issue is still relevant, please add a comment or update it to prevent it from being closed.
+            Thank you for your contributions!
+          stale-pr-message: |
+            This PR has been automatically marked as stale because it has not had recent activity for 30 days.
+
+            It will be closed in 7 days if no further activity occurs.
+
+            If this PR is still relevant, please add a comment, push new commits, or request a review to prevent it from being closed.
+            Thank you for your contributions!
+          close-issue-message: |
+            This issue has been automatically closed due to inactivity.
+
+            If you believe this issue is still relevant, please reopen it or create a new issue with updated information.
+            Thank you for your contributions!
+          close-pr-message: |
+            This PR has been automatically closed due to inactivity.
+
+            If you believe this PR is still relevant, please reopen it or create a new PR with updated changes.
+            Thank you for your contributions!
+          days-before-stale: 60
+          days-before-close: 7
+          days-before-stale-pr: 30
+          days-before-close-pr: 7
+          stale-label: "status/stale"
+          close-label: "status/closed-stale"
+          exempt-issue-labels: "priority/high,priority/critical,bug,security,help-wanted,good-first-issue,documentation,enhancement"
+          exempt-pr-labels: "priority/high,priority/critical,security,dependencies,release,blocked"
+          exempt-draft-pr: true
+          exempt-all-milestones: true
+          exempt-all-assignees: true
+          operations-per-run: 50
+          remove-stale-when-updated: true
+          ascending: true
+
+      - name: Report stale count
+        run: |
+          echo "Stale check completed"
+          echo "Check the repository for issues/PRs marked with 'status/stale' label"

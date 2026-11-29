@@ -1,0 +1,36 @@
+[package]
+name = "quantcore"
+version = "0.1.0"
+edition = "2021"
+description = "QuantCore - Probability distributions, Monte Carlo simulation, and statistical computation"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/quanteon/quantcore"
+keywords = ["quantitative", "finance", "statistics", "distributions", "monte-carlo", "risk"]
+categories = ["mathematics", "science", "finance"]
+
+[dependencies]
+statrs = "0.16"
+rand = "0.8"
+rand_distr = "0.4"
+thiserror = "1.0"
+serde = { version = "1.0", features = ["derive"], optional = true }
+serde_json = { version = "1.0", optional = true }
+num-traits = "0.2"
+num-complex = "0.4"
+libm = "0.2"
+approx = "0.5"
+rayon = { version = "1.10", optional = true }
+
+[dev-dependencies]
+criterion = "0.5"
+proptest = "1.0"
+statrs = "0.16"
+serde_json = "1.0"
+
+[features]
+default = ["std"]
+std = ["rand/std", "rand_distr/std"]
+serde = ["dep:serde"]
+rayon = ["dep:rayon"]
+stats = []
+

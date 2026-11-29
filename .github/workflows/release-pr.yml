@@ -1,0 +1,146 @@
+name: Create Release PR
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release (e.g., v0.2.0)'
+        required: true
+        type: string
+      target_branch:
+        description: 'Target branch for release PR'
+        required: false
+        type: string
+        default: 'main'
+      dry_run:
+        description: 'Dry run (no PR created)'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  create-release-pr:
+    name: Create Release PR
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+      - name: Create release branch
+        id: branch
+        run: |
+          VERSION="${{ github.event.inputs.version }}"
+          VERSION_NO_V="${VERSION#v}"
+          BRANCH_NAME="release/${VERSION}"
+          git checkout -b "$BRANCH_NAME" "${{ github.event.inputs.target_branch }}"
+          echo "branch_name=$BRANCH_NAME" >> $GITHUB_OUTPUT
+
+      - name: Update version in Cargo.toml files
+        run: |
+          VERSION="${{ github.event.inputs.version }}"
+          VERSION_NO_V="${VERSION#v}"
+
+          # Update root Cargo.toml (quanteon-api)
+          sed -i "s/^version = \".*\"/version = \"$VERSION_NO_V\"/" Cargo.toml
+
+          # Update workspace member Cargo.toml files
+          for crate in quanteon-core quanteon-data quanteon-portfolio quanteon-model-calibration quanteon-cli; do
+            if [ -f "$crate/Cargo.toml" ]; then
+              sed -i "s/^version = \".*\"/version = \"$VERSION_NO_V\"/" "$crate/Cargo.toml"
+            fi
+          done
+
+          # Update quanteon-viz workspace
+          if [ -f "quanteon-viz/Cargo.toml" ]; then
+            sed -i "s/^version = \".*\"/version = \"$VERSION_NO_V\"/" "quanteon-viz/Cargo.toml"
+          fi
+
+      - name: Update changelog
+        run: |
+          VERSION="${{ github.event.inputs.version }}"
+          VERSION_NO_V="${VERSION#v}"
+          DATE=$(date +%Y-%m-%d)
+
+          # Prepend new version section to CHANGELOG.md
+          if [ -f "CHANGELOG.md" ]; then
+            # Create new changelog entry
+            cat > CHANGELOG_NEW.md << EOF
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [$VERSION_NO_V] - $DATE
+
+### Added
+- Release $VERSION
+
+EOF
+            # Append existing changelog (skip the header)
+            tail -n +5 CHANGELOG.md >> CHANGELOG_NEW.md
+            mv CHANGELOG_NEW.md CHANGELOG.md
+          fi
+
+      - name: Generate changelog from commits
+        if: hashFiles('scripts/Cargo.toml') != ''
+        run: |
+          cargo build --manifest-path scripts/Cargo.toml --release
+          ./target/release/changelog CHANGELOG.md "https://github.com/${{ github.repository }}" 50
+
+      - name: Commit changes
+        run: |
+          git add Cargo.toml quanteon-*/Cargo.toml CHANGELOG.md 2>/dev/null || true
+          git commit -m "chore(release): ${{ github.event.inputs.version }}"
+
+      - name: Push release branch
+        if: github.event.inputs.dry_run != 'true'
+        run: |
+          git push origin "${{ steps.branch.outputs.branch_name }}"
+
+      - name: Create Pull Request
+        if: github.event.inputs.dry_run != 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: ${{ steps.branch.outputs.branch_name }}
+          base: ${{ github.event.inputs.target_branch }}
+          title: "chore(release): ${{ github.event.inputs.version }}"
+          body: |
+            ## Release ${{ github.event.inputs.version }}
+
+            This PR prepares the release ${{ github.event.inputs.version }}.
+
+            ### Changes
+            - Updated version in all Cargo.toml files
+            - Updated CHANGELOG.md
+
+            ### Release Checklist
+            - [ ] All CI checks pass
+            - [ ] Version numbers are correct
+            - [ ] Changelog is accurate
+            - [ ] Ready to merge and tag
+
+            ### Post-merge
+            After merging, a tag will be created automatically, triggering the release workflow.
+          labels: release, chore
+          draft: false
+
+      - name: Output PR URL
+        if: github.event.inputs.dry_run != 'true'
+        run: |
+          echo "Release PR created successfully"

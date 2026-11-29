@@ -1,0 +1,78 @@
+name: Publish Crates
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "Version to publish (e.g., v0.2.0)"
+        required: true
+        type: string
+      dry_run:
+        description: "Dry run (no publish)"
+        required: false
+        type: boolean
+        default: true
+    secrets:
+      CARGO_REGISTRY_TOKEN:
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: "-D warnings"
+
+jobs:
+  publish-crates:
+    name: Publish to crates.io
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    if: inputs.dry_run != 'true'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-publish-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-publish-
+
+      - name: Publish crates in dependency order
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          # Define crate publish order based on dependencies
+          crates=(
+            "quantcore"
+            "quanteon-data"
+            "quanteon-portfolio"
+            "quanteon-model-calibration"
+            "quanteon-viz/crates/quanteon-viz-core"
+            "quanteon-viz/crates/quanteon-viz-adapters"
+            "quanteon-viz/crates/quanteon-viz-backends"
+            "quanteon-viz/crates/quanteon-viz-charts"
+            "quanteon-viz/crates/quanteon-viz-wasm"
+            "quanteon-viz/crates/quanteon-viz-python"
+            "quanteon-viz/crates/quanteon-viz-cli"
+            "quanteon-cli"
+          )
+
+          for crate in "${crates[@]}"; do
+            if [ -f "$crate/Cargo.toml" ]; then
+              echo "Publishing $crate..."
+              cargo publish -p $(basename $crate) --manifest-path "$crate/Cargo.toml" --locked
+              sleep 15  # Wait for crates.io to index
+            else
+              echo "Skipping $crate (not found)"
+            fi
+          done

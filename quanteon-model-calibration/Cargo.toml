@@ -10,7 +10,7 @@ categories = ["finance", "mathematics", "science", "statistics"]
 
 [dependencies]
 # Core dependencies
-quanteon-core = { path = "../quanteon-core", features = ["serde"] }
+quantcore = { path = "../quantcore", features = ["serde"] }
 quanteon-data = { path = "../quanteon-data", features = ["serde"] }
 
 # Linear algebra

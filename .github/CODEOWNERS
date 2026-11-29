@@ -1,0 +1,47 @@
+# CODEOWNERS - Define code owners for review requirements
+# These users/groups will be automatically requested for review when their files are modified
+
+# Global owners - required for all changes
+* @quanteon/core-maintainers
+
+# CI/CD workflows - require platform team approval
+.github/workflows/ @quanteon/platform-team
+
+# Kubernetes manifests - require platform team approval
+k8s/ @quanteon/platform-team
+
+# Dockerfiles - require platform team approval
+Dockerfile* @quanteon/platform-team
+
+# Release automation - require core maintainers
+.github/workflows/release*.yml @quanteon/core-maintainers
+.github/workflows/publish*.yml @quanteon/core-maintainers
+.github/workflows/deploy*.yml @quanteon/platform-team
+
+# Core Rust crates - require domain experts
+quanteon-core/ @quanteon/core-team
+quanteon-data/ @quanteon/data-team
+quanteon-portfolio/ @quanteon/portfolio-team
+quanteon-model-calibration/ @quanteon/quant-team
+
+# Visualization - require viz team
+quanteon-viz/ @quanteon/viz-team
+
+# CLI - require CLI team
+quanteon-cli/ @quanteon/cli-team
+
+# API layer - require API team
+src/ @quanteon/api-team
+Cargo.toml @quanteon/api-team
+
+# Documentation - require docs team
+docs/ @quanteon/docs-team
+*.md @quanteon/docs-team
+
+# Scripts - require platform team
+scripts/ @quanteon/platform-team
+
+# Configuration files - require platform team
+*.toml @quanteon/platform-team
+*.yaml @quanteon/platform-team
+*.yml @quanteon/platform-team

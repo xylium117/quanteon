@@ -1,0 +1,220 @@
+name: PR Size Labeler
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: size-labeler-${{ github.repository }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  size-labeler:
+    name: Label PR by Size
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check if draft
+        id: draft
+        run: |
+          if [ "${{ github.event.pull_request.draft }}" = "true" ]; then
+            echo "is_draft=true" >> $GITHUB_OUTPUT
+          else
+            echo "is_draft=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Calculate PR size
+        id: size
+        if: steps.draft.outputs.is_draft == 'false'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const prNumber = context.payload.pull_request.number;
+
+            // Get all files in the PR (paginated)
+            let allFiles = [];
+            let page = 1;
+            const perPage = 100;
+
+            while (true) {
+              const { data: files } = await github.rest.pulls.listFiles({
+                owner,
+                repo,
+                pull_number: prNumber,
+                per_page: perPage,
+                page: page
+              });
+
+              allFiles = allFiles.concat(files);
+
+              if (files.length < perPage) {
+                break;
+              }
+              page++;
+            }
+
+            let additions = 0;
+            let deletions = 0;
+            let fileCount = allFiles.length;
+
+            for (const file of allFiles) {
+              additions += file.additions;
+              deletions += file.deletions;
+            }
+
+            const totalChanges = additions + deletions;
+            let sizeLabel = '';
+            let sizeCategory = '';
+
+            if (totalChanges <= 10) {
+              sizeLabel = 'size/XS';
+              sizeCategory = 'Extra Small';
+            } else if (totalChanges <= 50) {
+              sizeLabel = 'size/S';
+              sizeCategory = 'Small';
+            } else if (totalChanges <= 200) {
+              sizeLabel = 'size/M';
+              sizeCategory = 'Medium';
+            } else if (totalChanges <= 500) {
+              sizeLabel = 'size/L';
+              sizeCategory = 'Large';
+            } else {
+              sizeLabel = 'size/XL';
+              sizeCategory = 'Extra Large';
+            }
+
+            // Calculate complexity indicators
+            const binaryFiles = allFiles.filter(f => f.status === 'added' && f.patch === null && f.additions > 1000).length;
+            const movedFiles = allFiles.filter(f => f.status === 'renamed').length;
+            const deletedFiles = allFiles.filter(f => f.status === 'removed').length;
+
+            return {
+              sizeLabel,
+              sizeCategory,
+              totalChanges,
+              additions,
+              deletions,
+              fileCount,
+              binaryFiles,
+              movedFiles,
+              deletedFiles
+            };
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Apply size label
+        if: steps.draft.outputs.is_draft == 'false' && steps.size.outputs.sizeLabel != ''
+        run: |
+          # Remove existing size labels
+          EXISTING_LABELS=$(gh pr view ${{ github.event.pull_request.number }} --json labels --jq '.labels[].name' | grep '^size/' || true)
+          for label in $EXISTING_LABELS; do
+            gh pr edit ${{ github.event.pull_request.number }} --remove-label "$label"
+          done
+
+          # Add new size label
+          gh pr edit ${{ github.event.pull_request.number }} --add-label "${{ steps.size.outputs.sizeLabel }}"
+          echo "Applied label: ${{ steps.size.outputs.sizeLabel }}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Post size comment
+        if: steps.draft.outputs.is_draft == 'false' && steps.size.outputs.sizeLabel != ''
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const prNumber = context.payload.pull_request.number;
+
+            const sizeLabel = '${{ steps.size.outputs.sizeLabel }}';
+            const sizeCategory = '${{ steps.size.outputs.sizeCategory }}';
+            const totalChanges = ${{ steps.size.outputs.totalChanges }};
+            const additions = ${{ steps.size.outputs.additions }};
+            const deletions = ${{ steps.size.outputs.deletions }};
+            const fileCount = ${{ steps.size.outputs.fileCount }};
+            const binaryFiles = ${{ steps.size.outputs.binaryFiles }};
+            const movedFiles = ${{ steps.size.outputs.movedFiles }};
+            const deletedFiles = ${{ steps.size.outputs.deletedFiles }};
+
+            // Determine review requirements
+            let reviewRequirements = '';
+            let reviewEmoji = '';
+
+            switch (sizeLabel) {
+              case 'size/XS':
+                reviewRequirements = '1 reviewer (can be merged by author after self-review)';
+                reviewEmoji = '⚡';
+                break;
+              case 'size/S':
+                reviewRequirements = '1 reviewer';
+                reviewEmoji = '✅';
+                break;
+              case 'size/M':
+                reviewRequirements = '1-2 reviewers';
+                reviewEmoji = '👀';
+                break;
+              case 'size/L':
+                reviewRequirements = '2+ reviewers required';
+                reviewEmoji = '🔍';
+                break;
+              case 'size/XL':
+                reviewRequirements = '2+ reviewers required, consider splitting';
+                reviewEmoji = '⚠️';
+                break;
+            }
+
+            const comment = `## ${reviewEmoji} PR Size: ${sizeCategory} (${sizeLabel})
+
+**Statistics:**
+- **Total changes:** ${totalChanges} (${additions} additions, ${deletions} deletions)
+- **Files changed:** ${fileCount}
+- **Binary files:** ${binaryFiles}
+- **Renamed files:** ${movedFiles}
+- **Deleted files:** ${deletedFiles}
+
+**Review Requirements:** ${reviewRequirements}
+
+---
+
+*This label is automatically updated on each push. [Learn more about PR size categories](https://github.com/${{ github.repository }}/blob/main/.github/PR_SIZE_GUIDE.md)*`;
+
+            // Check if we already posted a size comment
+            const { data: comments } = await github.rest.issues.listComments({
+              owner,
+              repo,
+              issue_number: prNumber
+            });
+
+            const existingComment = comments.find(c =>
+              c.user.type === 'Bot' &&
+              c.body.includes('PR Size:') &&
+              c.body.includes('size/')
+            );
+
+            if (existingComment) {
+              await github.rest.issues.updateComment({
+                owner,
+                repo,
+                comment_id: existingComment.id,
+                body: comment
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: prNumber,
+                body: comment
+              });
+            }
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Skip draft PRs
+        if: steps.draft.outputs.is_draft == 'true'
+        run: |
+          echo "Skipping size labeling for draft PR"

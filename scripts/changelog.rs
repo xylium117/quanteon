@@ -176,15 +176,17 @@ fn parse_conventional_commit(message: &str) -> Option<Commit> {
     })
 }
 
-fn get_git_log(since_tag: Option<&str>) -> Result<Vec<Commit>, Box<dyn std::error::Error>> {
+fn get_git_log(since_tag: Option<&str>, until_tag: Option<&str>) -> Result<Vec<Commit>, Box<dyn std::error::Error>> {
     let mut cmd = Command::new("git");
     cmd.args(["log", "--pretty=format:%H|%h|%an|%ad|%s|%b", "--date=short"]);
 
-    if let Some(tag) = since_tag {
-        cmd.args([&format!("{}..HEAD", tag)]);
-    } else {
-        cmd.args(["HEAD"]);
-    }
+    let range = match (since_tag, until_tag) {
+        (Some(since), Some(until)) => format!("{}..{}", since, until),
+        (Some(since), None) => format!("{}..HEAD", since),
+        (None, Some(until)) => until.to_string(),
+        (None, None) => "HEAD".to_string(),
+    };
+    cmd.args([&range]);
 
     let output = cmd.output()?;
     let stdout = String::from_utf8_lossy(&output.stdout);
@@ -289,9 +291,10 @@ fn format_commit(commit: &Commit, repo_url: &str) -> String {
 
     result.push_str(")");
 
-    // Add PR/Issue links from footer
-    if let Some(ref footer) = commit.footer {
-        for line in footer.lines() {
+    // Add PR/Issue links from footer and body
+    let mut seen_refs = std::collections::HashSet::new();
+    for source in [commit.footer.as_deref(), commit.body.as_deref()].into_iter().flatten() {
+        for line in source.lines() {
             let trimmed = line.trim();
             if trimmed.starts_with("Closes ")
                 || trimmed.starts_with("Fixes ")
@@ -300,7 +303,10 @@ fn format_commit(commit: &Commit, repo_url: &str) -> String {
             {
                 // Convert issue/PR references to links
                 let linked = linkify_references(trimmed, repo_url);
-                result.push_str(&format!(" {}", linked));
+                // Avoid duplicates
+                if seen_refs.insert(linked.clone()) {
+                    result.push_str(&format!(" {}", linked));
+                }
             }
         }
     }
@@ -435,7 +441,8 @@ fn get_released_versions(limit: usize) -> Result<Vec<VersionEntry>, Box<dyn std:
             None
         };
 
-        let commits = get_git_log(since_tag.as_deref())?;
+        // Get commits between since_tag and this tag (not HEAD)
+        let commits = get_git_log(since_tag.as_deref(), Some(tag))?;
         let date = get_tag_date(tag).unwrap_or_else(|| "Unknown".to_string());
 
         versions.push(VersionEntry {
@@ -462,7 +469,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Get latest tag for unreleased commits
     let latest_tag = get_latest_tag();
-    let unreleased_commits = get_git_log(latest_tag.as_deref())?;
+    let unreleased_commits = get_git_log(latest_tag.as_deref(), None)?;
     println!("Found {} unreleased commits", unreleased_commits.len());
 
     // Get released versions

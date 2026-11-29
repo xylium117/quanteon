@@ -7,22 +7,22 @@ license = "MIT OR Apache-2.0"
 
 [workspace]
 members = [
-    "quanteon-core",
+    "quantcore",
     "quanteon-data",
     "quanteon-portfolio",
 ]
 
 [dependencies]
 # Web framework
-axum = { version = "0.7", features = ["macros", "json", "multipart", "ws", "compression"] }
+axum = { version = "0.7", features = ["macros", "json", "multipart", "ws"] }
 axum-extra = { version = "0.9", features = ["typed-header", "cookie"] }
 tower = { version = "0.4", features = ["limit", "timeout", "util"] }
-tower-http = { version = "0.5", features = ["cors", "compression", "trace", "classify", "latency", "sensitive-headers", "fs", "add-extension", "propagate-header", "set-header", "request-id", "auth", "limit", "timeout", "decompression", "decompression-gzip", "decompression-brotli", "decompression-zstd", "normalize-path"] }
+tower-http = { version = "0.5", features = ["cors", "compression-full", "trace", "sensitive-headers", "fs", "add-extension", "propagate-header", "set-header", "request-id", "auth", "limit", "timeout", "decompression-full", "normalize-path"] }
 
 # Async runtime
 tokio = { version = "1.38", features = ["full", "tracing"] }
 tokio-stream = "0.1"
-tokio-util = { version = "0.7", features = ["codec", "io", "sync"] }
+tokio-util = { version = "0.7", features = ["codec", "io"] }
 
 # Serialization
 serde = { version = "1.0", features = ["derive"] }
@@ -34,33 +34,33 @@ validator = { version = "0.19", features = ["derive"] }
 garde = "0.6"
 
 # OpenAPI
-utoipa = { version = "5.0", features = ["axum", "macros", "chrono", "uuid", "serde_json"] }
+utoipa = { version = "5.0", features = ["axum_extras", "macros", "chrono", "uuid"] }
 utoipa-swagger-ui = { version = "7.0", features = ["axum"] }
 utoipa-redoc = { version = "1.0", features = ["axum"] }
-utoipa-axum = "0.7"
+utoipa-axum = "0.3"
 
 # Authentication
-jsonwebtoken = { version = "9.3", features = ["rsa", "jwk", "chrono"] }
-oauth2 = { version = "5.2", features = ["reqwest", "pkce", "async"] }
+jsonwebtoken = "9.3"
+oauth2 = { version = "5.0", features = ["reqwest", "pkce-plain"] }
 bcrypt = "0.15"
 ring = "0.17"
-base64 = { version = "0.22", features = ["serde"] }
+base64 = { version = "0.22", features = ["std"] }
 
 # Rate limiting
-governor = { version = "0.7", features = ["axum", "clock"] }
+governor = { version = "0.7", features = ["std"] }
 dashmap = "6.0"
 
 # Database (for rate limiting, auth)
-redis = { version = "0.25", features = ["tokio-comp", "connection-manager", "scripts", "streams", "json"] }
-sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "chrono", "uuid", "json", "migrate", "offline"] }
+redis = { version = "0.25", features = ["tokio-comp", "connection-manager", "script", "streams", "json"] }
+sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "chrono", "uuid", "json", "migrate"] }
 
 # Observability
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt"] }
 tracing-opentelemetry = "0.25"
-opentelemetry = { version = "0.25", features = ["metrics", "trace", "metrics-api"] }
-opentelemetry-otlp = { version = "0.20", features = ["tonic", "metrics", "trace"] }
-opentelemetry-prometheus = "0.20"
+opentelemetry = { version = "0.25", features = ["metrics", "trace"] }
+opentelemetry-otlp = { version = "0.33", features = ["tonic", "metrics", "trace"] }
+opentelemetry-prometheus = "0.33"
 metrics = "0.21"
 metrics-exporter-prometheus = "0.14"
 
@@ -78,8 +78,8 @@ mime = "0.3"
 mime_guess = "2.0"
 
 # Configuration
-config = { version = "0.14", features = ["toml", "env"] }
-figment = { version = "0.11", features = ["toml", "env", "serde"] }
+config = { version = "0.14", features = ["toml"] }
+figment = { version = "0.10", features = ["toml"] }
 
 # Compression
 async-compression = { version = "0.4", features = ["tokio", "gzip", "brotli", "zstd"] }

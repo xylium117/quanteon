@@ -1,0 +1,105 @@
+name: Security Vulnerability
+description: Report a security vulnerability privately
+title: "[SECURITY] "
+labels: ["security", "triage"]
+assignees: ""
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **⚠️ IMPORTANT: Do not report security vulnerabilities in public issues.**
+
+        Please report security vulnerabilities privately via our [Security Advisory](https://github.com/quanteon/quanteon/security/advisories/new) or email us at security@quanteon.org.
+
+        This form is for tracking purposes only. Do not include sensitive details here.
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Vulnerability Summary
+      description: A brief summary of the vulnerability (no sensitive details)
+      placeholder: Brief description of the issue...
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Estimated Severity
+      description: Your estimate of the vulnerability severity
+      options:
+        - Critical (CVSS 9.0-10.0)
+        - High (CVSS 7.0-8.9)
+        - Medium (CVSS 4.0-6.9)
+        - Low (CVSS 0.1-3.9)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: affected_version
+    attributes:
+      label: Affected Version(s)
+      description: Which version(s) are affected?
+      options:
+        - Latest release
+        - Main branch
+        - Specific version(s)
+        - All versions
+      multiple: true
+    validations:
+      required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      description: Which component is affected?
+      options:
+        - quanteon-core
+        - quanteon-data
+        - quanteon-portfolio
+        - quanteon-model-calibration
+        - quanteon-cli
+        - quanteon-api
+        - quanteon-backtest
+        - quanteon-viz
+        - Build/CI infrastructure
+        - Documentation
+        - Other
+      multiple: true
+    validations:
+      required: true
+
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact
+      description: What is the potential impact? (no exploit details)
+      placeholder: Description of impact...
+    validations:
+      required: true
+
+  - type: textarea
+    id: reporter_info
+    attributes:
+      label: Reporter Information
+      description: Your contact information for follow-up
+      placeholder: |
+        Name:
+        Email:
+        Organization (if applicable):
+        Preferred contact method:
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I have reported this via the private Security Advisory or email
+          required: true
+        - label: I have not disclosed this vulnerability publicly
+          required: true
+        - label: I understand this issue will be made private
+          required: true
