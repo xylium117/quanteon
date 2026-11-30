@@ -6,8 +6,8 @@ description = "Market data providers, time-series storage, and validation for qu
 license = "MIT"
 repository = "https://github.com/xylium117/quanteon"
 homepage = "https://github.com/xylium117/quanteon"
-keywords = ["quantitative", "finance", "market-data", "providers", "time-series", "ohlcv", "ticks", "quotes"]
-categories = ["finance", "data-processing", "network-programming"]
+keywords = ["quantitative", "finance", "market-data", "time-series", "ohlcv"]
+categories = ["finance", "data-structures", "network-programming"]
 readme = "README.md"
 
 [dependencies]
