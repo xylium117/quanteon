@@ -70,7 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Dependencies
 
-- quantcore 0.2 (from crates.io)
+- quantcore 0.2.3 (from crates.io)
 - async-trait, thiserror, anyhow
 - serde, serde_json, serde_with
 - tokio, tokio-stream, tokio-util, futures, bytes

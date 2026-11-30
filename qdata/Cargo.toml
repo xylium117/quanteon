@@ -5,13 +5,12 @@ edition = "2024"
 description = "Market data providers, time-series storage, and validation for quantitative finance"
 license = "MIT"
 repository = "https://github.com/xylium117/quanteon"
-homepage = "https://github.com/xylium117/quanteon"
 keywords = ["quantitative", "finance", "market-data", "time-series", "ohlcv"]
 categories = ["finance", "data-structures", "network-programming"]
 readme = "README.md"
 
 [dependencies]
-quantcore = { version = "0.2", features = ["serde"] }
+quantcore = { version = "0.2.3", features = ["serde"] }
 thiserror = "1.0"
 anyhow = "1.0"
 async-trait = "0.1"

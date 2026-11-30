@@ -83,12 +83,12 @@ impl Seed {
     /// `BCryptGenRandom` on Windows).
     #[cfg(feature = "std")]
     pub fn from_entropy() -> Self {
-        let _bytes = [0u8; 32];
-
-        // Try to use getrandom crate if available, otherwise fall back
-        #[cfg(target_os = "linux")]
+        // Try to use OS entropy source
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
         {
             use std::fs::File;
+            use std::io::Read;
+            let mut bytes = [0u8; 32];
             if let Ok(mut f) = File::open("/dev/urandom") {
                 if f.read_exact(&mut bytes).is_ok() {
                     return Self { bytes };
@@ -100,18 +100,6 @@ impl Seed {
         {
             // Use Windows BCryptGenRandom via std::os::windows::ffi
             // For now, fall back to the fallback entropy
-        }
-
-        #[cfg(target_os = "macos")]
-        {
-            // Use /dev/urandom on macOS
-            use std::fs::File;
-            if let Ok(mut f) = File::open("/dev/urandom") {
-                use std::io::Read;
-                if f.read_exact(&mut bytes).is_ok() {
-                    return Self { bytes };
-                }
-            }
         }
 
         // Fallback: use a combination of time, thread ID, and atomic counter
@@ -283,6 +271,7 @@ impl EntropySource for SystemEntropy {
         #[cfg(target_os = "linux")]
         {
             use std::fs::File;
+            use std::io::Read;
             if let Ok(mut f) = File::open("/dev/urandom") {
                 if f.read_exact(dest).is_ok() {
                     return;
@@ -299,6 +288,7 @@ impl EntropySource for SystemEntropy {
         #[cfg(target_os = "macos")]
         {
             use std::fs::File;
+            use std::io::Read;
             if let Ok(mut f) = File::open("/dev/urandom") {
                 if f.read_exact(dest).is_ok() {
                     return;
