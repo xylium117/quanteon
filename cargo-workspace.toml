@@ -1,13 +1,13 @@
 [workspace]
 version = "0.1.0"
 members = [
-    "quanteon-core",
-    "quanteon-data",
-    "quanteon-portfolio",
-    "quanteon-calibration",
-    "quanteon-viz",
-    "quanteon-cli",
-    "src/backtest",
+    "quantcore",
+    "qdata",
+    "qallocation",
+    "qcalib",
+    "qvizz",
+    "qcli",
+    "backtest",
 ]
 resolver = "2"
 

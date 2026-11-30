@@ -15,7 +15,7 @@ WORKDIR /app
 COPY Cargo.toml cargo-workspace.toml ./
 COPY quanteon-core/ ./quanteon-core/
 COPY quanteon-data/ ./quanteon-data/
-COPY quanteon-portfolio/ ./quanteon-portfolio/
+COPY qallocation/ ./qallocation/
 COPY quanteon-model-calibration/ ./quanteon-model-calibration/
 COPY quanteon-cli/ ./quanteon-cli/
 

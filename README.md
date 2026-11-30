@@ -20,7 +20,7 @@ Quanteon provides a comprehensive suite of tools for quantitative finance resear
 |--------|-------------|--------|
 | **quanteon-core** | Distributions, RNG, statistics, computation kernel | ✅ Stable |
 | **quanteon-data** | Market data ingestion, time-series storage, validation | ✅ Stable |
-| **quanteon-portfolio** | Mean-variance, risk parity, Black-Litterman, HRP | ✅ Stable |
+| **qallocation** | Mean-variance, risk parity, Black-Litterman, HRP | ✅ Stable |
 | **quanteon-model-calibration** | MLE, Bayesian, MCMC parameter estimation | 🚧 Beta |
 | **quanteon-backtest** | Event-driven backtest engine with execution models | 🚧 Beta |
 | **quanteon-cli** | CLI for experiments, batch simulation, reports | 🚧 Beta |

@@ -68,7 +68,7 @@ colored = "2.0"
 # Quanteon Core (internal - path dependencies for workspace)
 quanteon-core = { path = "../quanteon-core", optional = true }
 qdata = { path = "../qdata", optional = true }
-quanteon-portfolio = { path = "../quanteon-portfolio", optional = true }
+qallocation = { path = "../qallocation", optional = true }
 quanteon-calibration = { path = "../quanteon-calibration", optional = true }
 
 [dev-dependencies]
@@ -80,7 +80,7 @@ serial_test = "2.0"
 
 [features]
 default = ["core-integration"]
-core-integration = ["quanteon-core", "quanteon-data", "quanteon-portfolio", "quanteon-calibration"]
+core-integration = ["quanteon-core", "quanteon-data", "qallocation", "quanteon-calibration"]
 cli-only = []
 
 [profile.release]
@@ -97,7 +97,7 @@ debug = true
 members = [
     "quanteon-core",
     "qdata",
-    "quanteon-portfolio",
+    "qallocation",
     "quanteon-calibration",
     "quanteon-cli",
 ]
