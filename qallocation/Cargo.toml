@@ -6,7 +6,7 @@ description = "Quanteon Portfolio Optimization - Mean-variance, risk parity, Bla
 license = "MIT"
 repository = "https://github.com/xylium117/quanteon"
 keywords = ["quantitative", "finance", "portfolio", "optimization", "risk-parity"]
-categories = ["finance", "mathematics", "optimization"]
+categories = ["finance", "mathematics", "algorithms"]
 
 [dependencies]
 # Linear algebra
