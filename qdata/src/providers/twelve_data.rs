@@ -1,17 +1,14 @@
 //! Twelve Data provider (free tier: 800 requests/minute, requires API key).
 
 use std::collections::HashMap;
-use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use reqwest::{Client, header::{HeaderMap, HeaderValue, USER_AGENT}};
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
-use futures::{Stream, StreamExt, stream::BoxStream};
-use tracing::{debug, warn};
+use futures::{Stream, StreamExt};
 
 use crate::error::{DataError, Result};
 use crate::providers::{DataProvider, ProviderCapability, ProviderConfig};
@@ -23,7 +20,7 @@ const TWELVE_DATA_WS_URL: &str = "wss://ws.twelvedata.com/v1/quotes/price";
 
 /// Twelve Data provider.
 pub struct TwelveDataProvider {
-    config: ProviderConfig,
+    api_key: String,
     client: Client,
 }
 
@@ -45,7 +42,7 @@ impl TwelveDataProvider {
             .build()
             .map_err(|e| DataError::network(format!("Failed to create HTTP client: {}", e)))?;
 
-        Ok(Self { config, client })
+        Ok(Self { api_key, client })
     }
 
     /// Convert our Timeframe to Twelve Data interval.
@@ -71,7 +68,7 @@ impl TwelveDataProvider {
 
     /// Build request URL with API key.
     fn build_url(&self, endpoint: &str) -> String {
-        format!("{}{}?apikey={}", TWELVE_DATA_BASE_URL, endpoint, self.config.api_key.as_ref().unwrap())
+        format!("{}{}?apikey={}", TWELVE_DATA_BASE_URL, endpoint, self.api_key)
     }
 
     /// Parse Twelve Data time series response to bars.
@@ -339,7 +336,7 @@ impl DataProvider for TwelveDataProvider {
         symbols: Vec<String>,
     ) -> Result<Box<dyn futures::Stream<Item = Result<Quote>> + Send + Unpin>> {
         let symbols_str = symbols.join(",");
-        let url = format!("{}?apikey={}&symbols={}", TWELVE_DATA_WS_URL, self.config.api_key.as_ref().unwrap(), symbols_str);
+        let url = format!("{}?apikey={}&symbols={}", TWELVE_DATA_WS_URL, self.api_key, symbols_str);
 
         let (ws_stream, _) = connect_async(&url).await.map_err(|e| DataError::WebSocketError(e.to_string()))?;
 

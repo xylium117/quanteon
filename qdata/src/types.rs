@@ -1,5 +1,6 @@
 //! Unified market data types for all providers.
 
+use crate::error::DataError;
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -365,6 +366,7 @@ pub struct Bar {
 
 impl Bar {
     /// Create a new bar.
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         symbol: String,
         exchange: String,
@@ -394,6 +396,182 @@ impl Bar {
         }
     }
 
+    /// Create a new bar builder for ergonomic construction.
+    pub fn builder() -> BarBuilder {
+        BarBuilder::new()
+    }
+}
+
+/// Builder for [`Bar`] to avoid too many arguments.
+#[derive(Debug, Default, Clone)]
+pub struct BarBuilder {
+    symbol: Option<String>,
+    exchange: Option<String>,
+    timeframe: Option<Timeframe>,
+    timestamp: Option<DateTime<Utc>>,
+    open: Option<Price>,
+    high: Option<Price>,
+    low: Option<Price>,
+    close: Option<Price>,
+    volume: Option<Volume>,
+    trade_count: Option<u64>,
+    vwap: Option<Price>,
+    bid_volume: Option<Volume>,
+    ask_volume: Option<Volume>,
+}
+
+impl BarBuilder {
+    /// Create a new builder.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Set the symbol.
+    pub fn symbol(mut self, symbol: String) -> Self {
+        self.symbol = Some(symbol);
+        self
+    }
+
+    /// Set the exchange.
+    pub fn exchange(mut self, exchange: String) -> Self {
+        self.exchange = Some(exchange);
+        self
+    }
+
+    /// Set the timeframe.
+    pub fn timeframe(mut self, timeframe: Timeframe) -> Self {
+        self.timeframe = Some(timeframe);
+        self
+    }
+
+    /// Set the timestamp.
+    pub fn timestamp(mut self, timestamp: DateTime<Utc>) -> Self {
+        self.timestamp = Some(timestamp);
+        self
+    }
+
+    /// Set the open price.
+    pub fn open(mut self, open: Price) -> Self {
+        self.open = Some(open);
+        self
+    }
+
+    /// Set the high price.
+    pub fn high(mut self, high: Price) -> Self {
+        self.high = Some(high);
+        self
+    }
+
+    /// Set the low price.
+    pub fn low(mut self, low: Price) -> Self {
+        self.low = Some(low);
+        self
+    }
+
+    /// Set the close price.
+    pub fn close(mut self, close: Price) -> Self {
+        self.close = Some(close);
+        self
+    }
+
+    /// Set the volume.
+    pub fn volume(mut self, volume: Volume) -> Self {
+        self.volume = Some(volume);
+        self
+    }
+
+    /// Set the trade count.
+    pub fn trade_count(mut self, trade_count: u64) -> Self {
+        self.trade_count = Some(trade_count);
+        self
+    }
+
+    /// Set the VWAP.
+    pub fn vwap(mut self, vwap: Price) -> Self {
+        self.vwap = Some(vwap);
+        self
+    }
+
+    /// Set the bid volume.
+    pub fn bid_volume(mut self, bid_volume: Volume) -> Self {
+        self.bid_volume = Some(bid_volume);
+        self
+    }
+
+    /// Set the ask volume.
+    pub fn ask_volume(mut self, ask_volume: Volume) -> Self {
+        self.ask_volume = Some(ask_volume);
+        self
+    }
+
+    /// Build the bar.
+    pub fn build(self) -> Result<Bar, DataError> {
+        let symbol = self.symbol.ok_or_else(|| DataError::InvalidSymbol {
+            provider: "builder".to_string(),
+            symbol: "unknown".to_string(),
+            message: "symbol is required".to_string(),
+        })?;
+        let exchange = self.exchange.ok_or_else(|| DataError::InvalidSymbol {
+            provider: "builder".to_string(),
+            symbol: "unknown".to_string(),
+            message: "exchange is required".to_string(),
+        })?;
+        let timeframe = self.timeframe.ok_or_else(|| DataError::InvalidSymbol {
+            provider: "builder".to_string(),
+            symbol: "unknown".to_string(),
+            message: "timeframe is required".to_string(),
+        })?;
+        let timestamp = self.timestamp.ok_or_else(|| DataError::InvalidSymbol {
+            provider: "builder".to_string(),
+            symbol: "unknown".to_string(),
+            message: "timestamp is required".to_string(),
+        })?;
+        let open = self.open.ok_or_else(|| DataError::InvalidSymbol {
+            provider: "builder".to_string(),
+            symbol: "unknown".to_string(),
+            message: "open is required".to_string(),
+        })?;
+        let high = self.high.ok_or_else(|| DataError::InvalidSymbol {
+            provider: "builder".to_string(),
+            symbol: "unknown".to_string(),
+            message: "high is required".to_string(),
+        })?;
+        let low = self.low.ok_or_else(|| DataError::InvalidSymbol {
+            provider: "builder".to_string(),
+            symbol: "unknown".to_string(),
+            message: "low is required".to_string(),
+        })?;
+        let close = self.close.ok_or_else(|| DataError::InvalidSymbol {
+            provider: "builder".to_string(),
+            symbol: "unknown".to_string(),
+            message: "close is required".to_string(),
+        })?;
+        let volume = self.volume.ok_or_else(|| DataError::InvalidSymbol {
+            provider: "builder".to_string(),
+            symbol: "unknown".to_string(),
+            message: "volume is required".to_string(),
+        })?;
+
+        Ok(Bar {
+            id: Uuid::new_v4(),
+            symbol,
+            exchange,
+            timeframe,
+            timestamp,
+            open,
+            high,
+            low,
+            close,
+            volume,
+            trade_count: self.trade_count,
+            vwap: self.vwap,
+            bid_volume: self.bid_volume,
+            ask_volume: self.ask_volume,
+        })
+    }
+}
+
+impl Bar {
     /// Check if the bar is valid (OHLC consistency).
     pub fn is_valid(&self) -> bool {
         self.high >= self.open

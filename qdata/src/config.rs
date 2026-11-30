@@ -446,18 +446,18 @@ impl Default for DataConfigBuilder {
 }
 
 /// Load config from file (TOML).
-pub fn load_config_from_file(path: &PathBuf) -> Result<DataConfig, config::ConfigError> {
+pub fn load_config_from_file(path: &std::path::Path) -> Result<DataConfig, config::ConfigError> {
     let settings = config::Config::builder()
-        .add_source(config::File::from(path.clone()))
+        .add_source(config::File::from(path.to_path_buf()))
         .build()?;
 
     settings.try_deserialize()
 }
 
 /// Save config to file (TOML).
-pub fn save_config_to_file(config: &DataConfig, path: &PathBuf) -> Result<(), std::io::Error> {
+pub fn save_config_to_file(config: &DataConfig, path: &std::path::Path) -> Result<(), std::io::Error> {
     let toml = toml::to_string_pretty(config)
-        .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+        .map_err(std::io::Error::other)?;
 
     std::fs::write(path, toml)
 }
@@ -465,7 +465,6 @@ pub fn save_config_to_file(config: &DataConfig, path: &PathBuf) -> Result<(), st
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::providers::ProviderCapability;
     use crate::storage::{PartitionStrategy, StorageBackend};
     use std::time::Duration;
 

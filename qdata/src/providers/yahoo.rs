@@ -1,29 +1,24 @@
 //! Yahoo Finance provider (free, no API key required).
 
 use std::collections::HashMap;
-use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
-use chrono::{DateTime, Duration as ChronoDuration, Utc};
+use chrono::{DateTime, Utc};
 use reqwest::{Client, header::{HeaderMap, HeaderValue, USER_AGENT}};
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tracing::{debug, warn};
 
 use crate::error::{DataError, Result};
 use crate::providers::{DataProvider, ProviderCapability, ProviderConfig};
 use crate::types::{AssetClass, Bar, OrderBook, Quote, SymbolInfo, TimeRange, Timeframe, Tick, Volume, Price};
 
 /// Yahoo Finance API endpoints.
-const YAHOO_BASE_URL: &str = "https://query1.finance.yahoo.com";
 const YAHOO_CHART_URL: &str = "https://query1.finance.yahoo.com/v8/finance/chart";
 const YAHOO_QUOTE_URL: &str = "https://query1.finance.yahoo.com/v7/finance/quote";
 const YAHOO_SEARCH_URL: &str = "https://query1.finance.yahoo.com/v1/finance/search";
 
 /// Yahoo Finance provider.
 pub struct YahooProvider {
-    config: ProviderConfig,
     client: Client,
 }
 
@@ -42,7 +37,7 @@ impl YahooProvider {
             .build()
             .map_err(|e| DataError::network(format!("Failed to create HTTP client: {}", e)))?;
 
-        Ok(Self { config, client })
+        Ok(Self { client })
     }
 
     /// Convert Yahoo interval to our Timeframe.
@@ -292,7 +287,7 @@ impl DataProvider for YahooProvider {
             .query(&params)
             .send()
             .await
-            .map_err(|e| DataError::from(e))?;
+            .map_err(DataError::from)?;
 
         let status = response.status();
         if !status.is_success() {
@@ -302,7 +297,7 @@ impl DataProvider for YahooProvider {
             ));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
 
         let mut bars = self.parse_chart_response(symbol, &data, timeframe)?;
 
@@ -327,7 +322,7 @@ impl DataProvider for YahooProvider {
             .query(&params)
             .send()
             .await
-            .map_err(|e| DataError::from(e))?;
+            .map_err(DataError::from)?;
 
         let status = response.status();
         if !status.is_success() {
@@ -337,7 +332,7 @@ impl DataProvider for YahooProvider {
             ));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
         self.parse_quote_response(symbol, &data)
     }
 
@@ -361,7 +356,7 @@ impl DataProvider for YahooProvider {
             .query(&params)
             .send()
             .await
-            .map_err(|e| DataError::from(e))?;
+            .map_err(DataError::from)?;
 
         let status = response.status();
         if !status.is_success() {
@@ -371,7 +366,7 @@ impl DataProvider for YahooProvider {
             ));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
         self.parse_search_response(&data)
     }
 

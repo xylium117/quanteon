@@ -1,17 +1,14 @@
 //! Coinbase public provider (free, no API key required for market data).
 
 use std::collections::HashMap;
-use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use reqwest::{Client, header::{HeaderMap, HeaderValue, USER_AGENT}};
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
-use futures::{Stream, StreamExt, SinkExt, stream::BoxStream};
-use tracing::{debug, warn};
+use futures::{Stream, StreamExt, SinkExt};
 
 use crate::error::{DataError, Result};
 use crate::providers::{DataProvider, ProviderCapability, ProviderConfig};
@@ -23,7 +20,6 @@ const COINBASE_WS_URL: &str = "wss://ws-feed.exchange.coinbase.com";
 
 /// Coinbase provider.
 pub struct CoinbaseProvider {
-    config: ProviderConfig,
     client: Client,
 }
 
@@ -42,7 +38,7 @@ impl CoinbaseProvider {
             .build()
             .map_err(|e| DataError::network(format!("Failed to create HTTP client: {}", e)))?;
 
-        Ok(Self { config, client })
+        Ok(Self { client })
     }
 
     /// Convert our Timeframe to Coinbase granularity (in seconds).
@@ -152,7 +148,6 @@ impl CoinbaseProvider {
         let size = data["size"].as_str().unwrap_or("0").parse().unwrap_or(0.0);
         let time_str = data["time"].as_str().unwrap_or("");
         let side = data["side"].as_str().unwrap_or("");
-        let trade_id = data["trade_id"].as_u64().unwrap_or(0).to_string();
 
         let timestamp = DateTime::parse_from_rfc3339(time_str)
             .map(|dt| dt.with_timezone(&Utc))
@@ -265,14 +260,14 @@ impl DataProvider for CoinbaseProvider {
         params.insert("start", range.start.timestamp().to_string());
         params.insert("end", range.end.timestamp().to_string());
 
-        let response = self.client.get(&url).query(&params).send().await.map_err(|e| DataError::from(e))?;
+        let response = self.client.get(&url).query(&params).send().await.map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
             return Err(DataError::http(status.as_u16(), format!("Coinbase candles error: {}", status)));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
         let mut bars = self.parse_candles(symbol, &data, timeframe)?;
 
         // Apply limit
@@ -287,14 +282,14 @@ impl DataProvider for CoinbaseProvider {
         let coinbase_symbol = Self::normalize_symbol(symbol);
         let url = format!("{}/products/{}/ticker", COINBASE_BASE_URL, coinbase_symbol);
 
-        let response = self.client.get(&url).send().await.map_err(|e| DataError::from(e))?;
+        let response = self.client.get(&url).send().await.map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
             return Err(DataError::http(status.as_u16(), format!("Coinbase ticker error: {}", status)));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
         self.parse_ticker(symbol, &data)
     }
 
@@ -303,14 +298,14 @@ impl DataProvider for CoinbaseProvider {
         let url = format!("{}/products/{}/trades", COINBASE_BASE_URL, coinbase_symbol);
         let params = [("limit", limit.min(100).to_string())];
 
-        let response = self.client.get(&url).query(&params).send().await.map_err(|e| DataError::from(e))?;
+        let response = self.client.get(&url).query(&params).send().await.map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
             return Err(DataError::http(status.as_u16(), format!("Coinbase trades error: {}", status)));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
         let trades = data.as_array().ok_or_else(|| DataError::parse("coinbase", "Invalid trades response"))?;
 
         let mut ticks = Vec::with_capacity(trades.len());
@@ -321,32 +316,32 @@ impl DataProvider for CoinbaseProvider {
         Ok(ticks)
     }
 
-    async fn get_order_book(&self, symbol: &str, depth: usize) -> Result<OrderBook> {
+    async fn get_order_book(&self, symbol: &str, _depth: usize) -> Result<OrderBook> {
         let coinbase_symbol = Self::normalize_symbol(symbol);
         let url = format!("{}/products/{}/book", COINBASE_BASE_URL, coinbase_symbol);
         let params = [("level", "2".to_string())];
 
-        let response = self.client.get(&url).query(&params).send().await.map_err(|e| DataError::from(e))?;
+        let response = self.client.get(&url).query(&params).send().await.map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
             return Err(DataError::http(status.as_u16(), format!("Coinbase book error: {}", status)));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
         self.parse_order_book(symbol, &data)
     }
 
     async fn search_symbols(&self, query: &str) -> Result<Vec<SymbolInfo>> {
         let url = format!("{}/products", COINBASE_BASE_URL);
-        let response = self.client.get(&url).send().await.map_err(|e| DataError::from(e))?;
+        let response = self.client.get(&url).send().await.map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
             return Err(DataError::http(status.as_u16(), format!("Coinbase products error: {}", status)));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
         let products = data.as_array().ok_or_else(|| DataError::parse("coinbase", "Invalid products response"))?;
 
         let query_upper = query.to_uppercase();
@@ -419,14 +414,12 @@ impl DataProvider for CoinbaseProvider {
             async move {
                 match msg {
                     Ok(Message::Text(text)) => {
-                        if let Ok(data) = serde_json::from_str::<Value>(&text) {
-                            if data["type"] == "match" {
-                                if let Some(product_id) = data["product_id"].as_str() {
-                                    if let Ok(tick) = CoinbaseProvider::parse_trade_static(product_id, &data) {
-                                        return Some(Ok(tick));
-                                    }
-                                }
-                            }
+                        if let Ok(data) = serde_json::from_str::<Value>(&text)
+                            && data["type"] == "match"
+                            && let Some(product_id) = data["product_id"].as_str()
+                            && let Ok(tick) = CoinbaseProvider::parse_trade_static(product_id, &data)
+                        {
+                            return Some(Ok(tick));
                         }
                     }
                     Ok(Message::Close(_)) => return Some(Err(DataError::WebSocketError("Connection closed".to_string()))),
@@ -465,14 +458,12 @@ impl DataProvider for CoinbaseProvider {
             async move {
                 match msg {
                     Ok(Message::Text(text)) => {
-                        if let Ok(data) = serde_json::from_str::<Value>(&text) {
-                            if data["type"] == "l2update" || data["type"] == "snapshot" {
-                                if let Some(product_id) = data["product_id"].as_str() {
-                                    if let Ok(ob) = CoinbaseProvider::parse_order_book_static(product_id, &data) {
-                                        return Some(Ok(ob));
-                                    }
-                                }
-                            }
+                        if let Ok(data) = serde_json::from_str::<Value>(&text)
+                            && (data["type"] == "l2update" || data["type"] == "snapshot")
+                            && let Some(product_id) = data["product_id"].as_str()
+                            && let Ok(ob) = CoinbaseProvider::parse_order_book_static(product_id, &data)
+                        {
+                            return Some(Ok(ob));
                         }
                     }
                     Ok(Message::Close(_)) => return Some(Err(DataError::WebSocketError("Connection closed".to_string()))),

@@ -1,17 +1,14 @@
 //! Polygon.io provider (free tier: 5 requests/minute, requires API key).
 
 use std::collections::HashMap;
-use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use reqwest::{Client, header::{HeaderMap, HeaderValue, USER_AGENT}};
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
-use futures::{Stream, StreamExt, stream::BoxStream};
-use tracing::{debug, warn};
+use futures::{Stream, StreamExt};
 
 use crate::error::{DataError, Result};
 use crate::providers::{DataProvider, ProviderCapability, ProviderConfig};
@@ -23,7 +20,7 @@ const POLYGON_WS_URL: &str = "wss://socket.polygon.io/stocks";
 
 /// Polygon.io provider.
 pub struct PolygonProvider {
-    config: ProviderConfig,
+    api_key: String,
     client: Client,
 }
 
@@ -45,7 +42,7 @@ impl PolygonProvider {
             .build()
             .map_err(|e| DataError::network(format!("Failed to create HTTP client: {}", e)))?;
 
-        Ok(Self { config, client })
+        Ok(Self { api_key, client })
     }
 
     /// Convert our Timeframe to Polygon timespan/multiplier.
@@ -73,7 +70,7 @@ impl PolygonProvider {
     fn build_url(&self, endpoint: &str) -> String {
         let mut url = format!("{}{}", POLYGON_BASE_URL, endpoint);
         let separator = if url.contains('?') { "&" } else { "?" };
-        url.push_str(&format!("{}apiKey={}", separator, self.config.api_key.as_ref().unwrap()));
+        url.push_str(&format!("{}apiKey={}", separator, self.api_key));
         url
     }
 
@@ -430,7 +427,7 @@ impl DataProvider for PolygonProvider {
             "params": tickers.join(",")
         });
 
-        let url = format!("{}?apiKey={}", POLYGON_WS_URL, self.config.api_key.as_ref().unwrap());
+        let url = format!("{}?apiKey={}", POLYGON_WS_URL, self.api_key);
         let (ws_stream, _) = connect_async(&url).await.map_err(|e| DataError::WebSocketError(e.to_string()))?;
 
         let stream = ws_stream.filter_map(move |msg| {

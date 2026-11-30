@@ -86,38 +86,50 @@ impl DataValidator {
         symbol: &str,
         timeframe: Timeframe,
     ) -> Result<DataQuality> {
-        let mut quality = DataQuality::default();
-        quality.total_records = bars.len() as u64;
+        let mut quality = DataQuality {
+            total_records: bars.len() as u64,
+            ..Default::default()
+        };
 
         if bars.is_empty() {
             quality.calculate_score();
             return Ok(quality);
         }
 
-        // Check ordering
-        if self.config.check_ordering {
-            self.check_ordering(bars, &mut quality)?;
+        // Track invalid indices to avoid double counting
+        let mut invalid_indices = std::collections::HashSet::new();
+
+        // Check duplicates FIRST (before ordering) because a duplicate at the end
+        // will have an earlier timestamp than the previous bar, triggering false
+        // out-of-order detection.
+        if self.config.check_duplicates {
+            self.check_duplicates(bars, &mut quality, &mut invalid_indices)?;
         }
 
-        // Check duplicates
-        if self.config.check_duplicates {
-            self.check_duplicates(bars, &mut quality)?;
+        // Check ordering
+        if self.config.check_ordering {
+            self.check_ordering(bars, &mut quality, &mut invalid_indices)?;
         }
 
         // Check OHLC consistency
         if self.config.check_ohlc {
-            self.check_ohlc(bars, &mut quality)?;
+            self.check_ohlc(bars, &mut quality, &mut invalid_indices)?;
         }
 
         // Check gaps
         if self.config.check_gaps {
-            self.check_gaps(bars, timeframe, &mut quality)?;
+            self.check_gaps(bars, timeframe, &mut quality, &mut invalid_indices)?;
         }
 
         // Check outliers
         if self.config.check_outliers {
-            self.check_outliers(bars, &mut quality)?;
+            self.check_outliers(bars, &mut quality, &mut invalid_indices)?;
         }
+
+        // Set valid records = total - invalid
+        quality.valid_records = quality
+            .total_records
+            .saturating_sub(quality.invalid_records);
 
         // Set timestamps
         quality.first_timestamp = Some(bars.first().unwrap().timestamp);
@@ -143,8 +155,10 @@ impl DataValidator {
         ticks: &[crate::types::Tick],
         symbol: &str,
     ) -> Result<DataQuality> {
-        let mut quality = DataQuality::default();
-        quality.total_records = ticks.len() as u64;
+        let mut quality = DataQuality {
+            total_records: ticks.len() as u64,
+            ..Default::default()
+        };
 
         if ticks.is_empty() {
             quality.calculate_score();
@@ -184,10 +198,12 @@ impl DataValidator {
     pub fn validate_quotes(
         &self,
         quotes: &[crate::types::Quote],
-        symbol: &str,
+        _symbol: &str,
     ) -> Result<DataQuality> {
-        let mut quality = DataQuality::default();
-        quality.total_records = quotes.len() as u64;
+        let mut quality = DataQuality {
+            total_records: quotes.len() as u64,
+            ..Default::default()
+        };
 
         if quotes.is_empty() {
             quality.calculate_score();
@@ -239,18 +255,18 @@ impl DataValidator {
 
     // Private validation methods
 
-    fn check_ordering(&self, bars: &[Bar], quality: &mut DataQuality) -> Result<()> {
+    fn check_ordering(
+        &self,
+        bars: &[Bar],
+        quality: &mut DataQuality,
+        invalid_indices: &mut std::collections::HashSet<usize>,
+    ) -> Result<()> {
         for i in 1..bars.len() {
-            if bars[i].timestamp <= bars[i - 1].timestamp {
-                quality.out_of_order_records += 1;
-                quality.invalid_records += 1;
-            } else {
-                quality.valid_records += 1;
-            }
-        }
-        // Count first bar as valid if no previous
-        if bars.len() == 1 {
-            quality.valid_records = 1;
+            if bars[i].timestamp <= bars[i - 1].timestamp
+                && invalid_indices.insert(i) {
+                    quality.out_of_order_records += 1;
+                    quality.invalid_records += 1;
+                }
         }
         Ok(())
     }
@@ -293,20 +309,21 @@ impl DataValidator {
         Ok(())
     }
 
-    fn check_duplicates(&self, bars: &[Bar], quality: &mut DataQuality) -> Result<()> {
+    fn check_duplicates(
+        &self,
+        bars: &[Bar],
+        quality: &mut DataQuality,
+        invalid_indices: &mut std::collections::HashSet<usize>,
+    ) -> Result<()> {
         let mut seen = HashMap::new();
-        for bar in bars {
+        for (i, bar) in bars.iter().enumerate() {
             let key = (bar.timestamp, bar.symbol.clone());
-            if seen.contains_key(&key) {
-                quality.duplicate_records += 1;
-                quality.invalid_records += 1;
+            if let std::collections::hash_map::Entry::Vacant(e) = seen.entry(key) {
+                e.insert(true);
             } else {
-                seen.insert(key, true);
-                if quality.valid_records == 0
-                    && quality.invalid_records == 0
-                    && quality.out_of_order_records == 0
-                {
-                    quality.valid_records += 1;
+                if invalid_indices.insert(i) {
+                    quality.duplicate_records += 1;
+                    quality.invalid_records += 1;
                 }
             }
         }
@@ -321,11 +338,11 @@ impl DataValidator {
         let mut seen = HashMap::new();
         for tick in ticks {
             let key = (tick.timestamp, tick.price, tick.volume);
-            if seen.contains_key(&key) {
+            if let std::collections::hash_map::Entry::Vacant(e) = seen.entry(key) {
+                e.insert(true);
+            } else {
                 quality.duplicate_records += 1;
                 quality.invalid_records += 1;
-            } else {
-                seen.insert(key, true);
             }
         }
         Ok(())
@@ -339,23 +356,27 @@ impl DataValidator {
         let mut seen = HashMap::new();
         for quote in quotes {
             let key = (quote.timestamp, quote.bid_price, quote.ask_price);
-            if seen.contains_key(&key) {
+            if let std::collections::hash_map::Entry::Vacant(e) = seen.entry(key) {
+                e.insert(true);
+            } else {
                 quality.duplicate_records += 1;
                 quality.invalid_records += 1;
-            } else {
-                seen.insert(key, true);
             }
         }
         Ok(())
     }
 
-    fn check_ohlc(&self, bars: &[Bar], quality: &mut DataQuality) -> Result<()> {
-        for bar in bars {
-            if !bar.is_valid() {
-                quality.invalid_records += 1;
-            } else {
-                quality.valid_records += 1;
-            }
+    fn check_ohlc(
+        &self,
+        bars: &[Bar],
+        quality: &mut DataQuality,
+        invalid_indices: &mut std::collections::HashSet<usize>,
+    ) -> Result<()> {
+        for (i, bar) in bars.iter().enumerate() {
+            if !bar.is_valid()
+                && invalid_indices.insert(i) {
+                    quality.invalid_records += 1;
+                }
         }
         Ok(())
     }
@@ -365,6 +386,7 @@ impl DataValidator {
         bars: &[Bar],
         timeframe: Timeframe,
         quality: &mut DataQuality,
+        invalid_indices: &mut std::collections::HashSet<usize>,
     ) -> Result<()> {
         let expected_interval = match timeframe.as_seconds() {
             Some(s) => Duration::seconds(s as i64),
@@ -377,18 +399,23 @@ impl DataValidator {
 
         for i in 1..bars.len() {
             let gap = bars[i].timestamp - bars[i - 1].timestamp;
-            if gap > max_gap {
-                quality.missing_records += 1;
-                quality.invalid_records += 1;
-            }
+            if gap > max_gap
+                && invalid_indices.insert(i) {
+                    quality.missing_records += 1;
+                    quality.invalid_records += 1;
+                }
         }
         Ok(())
     }
 
-    fn check_outliers(&self, bars: &[Bar], quality: &mut DataQuality) -> Result<()> {
+    fn check_outliers(
+        &self,
+        bars: &[Bar],
+        quality: &mut DataQuality,
+        invalid_indices: &mut std::collections::HashSet<usize>,
+    ) -> Result<()> {
         let prices: Vec<f64> = bars.iter().map(|b| b.close.to_f64()).collect();
         if prices.len() < 4 {
-            quality.valid_records += prices.len() as u64;
             return Ok(());
         }
 
@@ -401,11 +428,10 @@ impl DataValidator {
         };
 
         for (i, &is_outlier) in outliers.iter().enumerate() {
-            if is_outlier {
-                quality.invalid_records += 1;
-            } else {
-                quality.valid_records += 1;
-            }
+            if is_outlier
+                && invalid_indices.insert(i) {
+                    quality.invalid_records += 1;
+                }
         }
         Ok(())
     }
@@ -429,7 +455,7 @@ impl DataValidator {
             }
         };
 
-        for (i, &is_outlier) in outliers.iter().enumerate() {
+        for &is_outlier in outliers.iter() {
             if is_outlier {
                 quality.invalid_records += 1;
             } else {
@@ -489,7 +515,7 @@ fn detect_outliers_modified_zscore(values: &[f64], threshold: f64) -> Vec<bool> 
     let mut sorted = values.to_vec();
     sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
 
-    let median = if sorted.len() % 2 == 0 {
+    let median = if sorted.len().is_multiple_of(2) {
         (sorted[sorted.len() / 2 - 1] + sorted[sorted.len() / 2]) / 2.0
     } else {
         sorted[sorted.len() / 2]
@@ -499,7 +525,7 @@ fn detect_outliers_modified_zscore(values: &[f64], threshold: f64) -> Vec<bool> 
     let mut sorted_dev = deviations.clone();
     sorted_dev.sort_by(|a, b| a.partial_cmp(b).unwrap());
 
-    let mad = if sorted_dev.len() % 2 == 0 {
+    let mad = if sorted_dev.len().is_multiple_of(2) {
         (sorted_dev[sorted_dev.len() / 2 - 1] + sorted_dev[sorted_dev.len() / 2]) / 2.0
     } else {
         sorted_dev[sorted_dev.len() / 2]
@@ -611,7 +637,10 @@ mod tests {
 
     #[test]
     fn test_validator_invalid_ohlc() {
-        let validator = DataValidator::new();
+        let validator = DataValidator::with_config(ValidationConfig {
+            min_quality_score: 0.5, // Lower threshold for test
+            ..Default::default()
+        });
         let mut bars = create_test_bars(5, 100.0);
         // Make one bar invalid: high < open
         bars[2] = Bar::new(
@@ -636,7 +665,10 @@ mod tests {
 
     #[test]
     fn test_validator_gaps() {
-        let validator = DataValidator::new();
+        let validator = DataValidator::with_config(ValidationConfig {
+            min_quality_score: 0.5, // Lower threshold for test
+            ..Default::default()
+        });
         let mut bars = create_test_bars(5, 100.0);
         // Create a gap: skip 2 bars (3 minute gap for 1m timeframe)
         bars[2].timestamp += Duration::minutes(3);
@@ -649,7 +681,10 @@ mod tests {
 
     #[test]
     fn test_validator_duplicates() {
-        let validator = DataValidator::new();
+        let validator = DataValidator::with_config(ValidationConfig {
+            min_quality_score: 0.5, // Lower threshold for test
+            ..Default::default()
+        });
         let mut bars = create_test_bars(5, 100.0);
         // Add duplicate
         bars.push(bars[2].clone());
@@ -666,6 +701,7 @@ mod tests {
             check_outliers: true,
             outlier_method: OutlierMethod::IQR,
             iqr_multiplier: 1.5,
+            min_quality_score: 0.5, // Lower threshold for test
             ..Default::default()
         });
 

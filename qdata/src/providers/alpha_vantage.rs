@@ -1,15 +1,12 @@
 //! Alpha Vantage provider (free tier: 5 requests/minute, requires API key).
 
 use std::collections::HashMap;
-use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
 use reqwest::{Client, header::{HeaderMap, HeaderValue, USER_AGENT}};
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use tracing::{debug, warn};
 
 use crate::error::{DataError, Result};
 use crate::providers::{DataProvider, ProviderCapability, ProviderConfig};
@@ -20,7 +17,7 @@ const ALPHA_VANTAGE_BASE_URL: &str = "https://www.alphavantage.co/query";
 
 /// Alpha Vantage provider.
 pub struct AlphaVantageProvider {
-    config: ProviderConfig,
+    api_key: String,
     client: Client,
 }
 
@@ -42,7 +39,7 @@ impl AlphaVantageProvider {
             .build()
             .map_err(|e| DataError::network(format!("Failed to create HTTP client: {}", e)))?;
 
-        Ok(Self { config, client })
+        Ok(Self { api_key, client })
     }
 
     /// Convert our Timeframe to Alpha Vantage function/interval.
@@ -70,7 +67,7 @@ impl AlphaVantageProvider {
         let mut params = HashMap::new();
         params.insert("function", function.to_string());
         params.insert("symbol", symbol.to_string());
-        params.insert("apikey", self.config.api_key.clone().unwrap());
+        params.insert("apikey", self.api_key.clone());
         params.insert("outputsize", "compact".to_string()); // 100 data points
         params.insert("datatype", "json".to_string());
 

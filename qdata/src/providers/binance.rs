@@ -1,17 +1,14 @@
 //! Binance public provider (free, no API key required for market data).
 
 use std::collections::HashMap;
-use std::sync::Arc;
 use std::time::Duration;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use reqwest::{Client, header::{HeaderMap, HeaderValue, USER_AGENT}};
-use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
-use futures::{Stream, StreamExt, stream::BoxStream};
-use tracing::{debug, warn};
+use futures::{Stream, StreamExt};
 
 use crate::error::{DataError, Result};
 use crate::providers::{DataProvider, ProviderCapability, ProviderConfig};
@@ -23,7 +20,6 @@ const BINANCE_WS_BASE_URL: &str = "wss://stream.binance.com:9443/ws";
 
 /// Binance provider.
 pub struct BinanceProvider {
-    config: ProviderConfig,
     client: Client,
 }
 
@@ -42,7 +38,7 @@ impl BinanceProvider {
             .build()
             .map_err(|e| DataError::network(format!("Failed to create HTTP client: {}", e)))?;
 
-        Ok(Self { config, client })
+        Ok(Self { client })
     }
 
     /// Convert our Timeframe to Binance interval.
@@ -143,10 +139,9 @@ impl BinanceProvider {
         let qty = data["q"].as_str().unwrap_or("0").parse().unwrap_or(0.0);
         let time = data["T"].as_i64().unwrap_or(0);
         let is_buyer_maker = data["m"].as_bool().unwrap_or(false);
-        let trade_id = data["t"].as_u64().unwrap_or(0).to_string();
 
         let timestamp = DateTime::from_timestamp_millis(time)
-            .unwrap_or_else(|| Utc::now());
+            .unwrap_or_else(Utc::now);
 
         let direction = if is_buyer_maker {
             TradeDirection::Sell
@@ -262,14 +257,14 @@ impl DataProvider for BinanceProvider {
         params.insert("startTime", range.start.timestamp_millis().to_string());
         params.insert("endTime", range.end.timestamp_millis().to_string());
 
-        let response = self.client.get(&url).query(&params).send().await.map_err(|e| DataError::from(e))?;
+        let response = self.client.get(&url).query(&params).send().await.map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
             return Err(DataError::http(status.as_u16(), format!("Binance klines error: {}", status)));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
         self.parse_klines(symbol, &data, timeframe)
     }
 
@@ -278,14 +273,14 @@ impl DataProvider for BinanceProvider {
         let url = format!("{}/api/v3/ticker/bookTicker", BINANCE_BASE_URL);
         let params = [("symbol", binance_symbol)];
 
-        let response = self.client.get(&url).query(&params).send().await.map_err(|e| DataError::from(e))?;
+        let response = self.client.get(&url).query(&params).send().await.map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
             return Err(DataError::http(status.as_u16(), format!("Binance ticker error: {}", status)));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
         self.parse_ticker(symbol, &data)
     }
 
@@ -297,14 +292,14 @@ impl DataProvider for BinanceProvider {
             ("limit", limit.min(1000).to_string()),
         ];
 
-        let response = self.client.get(&url).query(&params).send().await.map_err(|e| DataError::from(e))?;
+        let response = self.client.get(&url).query(&params).send().await.map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
             return Err(DataError::http(status.as_u16(), format!("Binance trades error: {}", status)));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
         let trades = data.as_array().ok_or_else(|| DataError::parse("binance", "Invalid trades response"))?;
 
         let mut ticks = Vec::with_capacity(trades.len());
@@ -323,27 +318,27 @@ impl DataProvider for BinanceProvider {
             ("limit", depth.min(5000).to_string()),
         ];
 
-        let response = self.client.get(&url).query(&params).send().await.map_err(|e| DataError::from(e))?;
+        let response = self.client.get(&url).query(&params).send().await.map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
             return Err(DataError::http(status.as_u16(), format!("Binance depth error: {}", status)));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
         self.parse_order_book(symbol, &data)
     }
 
     async fn search_symbols(&self, query: &str) -> Result<Vec<SymbolInfo>> {
         let url = format!("{}/api/v3/exchangeInfo", BINANCE_BASE_URL);
-        let response = self.client.get(&url).send().await.map_err(|e| DataError::from(e))?;
+        let response = self.client.get(&url).send().await.map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
             return Err(DataError::http(status.as_u16(), format!("Binance exchangeInfo error: {}", status)));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
         let symbols = data["symbols"].as_array().ok_or_else(|| DataError::parse("binance", "Invalid exchangeInfo"))?;
 
         let query_upper = query.to_uppercase();
@@ -411,12 +406,12 @@ impl DataProvider for BinanceProvider {
             async move {
                 match msg {
                     Ok(Message::Text(text)) => {
-                        if let Ok(data) = serde_json::from_str::<Value>(&text) {
-                            if let Some(stream_name) = data["s"].as_str() {
-                                let symbol = symbol_map.get(stream_name).cloned().unwrap_or_else(|| stream_name.to_uppercase());
-                                if let Ok(tick) = BinanceProvider::parse_trade_static(&symbol, &data) {
-                                    return Some(Ok(tick));
-                                }
+                        if let Ok(data) = serde_json::from_str::<Value>(&text)
+                            && let Some(stream_name) = data["s"].as_str()
+                        {
+                            let symbol = symbol_map.get(stream_name).cloned().unwrap_or_else(|| stream_name.to_uppercase());
+                            if let Ok(tick) = BinanceProvider::parse_trade_static(&symbol, &data) {
+                                return Some(Ok(tick));
                             }
                         }
                     }
@@ -434,10 +429,10 @@ impl DataProvider for BinanceProvider {
     async fn subscribe_order_book(
         &self,
         symbols: Vec<String>,
-        depth: usize,
+        _depth: usize,
     ) -> Result<Box<dyn Stream<Item = Result<OrderBook>> + Send + Unpin>> {
         let streams: Vec<String> = symbols.iter()
-            .map(|s| format!("{}@depth{}@100ms", Self::normalize_symbol(s).to_lowercase(), depth.min(1000)))
+            .map(|s| format!("{}@depth{}@100ms", Self::normalize_symbol(s).to_lowercase(), _depth.min(1000)))
             .collect();
 
         let url = format!("{}/{}", BINANCE_WS_BASE_URL, streams.join("/"));
@@ -451,12 +446,12 @@ impl DataProvider for BinanceProvider {
             async move {
                 match msg {
                     Ok(Message::Text(text)) => {
-                        if let Ok(data) = serde_json::from_str::<Value>(&text) {
-                            if let Some(stream_name) = data["s"].as_str() {
-                                let symbol = symbol_map.get(stream_name).cloned().unwrap_or_else(|| stream_name.to_uppercase());
-                                if let Ok(ob) = BinanceProvider::parse_order_book_static(&symbol, &data) {
-                                    return Some(Ok(ob));
-                                }
+                        if let Ok(data) = serde_json::from_str::<Value>(&text)
+                            && let Some(stream_name) = data["s"].as_str()
+                        {
+                            let symbol = symbol_map.get(stream_name).cloned().unwrap_or_else(|| stream_name.to_uppercase());
+                            if let Ok(ob) = BinanceProvider::parse_order_book_static(&symbol, &data) {
+                                return Some(Ok(ob));
                             }
                         }
                     }
@@ -480,7 +475,7 @@ impl BinanceProvider {
         let is_buyer_maker = data["m"].as_bool().unwrap_or(false);
 
         let timestamp = DateTime::from_timestamp_millis(time)
-            .unwrap_or_else(|| Utc::now());
+            .unwrap_or_else(Utc::now);
 
         let direction = if is_buyer_maker {
             TradeDirection::Sell

@@ -2,11 +2,13 @@
 name = "qdata"
 version = "0.1.0"
 edition = "2024"
-description = "QData - Market data providers, time-series storage, validation"
-license = "MIT OR Apache-2.0"
+description = "Market data providers, time-series storage, and validation for quantitative finance"
+license = "MIT"
 repository = "https://github.com/xylium117/quanteon"
-keywords = ["quantitative", "finance", "market-data", "providers", "time-series"]
+homepage = "https://github.com/xylium117/quanteon"
+keywords = ["quantitative", "finance", "market-data", "providers", "time-series", "ohlcv", "ticks", "quotes"]
 categories = ["finance", "data-processing", "network-programming"]
+readme = "README.md"
 
 [dependencies]
 quantcore = { version = "0.2", features = ["serde"] }
