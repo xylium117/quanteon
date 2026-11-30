@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-30
+
+### api
+
+#### Fixed
+
+- update MSRV to 1.80 for edition2024 support ([7e9aafb])
+
+### qdata
+
+#### Fixed
+
+- update quantcore dependency to 0.2.3 (fixes docs.rs build failure) ([470c903])
+- fix compilation errors in rng/seed.rs ([4cdb1b1])
+- remove qdata_old, update quantcore LICENSE ([23a948e])
+
 ### distributions
 
 #### Added
@@ -86,4 +102,3 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### Added
 
 - add distribution plot component ([1c3a1aa] (viz)) Closes [#9](https://github.com/quanteon/quanteon/issues/9)
-
