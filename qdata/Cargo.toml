@@ -1,6 +1,6 @@
 [package]
 name = "qdata"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 description = "Market data providers, time-series storage, and validation for quantitative finance"
 license = "MIT"
