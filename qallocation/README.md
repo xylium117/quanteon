@@ -1,4 +1,4 @@
-# QAllocation
+# qallocation
 
 [![Crates.io](https://img.shields.io/crates/v/qallocation.svg)](https://crates.io/crates/qallocation)
 [![Documentation](https://docs.rs/qallocation/badge.svg)](https://docs.rs/qallocation)
@@ -7,13 +7,13 @@
 [![Edition](https://img.shields.io/badge/edition-2024-blue.svg)](https://doc.rust-lang.org/edition-guide/rust-2024/index.html)
 [![Dependencies](https://deps.rs/repo/github/xylium117/quanteon/status.svg)](https://deps.rs/repo/github/xylium117/quanteon)
 
-> **QAllocation** — Portfolio optimization engine providing mean-variance, risk parity, CVaR, maximum diversification, entropy, maximum Sharpe, minimum variance, maximum return, and Black-Litterman optimization with comprehensive constraints, risk models, and solvers.
+> **qallocation** — Portfolio optimization engine providing mean-variance, risk parity, CVaR, maximum diversification, entropy, maximum Sharpe, minimum variance, maximum return, and Black-Litterman optimization with comprehensive constraints, risk models, and solvers.
 
 ---
 
 ## Overview
 
-QAllocation is the portfolio optimization crate of the [Quanteon](https://github.com/xylium117/quanteon) quantitative finance ecosystem. It provides production-grade implementations of:
+qallocation is the portfolio optimization crate of the [Quanteon](https://github.com/xylium117/quanteon) quantitative finance ecosystem. It provides production-grade implementations of:
 
 - **8 Objective Functions** — Mean-Variance, CVaR, Max Diversification, Entropy, Max Sharpe, Min Variance, Max Return, Risk Parity
 - **Comprehensive Constraints** — Linear, box, cardinality, turnover, sector, factor exposure, transaction costs, group constraints with fluent builder
@@ -27,11 +27,11 @@ QAllocation is the portfolio optimization crate of the [Quanteon](https://github
 
 ## Features
 
-| Feature | Description                                   | Default |
-| ------- | --------------------------------------------- | :-----: |
-| `std`   | Standard library support                      |   ✅    |
-| `osqp`  | OSQP QP solver backend                        |         |
-| `serde` | Serialization via serde (enables qdata/serde) |         |
+| Feature | Description              | Default |
+| ------- | ------------------------ | :-----: |
+| `std`   | Standard library support |   ✅    |
+| `osqp`  | OSQP QP solver backend   |         |
+| `serde` | Serialization via serde  |         |
 
 ---
 
@@ -106,25 +106,73 @@ let views = vec![
 
 let weights = PortfolioBuilder::new()
     .objective(ObjectiveType::MeanVariance { risk_aversion: 2.5 })
-    .returns_estimator(ReturnsEstimatorType::BlackLitterman { config: BlackLittermanConfig { views, ..Default::default() } })
+    .returns_estimator(ReturnsEstimatorType::BlackLitterman {
+        config: BlackLittermanConfig { views, ..Default::default() }
+    })
     .quick()?;
 ```
 
-### Custom Constraints
+### CVaR Optimization
 
 ```rust
-use qallocation::{PortfolioBuilder, ObjectiveType, ConstraintBuilder};
+use qallocation::{PortfolioBuilder, ObjectiveType, RiskModelType};
 
 let weights = PortfolioBuilder::new()
-    .objective(ObjectiveType::MaxSharpe)
-    .constraints(|c| {
-        c.long_only()
-         .max_weight(0.3)
-         .max_turnover(0.2)
-         .sector("Tech", vec!["AAPL", "MSFT"], 0.5)
-         .cardinality(10)
-    })
+    .objective(ObjectiveType::CVaR { confidence: 0.95 })
+    .risk_model(RiskModelType::RobustCov)
+    .constraints(|c| c.long_only().max_weight(0.25))
     .quick()?;
+```
+
+### Maximum Diversification
+
+```rust
+use qallocation::{PortfolioBuilder, ObjectiveType, RiskModelType};
+
+let weights = PortfolioBuilder::new()
+    .objective(ObjectiveType::MaxDiversification)
+    .risk_model(RiskModelType::FactorModel { n_factors: 5 })
+    .constraints(|c| c.long_only())
+    .quick()?;
+```
+
+### With Return Data (from qdata)
+
+```rust
+use qallocation::{PortfolioBuilder, ObjectiveType, RiskModelType};
+use qdata::storage::ParquetStorage;
+use qdata::providers::yahoo::YahooProvider;
+
+// Fetch returns data
+let provider = YahooProvider::new();
+let data = provider.fetch(vec!["AAPL", "GOOGL", "MSFT"], "2023-01-01", "2024-01-01", "1d").await?;
+let returns = data.to_returns()?;
+
+// Optimize with empirical data
+let weights = PortfolioBuilder::new()
+    .objective(ObjectiveType::MaxSharpe)
+    .risk_model(RiskModelType::LedoitWolf)
+    .returns_estimator(ReturnsEstimatorType::SampleMean)
+    .returns_data(returns)
+    .quick()?;
+```
+
+### Efficient Frontier
+
+```rust
+use qallocation::{PortfolioBuilder, ObjectiveType, RiskModelType, analytics::EfficientFrontier};
+
+let frontier = EfficientFrontier::new()
+    .objective(ObjectiveType::MeanVariance { risk_aversion: 1.0 })
+    .risk_model(RiskModelType::SampleCov)
+    .returns_estimator(ReturnsEstimatorType::SampleMean)
+    .returns_data(returns)
+    .n_portfolios(50)
+    .build()?;
+
+for (risk, ret, weights) in frontier.points() {
+    println!("Risk: {:.4}, Return: {:.4}, Weights: {:?}", risk, ret, weights);
+}
 ```
 
 ---
@@ -180,15 +228,40 @@ let weights = PortfolioBuilder::new()
 
 ---
 
+## Constraints
+
+```rust
+use qallocation::PortfolioBuilder;
+
+let weights = PortfolioBuilder::new()
+    .objective(ObjectiveType::MeanVariance { risk_aversion: 1.0 })
+    .constraints(|c| {
+        c.long_only()                           // w_i >= 0
+         .max_weight(0.3)                       // w_i <= 0.3
+         .min_weight(0.01)                      // w_i >= 0.01 (if > 0)
+         .max_turnover(0.2, &current_weights)   // sum|w_i - w0_i| <= 0.2
+         .sector("Tech", vec!["AAPL", "MSFT"], 0.5)  // sector exposure <= 50%
+         .sector("Finance", vec!["JPM", "BAC"], 0.3)
+         .factor_exposure("Market", 1.0, 0.1)   // beta in [0.9, 1.1]
+         .factor_exposure("Size", -0.5, 0.2)    // size tilt
+         .cardinality(15)                       // max 15 non-zero positions
+         .transaction_costs(&cost_model)        // incorporate T-costs
+         .group("ESG", vec!["AAPL", "MSFT"], 0.4, 0.6)  // group bounds
+    })
+    .quick()?;
+```
+
+---
+
 ## Module Structure
 
 ```
 qallocation/
-├── lib.rs              # Public API re-exports
-├── types.rs            # Core types, serde wrappers for nalgebra
-├── builder.rs          # PortfolioBuilder fluent API
+├── lib.rs                # Public API re-exports
+├── types.rs              # Core types, serde wrappers for nalgebra
+├── builder.rs            # PortfolioBuilder fluent API
 ├── objectives/
-│   ├── mod.rs          # ObjectiveFunction trait + factory
+│   ├── mod.rs            # ObjectiveFunction trait + factory
 │   ├── mean_variance.rs
 │   ├── cvar.rs
 │   ├── max_diversification.rs
@@ -197,12 +270,44 @@ qallocation/
 │   ├── min_variance.rs
 │   ├── max_return.rs
 │   └── risk_parity.rs
-├── constraints.rs      # ConstraintBuilder, ConstraintSystem, QPConstraints
-├── risk.rs             # RiskModel trait + 6 implementations
-├── returns.rs          # ReturnsEstimator trait + 5 implementations
-├── solvers.rs          # Solver trait + 4 implementations + factory
-└── analytics.rs        # PortfolioAnalytics, Diagnostics, metrics
+├── constraints.rs        # ConstraintBuilder, ConstraintSystem, QPConstraints
+├── risk.rs               # RiskModel trait + 6 implementations
+├── returns.rs            # ReturnsEstimator trait + 5 implementations
+├── solvers.rs            # Solver trait + 4 implementations + factory
+└── analytics.rs          # PortfolioAnalytics, Diagnostics, metrics
 ```
+
+---
+
+## Benchmarking
+
+qallocation includes benchmarks for optimization performance and solver comparison.
+
+### Run Benchmarks
+
+```bash
+# Quick benchmark
+cd qallocation/benches
+./run.ps1 -Quick
+
+# Specific benchmark
+./run.ps1 -BenchName optimize_bench
+./run.ps1 -BenchName solver_bench
+./run.ps1 -BenchName risk_model_bench
+./run.ps1 -BenchName efficient_frontier_bench
+
+# Full benchmark with plots
+./run.ps1
+```
+
+### Available Benchmarks
+
+| Benchmark                  | Description                          |
+| -------------------------- | ------------------------------------ |
+| `optimize_bench`           | Full optimization pipeline timing    |
+| `solver_bench`             | OSQP vs ADMM vs Interior Point vs GD |
+| `risk_model_bench`         | Covariance estimation methods        |
+| `efficient_frontier_bench` | Frontier generation at scale         |
 
 ---
 
@@ -250,6 +355,42 @@ cargo test -p qallocation --features "osqp serde"
 
 ---
 
+## CLI Integration (qnt)
+
+qallocation is fully accessible via the [qnt CLI](../qnt):
+
+```bash
+# Portfolio optimization
+qnt portfolio optimize --method hrp --universe symbols.txt --data returns.parquet --output weights.json
+qnt portfolio optimize --method mean_variance --risk-model sample --target-return 0.15
+qnt portfolio optimize --method black_litterman --views views.yaml --prior market_cap
+qnt portfolio optimize --method risk_parity --risk-budget equal
+
+# Risk analysis
+qnt portfolio risk --weights weights.json --data returns.parquet --var 0.95 --cvar 0.99
+qnt portfolio risk --weights weights.json --factor-model fama_french_5
+
+# Walk-forward backtest
+qnt portfolio backtest --strategy rebalance_monthly --weights weights.json --data data.parquet
+
+# Discrete allocation
+qnt portfolio allocate --target weights.json --capital 1_000_000 --lot-size 100 --output orders.csv
+```
+
+---
+
+## Integration with Quanteon Ecosystem
+
+| Crate                          | Purpose                                    |
+| ------------------------------ | ------------------------------------------ |
+| **quantcore**                  | RNG, distributions, stats, correlation     |
+| **qdata**                      | Market data providers, returns computation |
+| **qsim**                       | Backtesting optimized portfolios           |
+| **quanteon-model-calibration** | Calibrate risk model parameters            |
+| **qnt**                        | CLI for optimization, risk, backtest       |
+
+---
+
 ## Contributing
 
 1. Fork the repository
@@ -259,13 +400,6 @@ cargo test -p qallocation --features "osqp serde"
 5. Run lints: `cargo clippy -p qallocation --features "osqp serde" -- -D warnings`
 6. Format: `cargo fmt --check`
 7. Submit a PR
-
-### Code Style
-
-- Follow Rust standard formatting (`cargo fmt`)
-- All public API must be documented (`#![warn(missing_docs)]`)
-- No warnings allowed (`#![deny(warnings)]` in CI)
-- Run `cargo clippy` before committing
 
 ---
 
@@ -277,11 +411,11 @@ Licensed under the **MIT License** — see [LICENSE](LICENSE) for details.
 
 ## Citation
 
-If you use QAllocation in academic work, please cite:
+If you use qallocation in academic work, please cite:
 
 ```bibtex
 @software{qallocation,
-  title = {QAllocation: Portfolio Optimization - Mean-Variance, Risk Parity, Black-Litterman, and Advanced Methods},
+  title = {qallocation: Portfolio Optimization - Mean-Variance, Risk Parity, Black-Litterman, and Advanced Methods},
   author = {Ayushman Sarkar},
   year = {2026},
   url = {https://github.com/xylium117/quanteon},
