@@ -1,6 +1,7 @@
 //! Polygon.io provider (free tier: 5 requests/minute, requires API key).
 
 use std::collections::HashMap;
+use std::pin::Pin;
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -417,7 +418,7 @@ impl DataProvider for PolygonProvider {
     async fn subscribe_trades(
         &self,
         symbols: Vec<String>,
-    ) -> Result<Box<dyn Stream<Item = Result<Tick>> + Send + Unpin>> {
+    ) -> Result<Pin<Box<dyn Stream<Item = Result<Tick>> + Send>>> {
         let tickers: Vec<String> = symbols.iter()
             .map(|s| format!("T.{}", Self::normalize_symbol(s)))
             .collect();

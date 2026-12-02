@@ -1,6 +1,7 @@
 //! Twelve Data provider (free tier: 800 requests/minute, requires API key).
 
 use std::collections::HashMap;
+use std::pin::Pin;
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -334,7 +335,7 @@ impl DataProvider for TwelveDataProvider {
     async fn subscribe_quotes(
         &self,
         symbols: Vec<String>,
-    ) -> Result<Box<dyn futures::Stream<Item = Result<Quote>> + Send + Unpin>> {
+    ) -> Result<Pin<Box<dyn Stream<Item = Result<Quote>> + Send>>> {
         let symbols_str = symbols.join(",");
         let url = format!("{}?apikey={}&symbols={}", TWELVE_DATA_WS_URL, self.api_key, symbols_str);
 

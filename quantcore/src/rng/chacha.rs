@@ -26,6 +26,9 @@ pub struct ChaChaState {
     pub counter: u64,
     /// 64-bit nonce (for 96-bit nonce mode, we use 2 words)
     pub nonce: [u32; 2],
+    /// Current position within the 8-word (64-bit) output buffer
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub buffer_pos: u8,
 }
 
 impl ChaChaState {
@@ -35,6 +38,7 @@ impl ChaChaState {
             key,
             counter,
             nonce,
+            buffer_pos: 8,
         }
     }
 }
@@ -195,12 +199,20 @@ impl Rng for ChaCha8 {
     }
 
     fn state(&self) -> Self::State {
-        self.state
+        let mut s = self.state;
+        s.buffer_pos = self.buffer_pos as u8;
+        s
     }
 
     fn set_state(&mut self, state: Self::State) {
         self.state = state;
-        self.buffer_pos = 8; // Force refill
+        if (state.buffer_pos as usize) < 8 && state.counter > 0 {
+            self.state.counter = state.counter.wrapping_sub(1);
+            self.refill();
+            self.buffer_pos = state.buffer_pos as usize;
+        } else {
+            self.buffer_pos = 8; // Force refill
+        }
     }
 
     #[inline]
@@ -406,12 +418,20 @@ impl Rng for ChaCha12 {
     }
 
     fn state(&self) -> Self::State {
-        self.state
+        let mut s = self.state;
+        s.buffer_pos = self.buffer_pos as u8;
+        s
     }
 
     fn set_state(&mut self, state: Self::State) {
         self.state = state;
-        self.buffer_pos = 8;
+        if (state.buffer_pos as usize) < 8 && state.counter > 0 {
+            self.state.counter = state.counter.wrapping_sub(1);
+            self.refill();
+            self.buffer_pos = state.buffer_pos as usize;
+        } else {
+            self.buffer_pos = 8;
+        }
     }
 
     #[inline]

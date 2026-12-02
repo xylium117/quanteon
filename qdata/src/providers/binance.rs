@@ -1,6 +1,7 @@
 //! Binance public provider (free, no API key required for market data).
 
 use std::collections::HashMap;
+use std::pin::Pin;
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -390,7 +391,7 @@ impl DataProvider for BinanceProvider {
     async fn subscribe_trades(
         &self,
         symbols: Vec<String>,
-    ) -> Result<Box<dyn Stream<Item = Result<Tick>> + Send + Unpin>> {
+    ) -> Result<Pin<Box<dyn Stream<Item = Result<Tick>> + Send>>> {
         let streams: Vec<String> = symbols.iter()
             .map(|s| format!("{}@trade", Self::normalize_symbol(s).to_lowercase()))
             .collect();
@@ -423,14 +424,14 @@ impl DataProvider for BinanceProvider {
             }
         });
 
-        Ok(Box::new(Box::pin(stream)))
+        Ok(Box::pin(stream))
     }
 
     async fn subscribe_order_book(
         &self,
         symbols: Vec<String>,
         _depth: usize,
-    ) -> Result<Box<dyn Stream<Item = Result<OrderBook>> + Send + Unpin>> {
+    ) -> Result<Pin<Box<dyn Stream<Item = Result<OrderBook>> + Send>>> {
         let streams: Vec<String> = symbols.iter()
             .map(|s| format!("{}@depth{}@100ms", Self::normalize_symbol(s).to_lowercase(), _depth.min(1000)))
             .collect();
@@ -463,7 +464,7 @@ impl DataProvider for BinanceProvider {
             }
         });
 
-        Ok(Box::new(Box::pin(stream)))
+        Ok(Box::pin(stream))
     }
 }
 

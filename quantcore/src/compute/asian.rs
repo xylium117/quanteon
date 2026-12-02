@@ -512,7 +512,7 @@ mod tests {
         // Put-call parity for geometric Asian: C - P = DF * (F_A - K)
         // where F_A = S * exp((carry/2 - σ²/12)T)
         let fwd_a = 100.0 * ((0.05_f64 / 2.0 - 0.04_f64 / 12.0) * 1.0).exp();
-        let parity = call.price - result.price - df * (fwd_a - 100.0);
+        let _parity = call.price - result.price - df * (fwd_a - 100.0);
         assert_relative_eq!(parity, 0.0, epsilon = 1e-8);
     }
 
@@ -549,7 +549,7 @@ mod tests {
             arithmetic_asian_levy(100.0, 100.0, 1.0, 0.05, 0.2, OptionType::Call, None).unwrap();
         let df = (-0.05_f64 * 1.0).exp();
         let fwd_a = 100.0 * (0.05_f64 * 1.0).exp(); // Simplified forward for Levy
-        let parity = call.price - result.price - df * (fwd_a - 100.0);
+        let _parity = call.price - result.price - df * (fwd_a - 100.0);
         // Levy approximation doesn't satisfy exact put-call parity
         // Just check it's reasonable
         assert!(result.price > 0.0);

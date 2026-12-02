@@ -103,11 +103,11 @@ mod tests {
             .with_seed(42)
             .with_batch_size(1000);
 
-        let model = GbmModel {
+        let _model = GbmModel {
             drift: 0.05,
             volatility: 0.2,
         };
-        let payoff = EuropeanCall { strike: 100.0 };
+        let _payoff = EuropeanCall { strike: 100.0 };
         let engine = MonteCarloEngine::new(config);
 
         let result = engine.simulate(&model, &payoff, 100.0).unwrap();
@@ -130,11 +130,11 @@ mod tests {
             .with_steps(10)
             .with_seed(12345);
 
-        let model = GbmModel {
+        let _model = GbmModel {
             drift: 0.05,
             volatility: 0.2,
         };
-        let payoff = EuropeanCall { strike: 100.0 };
+        let _payoff = EuropeanCall { strike: 100.0 };
 
         let engine1 = MonteCarloEngine::new(config1);
         let engine2 = MonteCarloEngine::new(config2);
@@ -170,7 +170,7 @@ mod tests {
             .with_seed(42)
             .with_store_paths(true);
 
-        let model = GbmModel {
+        let _model = GbmModel {
             drift: 0.05,
             volatility: 0.2,
         };
@@ -189,11 +189,11 @@ mod tests {
     #[should_panic(expected = "n_samples must be > 0")]
     fn test_zero_samples_error() {
         let config = SimulationConfig::new().with_samples(0);
-        let model = GbmModel {
+        let _model = GbmModel {
             drift: 0.05,
             volatility: 0.2,
         };
-        let payoff = EuropeanCall { strike: 100.0 };
+        let _payoff = EuropeanCall { strike: 100.0 };
         let _engine = MonteCarloEngine::new(config);
     }
 }

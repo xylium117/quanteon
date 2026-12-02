@@ -589,7 +589,6 @@ pub fn expm1_over_x(x: f64) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::rng::Pcg64;
 
     #[test]
     fn test_kahan_sum() {

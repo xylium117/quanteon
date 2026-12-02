@@ -23,6 +23,9 @@ pub mod t_test;
 pub mod ks_test;
 
 #[cfg(feature = "stats")]
+pub mod distributions;
+
+#[cfg(feature = "stats")]
 pub use descriptive::*;
 
 #[cfg(feature = "stats")]
@@ -30,3 +33,6 @@ pub use correlation::*;
 
 #[cfg(feature = "stats")]
 pub use hypothesis::*;
+
+#[cfg(feature = "stats")]
+pub use distributions::*;

@@ -8,30 +8,14 @@ use crate::types::{
     ExpectedReturnsMethod,
 };
 use nalgebra::Cholesky;
+use quantcore::stats::correlation::covariance;
+use quantcore::stats::descriptive::mean;
+use quantcore::stats::errors::StatsResult;
 use thiserror::Error;
 
-// Local covariance function
-fn cov(x: &[f64], y: &[f64]) -> f64 {
-    let n = x.len().min(y.len());
-    if n == 0 {
-        return 0.0;
-    }
-    let mean_x = x.iter().sum::<f64>() / n as f64;
-    let mean_y = y.iter().sum::<f64>() / n as f64;
-    let sum = x
-        .iter()
-        .zip(y.iter())
-        .map(|(&xi, &yi)| (xi - mean_x) * (yi - mean_y))
-        .sum::<f64>();
-    sum / (n - 1).max(1) as f64
-}
-
-// Local mean function
-fn mean(data: &[f64]) -> f64 {
-    if data.is_empty() {
-        return 0.0;
-    }
-    data.iter().sum::<f64>() / data.len() as f64
+/// Helper to unwrap quantcore stats results (internal data assumed valid)
+fn unwrap_stats<T>(result: StatsResult<T>) -> T {
+    result.expect("quantcore stats computation failed on valid data")
 }
 
 /// Returns estimator trait
@@ -66,7 +50,7 @@ impl ReturnsEstimator for SampleMeanEstimator {
 
         for j in 0..n_assets {
             let col: Vec<f64> = returns.column(j).iter().copied().collect();
-            mu[j] = mean(&col);
+            mu[j] = unwrap_stats(mean(&col, None));
         }
 
         Ok(mu)
@@ -88,7 +72,10 @@ impl ReturnsEstimator for CAPMEstimator {
 
         // Last column is market
         let market_returns = returns.column(returns.ncols() - 1);
-        let market_mean = mean(&market_returns.iter().copied().collect::<Vec<_>>());
+        let market_mean = unwrap_stats(mean(
+            &market_returns.iter().copied().collect::<Vec<_>>(),
+            None,
+        ));
 
         // Risk-free rate (assume 0 for now, could be parameter)
         let rf = 0.02;
@@ -98,15 +85,17 @@ impl ReturnsEstimator for CAPMEstimator {
 
         let market_var = {
             let mkt: Vec<f64> = market_returns.iter().copied().collect();
-            cov(&mkt, &mkt)
+            unwrap_stats(covariance(&mkt, &mkt, None, 1))
         };
 
         for j in 0..n_assets {
             let asset_returns: Vec<f64> = returns.column(j).iter().copied().collect();
-            let beta = cov(
+            let beta = unwrap_stats(covariance(
                 &asset_returns,
                 &market_returns.iter().copied().collect::<Vec<_>>(),
-            ) / market_var;
+                None,
+                1,
+            )) / market_var;
             mu[j] = rf + beta * (market_mean - rf);
         }
 
@@ -164,7 +153,7 @@ impl ReturnsEstimator for FactorModelEstimator {
         let mut factor_mu = DVector::zeros(n_factors);
         for k in 0..n_factors {
             let fr: Vec<f64> = factor_returns.column(k).iter().copied().collect();
-            factor_mu[k] = mean(&fr);
+            factor_mu[k] = unwrap_stats(mean(&fr, None));
         }
 
         // Asset expected returns = loadings * factor_mu

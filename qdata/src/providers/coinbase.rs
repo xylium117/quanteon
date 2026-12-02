@@ -1,6 +1,7 @@
 //! Coinbase public provider (free, no API key required for market data).
 
 use std::collections::HashMap;
+use std::pin::Pin;
 use std::time::Duration;
 
 use async_trait::async_trait;
@@ -393,7 +394,7 @@ impl DataProvider for CoinbaseProvider {
     async fn subscribe_trades(
         &self,
         symbols: Vec<String>,
-    ) -> Result<Box<dyn Stream<Item = Result<Tick>> + Send + Unpin>> {
+    ) -> Result<Pin<Box<dyn Stream<Item = Result<Tick>> + Send>>> {
         let product_ids: Vec<String> = symbols.iter()
             .map(|s| Self::normalize_symbol(s))
             .collect();
@@ -430,14 +431,14 @@ impl DataProvider for CoinbaseProvider {
             }
         });
 
-        Ok(Box::new(Box::pin(stream)))
+        Ok(Box::pin(stream))
     }
 
     async fn subscribe_order_book(
         &self,
         symbols: Vec<String>,
         _depth: usize,
-    ) -> Result<Box<dyn Stream<Item = Result<OrderBook>> + Send + Unpin>> {
+    ) -> Result<Pin<Box<dyn Stream<Item = Result<OrderBook>> + Send>>> {
         let product_ids: Vec<String> = symbols.iter()
             .map(|s| Self::normalize_symbol(s))
             .collect();
@@ -474,7 +475,7 @@ impl DataProvider for CoinbaseProvider {
             }
         });
 
-        Ok(Box::new(Box::pin(stream)))
+        Ok(Box::pin(stream))
     }
 }
 

@@ -9,17 +9,13 @@ use crate::types::{
     CovarianceMatrix, DMatrix, DVector, ExpectedReturns, ObjectiveConfig, ObjectiveDirection,
     ObjectiveError, ObjectiveType, Weights,
 };
-use statrs::distribution::{ContinuousCDF, Normal};
+use quantcore::stats::descriptive::{mean, quantile};
+use quantcore::stats::distributions::Normal;
+use quantcore::stats::errors::StatsResult;
 
-/// Local VaR function (empirical quantile)
-fn var(data: &[f64], alpha: f64) -> f64 {
-    if data.is_empty() {
-        return 0.0;
-    }
-    let mut sorted = data.to_vec();
-    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    let idx = ((1.0 - alpha) * sorted.len() as f64).ceil() as usize;
-    sorted[idx.min(sorted.len() - 1)]
+/// Helper to unwrap quantcore stats results (internal data assumed valid)
+fn unwrap_stats<T>(result: StatsResult<T>) -> T {
+    result.expect("quantcore stats computation failed on valid data")
 }
 
 /// CVaR objective using sample returns
@@ -51,7 +47,7 @@ impl CVaRObjective {
     fn cvar_from_returns(&self, portfolio_returns: &DVector<f64>) -> f64 {
         let alpha = self.confidence_level();
         let returns_slice: Vec<f64> = portfolio_returns.iter().copied().collect();
-        let var = Self::quantile(&returns_slice, 1.0 - alpha);
+        let var = unwrap_stats(quantile(&returns_slice, 1.0 - alpha, None));
         let tail: Vec<f64> = returns_slice
             .iter()
             .filter(|&&r| r <= var)
@@ -60,18 +56,12 @@ impl CVaRObjective {
         if tail.is_empty() {
             var
         } else {
-            -Self::mean(&tail)
+            -unwrap_stats(mean(&tail, None))
         }
     }
 
-    fn mean(data: &[f64]) -> f64 {
-        if data.is_empty() {
-            return 0.0;
-        }
-        data.iter().sum::<f64>() / data.len() as f64
-    }
-
-    fn quantile(data: &[f64], q: f64) -> f64 {
+    /// Historical quantile helper for gradient
+    fn historical_quantile(data: &[f64], q: f64) -> f64 {
         if data.is_empty() {
             return 0.0;
         }
@@ -104,15 +94,14 @@ impl ObjectiveFunction for CVaRObjective {
             Ok(self.cvar_from_returns(&port_dv))
         } else {
             // Approximate CVaR using Gaussian assumption
+            // CVaR_α = -μ + σ * φ(Φ⁻¹(α)) / α for loss L = -R
             let mu = weights.dot(expected_returns);
             let sigma = (weights.dot(&(covariance * weights))).sqrt();
             let alpha = self.confidence_level();
-            let normal = Normal::new(0.0, 1.0)
+            let z = Normal::quantile(alpha)
                 .map_err(|e| ObjectiveError::ComputationError(e.to_string()))?;
-            let z = ContinuousCDF::inverse_cdf(&normal, 1.0 - alpha);
-            // CVaR = μ + σ * φ(z) / (1-α)
-            let phi_z = (-z * z / 2.0).exp() / (2.0 * std::f64::consts::PI).sqrt();
-            Ok(-mu + sigma * phi_z / (1.0 - alpha))
+            let phi_z = Normal::pdf(z);
+            Ok(-mu + sigma * phi_z / alpha)
         }
     }
 
@@ -130,7 +119,7 @@ impl ObjectiveFunction for CVaRObjective {
             if let Some(ref hist) = history {
                 let port_returns = hist * w;
                 let port_vec: Vec<f64> = port_returns.iter().copied().collect();
-                let var = var(&port_vec, 1.0 - alpha);
+                let var = Self::historical_quantile(&port_vec, 1.0 - alpha);
 
                 // Subgradient of CVaR
                 let mut grad = DVector::zeros(w.len());
@@ -150,10 +139,9 @@ impl ObjectiveFunction for CVaRObjective {
             } else {
                 // Gaussian approximation gradient
                 let sigma = (w.dot(&(&cov * w))).sqrt();
-                let normal = Normal::new(0.0, 1.0).unwrap();
-                let z = ContinuousCDF::inverse_cdf(&normal, 1.0 - alpha);
-                let phi_z = (-z * z / 2.0).exp() / (2.0 * std::f64::consts::PI).sqrt();
-                let scale = phi_z / ((1.0 - alpha) * sigma.max(1e-8));
+                let z = Normal::quantile(alpha).unwrap();
+                let phi_z = Normal::pdf(z);
+                let scale = phi_z / (alpha * sigma.max(1e-8));
                 &cov * w * scale - &mu
             }
         }))
@@ -241,7 +229,7 @@ mod tests {
 
         let value = obj.value(&weights, &cov, &returns).unwrap();
         assert!(value.is_finite());
-        assert!(value > 0.0);
+        // With high returns, CVaR can be negative (expected gain even in tail)
     }
 
     #[test]

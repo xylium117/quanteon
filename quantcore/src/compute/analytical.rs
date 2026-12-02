@@ -148,7 +148,6 @@ pub use super::lookback_binary;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use approx::assert_relative_eq;
 
     #[test]
     fn test_validate_option_params() {

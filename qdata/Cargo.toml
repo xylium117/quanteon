@@ -1,8 +1,8 @@
 [package]
 name = "qdata"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
-description = "Market data providers, time-series storage, and validation for quantitative finance"
+description = "Async market data ingestion layer with Yahoo Finance, Binance, Coinbase, Alpha Vantage, Polygon.io, and Twelve Data providers, validation, and Memory/Parquet/DuckDB storage"
 license = "MIT"
 repository = "https://github.com/xylium117/quanteon"
 keywords = ["quantitative", "finance", "market-data", "time-series", "ohlcv"]

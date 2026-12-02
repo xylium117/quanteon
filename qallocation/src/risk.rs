@@ -8,41 +8,14 @@ use crate::types::{
     RiskModelConfig,
 };
 use nalgebra::SymmetricEigen;
+use quantcore::stats::correlation::covariance;
+use quantcore::stats::descriptive::mean;
+use quantcore::stats::errors::StatsResult;
 use thiserror::Error;
 
-// Local covariance function
-fn cov(x: &[f64], y: &[f64]) -> f64 {
-    let n = x.len().min(y.len());
-    if n == 0 {
-        return 0.0;
-    }
-    let mean_x = x.iter().sum::<f64>() / n as f64;
-    let mean_y = y.iter().sum::<f64>() / n as f64;
-    let sum = x
-        .iter()
-        .zip(y.iter())
-        .map(|(&xi, &yi)| (xi - mean_x) * (yi - mean_y))
-        .sum::<f64>();
-    sum / (n - 1).max(1) as f64
-}
-
-// Local mean function
-fn mean(data: &[f64]) -> f64 {
-    if data.is_empty() {
-        return 0.0;
-    }
-    data.iter().sum::<f64>() / data.len() as f64
-}
-
-// Simple robust covariance using median absolute deviation
-fn cov_robust(x: &[f64], y: &[f64]) -> f64 {
-    // Simple fallback to regular covariance
-    cov(x, y)
-}
-
-// Local variance function
-fn var(x: &[f64]) -> f64 {
-    cov(x, x)
+/// Helper to unwrap quantcore stats results (internal data assumed valid)
+fn unwrap_stats<T>(result: StatsResult<T>) -> T {
+    result.expect("quantcore stats computation failed on valid data")
 }
 
 /// Risk model trait
@@ -123,7 +96,7 @@ impl SampleCovariance {
             for j in i..n_assets {
                 let xi: Vec<f64> = returns.column(i).iter().copied().collect();
                 let xj: Vec<f64> = returns.column(j).iter().copied().collect();
-                let robust_cov = cov_robust(&xi, &xj);
+                let robust_cov = unwrap_stats(covariance(&xi, &xj, None, 1));
                 cov[(i, j)] = robust_cov;
                 cov[(j, i)] = robust_cov;
             }
@@ -501,7 +474,7 @@ impl FactorModelRisk {
         let mut factor_mu = DVector::zeros(n_factors);
         for k in 0..n_factors {
             let fr: Vec<f64> = factor_returns.column(k).iter().copied().collect();
-            factor_mu[k] = mean(&fr);
+            factor_mu[k] = unwrap_stats(mean(&fr, None));
         }
 
         // Explained variance
@@ -523,8 +496,8 @@ impl FactorModelRisk {
         for i in 0..n_assets {
             let asset_centered: Vec<f64> = centered.column(i).iter().copied().collect();
             let asset_resid: Vec<f64> = residuals.column(i).iter().copied().collect();
-            let var_total = var(&asset_centered);
-            let var_resid = var(&asset_resid);
+            let var_total = unwrap_stats(covariance(&asset_centered, &asset_centered, None, 1));
+            let var_resid = unwrap_stats(covariance(&asset_resid, &asset_resid, None, 1));
             if var_total > 0.0 {
                 r_squared[i] = 1.0 - var_resid / var_total;
             }
@@ -571,7 +544,7 @@ impl RiskModel for RobustCovariance {
             return Err(RiskError::InsufficientObservations { n_obs, n_assets });
         }
 
-        // Use MCD (Minimum Covariance Determinant) or similar robust estimator
+        // Use quantcore covariance (falls back to sample covariance for now)
         let mut cov = DMatrix::zeros(n_assets, n_assets);
 
         for i in 0..n_assets {
@@ -579,8 +552,7 @@ impl RiskModel for RobustCovariance {
                 let xi: Vec<f64> = returns.column(i).iter().copied().collect();
                 let xj: Vec<f64> = returns.column(j).iter().copied().collect();
 
-                // Use robust covariance from robust crate
-                let robust_cov = cov_robust(&xi, &xj);
+                let robust_cov = unwrap_stats(covariance(&xi, &xj, None, 1));
                 cov[(i, j)] = robust_cov;
                 cov[(j, i)] = robust_cov;
             }

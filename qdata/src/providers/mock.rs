@@ -1,13 +1,14 @@
 //! Mock provider for testing.
 
 use std::collections::HashMap;
-use std::sync::{Arc, Mutex};
+use std::sync::Mutex;
 use std::time::Duration;
 
 use async_trait::async_trait;
-use chrono::{DateTime, Duration as ChronoDuration, Utc};
+use chrono::{Duration as ChronoDuration, Utc};
 use futures::stream;
 use rand::{Rng, SeedableRng};
+use std::pin::Pin;
 use rand_chacha::ChaCha8Rng;
 
 use crate::error::{DataError, Result};
@@ -15,7 +16,7 @@ use crate::providers::{DataProvider, ProviderCapability, ProviderConfig};
 use crate::types::{AssetClass, Bar, OrderBook, OrderBookLevel, Quote, SymbolInfo, TimeRange, Timeframe, Tick, TradeDirection, Volume, Price};
 
 /// Mock provider configuration.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Deserialize)]
 pub struct MockProviderConfig {
     /// Base price for generated data.
     pub base_price: f64,
@@ -52,6 +53,7 @@ pub struct MockProvider {
     config: ProviderConfig,
     mock_config: MockProviderConfig,
     rng: Mutex<ChaCha8Rng>,
+    #[allow(dead_code)]
     stored_bars: Mutex<HashMap<String, Vec<Bar>>>,
 }
 
@@ -85,7 +87,7 @@ impl MockProvider {
             ((range.end - range.start).num_seconds() / interval_secs) as usize
         });
 
-        for i in 0..count {
+        for _i in 0..count {
             if timestamp >= range.end {
                 break;
             }
@@ -196,8 +198,7 @@ impl MockProvider {
     /// Maybe simulate an error.
     fn maybe_error(&self) -> Result<()> {
         if self.mock_config.error_rate > 0.0 {
-            let mut rng = self.rng.lock().unwrap();
-            if rng.gen::<f64>() < self.mock_config.error_rate {
+            if rand::random::<f64>() < self.mock_config.error_rate {
                 return Err(DataError::provider("mock", "Simulated error"));
             }
         }
@@ -344,7 +345,7 @@ impl DataProvider for MockProvider {
         &self,
         symbols: Vec<String>,
         timeframe: Timeframe,
-    ) -> Result<Box<dyn futures::Stream<Item = Result<Bar>> + Send + Unpin>> {
+    ) -> Result<Pin<Box<dyn futures::Stream<Item = Result<Bar>> + Send>>> {
         let provider = self.clone();
         let stream = stream::unfold(
             (symbols, timeframe, Utc::now()),
@@ -370,13 +371,13 @@ impl DataProvider for MockProvider {
             }
         );
 
-        Ok(Box::new(stream))
+        Ok(Box::pin(stream))
     }
 
     async fn subscribe_quotes(
         &self,
         symbols: Vec<String>,
-    ) -> Result<Box<dyn futures::Stream<Item = Result<Quote>> + Send + Unpin>> {
+    ) -> Result<Pin<Box<dyn futures::Stream<Item = Result<Quote>> + Send>>> {
         let provider = self.clone();
         let stream = stream::unfold(
             symbols,
@@ -397,13 +398,13 @@ impl DataProvider for MockProvider {
             }
         );
 
-        Ok(Box::new(stream))
+        Ok(Box::pin(stream))
     }
 
     async fn subscribe_trades(
         &self,
         symbols: Vec<String>,
-    ) -> Result<Box<dyn futures::Stream<Item = Result<Tick>> + Send + Unpin>> {
+    ) -> Result<Pin<Box<dyn futures::Stream<Item = Result<Tick>> + Send>>> {
         let provider = self.clone();
         let stream = stream::unfold(
             symbols,
@@ -421,14 +422,14 @@ impl DataProvider for MockProvider {
             }
         );
 
-        Ok(Box::new(stream))
+        Ok(Box::pin(stream))
     }
 
     async fn subscribe_order_book(
         &self,
         symbols: Vec<String>,
         depth: usize,
-    ) -> Result<Box<dyn futures::Stream<Item = Result<OrderBook>> + Send + Unpin>> {
+    ) -> Result<Pin<Box<dyn futures::Stream<Item = Result<OrderBook>> + Send>>> {
         let provider = self.clone();
         let stream = stream::unfold(
             (symbols, depth),
@@ -446,7 +447,7 @@ impl DataProvider for MockProvider {
             }
         );
 
-        Ok(Box::new(stream))
+        Ok(Box::pin(stream))
     }
 }
 

@@ -1,0 +1,74 @@
+[package]
+name = "qsim"
+version = "0.1.0"
+edition = "2024"
+description = "Event-driven quantitative backtesting engine with realistic execution models, transaction costs, position sizing, risk controls, parallel parameter sweeps, and performance analytics"
+license = "MIT"
+repository = "https://github.com/xylium117/quanteon"
+keywords = ["quantitative", "finance", "backtesting", "simulation", "execution"]
+categories = ["finance", "mathematics", "algorithms"]
+
+[dependencies]
+# Core Quanteon crates
+quantcore = { version = "0.2", features = ["serde", "stats", "rayon"] }
+qdata = { version = "0.1" }
+qallocation = { path = "../qallocation", default-features = false }
+
+# Linear algebra
+nalgebra = { version = "0.32", features = ["serde", "rayon"] }
+ndarray = { version = "0.16", features = ["serde"] }
+
+# Serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+serde_with = "3.6"
+bincode = "1.3"
+
+# Error handling
+thiserror = "1.0"
+anyhow = "1.0"
+
+# Async runtime
+tokio = { version = "1.38", features = ["full", "tracing"] }
+
+# Utilities
+uuid = { version = "1.8", features = ["v4", "v7", "serde", "fast-rng"] }
+chrono = { version = "0.4", features = ["serde", "clock"] }
+parking_lot = "0.12"
+arc-swap = "1.6"
+once_cell = "1.19"
+indexmap = "2.2"
+
+# Configuration
+config = { version = "0.14", features = ["toml"] }
+figment = { version = "0.10", features = ["toml"] }
+
+# Observability
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt"] }
+metrics = "0.21"
+metrics-exporter-prometheus = "0.14"
+log = "0.4"
+
+# Statistics
+statrs = "0.16"
+
+# Random number generation
+rand = { version = "0.9", features = ["std"] }
+
+# Parallel processing
+rayon = "1.10"
+
+[features]
+default = ["std"]
+std = []
+serde = ["quantcore/serde"]
+
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
+opt-level = 3
+
+[profile.dev]
+debug = true

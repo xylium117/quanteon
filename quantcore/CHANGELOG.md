@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.4] - 2026-12-02
+
+### Fixed
+
+- Replaced Abramowitz & Stegun `erf` approximation in `stats::distributions::Normal::cdf` with `libm::erf` for full `f64` precision
+- Fixed Region 2 tail scale factor in `stats::distributions::Normal::quantile`
+- Added `buffer_pos` to `ChaChaState` so `ChaCha8` and `ChaCha12` state serialization restores exact buffered stream position
+- Cleaned up unused imports, unused test variables, and dead-code warnings across `compute` and `tests`
+
 ## [0.2.3] - 2026-11-30
 
 ### Fixed

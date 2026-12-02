@@ -592,7 +592,6 @@ mod tests {
     use super::*;
     use crate::compute::traits::SdeModel;
     use crate::compute::SimulationConfig;
-    use crate::rng::Pcg64;
 
     struct GbmModel {
         drift: f64,

@@ -1,14 +1,18 @@
 [package]
 name = "qallocation"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
-description = "Quanteon Portfolio Optimization - Mean-variance, risk parity, Black-Litterman, HRP, and advanced optimization"
+description = "Quantitative portfolio optimization and risk analytics: mean-variance, CVaR, risk parity, Black-Litterman, hierarchical risk parity (HRP), and factor risk models"
 license = "MIT"
 repository = "https://github.com/xylium117/quanteon"
 keywords = ["quantitative", "finance", "portfolio", "optimization", "risk-parity"]
 categories = ["finance", "mathematics", "algorithms"]
 
 [dependencies]
+# Core Quanteon crates
+quantcore = { version = "0.2", path = "../quantcore", features = ["serde", "rayon", "stats"] }
+qdata = { version = "0.1", path = "../qdata", features = ["storage-memory", "provider-yahoo", "mock"] }
+
 # Linear algebra
 nalgebra = { version = "0.32", features = ["serde", "rayon"] }
 ndarray = { version = "0.16", features = ["serde"] }
@@ -18,8 +22,8 @@ ndarray-linalg = { version = "0.16" }
 osqp = { version = "1.0", optional = true }
 # For other solvers we'll use custom implementations or optional features
 
-# Statistics
-robust = "0.2"
+# Statistics (use quantcore::stats instead of robust/statrs where possible)
+# robust = "0.2"
 statrs = "0.16"
 
 # Serialization

@@ -109,12 +109,15 @@ pub struct RateLimitConfig {
     pub window_seconds: u64,
 }
 
+use std::pin::Pin;
+
 /// Stream type aliases for cleaner trait definitions.
-pub type BarStream = Box<dyn Stream<Item = Result<Bar>> + Send + Unpin>;
-pub type QuoteStream = Box<dyn Stream<Item = Result<Quote>> + Send + Unpin>;
-pub type TickStream = Box<dyn Stream<Item = Result<Tick>> + Send + Unpin>;
-pub type OrderBookStream = Box<dyn Stream<Item = Result<OrderBook>> + Send + Unpin>;
-pub type MarketEventStream = Box<dyn Stream<Item = Result<MarketEvent>> + Send + Unpin>;
+/// Using Pin<Box<...>> to support streams that are not Unpin (e.g., from stream::unfold)
+pub type BarStream = Pin<Box<dyn Stream<Item = Result<Bar>> + Send>>;
+pub type QuoteStream = Pin<Box<dyn Stream<Item = Result<Quote>> + Send>>;
+pub type TickStream = Pin<Box<dyn Stream<Item = Result<Tick>> + Send>>;
+pub type OrderBookStream = Pin<Box<dyn Stream<Item = Result<OrderBook>> + Send>>;
+pub type MarketEventStream = Pin<Box<dyn Stream<Item = Result<MarketEvent>> + Send>>;
 
 /// Core data provider trait.
 #[async_trait]

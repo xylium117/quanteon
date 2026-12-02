@@ -8,24 +8,14 @@ use crate::types::{
     PortfolioMetrics, RiskDecomposition, Weights,
 };
 use nalgebra::SymmetricEigen;
+use quantcore::stats::descriptive::{kurtosis, mean, skewness, std};
+use quantcore::stats::errors::StatsResult;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-// Local statistical functions
-fn mean(data: &[f64]) -> f64 {
-    if data.is_empty() {
-        return 0.0;
-    }
-    data.iter().sum::<f64>() / data.len() as f64
-}
-
-fn std(data: &[f64]) -> f64 {
-    if data.len() < 2 {
-        return 0.0;
-    }
-    let m = mean(data);
-    let variance = data.iter().map(|&x| (x - m).powi(2)).sum::<f64>() / (data.len() - 1) as f64;
-    variance.sqrt()
+/// Helper to unwrap quantcore stats results (internal data assumed valid)
+fn unwrap_stats<T>(result: StatsResult<T>) -> T {
+    result.expect("quantcore stats computation failed on valid data")
 }
 
 /// Portfolio analytics engine
@@ -115,34 +105,16 @@ impl PortfolioAnalytics {
         returns: &DMatrix<f64>,
         risk_free_rate: f64,
     ) -> Result<(f64, f64, f64, f64, f64, f64, f64), AnalyticsError> {
-        let n_obs = returns.nrows();
         let portfolio_returns = returns * weights;
         let port_vec: Vec<f64> = portfolio_returns.iter().copied().collect();
 
-        let mean_ret = mean(&port_vec);
-        let std_ret = std(&port_vec);
+        let mean_ret = unwrap_stats(mean(&port_vec, None));
 
-        // Skewness
-        let skewness = if std_ret > 0.0 {
-            port_vec
-                .iter()
-                .map(|&r| ((r - mean_ret) / std_ret).powi(3))
-                .sum::<f64>()
-                / n_obs as f64
-        } else {
-            0.0
-        };
+        // Skewness (use quantcore)
+        let skewness = unwrap_stats(skewness(&port_vec, None));
 
-        // Kurtosis
-        let kurtosis = if std_ret > 0.0 {
-            port_vec
-                .iter()
-                .map(|&r| ((r - mean_ret) / std_ret).powi(4))
-                .sum::<f64>()
-                / n_obs as f64
-        } else {
-            3.0
-        };
+        // Kurtosis (use quantcore, excess kurtosis + 3 = kurtosis)
+        let kurtosis = unwrap_stats(kurtosis(&port_vec, None)) + 3.0;
 
         // Sortino ratio (downside deviation)
         let downside_returns: Vec<f64> = port_vec
@@ -151,8 +123,7 @@ impl PortfolioAnalytics {
             .map(|&r| r - risk_free_rate)
             .collect();
         let downside_dev = if !downside_returns.is_empty() {
-            (downside_returns.iter().map(|x| x * x).sum::<f64>() / downside_returns.len() as f64)
-                .sqrt()
+            unwrap_stats(std(&downside_returns, None))
         } else {
             0.0
         };

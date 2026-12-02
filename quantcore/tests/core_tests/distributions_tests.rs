@@ -1,7 +1,7 @@
 //! Distribution integration tests
 
 use quantcore::distributions::{
-    continuous, discrete, Beta, Binomial, Distribution, DistributionCategory, Exponential, Gamma,
+    Beta, Binomial, Distribution, DistributionCategory, Exponential, Gamma,
     Normal, Poisson, Uniform,
 };
 use quantcore::rng::{Pcg64, Rng};

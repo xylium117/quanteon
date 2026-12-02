@@ -662,6 +662,7 @@ mod tests {
         }
     }
 
+    #[allow(dead_code)]
     struct EuropeanCall {
         strike: f64,
     }

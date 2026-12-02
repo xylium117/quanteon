@@ -239,7 +239,6 @@ pub trait Stratification: Send + Sync + 'static {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::rng::Pcg64;
 
     // Test PayoffFn
     struct TestPayoff;
