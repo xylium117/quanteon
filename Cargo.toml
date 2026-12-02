@@ -10,7 +10,7 @@ members = [
     "quantcore",
     "qdata",
     "qallocation",
-    "qsim",
+    "qexec",
 ]
 
 [dependencies]

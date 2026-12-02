@@ -70,9 +70,9 @@ rand_distr = "0.4"
 
 # Quanteon Core (internal - path dependencies for workspace)
 quantcore = { version = "0.2.4", path = "../quantcore", features = ["serde", "rayon", "stats"], optional = true }
-qdata = { path = "../qdata", optional = true }
-qallocation = { path = "../qallocation", optional = true }
-qsim = { path = "../qsim", optional = true }
+qdata = { version = "0.1.2", path = "../qdata", optional = true }
+qallocation = { version = "0.1.1", path = "../qallocation", optional = true }
+qexec = { version = "0.1.0", path = "../qexec", optional = true }
 
 [dev-dependencies]
 tempfile = "3.8"
@@ -82,7 +82,7 @@ serial_test = "2.0"
 
 [features]
 default = ["quantcore"]
-core-integration = ["quantcore", "qdata", "qallocation", "qsim"]
+core-integration = ["quantcore", "qdata", "qallocation", "qexec"]
 cli-only = []
 
 [profile.release]

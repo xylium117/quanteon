@@ -1,5 +1,5 @@
 [package]
-name = "qsim"
+name = "qexec"
 version = "0.1.0"
 edition = "2024"
 description = "Event-driven quantitative backtesting engine with realistic execution models, transaction costs, position sizing, risk controls, parallel parameter sweeps, and performance analytics"
@@ -10,9 +10,9 @@ categories = ["finance", "mathematics", "algorithms"]
 
 [dependencies]
 # Core Quanteon crates
-quantcore = { version = "0.2", features = ["serde", "stats", "rayon"] }
-qdata = { version = "0.1" }
-qallocation = { path = "../qallocation", default-features = false }
+quantcore = { version = "0.2.4", features = ["serde", "stats", "rayon"] }
+qdata = { version = "0.1.2" }
+qallocation = { version = "0.1.1", path = "../qallocation", default-features = false }
 
 # Linear algebra
 nalgebra = { version = "0.32", features = ["serde", "rayon"] }

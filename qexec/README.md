@@ -1,4 +1,4 @@
-# qsim
+# qexec
 
 [![Crates.io](https://img.shields.io/crates/v/qsim.svg)](https://crates.io/crates/qsim)
 [![Documentation](https://docs.rs/qsim/badge.svg)](https://docs.rs/qsim)
@@ -293,7 +293,7 @@ cd qsim/benches
 qsim = { version = "0.1", default-features = false }
 
 # Standard library (default)
-qsim = "0.1"
+qexec = "0.1"
 
 # With OSQP solver for optimal execution
 qsim = { version = "0.1", features = ["osqp"] }

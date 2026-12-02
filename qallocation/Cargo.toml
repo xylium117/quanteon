@@ -10,8 +10,8 @@ categories = ["finance", "mathematics", "algorithms"]
 
 [dependencies]
 # Core Quanteon crates
-quantcore = { version = "0.2", path = "../quantcore", features = ["serde", "rayon", "stats"] }
-qdata = { version = "0.1", path = "../qdata", features = ["storage-memory", "provider-yahoo", "mock"] }
+quantcore = { version = "0.2.4", path = "../quantcore", features = ["serde", "rayon", "stats"] }
+qdata = { version = "0.1.2", path = "../qdata", features = ["storage-memory", "provider-yahoo", "mock"] }
 
 # Linear algebra
 nalgebra = { version = "0.32", features = ["serde", "rayon"] }
