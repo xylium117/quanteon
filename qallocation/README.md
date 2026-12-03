@@ -7,13 +7,13 @@
 [![Edition](https://img.shields.io/badge/edition-2024-blue.svg)](https://doc.rust-lang.org/edition-guide/rust-2024/index.html)
 [![Dependencies](https://deps.rs/repo/github/xylium117/quanteon/status.svg)](https://deps.rs/repo/github/xylium117/quanteon)
 
-> **qallocation** — Portfolio optimization engine providing mean-variance, risk parity, CVaR, maximum diversification, entropy, maximum Sharpe, minimum variance, maximum return, and Black-Litterman optimization with comprehensive constraints, risk models, and solvers.
+> **qallocation** — Portfolio optimization engine: 8 objective functions (Mean-Variance, CVaR, Max Diversification, Entropy, Max Sharpe, Min Variance, Max Return, Risk Parity with budgets), comprehensive constraint system (linear, box, cardinality, turnover, sector, factor exposure, transaction costs, group), 6 risk models (SampleCov, LedoitWolf, OAS, ConstantCorrelation, FactorModel PCA, RobustCov MCD), 5 returns estimators (SampleMean, CAPM, FactorModel, BlackLitterman with views, James-Stein Shrinkage), 4 solvers (OSQP, ADMM, InteriorPoint, GradientDescent) with factory pattern, analytics (risk decomposition, efficient frontier, Sharpe/Sortino/Calmar/Omega/Information/Treynor/M²/Kappa), and fluent `PortfolioBuilder` API.
 
 ---
 
 ## Overview
 
-qallocation is the portfolio optimization crate of the [Quanteon](https://github.com/xylium117/quanteon) quantitative finance ecosystem. It provides production-grade implementations of:
+**qallocation** is the portfolio optimization crate of the [Quanteon](https://github.com/xylium117/quanteon) quantitative finance ecosystem. It provides production-grade implementations of:
 
 - **8 Objective Functions** — Mean-Variance, CVaR, Max Diversification, Entropy, Max Sharpe, Min Variance, Max Return, Risk Parity
 - **Comprehensive Constraints** — Linear, box, cardinality, turnover, sector, factor exposure, transaction costs, group constraints with fluent builder
@@ -381,13 +381,15 @@ qnt portfolio allocate --target weights.json --capital 1_000_000 --lot-size 100 
 
 ## Integration with Quanteon Ecosystem
 
-| Crate                          | Purpose                                    |
-| ------------------------------ | ------------------------------------------ |
-| **quantcore**                  | RNG, distributions, stats, correlation     |
-| **qdata**                      | Market data providers, returns computation |
-| **qsim**                       | Backtesting optimized portfolios           |
-| **quanteon-model-calibration** | Calibrate risk model parameters            |
-| **qnt**                        | CLI for optimization, risk, backtest       |
+| Crate           | Purpose                                          |
+| --------------- | ------------------------------------------------ |
+| **quantcore**   | RNG, distributions, stats, correlation           |
+| **qdata**       | Market data providers, returns computation       |
+| **qallocation** | Portfolio optimization, risk models (this crate) |
+| **qexec**       | Backtesting optimized portfolios                 |
+| **qalibrate**   | Calibrate risk model parameters                  |
+| **qvizz**       | Visualization (charts, efficient frontier plots) |
+| **qnt**         | CLI for optimization, risk, backtest             |
 
 ---
 

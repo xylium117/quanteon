@@ -2,7 +2,7 @@
 name = "qallocation"
 version = "0.1.1"
 edition = "2024"
-description = "Quantitative portfolio optimization and risk analytics: mean-variance, CVaR, risk parity, Black-Litterman, hierarchical risk parity (HRP), and factor risk models"
+description = "Portfolio optimization: 8 objectives (Mean-Variance, CVaR, Risk Parity, Black-Litterman...), constraints, 6 risk models, 5 returns estimators, 4 solvers, analytics, fluent PortfolioBuilder API"
 license = "MIT"
 repository = "https://github.com/xylium117/quanteon"
 keywords = ["quantitative", "finance", "portfolio", "optimization", "risk-parity"]
