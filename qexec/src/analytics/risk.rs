@@ -306,7 +306,7 @@ impl Default for RiskMetrics {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::analytics::returns::{analyze as analyze_returns};
+    use crate::analytics::returns::analyze as analyze_returns;
 
     #[test]
     fn test_risk_metrics() {

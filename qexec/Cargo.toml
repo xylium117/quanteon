@@ -2,7 +2,7 @@
 name = "qexec"
 version = "0.1.0"
 edition = "2024"
-description = "Event-driven quantitative backtesting engine with realistic execution models, transaction costs, position sizing, risk controls, parallel parameter sweeps, and performance analytics"
+description = "Event-driven backtesting: discrete event simulation, 7 execution models, transaction costs, portfolio management, performance analytics, parallel backtesting"
 license = "MIT"
 repository = "https://github.com/xylium117/quanteon"
 keywords = ["quantitative", "finance", "backtesting", "simulation", "execution"]
@@ -10,8 +10,8 @@ categories = ["finance", "mathematics", "algorithms"]
 
 [dependencies]
 # Core Quanteon crates
-quantcore = { version = "0.2.4", features = ["serde", "stats", "rayon"] }
-qdata = { version = "0.1.2" }
+quantcore = { path = "../quantcore", version = "0.2.4", features = ["serde", "stats", "rayon"] }
+qdata = { path = "../qdata", version = "0.1.2" }
 qallocation = { version = "0.1.1", path = "../qallocation", default-features = false }
 
 # Linear algebra

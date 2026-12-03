@@ -1,19 +1,19 @@
 # qexec
 
-[![Crates.io](https://img.shields.io/crates/v/qsim.svg)](https://crates.io/crates/qsim)
-[![Documentation](https://docs.rs/qsim/badge.svg)](https://docs.rs/qsim)
-[![License](https://img.shields.io/crates/l/qsim.svg)](https://opensource.org/licenses/MIT)
+[![Crates.io](https://img.shields.io/crates/v/qexec.svg)](https://crates.io/crates/qexec)
+[![Documentation](https://docs.rs/qexec/badge.svg)](https://docs.rs/qexec)
+[![License](https://img.shields.io/crates/l/qexec.svg)](https://opensource.org/licenses/MIT)
 [![Rust Version](https://img.shields.io/badge/rust-1.75%2B-orange.svg)](https://www.rust-lang.org)
 [![Edition](https://img.shields.io/badge/edition-2024-blue.svg)](https://doc.rust-lang.org/edition-guide/rust-2024/index.html)
 [![Dependencies](https://deps.rs/repo/github/xylium117/quanteon/status.svg)](https://deps.rs/repo/github/xylium117/quanteon)
 
-> **qsim** — Event-driven backtesting engine with execution models, transaction costs, and performance analytics.
+> **qexec** — Event-driven backtesting engine: discrete event simulation with configurable clock (real-time, fast-forward, step-by-step), 7 execution models (Market, Limit, Stop, TWAP, VWAP, Implementation Shortfall/Almgren-Chriss, Adaptive), transaction costs (commissions tiered/per-share, slippage fixed/volume-based/sqrt, spread costs, market impact Almgren-Chriss/sqrt), portfolio management (positions, cash, margin, leverage, borrowing costs), performance analytics (returns, drawdowns, Sharpe/Sortino/Calmar, VaR/CVaR, factor attribution Fama-French 5, trade analysis win-rate/profit-factor), and parallel backtesting with Monte Carlo paths and walk-forward optimization.
 
 ---
 
 ## Overview
 
-qsim is the backtesting crate of the [Quanteon](https://github.com/xylium117/quanteon) quantitative finance ecosystem. It provides a production-grade, event-driven simulation engine for testing trading strategies:
+**qexec** is the backtesting crate of the [Quanteon](https://github.com/xylium117/quanteon) quantitative finance ecosystem. It provides a production-grade, event-driven simulation engine for testing trading strategies:
 
 - **Event-Driven Architecture** — Discrete event simulation with configurable clock (real-time, fast-forward, step-by-step)
 - **Execution Models** — Market orders, limit orders, stop orders, TWAP, VWAP, implementation shortfall, adaptive execution
@@ -26,11 +26,11 @@ qsim is the backtesting crate of the [Quanteon](https://github.com/xylium117/qua
 
 ## Features
 
-| Feature | Description                                             |
-| ------- | ------------------------------------------------------- |
-| `std`   | Standard library support (enabled by default)           |
-| `osqp`  | OSQP quadratic programming solver for optimal execution |
-| `serde` | Serialization/deserialization via `serde`               |
+| Feature | Description                                             | Default |
+| ------- | ------------------------------------------------------- | :-----: |
+| `std`   | Standard library support                                |   ✅    |
+| `osqp`  | OSQP quadratic programming solver for optimal execution |         |
+| `serde` | Serialization/deserialization via `serde`               |         |
 
 ---
 
@@ -40,9 +40,9 @@ Add to your `Cargo.toml`:
 
 ```toml
 [dependencies]
-qsim = { version = "0.1", features = ["osqp"] }
+qexec = { version = "0.1", features = ["osqp"] }
 # With qdata for market data
-qsim = { version = "0.1", features = ["osqp"] }
+qexec = { version = "0.1", features = ["osqp"] }
 qdata = { version = "0.1", features = ["provider-yahoo", "storage-parquet"] }
 ```
 
@@ -55,10 +55,10 @@ qdata = { version = "0.1", features = ["provider-yahoo", "storage-parquet"] }
 ### Basic Backtest
 
 ```rust
-use qsim::{Engine, EngineConfig, Strategy, Portfolio, Clock};
-use qsim::execution::{ExecutionModel, MarketOrder};
-use qsim::costs::{TransactionCostModel, CommissionModel, SlippageModel};
-use qsim::data::{DataFeed, Bar};
+use qexec::{Engine, EngineConfig, Strategy, Portfolio, Clock};
+use qexec::execution::{ExecutionModel, MarketOrder};
+use qexec::costs::{TransactionCostModel, CommissionModel, SlippageModel};
+use qexec::data::{DataFeed, Bar};
 use quantcore::rng::Pcg64;
 use chrono::{DateTime, Utc, Duration};
 
@@ -108,7 +108,7 @@ println!("Total Trades: {}", result.trades().len());
 ### Advanced Execution Models
 
 ```rust
-use qsim::execution::{TWAP, VWAP, ImplementationShortfall, AdaptiveExecution};
+use qexec::execution::{TWAP, VWAP, ImplementationShortfall, AdaptiveExecution};
 
 // Time-Weighted Average Price
 let twap = TWAP::new()
@@ -137,7 +137,7 @@ let adaptive = AdaptiveExecution::new()
 ### Transaction Cost Analysis
 
 ```rust
-use qsim::costs::{TransactionCostModel, MarketImpactModel};
+use qexec::costs::{TransactionCostModel, MarketImpactModel};
 
 // Custom cost model
 let cost_model = TransactionCostModel::builder()
@@ -167,7 +167,7 @@ println!("  Timing: {:.2} bps", tca.timing_bps());
 ### Performance Analytics
 
 ```rust
-use qsim::analytics::{PerformanceAnalytics, FactorModel, Attribution};
+use qexec::analytics::{PerformanceAnalytics, FactorModel, Attribution};
 
 // Full performance report
 let analytics = PerformanceAnalytics::new(&result)
@@ -200,7 +200,7 @@ println!("Profit Factor: {:.2}", trade_analysis.profit_factor());
 ## Module Structure
 
 ```
-qsim/
+qexec/
 ├── engine/                 # Core simulation engine
 │   ├── Engine              # Main backtest orchestrator
 │   ├── EngineConfig        # Configuration builder
@@ -214,7 +214,7 @@ qsim/
 │   ├── ExecutionModel      # Trait for execution algorithms
 │   ├── MarketOrder         # Immediate execution
 │   ├── LimitOrder          # Price-limited execution
-///  ├── StopOrder           # Trigger-based execution
+│   ├── StopOrder           # Trigger-based execution
 │   ├── TWAP                # Time-weighted average price
 │   ├── VWAP                # Volume-weighted average price
 │   ├── ImplementationShortfall  # Almgren-Chriss optimal execution
@@ -223,9 +223,9 @@ qsim/
 ├── costs/                  # Transaction cost models
 │   ├── TransactionCostModel    # Composite cost model
 │   ├── CommissionModel         # Per-share, per-trade, tiered
-///  ├── SlippageModel           # Fixed, sqrt-volume, spread
-///  ├── SpreadModel             # Bid-ask spread costs
-///  └── MarketImpactModel       # Almgren-Chriss, square-root
+│   ├── SlippageModel           # Fixed, sqrt-volume, spread
+│   ├── SpreadModel             # Bid-ask spread costs
+│   └── MarketImpactModel       # Almgren-Chriss, square-root
 │
 ├── data/                   # Data feed integration
 │   ├── DataFeed            # Unified data interface
@@ -235,16 +235,16 @@ qsim/
 │
 ├── analytics/              # Performance analytics
 │   ├── PerformanceAnalytics    # Risk/return metrics
-///  ├── TradeAnalysis           # Trade-level analysis
-///  ├── Attribution             # Factor attribution
-///  ├── DrawdownAnalysis        # Drawdown periods & recovery
-///  └── RollingMetrics          # Rolling window statistics
+│   ├── TradeAnalysis           # Trade-level analysis
+│   ├── Attribution             # Factor attribution
+│   ├── DrawdownAnalysis        # Drawdown periods & recovery
+│   └── RollingMetrics          # Rolling window statistics
 │
 ├── strategy/               # Strategy framework
-///  ├── Strategy              # Core strategy trait
-///  ├── Signal                # Signal generation
-///  ├── PositionSizer         # Kelly, volatility targeting, risk parity
-///  └── RiskManager           # Stop-loss, position limits, drawdown control
+│   ├── Strategy              # Core strategy trait
+│   ├── Signal                # Signal generation
+│   ├── PositionSizer         # Kelly, volatility targeting, risk parity
+│   └── RiskManager           # Stop-loss, position limits, drawdown control
 │
 └── reporting/              # Report generation
     ├── Tearsheet           # Backtest tearsheet
@@ -256,13 +256,13 @@ qsim/
 
 ## Benchmarking
 
-qsim includes benchmarks for engine performance and execution models.
+qexec includes benchmarks for engine performance and execution models.
 
 ### Run Benchmarks
 
 ```bash
 # Quick benchmark
-cd qsim/benches
+cd qexec/benches
 ./run.ps1 -Quick
 
 # Specific benchmark
@@ -290,19 +290,19 @@ cd qsim/benches
 
 ```toml
 # Minimal (no std, no alloc)
-qsim = { version = "0.1", default-features = false }
+qexec = { version = "0.1", default-features = false }
 
 # Standard library (default)
 qexec = "0.1"
 
 # With OSQP solver for optimal execution
-qsim = { version = "0.1", features = ["osqp"] }
+qexec = { version = "0.1", features = ["osqp"] }
 
 # With serialization
-qsim = { version = "0.1", features = ["serde"] }
+qexec = { version = "0.1", features = ["serde"] }
 
 # Full features
-qsim = { version = "0.1", features = ["osqp", "serde"] }
+qexec = { version = "0.1", features = ["osqp", "serde"] }
 ```
 
 ---
@@ -324,37 +324,58 @@ cargo test --test integration
 
 ## Documentation
 
-- **API Documentation**: [docs.rs/qsim](https://docs.rs/qsim)
-- **Crates.io**: [crates.io/crates/qsim](https://crates.io/crates/qsim)
+- **API Documentation**: [docs.rs/qexec](https://docs.rs/qexec)
+- **Crates.io**: [crates.io/crates/qexec](https://crates.io/crates/qexec)
 - **Repository**: [github.com/xylium117/quanteon](https://github.com/xylium117/quanteon)
 
 ---
 
 ## Integration with Quanteon Ecosystem
 
-| Crate                          | Purpose                                         |
-| ------------------------------ | ----------------------------------------------- |
-| **quantcore**                  | RNG, distributions, Monte Carlo, pricing        |
-| **qdata**                      | Market data providers, storage, validation      |
-| **qallocation**                | Portfolio optimization, risk models             |
-| **quanteon-model-calibration** | Strategy parameter calibration                  |
-| **qnt**                        | CLI for running backtests, experiments, reports |
+| Crate           | Purpose                                                       |
+| --------------- | ------------------------------------------------------------- |
+| **quantcore**   | RNG, distributions, Monte Carlo, pricing                      |
+| **qdata**       | Market data providers, storage, validation                    |
+| **qallocation** | Portfolio optimization, risk models                           |
+| **qexec**       | Backtesting, execution models, transaction costs (this crate) |
+| **qalibrate**   | Strategy parameter calibration                                |
+| **qvizz**       | Visualization (charts, tearsheets, equity curves)             |
+| **qnt**         | CLI for running backtests, experiments, reports               |
+
+---
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Make your changes
+4. Run tests: `cargo test --features "osqp serde"`
+5. Run lints: `cargo clippy --features "osqp serde" -- -D warnings`
+6. Format: `cargo fmt --check`
+7. Submit a PR
+
+### Code Style
+
+- Follow Rust standard formatting (`cargo fmt`)
+- All public API must be documented (`#![warn(missing_docs)]`)
+- No warnings allowed (`#![deny(warnings)]` in CI)
+- Run `cargo clippy` before committing
 
 ---
 
 ## License
 
-Licensed under the **MIT License** — see [LICENSE](../LICENSE) for details.
+Licensed under the **MIT License** — see [LICENSE](LICENSE) for details.
 
 ---
 
 ## Citation
 
-If you use qsim in academic work, please cite:
+If you use qexec in academic work, please cite:
 
 ```bibtex
-@software{qsim,
-  title = {qsim: Event-Driven Backtesting Engine with Execution Models and Transaction Costs},
+@software{qexec,
+  title = {qexec: Event-Driven Backtesting Engine with Execution Models and Transaction Costs},
   author = {Ayushman Sarkar},
   year = {2026},
   url = {https://github.com/xylium117/quanteon},
