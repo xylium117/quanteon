@@ -1,0 +1,20 @@
+[package]
+name = "qvizz-python"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+license = { workspace = true }
+repository = { workspace = true }
+description = "Python bindings for QVizz via PyO3: exposes Rust charts as Python package 'qvizz'"
+
+[lib]
+name = "_qvizz"
+crate-type = ["cdylib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+qvizz = { workspace = true, features = ["svg", "plotly"] }
+pyo3 = { workspace = true }
+serde_json = { workspace = true }

@@ -1,0 +1,12 @@
+{
+  "name": "status",
+  "kind": "status",
+  "description": "Semantic status palette (good, warning, serious, critical)",
+  "levels": {
+    "good": "#1B7837",
+    "warning": "#D95F02",
+    "serious": "#C51B7D",
+    "critical": "#B2182B"
+  },
+  "colors": ["#1B7837", "#D95F02", "#C51B7D", "#B2182B"]
+}

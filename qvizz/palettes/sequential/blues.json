@@ -1,0 +1,6 @@
+{
+  "name": "blues",
+  "kind": "sequential",
+  "description": "Single-hue sequential blues",
+  "colors": ["#EFF3FF", "#C6DBEF", "#9ECAE1", "#6BAED6", "#4292C6", "#2171B5", "#084594"]
+}

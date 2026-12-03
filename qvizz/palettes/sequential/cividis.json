@@ -1,0 +1,6 @@
+{
+  "name": "cividis",
+  "kind": "sequential",
+  "description": "CVD-optimized cividis sequential palette",
+  "colors": ["#00204D", "#19366B", "#3B496C", "#575D6D", "#707173", "#8A8779", "#A69D75", "#C4B56C", "#E2CD5B", "#FFEA46"]
+}

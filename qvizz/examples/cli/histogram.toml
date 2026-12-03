@@ -1,0 +1,21 @@
+version = "1.0"
+chart_type = "histogram"
+theme = "dark"
+
+[layout]
+width = 960
+height = 540
+title = "Daily Portfolio Returns"
+subtitle = "50-bin normalized distribution"
+
+[layout.x_axis]
+title = "Return"
+unit = "%"
+
+[layout.y_axis]
+title = "Density"
+
+[options]
+bins = 50
+normalized = true
+missing_values = "drop"

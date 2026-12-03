@@ -1,0 +1,17 @@
+{
+  "version": "1.0",
+  "chart_type": "payoff_diagram",
+  "theme": "dark",
+  "layout": {
+    "width": 800,
+    "height": 480,
+    "title": "Bull Call Spread Payoff",
+    "x_axis": { "title": "Spot Price", "unit": "USD" },
+    "y_axis": { "title": "P&L", "unit": "USD" }
+  },
+  "options": {
+    "missing_values": "drop",
+    "max_points": 50000,
+    "normalized": false
+  }
+}

@@ -1,0 +1,31 @@
+[package]
+name = "qvizz"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT"
+repository = "https://github.com/xylium117/quanteon"
+description = "Quantitative visualization: 33 chart types, 4 backends (SVG/Plotly/Canvas/WebGL), 4 frontends (Rust/CLI/Python/WASM), themes, Quanteon adapters"
+
+[lints.rust]
+unused_crate_dependencies = "warn"
+unused_imports = "warn"
+
+[dependencies]
+qvizz-core = { path = "../qvizz-core", version = "0.1.0" }
+qvizz-charts = { path = "../qvizz-charts", version = "0.1.0" }
+qvizz-backends = { path = "../qvizz-backends", version = "0.1.0" }
+qvizz-adapters = { path = "../qvizz-adapters", version = "0.1.0", optional = true }
+
+[features]
+default = ["svg"]
+svg = ["qvizz-backends/svg"]
+plotly = ["qvizz-backends/plotly"]
+canvas = ["qvizz-backends/canvas"]
+webgl = ["qvizz-backends/webgl"]
+all-backends = ["svg", "plotly", "canvas", "webgl"]
+adapters = ["dep:qvizz-adapters"]
+
+[[bench]]
+name = "qvizz_bench"
+harness = false

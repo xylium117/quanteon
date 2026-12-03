@@ -1,0 +1,25 @@
+[package]
+name = "qvizz-wasm"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+license = { workspace = true }
+repository = { workspace = true }
+description = "WebAssembly bindings for QVizz via wasm-bindgen: exposes Rust charts to browser JavaScript"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+qvizz = { workspace = true, features = ["svg", "plotly"] }
+wasm-bindgen = { workspace = true }
+serde-wasm-bindgen = { workspace = true }
+serde_json = { workspace = true }
+
+[features]
+default = []
+canvas = ["qvizz/canvas"]
+webgl = ["qvizz/webgl"]

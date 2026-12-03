@@ -1,0 +1,6 @@
+{
+  "name": "oranges",
+  "kind": "sequential",
+  "description": "Single-hue sequential oranges",
+  "colors": ["#FEEDDE", "#FDD0A2", "#FDAE6B", "#FD8D3C", "#F16913", "#D94801", "#8C2D04"]
+}

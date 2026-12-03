@@ -1,0 +1,6 @@
+{
+  "name": "okabe-ito",
+  "kind": "categorical",
+  "description": "Okabe-Ito colorblind-safe categorical palette (8 colors)",
+  "colors": ["#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9", "#F0E442", "#332288"]
+}

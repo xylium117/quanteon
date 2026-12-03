@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QVizz WASM Example</title>
+</head>
+<body style="font-family: sans-serif; margin: 2rem; background: #0f172a; color: #f8fafc;">
+  <h1>QVizz WebAssembly Demo</h1>
+  <div id="chart-container">Loading WASM...</div>
+
+  <script type="module">
+    import init, { Chart, version } from '../../crates/qvizz-wasm/pkg/qvizz_wasm.js';
+
+    async function main() {
+      await init();
+      console.log('QVizz WASM version:', version());
+
+      const chart = new Chart({
+        chart_type: 'histogram',
+        theme: 'dark',
+        layout: { width: 800, height: 450, title: 'WASM Histogram' },
+        options: { bins: 10 }
+      });
+
+      const svg = chart.render(
+        {
+          data_kind: 'numeric_array',
+          payload: {
+            values: [-2.1, -1.4, -0.8, -0.2, 0.1, 0.4, 0.9, 1.3, 1.8, 2.2],
+            meta: {}
+          }
+        },
+        'svg'
+      );
+
+      document.getElementById('chart-container').innerHTML = svg;
+      chart.free();
+    }
+
+    main().catch((err) => {
+      document.getElementById('chart-container').textContent = 'Error: ' + err;
+    });
+  </script>
+</body>
+</html>

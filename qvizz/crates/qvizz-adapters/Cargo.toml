@@ -1,0 +1,26 @@
+[package]
+name = "qvizz-adapters"
+version = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+license = { workspace = true }
+repository = { workspace = true }
+description = "Quanteon crate adapters: transforms quantcore, qdata, qallocation, qexec outputs into qvizz ChartData for visualization"
+
+[lints]
+workspace = true
+
+[dependencies]
+qvizz-core = { workspace = true }
+quantcore = { path = "../../../quantcore", features = ["serde", "stats"], optional = true }
+qdata = { path = "../../../qdata", default-features = false, features = ["std", "storage-memory"], optional = true }
+qallocation = { path = "../../../qallocation", optional = true }
+qexec = { path = "../../../qexec", optional = true }
+
+[features]
+default = []
+quantcore = ["dep:quantcore"]
+qdata = ["dep:qdata"]
+qallocation = ["dep:qallocation"]
+qexec = ["dep:qexec"]
+all-upstream = ["quantcore", "qdata", "qallocation", "qexec"]

@@ -1,0 +1,16 @@
+[build-system]
+requires = ["maturin>=1.4,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "qvizz"
+version = "0.1.0"
+description = "Python bindings for QVizz quantitative visualization library"
+requires-python = ">=3.8"
+license = { text = "MIT OR Apache-2.0" }
+dependencies = []
+
+[tool.maturin]
+python-source = "python"
+module-name = "qvizz._qvizz"
+features = ["pyo3/extension-module"]

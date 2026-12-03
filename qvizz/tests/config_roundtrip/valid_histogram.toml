@@ -1,0 +1,14 @@
+version = "1.0"
+chart_type = "histogram"
+theme = "light"
+
+[layout]
+width = 900
+height = 540
+title = "Config Round-trip Fixture"
+
+[options]
+bins = 30
+normalized = false
+missing_values = "drop"
+max_points = 50000

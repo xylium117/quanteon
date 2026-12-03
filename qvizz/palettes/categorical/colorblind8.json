@@ -1,0 +1,6 @@
+{
+  "name": "colorblind8",
+  "kind": "categorical",
+  "description": "Colorblind-safe 8-color categorical palette",
+  "colors": ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#F0E442", "#4B4B4B"]
+}

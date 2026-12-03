@@ -1,0 +1,15 @@
+[package]
+name = "qvizz-charts"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT"
+repository = "https://github.com/xylium117/quanteon"
+description = "33 chart types across 8 categories (Distributions, Scatter, Time Series, Categorical, Statistical, Correlation, 3D/Surface, Financial, Specialized) with RenderSpec builders"
+
+[lints.rust]
+unused_crate_dependencies = "warn"
+unused_imports = "warn"
+
+[dependencies]
+qvizz-core = { path = "../qvizz-core", version = "0.1.0" }
