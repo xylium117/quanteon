@@ -7,7 +7,7 @@
 mod t_test_impl {
     use crate::stats::errors::{StatisticalError, StatsResult};
     use crate::stats::hypothesis::{
-        Alternative, CriticalValues, TestResult, cohens_d_onesample, hedges_g,
+        cohens_d_onesample, hedges_g, Alternative, CriticalValues, TestResult,
     };
     use crate::stats::traits::{
         validate_confidence_level, validate_finite, validate_min_length, validate_non_empty,
@@ -107,7 +107,7 @@ mod t_test_impl {
     /// * `x` - First sample
     /// * `y` - Second sample
     /// * `equal_var` - If true, use pooled variance (Student's t-test).
-    ///                 If false, use Welch-Satterthwaite approximation (Welch's t-test).
+    ///   If false, use Welch-Satterthwaite approximation (Welch's t-test).
     /// * `alternative` - Alternative hypothesis (default: TwoSided)
     /// * `confidence` - Confidence level for CI (default: 0.95)
     ///

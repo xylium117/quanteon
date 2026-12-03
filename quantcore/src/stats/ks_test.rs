@@ -260,7 +260,7 @@ mod ks_test_impl {
                     break;
                 }
             }
-            sum.max(0.0).min(1.0)
+            sum.clamp(0.0, 1.0)
         } else {
             // Large lambda: use first term approximation
             let p = 2.0 * (-2.0 * lambda.powi(2)).exp();

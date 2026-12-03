@@ -9,9 +9,8 @@ repository = "https://github.com/xylium117/quanteon"
 keywords = ["quantitative", "finance", "calibration", "mle", "bayesian"]
 categories = ["finance", "mathematics", "science"]
 
-[lints.rust]
-unused_crate_dependencies = "warn"
-unused_imports = "warn"
+[lints]
+workspace = true
 
 [dependencies]
 quantcore = { path = "../quantcore", version = "0.2.5", features = ["serde", "stats", "rayon"] }

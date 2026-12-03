@@ -55,9 +55,6 @@ jobs:
 
       - name: Setup sccache
         uses: mozilla-actions/sccache-action@v0.0.5
-        with:
-          bucket: quanteon-sccache
-          region: us-east-1
         if: runner.os == 'Linux'
 
       - name: Cache cargo registry and target
@@ -75,6 +72,7 @@ jobs:
 
       - name: Configure features
         id: features
+        shell: bash
         run: |
           if [ "${{ matrix.features }}" = "default" ]; then
             echo "features=" >> $GITHUB_OUTPUT
@@ -159,7 +157,7 @@ jobs:
         run: cargo install cargo-audit --locked
 
       - name: Run security audit
-        run: cargo audit --workspace
+        run: cargo audit
 
       - name: Install cargo-deny
         run: cargo install cargo-deny --locked

@@ -258,18 +258,15 @@ pub fn quantile<T: Float + FromPrimitive + std::iter::Sum>(
         }
         QuantileMethod::Nearest => {
             // R-3 method: round((n + 1) * p) - 1
-            let h = ((n as f64 + 1.0) * p_f64).round() - 1.0;
-            h
+            ((n as f64 + 1.0) * p_f64).round() - 1.0
         }
         QuantileMethod::Lower => {
             // R-2 method: floor((n + 1) * p) - 1
-            let h = ((n as f64 + 1.0) * p_f64).floor() - 1.0;
-            h
+            ((n as f64 + 1.0) * p_f64).floor() - 1.0
         }
         QuantileMethod::Higher => {
             // R-6 method: ceil((n + 1) * p) - 1
-            let h = ((n as f64 + 1.0) * p_f64).ceil() - 1.0;
-            h
+            ((n as f64 + 1.0) * p_f64).ceil() - 1.0
         }
     };
 
@@ -322,7 +319,7 @@ pub fn quantiles<T: Float + FromPrimitive + std::iter::Sum>(
     // Validate all probabilities first
     for &p in probs {
         let p_f64 = p.to_f64().unwrap();
-        if !(0.0 <= p_f64 && p_f64 <= 1.0) {
+        if !(0.0..=1.0).contains(&p_f64) {
             return Err(StatisticalError::invalid_probability(p_f64));
         }
     }
@@ -640,7 +637,7 @@ pub fn trimmed_mean<T: Float + FromPrimitive + std::iter::Sum>(
     let config = config.cloned().unwrap_or_default();
 
     let trim_f64 = trim.to_f64().unwrap();
-    if !(0.0 <= trim_f64 && trim_f64 < 0.5) {
+    if !(0.0..0.5).contains(&trim_f64) {
         return Err(StatisticalError::invalid_parameter(
             "trim",
             "trim must be in [0, 0.5)",

@@ -72,3 +72,6 @@ opt-level = 3
 
 [profile.dev]
 debug = true
+
+[lints]
+workspace = true

@@ -51,3 +51,6 @@ required-features = ["stats"]
 name = "compute_bench"
 harness = false
 
+[lints]
+workspace = true
+

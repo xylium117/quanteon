@@ -254,7 +254,7 @@ pub fn kendall_tau(x: &[f64], y: &[f64], config: Option<&CorrelationConfig>) -> 
     let tau_b = (concordant - discordant) as f64
         / ((c_plus_d + ties_x) as f64 * (c_plus_d + ties_y) as f64).sqrt();
 
-    Ok(tau_b.max(-1.0).min(1.0))
+    Ok(tau_b.clamp(-1.0, 1.0))
 }
 
 /// Compute Kendall's tau-a (without tie correction).
@@ -346,7 +346,7 @@ fn _count_concordant_discordant(y: &[f64]) -> (usize, usize, usize, usize, usize
     }
 
     // Reset to original order for merge sort
-    indexed.sort_by(|a, b| a.1.cmp(&b.1));
+    indexed.sort_by_key(|a| a.1);
     let y_ordered: Vec<f64> = indexed.iter().map(|p| p.0).collect();
 
     // Merge sort counting inversions (discordant pairs)
@@ -580,7 +580,7 @@ mod tests {
         };
         let r = pearson(&x, &y, Some(&config)).unwrap();
         assert_relative_eq!(r, 1.0); // Remaining pairs: (1,2), (3,4), (5,10) -> wait, that's not perfect
-        // Actually (1,2), (4,8), (5,10) -> perfect
+                                     // Actually (1,2), (4,8), (5,10) -> perfect
     }
 
     #[test]
