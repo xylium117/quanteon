@@ -580,7 +580,7 @@ mod tests {
         };
         let r = pearson(&x, &y, Some(&config)).unwrap();
         assert_relative_eq!(r, 1.0); // Remaining pairs: (1,2), (3,4), (5,10) -> wait, that's not perfect
-                                     // Actually (1,2), (4,8), (5,10) -> perfect
+        // Actually (1,2), (4,8), (5,10) -> perfect
     }
 
     #[test]
