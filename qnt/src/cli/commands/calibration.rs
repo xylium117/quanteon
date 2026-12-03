@@ -22,6 +22,54 @@ pub enum CalibrationCmd {
 
     /// Posterior predictive simulation checks
     Simulate(SimulateArgs),
+
+    /// Run full Qalibrate model calibration (garch, egarch, gjr, figarch)
+    Run(RunArgs),
+
+    /// Compare multiple models on the same dataset using AIC/BIC
+    Compare(CompareArgs),
+}
+
+#[derive(Args, Debug)]
+pub struct RunArgs {
+    /// Model name (garch, egarch, gjr, figarch)
+    #[arg(short, long, default_value = "garch")]
+    pub model: String,
+
+    /// Input data file
+    #[arg(short, long, value_name = "FILE")]
+    pub data: std::path::PathBuf,
+
+    /// Column name
+    #[arg(short, long)]
+    pub column: Option<String>,
+
+    /// Estimation method (mle, bayesian)
+    #[arg(long, default_value = "mle")]
+    pub method: String,
+
+    /// Optional JSON output path
+    #[arg(short, long)]
+    pub output: Option<std::path::PathBuf>,
+}
+
+#[derive(Args, Debug)]
+pub struct CompareArgs {
+    /// Comma-separated model names (e.g. garch,egarch,gjr)
+    #[arg(short, long, default_value = "garch,egarch,gjr")]
+    pub models: String,
+
+    /// Input data file
+    #[arg(short, long, value_name = "FILE")]
+    pub data: std::path::PathBuf,
+
+    /// Column name
+    #[arg(short, long)]
+    pub column: Option<String>,
+
+    /// Selection criterion (aic, bic)
+    #[arg(long, default_value = "aic")]
+    pub criterion: String,
 }
 
 #[derive(Args, Debug)]
@@ -153,6 +201,8 @@ pub enum CalibrationOutput {
     Bayesian(BayesianResult),
     Diagnose(DiagnoseResult),
     Simulate(SimulateResult),
+    Qalibrate(qalibrate::CalibrationResult),
+    Compare(Vec<EstimateResult>),
 }
 
 fn compute_rhat_ess(chains: &[Vec<f64>]) -> (f64, f64) {
@@ -188,8 +238,83 @@ impl CalibrationCmd {
             CalibrationCmd::Bayesian(args) => Self::bayesian(args).await,
             CalibrationCmd::Diagnose(args) => Self::diagnose(args).await,
             CalibrationCmd::Simulate(args) => Self::simulate(args).await,
+            CalibrationCmd::Run(args) => Self::qalibrate_run(args).await,
+            CalibrationCmd::Compare(args) => Self::qalibrate_compare(args).await,
         }
         .map(|out| out.with_format(fmt))
+    }
+
+    fn build_qalibrate_model(name: &str) -> Result<std::sync::Arc<dyn qalibrate::CalibrationModel>> {
+        match name.to_ascii_lowercase().as_str() {
+            "garch" | "garch(1,1)" => Ok(std::sync::Arc::new(qalibrate::models::Garch11)),
+            "egarch" | "egarch(1,1)" => Ok(std::sync::Arc::new(qalibrate::models::Egarch11)),
+            "gjr" | "gjr_garch" => Ok(std::sync::Arc::new(qalibrate::models::GjrGarch11)),
+            "figarch" => Ok(std::sync::Arc::new(qalibrate::models::Figarch::default())),
+            other => Err(CliError::InvalidArgument(format!("Unknown qalibrate model '{other}'")).into()),
+        }
+    }
+
+    async fn qalibrate_run(args: &RunArgs) -> Result<CommandOutput<CalibrationOutput>> {
+        let series = read_numeric_series(Some(&args.data), args.column.as_deref())?;
+        let model = Self::build_qalibrate_model(&args.model)?;
+        let problem = qalibrate::CalibrationProblem::new(
+            model,
+            qalibrate::CalibrationData::univariate(series),
+        )
+        .map_err(|e| crate::Error::Internal(e.to_string()))?;
+
+        let result = if args.method.eq_ignore_ascii_case("bayesian") {
+            qalibrate::BayesianEstimator::new()
+                .with_chains(2)
+                .with_warmup(200)
+                .with_draws(400)
+                .estimate(&problem)
+                .map_err(|e| crate::Error::Internal(e.to_string()))?
+        } else {
+            qalibrate::MLEEstimator::new()
+                .estimate(&problem)
+                .map_err(|e| crate::Error::Internal(e.to_string()))?
+        };
+
+        if let Some(ref out_path) = args.output {
+            let json = result.to_json().map_err(|e| crate::Error::Internal(e.to_string()))?;
+            crate::output::write_output_file(out_path, &json)?;
+        }
+        Ok(CommandOutput::new(CalibrationOutput::Qalibrate(result)))
+    }
+
+    async fn qalibrate_compare(args: &CompareArgs) -> Result<CommandOutput<CalibrationOutput>> {
+        let series = read_numeric_series(Some(&args.data), args.column.as_deref())?;
+        let data = qalibrate::CalibrationData::univariate(series.clone());
+        let mut rows = Vec::new();
+        for m_name in args.models.split(',').map(str::trim).filter(|s| !s.is_empty()) {
+            let model = Self::build_qalibrate_model(m_name)?;
+            let problem = qalibrate::CalibrationProblem::new(model, data.clone())
+                .map_err(|e| crate::Error::Internal(e.to_string()))?;
+            let res = qalibrate::MLEEstimator::new()
+                .estimate(&problem)
+                .map_err(|e| crate::Error::Internal(e.to_string()))?;
+            let mut params = BTreeMap::new();
+            for e in &res.estimates {
+                params.insert(e.name.clone(), e.value);
+            }
+            let ic = res.information_criteria.unwrap_or_default();
+            rows.push(EstimateResult {
+                model: res.model_name,
+                method: "mle".to_string(),
+                parameters: params,
+                log_likelihood: res.log_likelihood.unwrap_or(0.0),
+                aic: ic.aic.unwrap_or(f64::INFINITY),
+                bic: ic.bic.unwrap_or(f64::INFINITY),
+                n_observations: series.len(),
+            });
+        }
+        if args.criterion.eq_ignore_ascii_case("bic") {
+            rows.sort_by(|a, b| a.bic.total_cmp(&b.bic));
+        } else {
+            rows.sort_by(|a, b| a.aic.total_cmp(&b.aic));
+        }
+        Ok(CommandOutput::new(CalibrationOutput::Compare(rows)))
     }
 
     async fn estimate(args: &EstimateArgs) -> Result<CommandOutput<CalibrationOutput>> {

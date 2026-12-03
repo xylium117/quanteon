@@ -4,15 +4,16 @@
 [![Documentation](https://docs.rs/qnt/badge.svg)](https://docs.rs/qnt)
 [![License](https://img.shields.io/crates/l/qnt.svg)](https://opensource.org/licenses/MIT)
 [![Rust Version](https://img.shields.io/badge/rust-1.75%2B-orange.svg)](https://www.rust-lang.org)
-[![Edition](https://img.shields.io/badge/edition-2021-blue.svg)](https://doc.rust-lang.org/edition-guide/rust-2021/index.html)
+[![Edition](https://img.shields.io/badge/edition-2024-blue.svg)](https://doc.rust-lang.org/edition-guide/rust-2024/index.html)
+[![Dependencies](https://deps.rs/repo/github/xylium117/quanteon/status.svg)](https://deps.rs/repo/github/xylium117/quanteon)
 
-> **qnt** — Quanteon Quantitative Finance CLI: distributions, RNG, statistics, pricing/Greeks, market data, portfolio optimization, calibration, backtesting, experiments, batch pipelines, reporting, and TUI dashboard.
+> **qnt** — Quanteon Quantitative Finance CLI: unified command-line interface integrating all 6 domain crates — quantcore (distribution fit/sample/pdf/cdf/quantile/plot, rng sample/benchmark/test/stream, stats describe/correlate/test/bootstrap/regress, compute monte-carlo/analytical/greeks/sensitivity), qdata (fetch/store/validate/adjust/symbols from 6 providers), qallocation (optimize 8 methods with constraints/risk models/returns estimators, risk, backtest, allocate), qalibrate (estimate MLE/moments, bayesian NUTS/HMC/ADVI, diagnose, simulate PPC), qexec (run/replay/analyze/optimize backtests with 7 execution models, costs, analytics), qvizz (generate reports/charts, serve, gallery) — plus experiment management (init/run/list/diff/export/reproduce with blake3 artifact store), batch pipelines (submit/sweep/pipeline DAG/schedule cron), reporting (HTML/PDF/Markdown/ipynb with embedded charts), TUI dashboard (ratatui), config profiles (figment TOML), plugins (libloading/semver), and shell completions.
 
 ---
 
 ## Overview
 
-qnt is the command-line interface for the [Quanteon](https://github.com/xylium117/quanteon) quantitative finance ecosystem. It provides unified access to all Quanteon crates through a single, composable CLI:
+**qnt** is the command-line interface for the [Quanteon](https://github.com/xylium117/quanteon) quantitative finance ecosystem. It provides unified access to all Quanteon crates through a single, composable CLI:
 
 - **Core Commands** — distributions, RNG, statistics, Monte Carlo, analytical pricing, Greeks
 - **Data Commands** — fetch, store, validate, adjust market data from multiple providers
@@ -24,6 +25,16 @@ qnt is the command-line interface for the [Quanteon](https://github.com/xylium11
 - **Reporting** — HTML/PDF/Markdown/Jupyter reports with embedded charts
 - **TUI Dashboard** — interactive terminal interface for real-time monitoring
 - **Configuration** — TOML profiles, environment overrides, validation
+
+---
+
+## Features
+
+| Feature            | Description                          | Default |
+| ------------------ | ------------------------------------ | :-----: |
+| `core-integration` | Integration with all Quanteon crates |   ✅    |
+| `tui`              | Terminal UI dashboard (ratatui)      |         |
+| `plugins`          | Dynamic plugin system                |         |
 
 ---
 
@@ -480,7 +491,7 @@ qnt/
 ├── report/                 # Report generation
 │   ├── ReportGenerator     # Template rendering
 │   ├── TemplateEngine      # Tera/Jinja2 compatible
-│   ├── ChartRenderer       # quanteon-viz integration
+│   ├── ChartRenderer       # qvizz integration
 │   └── templates/          # Built-in templates
 │
 └── tui/                    # Terminal UI (ratatui)
@@ -503,7 +514,7 @@ qnt = "0.1"
 
 # Full integration with all crates
 qnt = { version = "0.1", features = ["core-integration"] }
-# Expands to: quantcore, qdata, qallocation, qsim
+# Expands to: quantcore, qdata, qallocation, qexec, qalibrate, qvizz
 ```
 
 ---
@@ -543,14 +554,26 @@ cargo run -- completion bash > target/debug/qnt.bash
 
 ## Integration with Quanteon Ecosystem
 
-| Crate                          | CLI Commands                      | Purpose                |
-| ------------------------------ | --------------------------------- | ---------------------- |
-| **quantcore**                  | distribution, rng, stats, compute | Core math engine       |
-| **qdata**                      | data                              | Market data ingestion  |
-| **qallocation**                | portfolio                         | Portfolio optimization |
-| **qsim**                       | backtest                          | Backtesting engine     |
-| **quanteon-model-calibration** | calibration                       | Model calibration      |
-| **quanteon-viz**               | report chart                      | Visualization          |
+| Crate           | CLI Commands                      | Purpose                |
+| --------------- | --------------------------------- | ---------------------- |
+| **quantcore**   | distribution, rng, stats, compute | Core math engine       |
+| **qdata**       | data                              | Market data ingestion  |
+| **qallocation** | portfolio                         | Portfolio optimization |
+| **qexec**       | backtest                          | Backtesting engine     |
+| **qalibrate**   | calibration                       | Model calibration      |
+| **qvizz**       | report chart                      | Visualization          |
+
+---
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Make your changes
+4. Run tests: `cargo test --features "core-integration"`
+5. Run lints: `cargo clippy --features "core-integration" -- -D warnings`
+6. Format: `cargo fmt --check`
+7. Submit a PR
 
 ---
 

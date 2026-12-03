@@ -2,7 +2,7 @@
 name = "qnt"
 version = "0.1.0"
 edition = "2021"
-description = "Quanteon CLI for quantitative finance: distributions, RNG, statistics, pricing/Greeks, market data, portfolio optimization, calibration, backtesting, experiments, batch pipelines, reporting, and TUI dashboard"
+description = "Quanteon CLI: unified interface for all 6 domain crates (quantcore/qdata/qallocation/qexec/qalibrate/qvizz), experiments, batch pipelines, reporting, TUI, plugins"
 license = "MIT"
 repository = "https://github.com/xylium117/quanteon"
 readme = "README.md"
@@ -69,6 +69,8 @@ rand = "0.8"
 rand_distr = "0.4"
 
 # Quanteon Core (internal - path dependencies for workspace)
+qvizz = { path = "../qvizz/crates/qvizz", features = ["svg", "plotly"] }
+qalibrate = { path = "../qalibrate", features = ["mle", "bayesian", "models"] }
 quantcore = { version = "0.2.4", path = "../quantcore", features = ["serde", "rayon", "stats"], optional = true }
 qdata = { version = "0.1.2", path = "../qdata", optional = true }
 qallocation = { version = "0.1.1", path = "../qallocation", optional = true }
