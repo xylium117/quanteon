@@ -1,4 +1,4 @@
-# QData
+# qdata
 
 [![Crates.io](https://img.shields.io/crates/v/qdata.svg)](https://crates.io/crates/qdata)
 [![Documentation](https://docs.rs/qdata/badge.svg)](https://docs.rs/qdata)
@@ -7,13 +7,13 @@
 [![Edition](https://img.shields.io/badge/edition-2024-blue.svg)](https://doc.rust-lang.org/edition-guide/rust-2024/index.html)
 [![Dependencies](https://deps.rs/repo/github/xylium117/quanteon/status.svg)](https://deps.rs/repo/github/xylium117/quanteon)
 
-> **QData** — Market data ingestion layer providing unified access to market data from multiple providers with built-in validation, storage, and caching.
+> **qdata** — Async market data ingestion layer: 6 providers (Yahoo Finance/Binance/Coinbase free no key; Alpha Vantage/Polygon.io/Twelve Data free tier with key) with REST/WebSocket, 3 storage backends (Memory zero-deps default, Parquet columnar partitioned compressed, DuckDB embedded OLAP SQL), validation (OHLC consistency, gap detection, outlier IQR/Z-score/Modified-Z, duplicates, ordering, quality scoring), fixed-precision Price/Volume (i64 8dp), async trait-based architecture with rate limiting/retry, TOML config, mock provider for testing.
 
 ---
 
 ## Overview
 
-QData is the market data crate of the [Quanteon](https://github.com/xylium117/quanteon) quantitative finance ecosystem. It provides production-grade implementations of:
+**qdata** is the market data crate of the [Quanteon](https://github.com/xylium117/quanteon) quantitative finance ecosystem. It provides production-grade implementations of:
 
 - **Market Data Providers** — Yahoo Finance, Binance, Coinbase (free, no API key), Alpha Vantage, Polygon.io, Twelve Data (free tier with API key)
 - **Time-Series Storage** — In-memory (default, zero deps), Parquet (columnar files), DuckDB (embedded OLAP)
@@ -25,18 +25,18 @@ QData is the market data crate of the [Quanteon](https://github.com/xylium117/qu
 
 ## Features
 
-| Feature | Description | Default |
-|---------|-------------|:-------:|
-| `provider-yahoo` | Yahoo Finance (free, no key) | ✅ |
-| `provider-binance` | Binance public (free, no key) | ✅ |
-| `provider-coinbase` | Coinbase public (free, no key) | ✅ |
-| `provider-alpha_vantage` | Alpha Vantage (5 req/min free) | |
-| `provider-polygon` | Polygon.io (5 req/min free) | |
-| `provider-twelve_data` | Twelve Data (800 req/min free) | |
-| `mock` | Mock provider for testing | |
-| `storage-memory` | In-memory storage (default) | ✅ |
-| `storage-parquet` | Parquet file storage | |
-| `storage-duckdb` | DuckDB embedded OLAP | |
+| Feature                  | Description                    | Default |
+| ------------------------ | ------------------------------ | :-----: |
+| `provider-yahoo`         | Yahoo Finance (free, no key)   |   ✅    |
+| `provider-binance`       | Binance public (free, no key)  |   ✅    |
+| `provider-coinbase`      | Coinbase public (free, no key) |   ✅    |
+| `provider-alpha_vantage` | Alpha Vantage (5 req/min free) |         |
+| `provider-polygon`       | Polygon.io (5 req/min free)    |         |
+| `provider-twelve_data`   | Twelve Data (800 req/min free) |         |
+| `mock`                   | Mock provider for testing      |         |
+| `storage-memory`         | In-memory storage (default)    |   ✅    |
+| `storage-parquet`        | Parquet file storage           |         |
+| `storage-duckdb`         | DuckDB embedded OLAP           |         |
 
 ---
 
@@ -110,7 +110,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 .enabled(true)
         )
         .build();
-    
+
     let provider = ProviderFactory::create("alpha_vantage", config.get_provider("alpha_vantage").unwrap())?;
     let bars = provider.get_bars("AAPL", Timeframe::Day1, &qdata::types::TimeRange::last_days(30), Some(10)).await?;
     Ok(())
@@ -131,17 +131,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         .build();
 
     let provider = ProviderFactory::create("binance", config.get_provider("binance").unwrap())?;
-    
+
     // Subscribe to real-time 1-minute bars
     let mut stream = provider.subscribe_bars(vec!["BTCUSDT".to_string()], qdata::types::Timeframe::Minute1).await?;
-    
+
     while let Some(result) = stream.next().await {
         match result {
             Ok(bar) => println!("BTCUSDT: {:.2} @ {}", bar.close.to_f64(), bar.timestamp),
             Err(e) => eprintln!("Error: {}", e),
         }
     }
-    
+
     Ok(())
 }
 ```
@@ -150,14 +150,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Providers
 
-| Provider | API Key | Rate Limit | Asset Classes | WebSocket |
-|----------|---------|------------|---------------|-----------|
-| Yahoo Finance | No | Unlimited | Equity, ETF, Crypto, Forex, Futures, Options | No |
-| Binance | No | 1200/min | Crypto, Spot, Futures | Yes |
-| Coinbase | No | 10/sec | Crypto, Spot | Yes |
-| Alpha Vantage | Yes | 5/min | Equity, ETF, Forex, Crypto, Fundamentals | No |
-| Polygon.io | Yes | 5/min | Equity, Options, Forex, Crypto | Yes |
-| Twelve Data | Yes | 800/min | Equity, ETF, Forex, Crypto | Yes |
+| Provider      | API Key | Rate Limit | Asset Classes                                | WebSocket |
+| ------------- | ------- | ---------- | -------------------------------------------- | --------- |
+| Yahoo Finance | No      | Unlimited  | Equity, ETF, Crypto, Forex, Futures, Options | No        |
+| Binance       | No      | 1200/min   | Crypto, Spot, Futures                        | Yes       |
+| Coinbase      | No      | 10/sec     | Crypto, Spot                                 | Yes       |
+| Alpha Vantage | Yes     | 5/min      | Equity, ETF, Forex, Crypto, Fundamentals     | No        |
+| Polygon.io    | Yes     | 5/min      | Equity, Options, Forex, Crypto               | Yes       |
+| Twelve Data   | Yes     | 800/min    | Equity, ETF, Forex, Crypto                   | Yes       |
 
 ### Provider Capabilities
 
@@ -178,11 +178,11 @@ assert!(provider.supports_asset_class(qdata::types::AssetClass::Equity));
 
 ## Storage Backends
 
-| Backend | Feature | Use Case |
-|---------|---------|----------|
-| Memory | `storage-memory` | Development, caching, small datasets |
-| Parquet | `storage-parquet` | Columnar files, partitioned, analytics |
-| DuckDB | `storage-duckdb` | Embedded OLAP, SQL queries, large datasets |
+| Backend | Feature           | Use Case                                   |
+| ------- | ----------------- | ------------------------------------------ |
+| Memory  | `storage-memory`  | Development, caching, small datasets       |
+| Parquet | `storage-parquet` | Columnar files, partitioned, analytics     |
+| DuckDB  | `storage-duckdb`  | Embedded OLAP, SQL queries, large datasets |
 
 ### In-Memory Storage (Default, Zero Deps)
 
@@ -485,6 +485,20 @@ cargo test --features proptest
 
 ---
 
+## Integration with Quanteon Ecosystem
+
+| Crate           | Purpose                                                 |
+| --------------- | ------------------------------------------------------- |
+| **quantcore**   | RNG, distributions, stats, correlation                  |
+| **qdata**       | Market data providers, storage, validation (this crate) |
+| **qallocation** | Portfolio optimization, risk models                     |
+| **qexec**       | Backtesting, execution models, transaction costs        |
+| **qalibrate**   | Model calibration, parameter estimation                 |
+| **qvizz**       | Visualization (charts, plots, dashboards)               |
+| **qnt**         | CLI for all Quanteon functionality                      |
+
+---
+
 ## Contributing
 
 1. Fork the repository
@@ -512,11 +526,11 @@ Licensed under the **MIT License** — see [LICENSE](LICENSE) for details.
 
 ## Citation
 
-If you use QData in academic work, please cite:
+If you use qdata in academic work, please cite:
 
 ```bibtex
 @software{qdata,
-  title = {QData: Market Data Providers, Time-Series Storage, and Validation},
+  title = {qdata: Market Data Providers, Time-Series Storage, and Validation},
   author = {Ayushman Sarkar},
   year = {2026},
   url = {https://github.com/xylium117/quanteon},

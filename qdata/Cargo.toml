@@ -2,7 +2,7 @@
 name = "qdata"
 version = "0.1.2"
 edition = "2024"
-description = "Async market data ingestion layer with Yahoo Finance, Binance, Coinbase, Alpha Vantage, Polygon.io, and Twelve Data providers, validation, and Memory/Parquet/DuckDB storage"
+description = "Async market data ingestion: 6 providers (Yahoo/Binance/Coinbase free; Alpha Vantage/Polygon/Twelve Data keyed), 3 storage backends (Memory/Parquet/DuckDB), validation, fixed-precision types"
 license = "MIT"
 repository = "https://github.com/xylium117/quanteon"
 keywords = ["quantitative", "finance", "market-data", "time-series", "ohlcv"]
@@ -10,7 +10,7 @@ categories = ["finance", "data-structures", "network-programming"]
 readme = "README.md"
 
 [dependencies]
-quantcore = { version = "0.2.3", features = ["serde"] }
+quantcore = { path = "../quantcore", version = "0.2.4", features = ["serde"] }
 thiserror = "1.0"
 anyhow = "1.0"
 async-trait = "0.1"
