@@ -1,15 +1,7 @@
-//! Quanteon API Layer
+//! Quanteon Server & API Layer
 //!
-//! REST/gRPC/GraphQL API for quantitative finance operations
+//! Transport-independent application services, infrastructure, and REST/gRPC/GraphQL/WebSocket transports.
 
 pub mod api;
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_module_structure() {
-        // Verify modules compile
-    }
-}
+pub mod infra;
+pub mod services;

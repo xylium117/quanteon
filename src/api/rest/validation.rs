@@ -2,13 +2,11 @@
 
 use axum::{
     extract::{FromRequest, Request, rejection::JsonRejection},
-    http::StatusCode,
     Json,
 };
 use serde::de::DeserializeOwned;
-use std::sync::Arc;
-use validator::{Validate, ValidationErrors};
-use crate::api::rest::error::{ApiError, ApiResult};
+use validator::Validate;
+use crate::api::rest::error::ApiError;
 
 /// Validated JSON extractor that returns Problem Details on validation failure
 pub struct ValidatedJson<T>(pub T);
@@ -26,7 +24,7 @@ where
             match rejection {
                 JsonRejection::JsonDataError(e) => ApiError::BadRequest(format!("Invalid JSON: {}", e)),
                 JsonRejection::JsonSyntaxError(e) => ApiError::BadRequest(format!("JSON syntax error: {}", e)),
-                JsonRejection::MissingJsonContentType => ApiError::BadRequest("Missing Content-Type: application/json".to_string()),
+                JsonRejection::MissingJsonContentType(_) => ApiError::BadRequest("Missing Content-Type: application/json".to_string()),
                 JsonRejection::BytesRejection(e) => ApiError::BadRequest(format!("Body read error: {}", e)),
                 _ => ApiError::BadRequest("Invalid request body".to_string()),
             }
@@ -42,17 +40,21 @@ where
 pub struct ValidatedQuery<T>(pub T);
 
 #[axum::async_trait]
-impl<T, S> FromRequest<S> for ValidatedQuery<T>
+impl<T, S> axum::extract::FromRequestParts<S> for ValidatedQuery<T>
 where
     T: DeserializeOwned + Validate + Send,
     S: Send + Sync,
 {
     type Rejection = ApiError;
 
-    async fn from_request(req: Request, state: &S) -> Result<Self, Self::Rejection> {
-        let axum::extract::Query(value) = axum::extract::Query::<T>::from_request(req, state).await.map_err(|e| {
-            ApiError::BadRequest(format!("Query parameter error: {}", e))
-        })?;
+    async fn from_request_parts(
+        parts: &mut axum::http::request::Parts,
+        state: &S,
+    ) -> Result<Self, Self::Rejection> {
+        let axum::extract::Query(value) =
+            axum::extract::Query::<T>::from_request_parts(parts, state)
+                .await
+                .map_err(|e| ApiError::BadRequest(format!("Query parameter error: {}", e)))?;
 
         value.validate().map_err(ApiError::Validation)?;
 
@@ -307,6 +309,11 @@ pub enum FitMethod {
 /// Distribution sample request
 #[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
 pub struct DistributionSampleRequest {
+    /// Distribution parameters
+    #[serde(default)]
+    #[schema(value_type = Object)]
+    pub parameters: serde_json::Value,
+
     /// Number of samples to generate
     #[validate(range(min = 1, max = 1_000_000))]
     #[schema(example = 1000, minimum = 1, maximum = 1000000)]
@@ -592,7 +599,7 @@ pub enum OptimizationObjective {
     Custom,
 }
 
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(Debug, Clone, Default, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
 pub struct PortfolioConstraints {
     /// Minimum weight per asset
     #[validate(range(min = 0.0, max = 1.0))]
@@ -691,7 +698,7 @@ pub enum CalibrationMethod {
     MCMC,
 }
 
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(Debug, Clone, Default, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
 pub struct CalibrationOptions {
     /// Maximum iterations
     #[validate(range(min = 1, max = 10000))]

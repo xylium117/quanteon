@@ -82,6 +82,12 @@ impl IntoResponse for ProblemDetails {
     }
 }
 
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        self.to_problem("api").into_response()
+    }
+}
+
 /// API Error types
 #[derive(Error, Debug)]
 pub enum ApiError {

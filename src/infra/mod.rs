@@ -1,0 +1,14 @@
+//! Infrastructure layer for Quanteon Server.
+//!
+//! Provides centralized configuration, caching, bounded background job execution,
+//! and observability (tracing, Prometheus metrics, health/readiness).
+
+pub mod cache;
+pub mod config;
+pub mod jobs;
+pub mod observability;
+
+pub use cache::{CacheBackend, CacheService};
+pub use config::{EnvironmentProfile, ServerConfig};
+pub use jobs::{JobEvent, JobId, JobInfo, JobManager, JobStatus};
+pub use observability::Observability;

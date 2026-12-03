@@ -1,138 +1,114 @@
-//! Quanteon API Layer
-//!
-//! REST/gRPC/GraphQL API for quantitative finance operations
+//! Quanteon Server binary entrypoint.
 
-mod api;
-
+use chrono::Utc;
+use quanteon_api::api::auth::{AuthConfig, AuthService};
+use quanteon_api::api::rate_limit::{RateLimiter, RedisRateLimiter, TokenBucketLimiter};
+use quanteon_api::api::rest::{create_router, AppState};
+use quanteon_api::infra::{CacheService, JobManager, Observability, ServerConfig};
+use quanteon_api::services::AppServices;
 use std::sync::Arc;
 use std::time::Duration;
-
-use axum::Server;
 use tokio::signal;
 use tracing::{info, warn};
-use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
-
-use api::rest::{create_router, AppState, ApiConfig};
-use api::auth::{AuthService, AuthConfig, JwtConfig, ApiKeyConfig};
-use api::rate_limit::{TokenBucketLimiter, CostModel};
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
-    // Initialize tracing
-    init_tracing();
+    let config = Arc::new(ServerConfig::from_env()?);
+    let observability = Observability::init(&config.log_level);
 
-    // Load configuration
-    let config = load_config().await?;
+    info!(profile = ?config.profile, "Starting Quanteon Server");
 
-    // Initialize authentication
-    let auth_config = AuthConfig {
-        jwt: JwtConfig {
-            issuer: "quanteon".to_string(),
-            audience: "quanteon-api".to_string(),
-            jwks_url: "https://auth.quanteon.example.com/.well-known/jwks.json".to_string(),
-            algorithm: jsonwebtoken::Algorithm::RS256,
-            leeway: Duration::from_secs(60),
+    let cache = match &config.redis_url {
+        Some(url) => match CacheService::with_redis(url, Duration::from_secs(300)) {
+            Ok(c) => c,
+            Err(e) => {
+                warn!("Redis cache unavailable ({}), falling back to in-memory", e);
+                CacheService::in_memory(Duration::from_secs(300))
+            }
         },
-        api_keys: ApiKeyConfig {
-            prefix_live: "qnt_live_".to_string(),
-            prefix_test: "qnt_test_".to_string(),
-            hash_cost: 12,
-            default_scopes: vec!["read".to_string(), "write".to_string()],
-        },
-        oauth2: None,
+        None => CacheService::in_memory(Duration::from_secs(300)),
     };
-    let auth_service = AuthService::new(auth_config);
 
-    // Initialize rate limiter
-    let cost_model = CostModel::new();
-    let rate_limiter = Arc::new(TokenBucketLimiter::new(
-        config.rate_limit_default_limit,
-        config.rate_limit_refill_rate,
-        config.rate_limit_burst,
-    ));
+    let jobs = JobManager::new(
+        config.max_concurrent_jobs,
+        Duration::from_secs(config.job_timeout_secs),
+        config.job_retention_limit,
+    );
 
-    // Create application state
+    let services = AppServices::new(jobs, cache);
+
+    let auth = Arc::new(AuthService::new(AuthConfig {
+        jwt_secret: config.jwt_secret.clone(),
+        jwt_issuer: config.jwt_issuer.clone(),
+        jwt_audience: config.jwt_audience.clone(),
+        jwks_url: config.jwt_jwks_url.clone(),
+        leeway: Duration::from_secs(60),
+        allow_anonymous_dev: config.allow_anonymous_dev,
+    }));
+
+    let rate_limiter: Arc<dyn RateLimiter> = match &config.redis_url {
+        Some(url) => match RedisRateLimiter::new(
+            url,
+            config.rate_limit_default_limit,
+            config.rate_limit_refill_rate,
+            config.rate_limit_burst,
+        ) {
+            Ok(r) => Arc::new(r),
+            Err(e) => {
+                warn!("Redis rate limiter unavailable ({}), using in-memory token bucket", e);
+                Arc::new(TokenBucketLimiter::new(
+                    config.rate_limit_default_limit,
+                    config.rate_limit_refill_rate,
+                    config.rate_limit_burst,
+                ))
+            }
+        },
+        None => Arc::new(TokenBucketLimiter::new(
+            config.rate_limit_default_limit,
+            config.rate_limit_refill_rate,
+            config.rate_limit_burst,
+        )),
+    };
+
     let state = AppState {
-        config: Arc::new(config),
-        jwt_auth: auth_service.jwt_auth().clone(),
-        api_key_auth: auth_service.api_key_auth().clone(),
+        config: config.clone(),
+        services,
+        auth,
         rate_limiter,
+        observability,
+        start_time: Utc::now(),
     };
 
-    // Create router
     let app = create_router(state);
-
-    // Start server
-    let addr = format!("{}:{}", state.config.host, state.config.port);
+    let addr = format!("{}:{}", config.host, config.port);
     let listener = tokio::net::TcpListener::bind(&addr).await?;
-    info!("Server listening on {}", addr);
+    info!("Quanteon HTTP/REST/GraphQL/WS server listening on {}", addr);
 
-    // Graceful shutdown
-    let server = Server::from_tcp(listener.into_std()?)?
-        .serve(app.into_make_service())
-        .with_graceful_shutdown(shutdown_signal());
+    axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await?;
 
-    if let Err(e) = server.await {
-        warn!("Server error: {}", e);
-    }
-
-    info!("Server stopped");
+    info!("Quanteon Server stopped gracefully");
     Ok(())
-}
-
-fn init_tracing() {
-    tracing_subscriber::registry()
-        .with(tracing_subscriber::EnvFilter::new(
-            std::env::var("RUST_LOG").unwrap_or_else(|_| "info,quanteon=debug".to_string())
-        ))
-        .with(tracing_subscriber::fmt::layer()
-            .json()
-            .with_current_span(true)
-            .with_span_list(true))
-        .init();
-}
-
-async fn load_config() -> anyhow::Result<ApiConfig> {
-    // In a real implementation, load from config file/env vars
-    // For now, return defaults with some customization
-    Ok(ApiConfig {
-        host: std::env::var("HOST").unwrap_or_else(|_| "0.0.0.0".to_string()),
-        port: std::env::var("PORT").unwrap_or_else(|_| "8080".to_string()).parse()?,
-        cors_origins: vec!["*".to_string()],
-        max_body_size: 10 * 1024 * 1024,
-        request_timeout_secs: 30,
-        enable_compression: true,
-        enable_swagger: true,
-        enable_redoc: true,
-        api_version: "v1".to_string(),
-        rate_limit_default_limit: 1000,
-        rate_limit_refill_rate: 100.0,
-        rate_limit_burst: 200,
-    })
 }
 
 async fn shutdown_signal() {
     let ctrl_c = async {
-        signal::ctrl_c().await.expect("Failed to install Ctrl+C handler");
+        let _ = signal::ctrl_c().await;
     };
 
     #[cfg(unix)]
     let terminate = async {
-        signal::unix::signal(signal::unix::SignalKind::terminate())
-            .expect("Failed to install signal handler")
-            .recv()
-            .await;
+        if let Ok(mut sig) = signal::unix::signal(signal::unix::SignalKind::terminate()) {
+            sig.recv().await;
+        }
     };
 
     #[cfg(not(unix))]
     let terminate = std::future::pending::<()>();
 
     tokio::select! {
-        _ = ctrl_c => {
-            info!("Received Ctrl+C, shutting down...");
-        }
-        _ = terminate => {
-            info!("Received SIGTERM, shutting down...");
-        }
+        _ = ctrl_c => info!("Received Ctrl+C, shutting down"),
+        _ = terminate => info!("Received SIGTERM, shutting down"),
     }
 }
