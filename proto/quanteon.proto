@@ -1,0 +1,144 @@
+syntax = "proto3";
+
+package quanteon.v1;
+
+service HealthService {
+  rpc Check(HealthCheckRequest) returns (HealthCheckResponse);
+}
+
+service DistributionService {
+  rpc ListDistributions(Empty) returns (DistributionListResponse);
+  rpc Sample(SampleRequest) returns (SampleResponse);
+}
+
+service ComputeService {
+  rpc PriceOption(OptionPriceRequest) returns (OptionPriceResponse);
+  rpc MonteCarlo(MonteCarloRequest) returns (MonteCarloResponse);
+}
+
+service StatsService {
+  rpc Descriptive(DescriptiveRequest) returns (DescriptiveResponse);
+}
+
+service MarketDataService {
+  rpc GetBars(BarsRequest) returns (BarsResponse);
+}
+
+service PortfolioService {
+  rpc Optimize(OptimizeRequest) returns (OptimizeResponse);
+}
+
+service CalibrationService {
+  rpc SubmitCalibration(CalibrationRequest) returns (JobSubmittedResponse);
+}
+
+message Empty {}
+
+message HealthCheckRequest {}
+message HealthCheckResponse {
+  string status = 1;
+}
+
+message DistributionListResponse {
+  repeated string names = 1;
+}
+
+message SampleRequest {
+  string name = 1;
+  uint64 n = 2;
+  optional uint64 seed = 3;
+}
+
+message SampleResponse {
+  repeated double samples = 1;
+}
+
+message OptionPriceRequest {
+  double spot = 1;
+  double strike = 2;
+  double time = 3;
+  double rate = 4;
+  double volatility = 5;
+  string option_type = 6;
+}
+
+message OptionPriceResponse {
+  double price = 1;
+  double delta = 2;
+  double gamma = 3;
+  double vega = 4;
+  double theta = 5;
+  double rho = 6;
+}
+
+message MonteCarloRequest {
+  double spot = 1;
+  double rate = 2;
+  double volatility = 3;
+  double time = 4;
+  uint64 n_paths = 5;
+  uint64 n_steps = 6;
+}
+
+message MonteCarloResponse {
+  double mean = 1;
+  double std_dev = 2;
+  double min = 3;
+  double max = 4;
+}
+
+message DescriptiveRequest {
+  repeated double data = 1;
+}
+
+message DescriptiveResponse {
+  uint64 count = 1;
+  double mean = 2;
+  double std_dev = 3;
+  double skewness = 4;
+  double kurtosis = 5;
+}
+
+message BarsRequest {
+  string symbol = 1;
+  string timeframe = 2;
+  uint32 limit = 3;
+}
+
+message Bar {
+  string symbol = 1;
+  string timestamp = 2;
+  double open = 3;
+  double high = 4;
+  double low = 5;
+  double close = 6;
+  double volume = 7;
+}
+
+message BarsResponse {
+  repeated Bar bars = 1;
+}
+
+message OptimizeRequest {
+  uint32 n_assets = 1;
+  repeated double expected_returns = 2;
+  repeated double covariance_matrix = 3;
+  string objective = 4;
+}
+
+message OptimizeResponse {
+  repeated double weights = 1;
+  double expected_return = 2;
+  double expected_risk = 3;
+  double sharpe_ratio = 4;
+}
+
+message CalibrationRequest {
+  string model = 1;
+  repeated double data = 2;
+}
+
+message JobSubmittedResponse {
+  string job_id = 1;
+  string status = 2;
+}

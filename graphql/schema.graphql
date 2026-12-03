@@ -1,0 +1,64 @@
+scalar JSON
+
+type Query {
+  health: String!
+  distributions: [DistributionInfo!]!
+  distribution(name: String!): DistributionInfo
+  providerStatus: ProviderStatus!
+  calibrationModels: [JSON!]!
+  chartTemplates: [ChartTemplate!]!
+  job(id: String!): JobInfo
+  priceOption(
+    spot: Float!
+    strike: Float!
+    time: Float!
+    rate: Float!
+    volatility: Float!
+    optionType: String!
+  ): PricingResult!
+}
+
+type Mutation {
+  sampleDistribution(
+    name: String!
+    parameters: JSON
+    n: Int!
+    seed: Int
+  ): [Float!]!
+}
+
+type DistributionInfo {
+  name: String!
+  category: String!
+  parameters: JSON!
+  description: String!
+}
+
+type ProviderStatus {
+  providers: [ProviderInfo!]!
+}
+
+type ProviderInfo {
+  name: String!
+  status: String!
+  latencyMs: Int
+  symbolsCount: Int!
+}
+
+type ChartTemplate {
+  name: String!
+  chartType: String!
+  description: String!
+}
+
+type JobInfo {
+  id: String!
+  kind: String!
+  status: String!
+  progress: Float!
+}
+
+type PricingResult {
+  price: Float!
+  greeks: JSON
+}
