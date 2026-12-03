@@ -294,22 +294,22 @@ find_cargo_tomls() {
         # Use cargo-workspace.toml members as reference - parse only the members array
         local members=$(sed -n '/^members = \[/,/^\]/p' "$WORKSPACE_TOML" | grep -o '"[^"]*"' | tr -d '"' | tr '\n' ' ')
         for member in $members; do
-            # Handle special case: quanteon-calibration -> quanteon-model-calibration
+            # Handle special case: quanteon-calibration -> qalibrate
             local dir="$member"
-            if [[ "$member" == "quanteon-calibration" && -d "quanteon-model-calibration" ]]; then
-                dir="quanteon-model-calibration"
+            if [[ "$member" == "quanteon-calibration" && -d "qalibrate" ]]; then
+                dir="qalibrate"
             fi
             if [[ -f "$dir/Cargo.toml" ]]; then
                 echo "$dir/Cargo.toml"
             fi
         done
-        # Also check for nested workspaces (like quanteon-viz)
-        if [[ -f "quanteon-viz/Cargo.toml" ]]; then
+        # Also check for nested workspaces (like qvizz)
+        if [[ -f "qvizz/Cargo.toml" ]]; then
             # Read nested workspace members
-            local nested_members=$(sed -n '/^members = \[/,/^\]/p' "quanteon-viz/Cargo.toml" | grep -o '"[^"]*"' | tr -d '"')
+            local nested_members=$(sed -n '/^members = \[/,/^\]/p' "qvizz/Cargo.toml" | grep -o '"[^"]*"' | tr -d '"')
             for member in $nested_members; do
-                if [[ -f "quanteon-viz/$member/Cargo.toml" ]]; then
-                    echo "quanteon-viz/$member/Cargo.toml"
+                if [[ -f "qvizz/$member/Cargo.toml" ]]; then
+                    echo "qvizz/$member/Cargo.toml"
                 fi
             done
         fi
