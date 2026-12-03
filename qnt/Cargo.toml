@@ -1,6 +1,6 @@
 [package]
 name = "qnt"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Quanteon CLI: unified interface for all 6 domain crates (quantcore/qdata/qallocation/qexec/qalibrate/qvizz), experiments, batch pipelines, reporting, TUI, plugins"
 license = "MIT"
@@ -69,12 +69,12 @@ rand = "0.8"
 rand_distr = "0.4"
 
 # Quanteon Core (internal - path dependencies for workspace)
-qvizz = { path = "../qvizz/crates/qvizz", features = ["svg", "plotly"] }
-qalibrate = { path = "../qalibrate", features = ["mle", "bayesian", "models"] }
-quantcore = { version = "0.2.4", path = "../quantcore", features = ["serde", "rayon", "stats"], optional = true }
-qdata = { version = "0.1.2", path = "../qdata", optional = true }
-qallocation = { version = "0.1.1", path = "../qallocation", optional = true }
-qexec = { version = "0.1.0", path = "../qexec", optional = true }
+qvizz = { version = "0.1.0", path = "../qvizz/crates/qvizz", features = ["svg", "plotly"] }
+qalibrate = { version = "0.1.1", path = "../qalibrate", features = ["mle", "bayesian", "models"] }
+quantcore = { version = "0.2.5", path = "../quantcore", features = ["serde", "rayon", "stats"], optional = true }
+qdata = { version = "0.1.3", path = "../qdata", optional = true }
+qallocation = { version = "0.1.3", path = "../qallocation", optional = true }
+qexec = { version = "0.1.1", path = "../qexec", optional = true }
 
 [dev-dependencies]
 tempfile = "3.8"

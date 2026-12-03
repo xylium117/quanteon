@@ -1,6 +1,6 @@
 [package]
 name = "qdata"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2024"
 description = "Async market data ingestion: 6 providers (Yahoo/Binance/Coinbase free; Alpha Vantage/Polygon/Twelve Data keyed), 3 storage backends (Memory/Parquet/DuckDB), validation, fixed-precision types"
 license = "MIT"
@@ -10,7 +10,7 @@ categories = ["finance", "data-structures", "network-programming"]
 readme = "README.md"
 
 [dependencies]
-quantcore = { path = "../quantcore", version = "0.2.4", features = ["serde"] }
+quantcore = { path = "../quantcore", version = "0.2.5", features = ["serde"] }
 thiserror = "1.0"
 anyhow = "1.0"
 async-trait = "0.1"

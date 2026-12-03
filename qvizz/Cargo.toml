@@ -28,18 +28,10 @@ qvizz-adapters = { path = "crates/qvizz-adapters", version = "0.1.0" }
 qvizz-charts = { path = "crates/qvizz-charts", version = "0.1.0" }
 qvizz-backends = { path = "crates/qvizz-backends", version = "0.1.0" }
 
-# External dependencies
-clap = { version = "4.5", features = ["derive"] }
-rayon = "1.10"
-csv = "1.3"
-serde_json = "1.0"
-wasm-bindgen = "0.2"
-serde-wasm-bindgen = "0.6"
-pyo3 = { version = "0.22", features = ["extension-module"] }
-
 # Core
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+serde_wasm_bindgen = "0.6"
 toml = "0.8"
 thiserror = "1.0"
 anyhow = "1.0"

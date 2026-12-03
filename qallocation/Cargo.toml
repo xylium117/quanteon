@@ -1,7 +1,7 @@
 [package]
 name = "qallocation"
-version = "0.1.1"
-edition = "2024"
+version = "0.1.3"
+edition = "2021"
 description = "Portfolio optimization: 8 objectives (Mean-Variance, CVaR, Risk Parity, Black-Litterman...), constraints, 6 risk models, 5 returns estimators, 4 solvers, analytics, fluent PortfolioBuilder API"
 license = "MIT"
 repository = "https://github.com/xylium117/quanteon"
@@ -10,8 +10,8 @@ categories = ["finance", "mathematics", "algorithms"]
 
 [dependencies]
 # Core Quanteon crates
-quantcore = { version = "0.2.4", path = "../quantcore", features = ["serde", "rayon", "stats"] }
-qdata = { version = "0.1.2", path = "../qdata", features = ["storage-memory", "provider-yahoo", "mock"] }
+quantcore = { version = "0.2.5", path = "../quantcore", features = ["serde", "rayon", "stats"] }
+qdata = { version = "0.1.3", path = "../qdata", features = ["storage-memory", "provider-yahoo", "mock"] }
 
 # Linear algebra
 nalgebra = { version = "0.32", features = ["serde", "rayon"] }

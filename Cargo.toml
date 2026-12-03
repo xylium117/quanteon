@@ -61,11 +61,11 @@ rust.unused_imports = "warn"
 
 [dependencies]
 # Quanteon domain crates
-quantcore = { path = "quantcore", version = "0.2.4", features = ["serde", "stats", "rayon"] }
-qdata = { path = "qdata", version = "0.1.2", features = ["storage-memory", "provider-yahoo", "mock"] }
-qallocation = { path = "qallocation", version = "0.1.1" }
-qexec = { path = "qexec", version = "0.1.0" }
-qalibrate = { path = "qalibrate", version = "0.1.0", features = ["mle", "bayesian", "models", "qdata", "qallocation", "qexec", "qvizz"] }
+quantcore = { path = "quantcore", version = "0.2.5", features = ["serde", "stats", "rayon"] }
+qdata = { path = "qdata", version = "0.1.3", features = ["storage-memory", "provider-yahoo", "mock"] }
+qallocation = { path = "qallocation", version = "0.1.3" }
+qexec = { path = "qexec", version = "0.1.1" }
+qalibrate = { path = "qalibrate", version = "0.1.1", features = ["mle", "bayesian", "models", "qdata", "qallocation", "qexec", "qvizz"] }
 qvizz = { path = "qvizz/crates/qvizz", version = "0.1.0", features = ["svg", "plotly", "adapters"] }
 qvizz-adapters = { path = "qvizz/crates/qvizz-adapters", version = "0.1.0", features = ["all-upstream"] }
 

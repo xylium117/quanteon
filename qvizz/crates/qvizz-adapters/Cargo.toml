@@ -12,10 +12,10 @@ workspace = true
 
 [dependencies]
 qvizz-core = { workspace = true }
-quantcore = { path = "../../../quantcore", features = ["serde", "stats"], optional = true }
-qdata = { path = "../../../qdata", default-features = false, features = ["std", "storage-memory"], optional = true }
-qallocation = { path = "../../../qallocation", optional = true }
-qexec = { path = "../../../qexec", optional = true }
+quantcore = { version = "0.2.5", path = "../../../quantcore", features = ["serde", "stats"], optional = true }
+qdata = { version = "0.1.3", path = "../../../qdata", default-features = false, features = ["std", "storage-memory"], optional = true }
+qallocation = { version = "0.1.3", path = "../../../qallocation", optional = true }
+qexec = { version = "0.1.1", path = "../../../qexec", optional = true }
 
 [features]
 default = []
