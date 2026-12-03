@@ -108,14 +108,22 @@ impl CalibrationModel for HestonModel {
 }
 
 impl CharacteristicFunctionModel for HestonModel {
-    fn characteristic_fn(&self, params: &[f64], u_re: f64, u_im: f64, t: f64) -> Result<(f64, f64)> {
+    fn characteristic_fn(
+        &self,
+        params: &[f64],
+        u_re: f64,
+        u_im: f64,
+        t: f64,
+    ) -> Result<(f64, f64)> {
         Ok(heston_cf(params, u_re, u_im, t))
     }
 }
 
 impl PricingModel for HestonModel {
     fn price_option(&self, params: &[f64], obs: &OptionObservation) -> Result<f64> {
-        price_from_cf(obs, |ur, ui| self.characteristic_fn(params, ur, ui, obs.maturity))
+        price_from_cf(obs, |ur, ui| {
+            self.characteristic_fn(params, ur, ui, obs.maturity)
+        })
     }
 
     fn implied_volatility(&self, params: &[f64], obs: &OptionObservation) -> Result<f64> {
@@ -127,7 +135,8 @@ impl PricingModel for HestonModel {
 impl SimulationModel for HestonModel {
     fn simulate(&self, params: &[f64], n_steps: usize, seed: u64) -> Result<Vec<f64>> {
         self.validate_parameters(params)?;
-        let (kappa, theta, sigma, rho, v0) = (params[0], params[1], params[2], params[3], params[4]);
+        let (kappa, theta, sigma, rho, v0) =
+            (params[0], params[1], params[2], params[3], params[4]);
         let dt = 1.0 / 252.0;
         let mut rng = Pcg64::seed_from_u64(seed);
         let norm = Normal::new(0.0, 1.0).expect("valid N(0,1)");
@@ -196,7 +205,13 @@ impl CalibrationModel for BatesModel {
 }
 
 impl CharacteristicFunctionModel for BatesModel {
-    fn characteristic_fn(&self, params: &[f64], u_re: f64, u_im: f64, t: f64) -> Result<(f64, f64)> {
+    fn characteristic_fn(
+        &self,
+        params: &[f64],
+        u_re: f64,
+        u_im: f64,
+        t: f64,
+    ) -> Result<(f64, f64)> {
         let (h_re, h_im) = heston_cf(&params[..5], u_re, u_im, t);
         let h_cf = C64::new(h_re, h_im);
         let j_cf = merton_jump_cf(C64::new(u_re, u_im), params[5], params[6], params[7], t);
@@ -207,7 +222,9 @@ impl CharacteristicFunctionModel for BatesModel {
 
 impl PricingModel for BatesModel {
     fn price_option(&self, params: &[f64], obs: &OptionObservation) -> Result<f64> {
-        price_from_cf(obs, |ur, ui| self.characteristic_fn(params, ur, ui, obs.maturity))
+        price_from_cf(obs, |ur, ui| {
+            self.characteristic_fn(params, ur, ui, obs.maturity)
+        })
     }
 
     fn implied_volatility(&self, params: &[f64], obs: &OptionObservation) -> Result<f64> {
@@ -244,7 +261,8 @@ impl SabrModel {
             + (one_minus_beta * one_minus_beta * log_fk * log_fk) / 24.0
             + (one_minus_beta.powi(4) * log_fk.powi(4)) / 1920.0;
         let t_corr = 1.0
-            + ((one_minus_beta * one_minus_beta * alpha * alpha) / (24.0 * fk.powf(one_minus_beta))
+            + ((one_minus_beta * one_minus_beta * alpha * alpha)
+                / (24.0 * fk.powf(one_minus_beta))
                 + (rho * beta * nu * alpha) / (4.0 * fk_pow)
                 + ((2.0 - 3.0 * rho * rho) * nu * nu) / 24.0)
                 * t;
@@ -337,7 +355,12 @@ impl CalibrationModel for ThreeHalvesModel {
         .expect("valid 3/2 space")
     }
 
-    fn objective(&self, params: &[f64], data: &CalibrationData, _: CalibrationObjective) -> Result<f64> {
+    fn objective(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+        _: CalibrationObjective,
+    ) -> Result<f64> {
         self.validate_parameters(params)?;
         let r = data.as_univariate()?;
         let n = r.len() as f64;
@@ -351,7 +374,8 @@ impl CalibrationModel for ThreeHalvesModel {
 impl SimulationModel for ThreeHalvesModel {
     fn simulate(&self, params: &[f64], n_steps: usize, seed: u64) -> Result<Vec<f64>> {
         self.validate_parameters(params)?;
-        let (kappa, theta, sigma, rho, v0) = (params[0], params[1], params[2], params[3], params[4]);
+        let (kappa, theta, sigma, rho, v0) =
+            (params[0], params[1], params[2], params[3], params[4]);
         let dt = 1.0 / 252.0;
         let mut rng = Pcg64::seed_from_u64(seed);
         let norm = Normal::new(0.0, 1.0).expect("valid N(0,1)");
@@ -394,7 +418,12 @@ impl CalibrationModel for RoughVolatilityModel {
         .expect("valid Rough Volatility space")
     }
 
-    fn objective(&self, params: &[f64], data: &CalibrationData, _: CalibrationObjective) -> Result<f64> {
+    fn objective(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+        _: CalibrationObjective,
+    ) -> Result<f64> {
         self.validate_parameters(params)?;
         let rv = data.as_univariate()?;
         let mean_rv = rv.iter().sum::<f64>() / rv.len().max(1) as f64;
@@ -425,9 +454,10 @@ impl SimulationModel for RoughVolatilityModel {
                 let lag_t = (k as f64 + 0.5) * dt;
                 w_h += lag_t.powf(hurst - 0.5) * drivers[t - k] * dt.sqrt();
             }
-            let var_t = xi0 * (eta * w_h - 0.5 * eta * eta * ((t + 1) as f64 * dt).powf(2.0 * hurst))
-                .clamp(-10.0, 10.0)
-                .exp();
+            let var_t = xi0
+                * (eta * w_h - 0.5 * eta * eta * ((t + 1) as f64 * dt).powf(2.0 * hurst))
+                    .clamp(-10.0, 10.0)
+                    .exp();
             out.push(-0.5 * var_t * dt + (var_t * dt).sqrt() * z1);
         }
         Ok(out)

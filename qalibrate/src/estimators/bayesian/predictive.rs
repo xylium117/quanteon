@@ -36,10 +36,7 @@ pub fn posterior_predictive_check<M: SimulationModel + ?Sized>(
     for (i, params) in posterior_draws.iter().enumerate() {
         let rep = model.simulate(params, n_obs, seed.wrapping_add(i as u64 + 1))?;
         let r_mean = rep.iter().sum::<f64>() / rep.len().max(1) as f64;
-        let r_std = (rep
-            .iter()
-            .map(|&v| (v - r_mean).powi(2))
-            .sum::<f64>()
+        let r_std = (rep.iter().map(|&v| (v - r_mean).powi(2)).sum::<f64>()
             / (rep.len() - 1).max(1) as f64)
             .sqrt();
         if r_mean >= obs_mean {

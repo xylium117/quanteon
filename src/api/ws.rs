@@ -79,7 +79,9 @@ async fn handle_job_socket(mut socket: WebSocket, job_id: String, state: AppStat
     // Send initial snapshot if job exists
     if let Some(info) = state.services.jobs.get(&job_id) {
         let _ = socket
-            .send(Message::Text(serde_json::to_string(&info).unwrap_or_default()))
+            .send(Message::Text(
+                serde_json::to_string(&info).unwrap_or_default(),
+            ))
             .await;
         if matches!(
             info.status,

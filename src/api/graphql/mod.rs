@@ -102,7 +102,10 @@ pub fn router() -> Router<AppState> {
 }
 
 async fn graphql_sdl() -> impl IntoResponse {
-    ([(header::CONTENT_TYPE, "text/plain; charset=utf-8")], GRAPHQL_SDL)
+    (
+        [(header::CONTENT_TYPE, "text/plain; charset=utf-8")],
+        GRAPHQL_SDL,
+    )
 }
 
 async fn graphql_playground() -> impl IntoResponse {
@@ -224,11 +227,31 @@ async fn graphql_handler(
         }
     }
     if q.contains("priceOption") {
-        let spot = req.variables.get("spot").and_then(|v| v.as_f64()).unwrap_or(100.0);
-        let strike = req.variables.get("strike").and_then(|v| v.as_f64()).unwrap_or(100.0);
-        let time = req.variables.get("time").and_then(|v| v.as_f64()).unwrap_or(1.0);
-        let rate = req.variables.get("rate").and_then(|v| v.as_f64()).unwrap_or(0.05);
-        let vol = req.variables.get("volatility").and_then(|v| v.as_f64()).unwrap_or(0.2);
+        let spot = req
+            .variables
+            .get("spot")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(100.0);
+        let strike = req
+            .variables
+            .get("strike")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(100.0);
+        let time = req
+            .variables
+            .get("time")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(1.0);
+        let rate = req
+            .variables
+            .get("rate")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.05);
+        let vol = req
+            .variables
+            .get("volatility")
+            .and_then(|v| v.as_f64())
+            .unwrap_or(0.2);
         let opt = match req.variables.get("optionType").and_then(|v| v.as_str()) {
             Some("put") | Some("Put") => OptionType::EuropeanPut,
             _ => OptionType::EuropeanCall,

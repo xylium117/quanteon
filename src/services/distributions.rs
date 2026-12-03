@@ -3,8 +3,8 @@
 use crate::api::rest::error::{ApiError, ApiResult};
 use crate::api::rest::validation::FitMethod;
 use quantcore::distributions::{
-    Beta, Binomial, Distribution, Exponential, FitOptions, FitResult as CoreFitResult,
-    Gamma, Geometric, LogNormal, NegativeBinomial, Normal, Poisson, Uniform,
+    Beta, Binomial, Distribution, Exponential, FitOptions, FitResult as CoreFitResult, Gamma,
+    Geometric, LogNormal, NegativeBinomial, Normal, Poisson, Uniform,
 };
 use quantcore::rng::{Pcg64, Rng};
 use serde::{Deserialize, Serialize};
@@ -55,13 +55,15 @@ impl DistInstance {
         let get_f64 = |k: &str, default: Option<f64>| -> ApiResult<f64> {
             match params.get(k).and_then(|v| v.as_f64()) {
                 Some(v) => Ok(v),
-                None => default.ok_or_else(|| ApiError::BadRequest(format!("Missing parameter '{}'", k))),
+                None => default
+                    .ok_or_else(|| ApiError::BadRequest(format!("Missing parameter '{}'", k))),
             }
         };
         let get_u64 = |k: &str, default: Option<u64>| -> ApiResult<u64> {
             match params.get(k).and_then(|v| v.as_u64()) {
                 Some(v) => Ok(v),
-                None => default.ok_or_else(|| ApiError::BadRequest(format!("Missing parameter '{}'", k))),
+                None => default
+                    .ok_or_else(|| ApiError::BadRequest(format!("Missing parameter '{}'", k))),
             }
         };
 
@@ -133,7 +135,10 @@ impl DistInstance {
                     .map(Self::NegativeBinomial)
                     .map_err(|e| ApiError::BadRequest(e.to_string()))
             }
-            _ => Err(ApiError::NotFound(format!("Unknown distribution '{}'", name))),
+            _ => Err(ApiError::NotFound(format!(
+                "Unknown distribution '{}'",
+                name
+            ))),
         }
     }
 
@@ -325,7 +330,9 @@ impl DistributionService {
         method: FitMethod,
     ) -> ApiResult<FitResult> {
         if data.len() < 2 {
-            return Err(ApiError::BadRequest("Need at least 2 observations to fit".to_string()));
+            return Err(ApiError::BadRequest(
+                "Need at least 2 observations to fit".to_string(),
+            ));
         }
         let target = candidates.first().map(|s| s.as_str()).unwrap_or("Normal");
         let n = data.len() as f64;
@@ -338,66 +345,76 @@ impl DistributionService {
             compute_se: false,
         };
 
-        let (dist_name, params_json, log_lik, k_params, cdfs): (&str, serde_json::Value, f64, usize, Vec<f64>) =
-            match target.to_lowercase().as_str() {
-                "normal" | "gaussian" => {
-                    let fitted_result: CoreFitResult<Normal> = Normal::fit(data, &options)
-                        .map_err(|e| ApiError::BadRequest(e.to_string()))?;
-                    let fitted = fitted_result.distribution;
-                    let ll: f64 = data.iter().map(|&x| fitted.pdf(x).max(1e-300).ln()).sum();
-                    let cdfs = data.iter().map(|&x| fitted.cdf(x)).collect();
-                    (
-                        "Normal",
-                        serde_json::json!({ "mean": fitted.mean(), "std_dev": fitted.std_dev() }),
-                        ll,
-                        2,
-                        cdfs,
-                    )
-                }
-                "lognormal" | "log_normal" => {
-                    let fitted_result: CoreFitResult<LogNormal> = LogNormal::fit(data, &options)
-                        .map_err(|e| ApiError::BadRequest(e.to_string()))?;
-                    let fitted = fitted_result.distribution;
-                    let ll: f64 = data.iter().map(|&x| fitted.pdf(x).max(1e-300).ln()).sum();
-                    let cdfs = data.iter().map(|&x| fitted.cdf(x)).collect();
-                    (
-                        "LogNormal",
-                        serde_json::json!({ "mean": fitted.mean(), "variance": fitted.variance() }),
-                        ll,
-                        2,
-                        cdfs,
-                    )
-                }
-                "exponential" => {
-                    let fitted_result: CoreFitResult<Exponential> = Exponential::fit(data, &options)
-                        .map_err(|e| ApiError::BadRequest(e.to_string()))?;
-                    let fitted = fitted_result.distribution;
-                    let ll: f64 = data.iter().map(|&x| fitted.pdf(x).max(1e-300).ln()).sum();
-                    let cdfs = data.iter().map(|&x| fitted.cdf(x)).collect();
-                    (
-                        "Exponential",
-                        serde_json::json!({ "rate": 1.0 / fitted.mean().max(1e-12) }),
-                        ll,
-                        1,
-                        cdfs,
-                    )
-                }
-                "gamma" => {
-                    let fitted_result: CoreFitResult<Gamma> = Gamma::fit(data, &options)
-                        .map_err(|e| ApiError::BadRequest(e.to_string()))?;
-                    let fitted = fitted_result.distribution;
-                    let ll: f64 = data.iter().map(|&x| fitted.pdf(x).max(1e-300).ln()).sum();
-                    let cdfs = data.iter().map(|&x| fitted.cdf(x)).collect();
-                    (
-                        "Gamma",
-                        serde_json::json!({ "mean": fitted.mean(), "variance": fitted.variance() }),
-                        ll,
-                        2,
-                        cdfs,
-                    )
-                }
-                _ => return Err(ApiError::BadRequest(format!("Fitting not supported for '{}'", target))),
-            };
+        let (dist_name, params_json, log_lik, k_params, cdfs): (
+            &str,
+            serde_json::Value,
+            f64,
+            usize,
+            Vec<f64>,
+        ) = match target.to_lowercase().as_str() {
+            "normal" | "gaussian" => {
+                let fitted_result: CoreFitResult<Normal> =
+                    Normal::fit(data, &options).map_err(|e| ApiError::BadRequest(e.to_string()))?;
+                let fitted = fitted_result.distribution;
+                let ll: f64 = data.iter().map(|&x| fitted.pdf(x).max(1e-300).ln()).sum();
+                let cdfs = data.iter().map(|&x| fitted.cdf(x)).collect();
+                (
+                    "Normal",
+                    serde_json::json!({ "mean": fitted.mean(), "std_dev": fitted.std_dev() }),
+                    ll,
+                    2,
+                    cdfs,
+                )
+            }
+            "lognormal" | "log_normal" => {
+                let fitted_result: CoreFitResult<LogNormal> = LogNormal::fit(data, &options)
+                    .map_err(|e| ApiError::BadRequest(e.to_string()))?;
+                let fitted = fitted_result.distribution;
+                let ll: f64 = data.iter().map(|&x| fitted.pdf(x).max(1e-300).ln()).sum();
+                let cdfs = data.iter().map(|&x| fitted.cdf(x)).collect();
+                (
+                    "LogNormal",
+                    serde_json::json!({ "mean": fitted.mean(), "variance": fitted.variance() }),
+                    ll,
+                    2,
+                    cdfs,
+                )
+            }
+            "exponential" => {
+                let fitted_result: CoreFitResult<Exponential> = Exponential::fit(data, &options)
+                    .map_err(|e| ApiError::BadRequest(e.to_string()))?;
+                let fitted = fitted_result.distribution;
+                let ll: f64 = data.iter().map(|&x| fitted.pdf(x).max(1e-300).ln()).sum();
+                let cdfs = data.iter().map(|&x| fitted.cdf(x)).collect();
+                (
+                    "Exponential",
+                    serde_json::json!({ "rate": 1.0 / fitted.mean().max(1e-12) }),
+                    ll,
+                    1,
+                    cdfs,
+                )
+            }
+            "gamma" => {
+                let fitted_result: CoreFitResult<Gamma> =
+                    Gamma::fit(data, &options).map_err(|e| ApiError::BadRequest(e.to_string()))?;
+                let fitted = fitted_result.distribution;
+                let ll: f64 = data.iter().map(|&x| fitted.pdf(x).max(1e-300).ln()).sum();
+                let cdfs = data.iter().map(|&x| fitted.cdf(x)).collect();
+                (
+                    "Gamma",
+                    serde_json::json!({ "mean": fitted.mean(), "variance": fitted.variance() }),
+                    ll,
+                    2,
+                    cdfs,
+                )
+            }
+            _ => {
+                return Err(ApiError::BadRequest(format!(
+                    "Fitting not supported for '{}'",
+                    target
+                )))
+            }
+        };
 
         let aic = 2.0 * (k_params as f64) - 2.0 * log_lik;
         let bic = (k_params as f64) * n.ln() - 2.0 * log_lik;

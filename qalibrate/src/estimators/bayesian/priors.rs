@@ -104,9 +104,11 @@ pub fn log_posterior_unconstrained<M: CalibrationModel + ?Sized>(
     if !lp.is_finite() {
         return Ok(f64::NEG_INFINITY);
     }
-    let obj = problem
-        .model
-        .objective(&x, &problem.data, CalibrationObjective::NegativeLogLikelihood)?;
+    let obj = problem.model.objective(
+        &x,
+        &problem.data,
+        CalibrationObjective::NegativeLogLikelihood,
+    )?;
     if !obj.is_finite() {
         return Ok(f64::NEG_INFINITY);
     }

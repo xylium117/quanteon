@@ -11,10 +11,7 @@ pub struct IdentificationReport {
 }
 
 /// Analyze parameter identification from an estimated covariance matrix.
-pub fn analyze_identification(
-    names: &[String],
-    covariance: &[Vec<f64>],
-) -> IdentificationReport {
+pub fn analyze_identification(names: &[String], covariance: &[Vec<f64>]) -> IdentificationReport {
     let n = covariance.len();
     if n == 0 {
         return IdentificationReport {
@@ -46,15 +43,17 @@ pub fn analyze_identification(
     let mut warnings = Vec::new();
     if let Some(c) = cond {
         if c > 1e6 {
-            warnings.push(format!("Ill-conditioned covariance matrix (cond = {c:.2e})"));
+            warnings.push(format!(
+                "Ill-conditioned covariance matrix (cond = {c:.2e})"
+            ));
         }
     }
 
     let mut corr = vec![vec![0.0_f64; n]; n];
     for i in 0..n {
         for j in 0..n {
-            let denom = (covariance[i][i].max(0.0).sqrt() * covariance[j][j].max(0.0).sqrt())
-                .max(1e-18);
+            let denom =
+                (covariance[i][i].max(0.0).sqrt() * covariance[j][j].max(0.0).sqrt()).max(1e-18);
             let r = (covariance[i][j] / denom).clamp(-1.0, 1.0);
             corr[i][j] = r;
             if i < j && r.abs() > 0.95 {

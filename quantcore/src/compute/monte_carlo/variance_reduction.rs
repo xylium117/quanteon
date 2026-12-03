@@ -590,8 +590,8 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::compute::traits::SdeModel;
     use crate::compute::SimulationConfig;
+    use crate::compute::traits::SdeModel;
 
     struct GbmModel {
         drift: f64,

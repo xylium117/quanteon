@@ -154,11 +154,7 @@ pub fn summarize_posterior(
         let mut flat: Vec<f64> = per_chain.iter().flat_map(|c| c.iter().copied()).collect();
         let n = flat.len().max(1) as f64;
         let mean = flat.iter().sum::<f64>() / n;
-        let var = flat
-            .iter()
-            .map(|&v| (v - mean).powi(2))
-            .sum::<f64>()
-            / (n - 1.0).max(1.0);
+        let var = flat.iter().map(|&v| (v - mean).powi(2)).sum::<f64>() / (n - 1.0).max(1.0);
         let std_dev = var.sqrt();
         flat.sort_by(|a, b| a.total_cmp(b));
 

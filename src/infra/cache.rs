@@ -100,7 +100,10 @@ impl CacheService {
         self.memory.remove(key);
         if let Some(client) = &self.redis {
             if let Ok(mut conn) = client.get_multiplexed_async_connection().await {
-                let _ = redis::cmd("DEL").arg(key).query_async::<_, ()>(&mut conn).await;
+                let _ = redis::cmd("DEL")
+                    .arg(key)
+                    .query_async::<_, ()>(&mut conn)
+                    .await;
             }
         }
     }

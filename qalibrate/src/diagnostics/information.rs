@@ -42,8 +42,8 @@ pub fn compute_waic(pointwise_lls: &[Vec<f64>]) -> Result<f64> {
     for i in 0..n_obs {
         let vals: Vec<f64> = pointwise_lls.iter().map(|row| row[i]).collect();
         let max_v = vals.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-        let log_mean_exp = max_v
-            + (vals.iter().map(|&v| (v - max_v).exp()).sum::<f64>() / s as f64).ln();
+        let log_mean_exp =
+            max_v + (vals.iter().map(|&v| (v - max_v).exp()).sum::<f64>() / s as f64).ln();
         lppd += log_mean_exp;
 
         let mean_v = vals.iter().sum::<f64>() / s as f64;

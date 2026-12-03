@@ -66,9 +66,15 @@ impl fmt::Debug for ServerConfig {
             .field("port", &self.port)
             .field("grpc_port", &self.grpc_port)
             .field("api_version", &self.api_version)
-            .field("jwt_secret", &self.jwt_secret.as_ref().map(|_| "[REDACTED]"))
+            .field(
+                "jwt_secret",
+                &self.jwt_secret.as_ref().map(|_| "[REDACTED]"),
+            )
             .field("redis_url", &self.redis_url.as_ref().map(|_| "[REDACTED]"))
-            .field("database_url", &self.database_url.as_ref().map(|_| "[REDACTED]"))
+            .field(
+                "database_url",
+                &self.database_url.as_ref().map(|_| "[REDACTED]"),
+            )
             .field("max_concurrent_jobs", &self.max_concurrent_jobs)
             .finish()
     }

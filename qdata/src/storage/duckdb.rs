@@ -1,18 +1,17 @@
 //! DuckDB storage (feature-gated).
 
 #[cfg(feature = "storage-duckdb")]
+use async_trait::async_trait;
+#[cfg(feature = "storage-duckdb")]
+use chrono::{DateTime, Utc};
+#[cfg(feature = "storage-duckdb")]
+use duckdb::{Connection, OptionalExt, params};
+#[cfg(feature = "storage-duckdb")]
 use std::collections::HashMap;
 #[cfg(feature = "storage-duckdb")]
 use std::path::{Path, PathBuf};
 #[cfg(feature = "storage-duckdb")]
 use std::sync::Arc;
-#[cfg(feature = "storage-duckdb")]
-
-use async_trait::async_trait;
-#[cfg(feature = "storage-duckdb")]
-use chrono::{DateTime, Utc};
-#[cfg(feature = "storage-duckdb")]
-use duckdb::{params, Connection, OptionalExt};
 #[cfg(feature = "storage-duckdb")]
 use tokio::sync::Mutex;
 #[cfg(feature = "storage-duckdb")]
@@ -21,9 +20,11 @@ use tracing::{debug, info, warn};
 #[cfg(feature = "storage-duckdb")]
 use crate::error::{DataError, Result};
 #[cfg(feature = "storage-duckdb")]
-use crate::types::{Bar, OrderBook, Quote, SymbolInfo, TimeRange, Timeframe, Tick};
+use crate::storage::{
+    QueryOptions, StorageBackend, StorageConfig, StorageStats, TimeSeriesStorage,
+};
 #[cfg(feature = "storage-duckdb")]
-use crate::storage::{QueryOptions, StorageBackend, StorageConfig, StorageStats, TimeSeriesStorage};
+use crate::types::{Bar, OrderBook, Quote, SymbolInfo, Tick, TimeRange, Timeframe};
 
 #[cfg(feature = "storage-duckdb")]
 /// DuckDB storage implementation.
@@ -41,8 +42,9 @@ impl DuckDBStorage {
 
         // Ensure parent directory exists
         if let Some(parent) = db_path.parent() {
-            std::fs::create_dir_all(parent)
-                .map_err(|e| DataError::ConfigError(format!("Failed to create storage directory: {}", e)))?;
+            std::fs::create_dir_all(parent).map_err(|e| {
+                DataError::ConfigError(format!("Failed to create storage directory: {}", e))
+            })?;
         }
 
         let conn = Connection::open(&db_path)
@@ -65,7 +67,8 @@ impl DuckDBStorage {
         let conn = self.conn.blocking_lock();
 
         // Bars table
-        conn.execute_batch(r#"
+        conn.execute_batch(
+            r#"
             CREATE TABLE IF NOT EXISTS bars (
                 symbol VARCHAR NOT NULL,
                 exchange VARCHAR NOT NULL,
@@ -85,10 +88,13 @@ impl DuckDBStorage {
 
             CREATE INDEX IF NOT EXISTS idx_bars_symbol_timeframe ON bars (symbol, timeframe);
             CREATE INDEX IF NOT EXISTS idx_bars_timestamp ON bars (timestamp);
-        "#).map_err(|e| DataError::StorageError(format!("Failed to create bars table: {}", e)))?;
+        "#,
+        )
+        .map_err(|e| DataError::StorageError(format!("Failed to create bars table: {}", e)))?;
 
         // Ticks table
-        conn.execute_batch(r#"
+        conn.execute_batch(
+            r#"
             CREATE TABLE IF NOT EXISTS ticks (
                 symbol VARCHAR NOT NULL,
                 exchange VARCHAR NOT NULL,
@@ -102,10 +108,13 @@ impl DuckDBStorage {
             );
 
             CREATE INDEX IF NOT EXISTS idx_ticks_symbol_timestamp ON ticks (symbol, timestamp);
-        "#).map_err(|e| DataError::StorageError(format!("Failed to create ticks table: {}", e)))?;
+        "#,
+        )
+        .map_err(|e| DataError::StorageError(format!("Failed to create ticks table: {}", e)))?;
 
         // Quotes table
-        conn.execute_batch(r#"
+        conn.execute_batch(
+            r#"
             CREATE TABLE IF NOT EXISTS quotes (
                 symbol VARCHAR NOT NULL,
                 exchange VARCHAR NOT NULL,
@@ -120,7 +129,9 @@ impl DuckDBStorage {
             );
 
             CREATE INDEX IF NOT EXISTS idx_quotes_symbol_timestamp ON quotes (symbol, timestamp);
-        "#).map_err(|e| DataError::StorageError(format!("Failed to create quotes table: {}", e)))?;
+        "#,
+        )
+        .map_err(|e| DataError::StorageError(format!("Failed to create quotes table: {}", e)))?;
 
         // Order books table
         conn.execute_batch(r#"
@@ -138,7 +149,8 @@ impl DuckDBStorage {
         "#).map_err(|e| DataError::StorageError(format!("Failed to create order_books table: {}", e)))?;
 
         // Symbol info table
-        conn.execute_batch(r#"
+        conn.execute_batch(
+            r#"
             CREATE TABLE IF NOT EXISTS symbol_info (
                 symbol VARCHAR PRIMARY KEY,
                 exchange VARCHAR NOT NULL,
@@ -157,7 +169,11 @@ impl DuckDBStorage {
                 option_type VARCHAR,
                 underlying VARCHAR
             );
-        "#).map_err(|e| DataError::StorageError(format!("Failed to create symbol_info table: {}", e)))?;
+        "#,
+        )
+        .map_err(|e| {
+            DataError::StorageError(format!("Failed to create symbol_info table: {}", e))
+        })?;
 
         Ok(())
     }
@@ -196,41 +212,56 @@ impl TimeSeriesStorage for DuckDBStorage {
         let mut stats = StorageStats::default();
 
         // Count bars
-        stats.total_bars = conn.query_row("SELECT COUNT(*) FROM bars", [], |row| row.get(0))
+        stats.total_bars = conn
+            .query_row("SELECT COUNT(*) FROM bars", [], |row| row.get(0))
             .unwrap_or(0);
 
         // Count ticks
-        stats.total_ticks = conn.query_row("SELECT COUNT(*) FROM ticks", [], |row| row.get(0))
+        stats.total_ticks = conn
+            .query_row("SELECT COUNT(*) FROM ticks", [], |row| row.get(0))
             .unwrap_or(0);
 
         // Count quotes
-        stats.total_quotes = conn.query_row("SELECT COUNT(*) FROM quotes", [], |row| row.get(0))
+        stats.total_quotes = conn
+            .query_row("SELECT COUNT(*) FROM quotes", [], |row| row.get(0))
             .unwrap_or(0);
 
         // Unique symbols
-        stats.unique_symbols = conn.query_row("SELECT COUNT(DISTINCT symbol) FROM bars", [], |row| row.get(0))
+        stats.unique_symbols = conn
+            .query_row("SELECT COUNT(DISTINCT symbol) FROM bars", [], |row| {
+                row.get(0)
+            })
             .unwrap_or(0);
 
         // Unique timeframes
-        stats.unique_timeframes = conn.query_row("SELECT COUNT(DISTINCT timeframe) FROM bars", [], |row| row.get(0))
+        stats.unique_timeframes = conn
+            .query_row("SELECT COUNT(DISTINCT timeframe) FROM bars", [], |row| {
+                row.get(0)
+            })
             .unwrap_or(0);
 
         // Timestamp range
-        let earliest: Option<String> = conn.query_row(
-            "SELECT MIN(timestamp) FROM bars", [], |row| row.get(0)
-        ).optional().unwrap_or(None).flatten();
+        let earliest: Option<String> = conn
+            .query_row("SELECT MIN(timestamp) FROM bars", [], |row| row.get(0))
+            .optional()
+            .unwrap_or(None)
+            .flatten();
 
-        let latest: Option<String> = conn.query_row(
-            "SELECT MAX(timestamp) FROM bars", [], |row| row.get(0)
-        ).optional().unwrap_or(None).flatten();
+        let latest: Option<String> = conn
+            .query_row("SELECT MAX(timestamp) FROM bars", [], |row| row.get(0))
+            .optional()
+            .unwrap_or(None)
+            .flatten();
 
         if let Some(ts) = earliest {
             stats.earliest_timestamp = DateTime::parse_from_rfc3339(&ts)
-                .map(|dt| dt.with_timezone(&Utc)).ok();
+                .map(|dt| dt.with_timezone(&Utc))
+                .ok();
         }
         if let Some(ts) = latest {
             stats.latest_timestamp = DateTime::parse_from_rfc3339(&ts)
-                .map(|dt| dt.with_timezone(&Utc)).ok();
+                .map(|dt| dt.with_timezone(&Utc))
+                .ok();
         }
 
         // Database file size
@@ -249,7 +280,9 @@ impl TimeSeriesStorage for DuckDBStorage {
         }
 
         let conn = self.conn.lock().await;
-        let tx = conn.transaction().map_err(|e| DataError::StorageError(e.to_string()))?;
+        let tx = conn
+            .transaction()
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
 
         let mut written = 0;
         for bar in bars {
@@ -282,7 +315,8 @@ impl TimeSeriesStorage for DuckDBStorage {
             written += 1;
         }
 
-        tx.commit().map_err(|e| DataError::StorageError(e.to_string()))?;
+        tx.commit()
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
         debug!("Written {} bars to DuckDB", written);
         Ok(written)
     }
@@ -301,10 +335,8 @@ impl TimeSeriesStorage for DuckDBStorage {
              FROM bars WHERE symbol = ? AND timeframe = ?"
         );
 
-        let mut params: Vec<Box<dyn duckdb::ToSql>> = vec![
-            Box::new(symbol.to_string()),
-            Box::new(tf_str.clone()),
-        ];
+        let mut params: Vec<Box<dyn duckdb::ToSql>> =
+            vec![Box::new(symbol.to_string()), Box::new(tf_str.clone())];
 
         if let Some(range) = &options.time_range {
             query.push_str(" AND timestamp >= ? AND timestamp < ?");
@@ -312,7 +344,11 @@ impl TimeSeriesStorage for DuckDBStorage {
             params.push(Box::new(range.end.to_rfc3339()));
         }
 
-        query.push_str(if options.ascending { " ORDER BY timestamp ASC" } else { " ORDER BY timestamp DESC" });
+        query.push_str(if options.ascending {
+            " ORDER BY timestamp ASC"
+        } else {
+            " ORDER BY timestamp DESC"
+        });
 
         if let Some(limit) = options.limit {
             query.push_str(&format!(" LIMIT {}", limit));
@@ -322,24 +358,28 @@ impl TimeSeriesStorage for DuckDBStorage {
             query.push_str(&format!(" OFFSET {}", options.offset));
         }
 
-        let mut stmt = conn.prepare(&query).map_err(|e| DataError::StorageError(e.to_string()))?;
+        let mut stmt = conn
+            .prepare(&query)
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
         let params_ref: Vec<&dyn duckdb::ToSql> = params.iter().map(|p| p.as_ref()).collect();
 
-        let bars_iter = stmt.query_map(&params_ref[..], |row| {
-            Ok(Bar::new(
-                row.get(0)?,
-                row.get(1)?,
-                Self::str_to_timeframe(&row.get::<_, String>(2)?),
-                DateTime::parse_from_rfc3339(&row.get::<_, String>(3)?)
-                    .map(|dt| dt.with_timezone(&Utc))
-                    .unwrap_or_else(|_| Utc::now()),
-                crate::types::Price::from_scaled(row.get(4)?),
-                crate::types::Price::from_scaled(row.get(5)?),
-                crate::types::Price::from_scaled(row.get(6)?),
-                crate::types::Price::from_scaled(row.get(7)?),
-                crate::types::Volume::from_scaled(row.get(8)?),
-            ))
-        }).map_err(|e| DataError::StorageError(e.to_string()))?;
+        let bars_iter = stmt
+            .query_map(&params_ref[..], |row| {
+                Ok(Bar::new(
+                    row.get(0)?,
+                    row.get(1)?,
+                    Self::str_to_timeframe(&row.get::<_, String>(2)?),
+                    DateTime::parse_from_rfc3339(&row.get::<_, String>(3)?)
+                        .map(|dt| dt.with_timezone(&Utc))
+                        .unwrap_or_else(|_| Utc::now()),
+                    crate::types::Price::from_scaled(row.get(4)?),
+                    crate::types::Price::from_scaled(row.get(5)?),
+                    crate::types::Price::from_scaled(row.get(6)?),
+                    crate::types::Price::from_scaled(row.get(7)?),
+                    crate::types::Volume::from_scaled(row.get(8)?),
+                ))
+            })
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
 
         let mut bars = Vec::new();
         for bar in bars_iter {
@@ -391,13 +431,15 @@ impl TimeSeriesStorage for DuckDBStorage {
     async fn get_timeframes(&self, symbol: &str) -> Result<Vec<Timeframe>> {
         let conn = self.conn.lock().await;
 
-        let mut stmt = conn.prepare(
-            "SELECT DISTINCT timeframe FROM bars WHERE symbol = ?"
-        ).map_err(|e| DataError::StorageError(e.to_string()))?;
+        let mut stmt = conn
+            .prepare("SELECT DISTINCT timeframe FROM bars WHERE symbol = ?")
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
 
-        let timeframes = stmt.query_map(params![symbol], |row| {
-            Ok(Self::str_to_timeframe(&row.get::<_, String>(0)?))
-        }).map_err(|e| DataError::StorageError(e.to_string()))?;
+        let timeframes = stmt
+            .query_map(params![symbol], |row| {
+                Ok(Self::str_to_timeframe(&row.get::<_, String>(0)?))
+            })
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
 
         let mut result = Vec::new();
         for tf in timeframes {
@@ -410,11 +452,12 @@ impl TimeSeriesStorage for DuckDBStorage {
     async fn get_symbols(&self) -> Result<Vec<String>> {
         let conn = self.conn.lock().await;
 
-        let mut stmt = conn.prepare(
-            "SELECT DISTINCT symbol FROM bars ORDER BY symbol"
-        ).map_err(|e| DataError::StorageError(e.to_string()))?;
+        let mut stmt = conn
+            .prepare("SELECT DISTINCT symbol FROM bars ORDER BY symbol")
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
 
-        let symbols = stmt.query_map([], |row| row.get(0))
+        let symbols = stmt
+            .query_map([], |row| row.get(0))
             .map_err(|e| DataError::StorageError(e.to_string()))?;
 
         let mut result = Vec::new();
@@ -433,7 +476,9 @@ impl TimeSeriesStorage for DuckDBStorage {
         }
 
         let conn = self.conn.lock().await;
-        let tx = conn.transaction().map_err(|e| DataError::StorageError(e.to_string()))?;
+        let tx = conn
+            .transaction()
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
 
         let mut written = 0;
         for tick in ticks {
@@ -457,25 +502,23 @@ impl TimeSeriesStorage for DuckDBStorage {
                     trade_id,
                     aggressor,
                 ],
-            ).map_err(|e| DataError::StorageError(e.to_string()))?;
+            )
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
 
             written += 1;
         }
 
-        tx.commit().map_err(|e| DataError::StorageError(e.to_string()))?;
+        tx.commit()
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
         Ok(written)
     }
 
-    async fn read_ticks(
-        &self,
-        symbol: &str,
-        options: &QueryOptions,
-    ) -> Result<Vec<Tick>> {
+    async fn read_ticks(&self, symbol: &str, options: &QueryOptions) -> Result<Vec<Tick>> {
         let conn = self.conn.lock().await;
 
         let mut query = String::from(
             "SELECT symbol, exchange, timestamp, price, volume, direction, trade_id, aggressor
-             FROM ticks WHERE symbol = ?"
+             FROM ticks WHERE symbol = ?",
         );
 
         let mut params: Vec<Box<dyn duckdb::ToSql>> = vec![Box::new(symbol.to_string())];
@@ -486,7 +529,11 @@ impl TimeSeriesStorage for DuckDBStorage {
             params.push(Box::new(range.end.to_rfc3339()));
         }
 
-        query.push_str(if options.ascending { " ORDER BY timestamp ASC" } else { " ORDER BY timestamp DESC" });
+        query.push_str(if options.ascending {
+            " ORDER BY timestamp ASC"
+        } else {
+            " ORDER BY timestamp DESC"
+        });
 
         if let Some(limit) = options.limit {
             query.push_str(&format!(" LIMIT {}", limit));
@@ -496,35 +543,39 @@ impl TimeSeriesStorage for DuckDBStorage {
             query.push_str(&format!(" OFFSET {}", options.offset));
         }
 
-        let mut stmt = conn.prepare(&query).map_err(|e| DataError::StorageError(e.to_string()))?;
+        let mut stmt = conn
+            .prepare(&query)
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
         let params_ref: Vec<&dyn duckdb::ToSql> = params.iter().map(|p| p.as_ref()).collect();
 
-        let ticks_iter = stmt.query_map(&params_ref[..], |row| {
-            let direction_str: String = row.get(5)?;
-            let direction = match direction_str.as_str() {
-                "Buy" => crate::types::TradeDirection::Buy,
-                "Sell" => crate::types::TradeDirection::Sell,
-                _ => crate::types::TradeDirection::Unknown,
-            };
+        let ticks_iter = stmt
+            .query_map(&params_ref[..], |row| {
+                let direction_str: String = row.get(5)?;
+                let direction = match direction_str.as_str() {
+                    "Buy" => crate::types::TradeDirection::Buy,
+                    "Sell" => crate::types::TradeDirection::Sell,
+                    _ => crate::types::TradeDirection::Unknown,
+                };
 
-            let aggressor_str: String = row.get(7)?;
-            let aggressor = match aggressor_str.as_str() {
-                "bid" => Some(crate::types::Side::Bid),
-                "ask" => Some(crate::types::Side::Ask),
-                _ => None,
-            };
+                let aggressor_str: String = row.get(7)?;
+                let aggressor = match aggressor_str.as_str() {
+                    "bid" => Some(crate::types::Side::Bid),
+                    "ask" => Some(crate::types::Side::Ask),
+                    _ => None,
+                };
 
-            Ok(crate::types::Tick::new(
-                row.get(0)?,
-                row.get(1)?,
-                DateTime::parse_from_rfc3339(&row.get::<_, String>(2)?)
-                    .map(|dt| dt.with_timezone(&Utc))
-                    .unwrap_or_else(|_| Utc::now()),
-                crate::types::Price::from_scaled(row.get(3)?),
-                crate::types::Volume::from_scaled(row.get(4)?),
-                direction,
-            ))
-        }).map_err(|e| DataError::StorageError(e.to_string()))?;
+                Ok(crate::types::Tick::new(
+                    row.get(0)?,
+                    row.get(1)?,
+                    DateTime::parse_from_rfc3339(&row.get::<_, String>(2)?)
+                        .map(|dt| dt.with_timezone(&Utc))
+                        .unwrap_or_else(|_| Utc::now()),
+                    crate::types::Price::from_scaled(row.get(3)?),
+                    crate::types::Volume::from_scaled(row.get(4)?),
+                    direction,
+                ))
+            })
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
 
         let mut ticks = Vec::new();
         for tick in ticks_iter {
@@ -538,17 +589,15 @@ impl TimeSeriesStorage for DuckDBStorage {
         Ok(ticks)
     }
 
-    async fn delete_ticks(
-        &self,
-        symbol: &str,
-        range: &TimeRange,
-    ) -> Result<usize> {
+    async fn delete_ticks(&self, symbol: &str, range: &TimeRange) -> Result<usize> {
         let conn = self.conn.lock().await;
 
-        let deleted = conn.execute(
-            "DELETE FROM ticks WHERE symbol = ? AND timestamp >= ? AND timestamp < ?",
-            params![symbol, range.start.to_rfc3339(), range.end.to_rfc3339()],
-        ).map_err(|e| DataError::StorageError(e.to_string()))?;
+        let deleted = conn
+            .execute(
+                "DELETE FROM ticks WHERE symbol = ? AND timestamp >= ? AND timestamp < ?",
+                params![symbol, range.start.to_rfc3339(), range.end.to_rfc3339()],
+            )
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
 
         Ok(deleted)
     }
@@ -561,7 +610,9 @@ impl TimeSeriesStorage for DuckDBStorage {
         }
 
         let conn = self.conn.lock().await;
-        let tx = conn.transaction().map_err(|e| DataError::StorageError(e.to_string()))?;
+        let tx = conn
+            .transaction()
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
 
         let mut written = 0;
         for quote in quotes {
@@ -589,7 +640,8 @@ impl TimeSeriesStorage for DuckDBStorage {
             written += 1;
         }
 
-        tx.commit().map_err(|e| DataError::StorageError(e.to_string()))?;
+        tx.commit()
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
         Ok(written)
     }
 
@@ -620,11 +672,7 @@ impl TimeSeriesStorage for DuckDBStorage {
         Ok(result)
     }
 
-    async fn read_quotes(
-        &self,
-        symbol: &str,
-        options: &QueryOptions,
-    ) -> Result<Vec<Quote>> {
+    async fn read_quotes(&self, symbol: &str, options: &QueryOptions) -> Result<Vec<Quote>> {
         let conn = self.conn.lock().await;
 
         let mut query = String::from(
@@ -640,7 +688,11 @@ impl TimeSeriesStorage for DuckDBStorage {
             params.push(Box::new(range.end.to_rfc3339()));
         }
 
-        query.push_str(if options.ascending { " ORDER BY timestamp ASC" } else { " ORDER BY timestamp DESC" });
+        query.push_str(if options.ascending {
+            " ORDER BY timestamp ASC"
+        } else {
+            " ORDER BY timestamp DESC"
+        });
 
         if let Some(limit) = options.limit {
             query.push_str(&format!(" LIMIT {}", limit));
@@ -650,22 +702,26 @@ impl TimeSeriesStorage for DuckDBStorage {
             query.push_str(&format!(" OFFSET {}", options.offset));
         }
 
-        let mut stmt = conn.prepare(&query).map_err(|e| DataError::StorageError(e.to_string()))?;
+        let mut stmt = conn
+            .prepare(&query)
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
         let params_ref: Vec<&dyn duckdb::ToSql> = params.iter().map(|p| p.as_ref()).collect();
 
-        let quotes_iter = stmt.query_map(&params_ref[..], |row| {
-            Ok(Quote::new(
-                row.get(0)?,
-                row.get(1)?,
-                DateTime::parse_from_rfc3339(&row.get::<_, String>(2)?)
-                    .map(|dt| dt.with_timezone(&Utc))
-                    .unwrap_or_else(|_| Utc::now()),
-                crate::types::Price::from_scaled(row.get(3)?),
-                crate::types::Volume::from_scaled(row.get(4)?),
-                crate::types::Price::from_scaled(row.get(5)?),
-                crate::types::Volume::from_scaled(row.get(6)?),
-            ))
-        }).map_err(|e| DataError::StorageError(e.to_string()))?;
+        let quotes_iter = stmt
+            .query_map(&params_ref[..], |row| {
+                Ok(Quote::new(
+                    row.get(0)?,
+                    row.get(1)?,
+                    DateTime::parse_from_rfc3339(&row.get::<_, String>(2)?)
+                        .map(|dt| dt.with_timezone(&Utc))
+                        .unwrap_or_else(|_| Utc::now()),
+                    crate::types::Price::from_scaled(row.get(3)?),
+                    crate::types::Volume::from_scaled(row.get(4)?),
+                    crate::types::Price::from_scaled(row.get(5)?),
+                    crate::types::Volume::from_scaled(row.get(6)?),
+                ))
+            })
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
 
         let mut quotes = Vec::new();
         for quote in quotes_iter {
@@ -685,8 +741,10 @@ impl TimeSeriesStorage for DuckDBStorage {
         let conn = self.conn.lock().await;
         let timestamp_str = order_book.timestamp.to_rfc3339();
 
-        let bids_json = serde_json::to_string(&order_book.bids).map_err(|e| DataError::StorageError(e.to_string()))?;
-        let asks_json = serde_json::to_string(&order_book.asks).map_err(|e| DataError::StorageError(e.to_string()))?;
+        let bids_json = serde_json::to_string(&order_book.bids)
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
+        let asks_json = serde_json::to_string(&order_book.asks)
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
 
         conn.execute(
             r#"
@@ -701,7 +759,8 @@ impl TimeSeriesStorage for DuckDBStorage {
                 asks_json,
                 order_book.sequence.map(|v| v as i64),
             ],
-        ).map_err(|e| DataError::StorageError(e.to_string()))?;
+        )
+        .map_err(|e| DataError::StorageError(e.to_string()))?;
 
         Ok(())
     }
@@ -821,41 +880,58 @@ impl TimeSeriesStorage for DuckDBStorage {
             "SELECT symbol, exchange, name, asset_class, base_currency, quote_currency, tick_size, lot_size, max_order_size, trading_hours, active, contract_type, expiration, strike, option_type, underlying FROM symbol_info"
         ).map_err(|e| DataError::StorageError(e.to_string()))?;
 
-        let infos = stmt.query_map([], |row| {
-            let asset_class_str: String = row.get(3)?;
-            let asset_class = match asset_class_str.as_str() {
-                "Equity" => crate::types::AssetClass::Equity,
-                "Etf" => crate::types::AssetClass::Etf,
-                "Forex" => crate::types::AssetClass::Forex,
-                "Crypto" => crate::types::AssetClass::Crypto,
-                "Futures" => crate::types::AssetClass::Futures,
-                "Options" => crate::types::AssetClass::Options,
-                "Bond" => crate::types::AssetClass::Bond,
-                "Commodity" => crate::types::AssetClass::Commodity,
-                "Index" => crate::types::AssetClass::Index,
-                "MutualFund" => crate::types::AssetClass::MutualFund,
-                _ => crate::types::AssetClass::Other,
-            };
+        let infos = stmt
+            .query_map([], |row| {
+                let asset_class_str: String = row.get(3)?;
+                let asset_class = match asset_class_str.as_str() {
+                    "Equity" => crate::types::AssetClass::Equity,
+                    "Etf" => crate::types::AssetClass::Etf,
+                    "Forex" => crate::types::AssetClass::Forex,
+                    "Crypto" => crate::types::AssetClass::Crypto,
+                    "Futures" => crate::types::AssetClass::Futures,
+                    "Options" => crate::types::AssetClass::Options,
+                    "Bond" => crate::types::AssetClass::Bond,
+                    "Commodity" => crate::types::AssetClass::Commodity,
+                    "Index" => crate::types::AssetClass::Index,
+                    "MutualFund" => crate::types::AssetClass::MutualFund,
+                    _ => crate::types::AssetClass::Other,
+                };
 
-            Ok(SymbolInfo {
-                symbol: row.get(0)?,
-                exchange: row.get(1)?,
-                name: row.get(2)?,
-                asset_class,
-                base_currency: row.get(4)?,
-                quote_currency: row.get(5)?,
-                tick_size: row.get::<_, Option<i64>>(6)?.map(crate::types::Price::from_scaled),
-                lot_size: row.get::<_, Option<i64>>(7)?.map(crate::types::Volume::from_scaled),
-                max_order_size: row.get::<_, Option<i64>>(8)?.map(crate::types::Volume::from_scaled),
-                trading_hours: row.get(9)?,
-                active: row.get(10)?,
-                contract_type: row.get::<_, Option<String>>(11)?.and_then(|s| s.parse().ok()),
-                expiration: row.get::<_, Option<String>>(12)?.and_then(|s| DateTime::parse_from_rfc3339(&s).ok()).map(|dt| dt.with_timezone(&Utc)),
-                strike: row.get::<_, Option<i64>>(13)?.map(crate::types::Price::from_scaled),
-                option_type: row.get::<_, Option<String>>(14)?.and_then(|s| s.parse().ok()),
-                underlying: row.get(15)?,
+                Ok(SymbolInfo {
+                    symbol: row.get(0)?,
+                    exchange: row.get(1)?,
+                    name: row.get(2)?,
+                    asset_class,
+                    base_currency: row.get(4)?,
+                    quote_currency: row.get(5)?,
+                    tick_size: row
+                        .get::<_, Option<i64>>(6)?
+                        .map(crate::types::Price::from_scaled),
+                    lot_size: row
+                        .get::<_, Option<i64>>(7)?
+                        .map(crate::types::Volume::from_scaled),
+                    max_order_size: row
+                        .get::<_, Option<i64>>(8)?
+                        .map(crate::types::Volume::from_scaled),
+                    trading_hours: row.get(9)?,
+                    active: row.get(10)?,
+                    contract_type: row
+                        .get::<_, Option<String>>(11)?
+                        .and_then(|s| s.parse().ok()),
+                    expiration: row
+                        .get::<_, Option<String>>(12)?
+                        .and_then(|s| DateTime::parse_from_rfc3339(&s).ok())
+                        .map(|dt| dt.with_timezone(&Utc)),
+                    strike: row
+                        .get::<_, Option<i64>>(13)?
+                        .map(crate::types::Price::from_scaled),
+                    option_type: row
+                        .get::<_, Option<String>>(14)?
+                        .and_then(|s| s.parse().ok()),
+                    underlying: row.get(15)?,
+                })
             })
-        }).map_err(|e| DataError::StorageError(e.to_string()))?;
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
 
         let mut result = Vec::new();
         for info in infos {
@@ -869,8 +945,10 @@ impl TimeSeriesStorage for DuckDBStorage {
 
     async fn compact(&self) -> Result<()> {
         let conn = self.conn.lock().await;
-        conn.execute("PRAGMA optimize", []).map_err(|e| DataError::StorageError(e.to_string()))?;
-        conn.execute("VACUUM", []).map_err(|e| DataError::StorageError(e.to_string()))?;
+        conn.execute("PRAGMA optimize", [])
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
+        conn.execute("VACUUM", [])
+            .map_err(|e| DataError::StorageError(e.to_string()))?;
         Ok(())
     }
 
@@ -893,7 +971,9 @@ pub struct DuckDBStorage;
 #[cfg(not(feature = "storage-duckdb"))]
 impl DuckDBStorage {
     pub fn new(_path: &str, _config: crate::storage::StorageConfig) -> crate::error::Result<Self> {
-        Err(crate::error::DataError::ConfigError("storage-duckdb feature not enabled".to_string()))
+        Err(crate::error::DataError::ConfigError(
+            "storage-duckdb feature not enabled".to_string(),
+        ))
     }
 }
 
@@ -941,7 +1021,10 @@ mod tests {
         let written = storage.write_bars(&bars).await.unwrap();
         assert_eq!(written, 2);
 
-        let read = storage.read_bars("AAPL", Timeframe::Minute1, &QueryOptions::default()).await.unwrap();
+        let read = storage
+            .read_bars("AAPL", Timeframe::Minute1, &QueryOptions::default())
+            .await
+            .unwrap();
         assert_eq!(read.len(), 2);
         assert_eq!(read[0].close.to_f64(), 150.0);
         assert_eq!(read[1].close.to_f64(), 151.0);

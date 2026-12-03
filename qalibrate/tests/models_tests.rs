@@ -4,9 +4,9 @@ use std::sync::Arc;
 
 use qalibrate::models::{
     BatesModel, BivariateCopula, ClaytonCopula, Egarch11, Figarch, FrankCopula, GaussianCopula,
-    GjrGarch11, GumbelCopula, HarRv, HestonModel, HjmModel, KouJumpDiffusion,
-    MertonJumpDiffusion, NelsonSiegelModel, RoughVolatilityModel, SabrModel, SmithWilsonModel,
-    StudentTCopula, SvenssonModel, TermStructureModel, ThreeHalvesModel, VineCopula,
+    GjrGarch11, GumbelCopula, HarRv, HestonModel, HjmModel, KouJumpDiffusion, MertonJumpDiffusion,
+    NelsonSiegelModel, RoughVolatilityModel, SabrModel, SmithWilsonModel, StudentTCopula,
+    SvenssonModel, TermStructureModel, ThreeHalvesModel, VineCopula,
 };
 use qalibrate::{
     CalibrationData, CalibrationModel, CalibrationObjective, CalibrationProblem,
@@ -16,7 +16,9 @@ use qalibrate::{
 
 #[test]
 fn test_volatility_and_sv_models() {
-    let returns = vec![0.01, -0.02, 0.015, -0.005, 0.02, -0.012, 0.008, -0.018, 0.01, 0.005];
+    let returns = vec![
+        0.01, -0.02, 0.015, -0.005, 0.02, -0.012, 0.008, -0.018, 0.01, 0.005,
+    ];
     let data = CalibrationData::univariate(returns);
     for m in [
         Arc::new(Egarch11) as Arc<dyn CalibrationModel>,
@@ -24,14 +26,28 @@ fn test_volatility_and_sv_models() {
         Arc::new(Figarch::default()),
     ] {
         let p = m.parameter_space().initial_values();
-        let obj = m.objective(&p, &data, CalibrationObjective::NegativeLogLikelihood).unwrap();
+        let obj = m
+            .objective(&p, &data, CalibrationObjective::NegativeLogLikelihood)
+            .unwrap();
         assert!(obj.is_finite());
     }
 
-    let rv: Vec<f64> = (0..40).map(|i| 0.0002 + 0.00005 * (i as f64 * 0.3).sin()).collect();
+    let rv: Vec<f64> = (0..40)
+        .map(|i| 0.0002 + 0.00005 * (i as f64 * 0.3).sin())
+        .collect();
     let har = HarRv;
     let hp = har.parameter_space().initial_values();
-    assert!(har.objective(&hp, &CalibrationData::RealizedVolatility { rv, timestamps_ms: None }, CalibrationObjective::LeastSquares).unwrap().is_finite());
+    assert!(har
+        .objective(
+            &hp,
+            &CalibrationData::RealizedVolatility {
+                rv,
+                timestamps_ms: None
+            },
+            CalibrationObjective::LeastSquares
+        )
+        .unwrap()
+        .is_finite());
 
     // Heston & Bates CF + Pricing
     let obs = OptionObservation {
@@ -54,7 +70,9 @@ fn test_volatility_and_sv_models() {
     assert!(HestonModel::feller_margin(&h_params) > 0.0);
 
     let bates = BatesModel;
-    let b_price = bates.price_option(&bates.parameter_space().initial_values(), &obs).unwrap();
+    let b_price = bates
+        .price_option(&bates.parameter_space().initial_values(), &obs)
+        .unwrap();
     assert!(b_price > 0.0 && b_price < 100.0);
 
     // SABR calibration against synthetic smile
@@ -65,11 +83,17 @@ fn test_volatility_and_sv_models() {
         .map(|&k| {
             let mut o = obs.clone();
             o.strike = k;
-            o.implied_vol = Some(SabrModel::hagan_iv(&true_sabr, 100.0 * 0.05_f64.exp(), k, 1.0));
+            o.implied_vol = Some(SabrModel::hagan_iv(
+                &true_sabr,
+                100.0 * 0.05_f64.exp(),
+                k,
+                1.0,
+            ));
             o
         })
         .collect();
-    let sabr_prob = CalibrationProblem::new(Arc::new(SabrModel), CalibrationData::options(obs_list)).unwrap();
+    let sabr_prob =
+        CalibrationProblem::new(Arc::new(SabrModel), CalibrationData::options(obs_list)).unwrap();
     let sabr_res = MLEEstimator::new()
         .with_solver(SolverKind::NelderMead)
         .estimate(&sabr_prob)
@@ -77,14 +101,39 @@ fn test_volatility_and_sv_models() {
     assert!(sabr_res.objective_value < 1e-4);
 
     // 3/2 & Rough Volatility simulation
-    assert_eq!(ThreeHalvesModel.simulate(&ThreeHalvesModel.parameter_space().initial_values(), 50, 7).unwrap().len(), 50);
-    assert_eq!(RoughVolatilityModel.simulate(&RoughVolatilityModel.parameter_space().initial_values(), 50, 7).unwrap().len(), 50);
+    assert_eq!(
+        ThreeHalvesModel
+            .simulate(&ThreeHalvesModel.parameter_space().initial_values(), 50, 7)
+            .unwrap()
+            .len(),
+        50
+    );
+    assert_eq!(
+        RoughVolatilityModel
+            .simulate(
+                &RoughVolatilityModel.parameter_space().initial_values(),
+                50,
+                7
+            )
+            .unwrap()
+            .len(),
+        50
+    );
 
     // Merton & Kou jump diffusion
     let merton = MertonJumpDiffusion;
-    assert!(merton.price_option(&merton.parameter_space().initial_values(), &obs).unwrap() > 0.0);
+    assert!(
+        merton
+            .price_option(&merton.parameter_space().initial_values(), &obs)
+            .unwrap()
+            > 0.0
+    );
     let kou = KouJumpDiffusion;
-    assert!(kou.price_option(&kou.parameter_space().initial_values(), &obs).unwrap() > 0.0);
+    assert!(
+        kou.price_option(&kou.parameter_space().initial_values(), &obs)
+            .unwrap()
+            > 0.0
+    );
 }
 
 #[test]
@@ -104,8 +153,12 @@ fn test_term_structure_and_copulas() {
     let res = MLEEstimator::new().estimate(&prob).unwrap();
     assert!(res.objective_value < 1e-7);
 
-    assert!(SvenssonModel.discount_factor(&SvenssonModel.parameter_space().initial_values(), 5.0) < 1.0);
-    assert!(SmithWilsonModel.forward_rate(&SmithWilsonModel.parameter_space().initial_values(), 10.0).is_finite());
+    assert!(
+        SvenssonModel.discount_factor(&SvenssonModel.parameter_space().initial_values(), 5.0) < 1.0
+    );
+    assert!(SmithWilsonModel
+        .forward_rate(&SmithWilsonModel.parameter_space().initial_values(), 10.0)
+        .is_finite());
     assert!(HjmModel.zero_rate(&HjmModel.parameter_space().initial_values(), 5.0) >= 0.0);
 
     // Copulas

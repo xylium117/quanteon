@@ -6,14 +6,20 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use reqwest::{Client, header::{HeaderMap, HeaderValue, USER_AGENT}};
+use futures::{Stream, StreamExt};
+use reqwest::{
+    Client,
+    header::{HeaderMap, HeaderValue, USER_AGENT},
+};
 use serde_json::Value;
 use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
-use futures::{Stream, StreamExt};
 
 use crate::error::{DataError, Result};
 use crate::providers::{DataProvider, ProviderCapability, ProviderConfig};
-use crate::types::{AssetClass, Bar, OrderBook, OrderBookLevel, Quote, SymbolInfo, TimeRange, Timeframe, Tick, TradeDirection, Volume, Price};
+use crate::types::{
+    AssetClass, Bar, OrderBook, OrderBookLevel, Price, Quote, SymbolInfo, Tick, TimeRange,
+    Timeframe, TradeDirection, Volume,
+};
 
 /// Polygon.io API endpoints.
 const POLYGON_BASE_URL: &str = "https://api.polygon.io";
@@ -28,14 +34,13 @@ pub struct PolygonProvider {
 impl PolygonProvider {
     /// Create a new Polygon.io provider.
     pub fn new(config: ProviderConfig) -> Result<Self> {
-        let api_key = config.api_key.clone()
+        let api_key = config
+            .api_key
+            .clone()
             .ok_or_else(|| DataError::auth("polygon", "API key required"))?;
 
         let mut headers = HeaderMap::new();
-        headers.insert(
-            USER_AGENT,
-            HeaderValue::from_static("qdata/0.1"),
-        );
+        headers.insert(USER_AGENT, HeaderValue::from_static("qdata/0.1"));
 
         let client = Client::builder()
             .default_headers(headers)
@@ -76,14 +81,21 @@ impl PolygonProvider {
     }
 
     /// Parse Polygon aggregates response to bars.
-    fn parse_aggregates(&self, symbol: &str, data: &Value, timeframe: Timeframe) -> Result<Vec<Bar>> {
-        let results = data["results"].as_array()
+    fn parse_aggregates(
+        &self,
+        symbol: &str,
+        data: &Value,
+        timeframe: Timeframe,
+    ) -> Result<Vec<Bar>> {
+        let results = data["results"]
+            .as_array()
             .ok_or_else(|| DataError::parse("polygon", "Missing results in aggregates response"))?;
 
         let mut bars = Vec::with_capacity(results.len());
 
         for result in results {
-            let timestamp_ms = result["t"].as_i64()
+            let timestamp_ms = result["t"]
+                .as_i64()
                 .ok_or_else(|| DataError::parse("polygon", "Invalid timestamp"))?;
             let timestamp = DateTime::from_timestamp_millis(timestamp_ms)
                 .ok_or_else(|| DataError::parse("polygon", "Invalid timestamp value"))?;
@@ -150,8 +162,7 @@ impl PolygonProvider {
             TradeDirection::Unknown
         };
 
-        let timestamp = DateTime::from_timestamp_nanos(timestamp_ns)
-            .unwrap_or_else(|| Utc::now());
+        let timestamp = DateTime::from_timestamp_nanos(timestamp_ns).unwrap_or_else(|| Utc::now());
 
         Ok(Tick::new(
             symbol.to_string(),
@@ -165,9 +176,11 @@ impl PolygonProvider {
 
     /// Parse Polygon order book.
     fn parse_order_book(&self, symbol: &str, data: &Value) -> Result<OrderBook> {
-        let bids = data["bids"].as_array()
+        let bids = data["bids"]
+            .as_array()
             .ok_or_else(|| DataError::parse("polygon", "Missing bids"))?;
-        let asks = data["asks"].as_array()
+        let asks = data["asks"]
+            .as_array()
             .ok_or_else(|| DataError::parse("polygon", "Missing asks"))?;
 
         let mut bid_levels = Vec::new();
@@ -233,7 +246,9 @@ impl DataProvider for PolygonProvider {
     async fn health_check(&self) -> crate::providers::ProviderHealth {
         match self.get_quote("AAPL").await {
             Ok(_) => crate::providers::ProviderHealth::Healthy,
-            Err(e) if e.to_string().contains("rate limit") => crate::providers::ProviderHealth::Degraded,
+            Err(e) if e.to_string().contains("rate limit") => {
+                crate::providers::ProviderHealth::Degraded
+            }
             Err(_) => crate::providers::ProviderHealth::Unhealthy,
         }
     }
@@ -245,13 +260,18 @@ impl DataProvider for PolygonProvider {
         range: &TimeRange,
         limit: Option<usize>,
     ) -> Result<Vec<Bar>> {
-        let (multiplier, timespan) = Self::timeframe_to_polygon(timeframe)
-            .ok_or_else(|| DataError::unsupported("polygon", &format!("Timeframe {:?}", timeframe)))?;
+        let (multiplier, timespan) = Self::timeframe_to_polygon(timeframe).ok_or_else(|| {
+            DataError::unsupported("polygon", &format!("Timeframe {:?}", timeframe))
+        })?;
 
         let polygon_symbol = Self::normalize_symbol(symbol);
-        let endpoint = format!("/v2/aggs/ticker/{}/range/{}/{}/{}",
-            polygon_symbol, multiplier, timespan,
-            range.start.format("%Y-%m-%d"));
+        let endpoint = format!(
+            "/v2/aggs/ticker/{}/range/{}/{}/{}",
+            polygon_symbol,
+            multiplier,
+            timespan,
+            range.start.format("%Y-%m-%d")
+        );
 
         let mut params = HashMap::new();
         params.insert("adjusted", "true".to_string());
@@ -262,12 +282,21 @@ impl DataProvider for PolygonProvider {
         params.insert("to", range.end.format("%Y-%m-%d").to_string());
 
         let url = self.build_url(&endpoint);
-        let response = self.client.get(&url).query(&params).send().await.map_err(|e| DataError::from(e))?;
+        let response = self
+            .client
+            .get(&url)
+            .query(&params)
+            .send()
+            .await
+            .map_err(|e| DataError::from(e))?;
         let status = response.status();
 
         if !status.is_success() {
             let text = response.text().await.unwrap_or_default();
-            return Err(DataError::http(status.as_u16(), format!("Polygon aggregates error: {}", text)));
+            return Err(DataError::http(
+                status.as_u16(),
+                format!("Polygon aggregates error: {}", text),
+            ));
         }
 
         let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
@@ -294,11 +323,19 @@ impl DataProvider for PolygonProvider {
         let endpoint = format!("/v2/last/nbbo/{}", polygon_symbol);
         let url = self.build_url(&endpoint);
 
-        let response = self.client.get(&url).send().await.map_err(|e| DataError::from(e))?;
+        let response = self
+            .client
+            .get(&url)
+            .send()
+            .await
+            .map_err(|e| DataError::from(e))?;
         let status = response.status();
 
         if !status.is_success() {
-            return Err(DataError::http(status.as_u16(), format!("Polygon quote error: {}", status)));
+            return Err(DataError::http(
+                status.as_u16(),
+                format!("Polygon quote error: {}", status),
+            ));
         }
 
         let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
@@ -318,11 +355,20 @@ impl DataProvider for PolygonProvider {
         params.insert("sort", "desc".to_string());
 
         let url = self.build_url(&endpoint);
-        let response = self.client.get(&url).query(&params).send().await.map_err(|e| DataError::from(e))?;
+        let response = self
+            .client
+            .get(&url)
+            .query(&params)
+            .send()
+            .await
+            .map_err(|e| DataError::from(e))?;
         let status = response.status();
 
         if !status.is_success() {
-            return Err(DataError::http(status.as_u16(), format!("Polygon trades error: {}", status)));
+            return Err(DataError::http(
+                status.as_u16(),
+                format!("Polygon trades error: {}", status),
+            ));
         }
 
         let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
@@ -331,7 +377,8 @@ impl DataProvider for PolygonProvider {
             return Err(DataError::provider("polygon", error));
         }
 
-        let results = data["results"].as_array()
+        let results = data["results"]
+            .as_array()
             .ok_or_else(|| DataError::parse("polygon", "Missing results in trades response"))?;
 
         let mut ticks = Vec::with_capacity(results.len());
@@ -355,11 +402,20 @@ impl DataProvider for PolygonProvider {
         params.insert("limit", "100".to_string());
 
         let url = self.build_url(endpoint);
-        let response = self.client.get(&url).query(&params).send().await.map_err(|e| DataError::from(e))?;
+        let response = self
+            .client
+            .get(&url)
+            .query(&params)
+            .send()
+            .await
+            .map_err(|e| DataError::from(e))?;
         let status = response.status();
 
         if !status.is_success() {
-            return Err(DataError::http(status.as_u16(), format!("Polygon tickers error: {}", status)));
+            return Err(DataError::http(
+                status.as_u16(),
+                format!("Polygon tickers error: {}", status),
+            ));
         }
 
         let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
@@ -368,7 +424,8 @@ impl DataProvider for PolygonProvider {
             return Err(DataError::provider("polygon", error));
         }
 
-        let results = data["results"].as_array()
+        let results = data["results"]
+            .as_array()
             .ok_or_else(|| DataError::parse("polygon", "Missing results in tickers response"))?;
 
         let mut symbols = Vec::new();
@@ -410,7 +467,8 @@ impl DataProvider for PolygonProvider {
 
     async fn get_symbol_info(&self, symbol: &str) -> Result<SymbolInfo> {
         let results = self.search_symbols(symbol).await?;
-        results.into_iter()
+        results
+            .into_iter()
             .find(|s| s.symbol.eq_ignore_ascii_case(symbol))
             .ok_or_else(|| DataError::invalid_symbol("polygon", symbol, "Symbol not found"))
     }
@@ -419,7 +477,8 @@ impl DataProvider for PolygonProvider {
         &self,
         symbols: Vec<String>,
     ) -> Result<Pin<Box<dyn Stream<Item = Result<Tick>> + Send>>> {
-        let tickers: Vec<String> = symbols.iter()
+        let tickers: Vec<String> = symbols
+            .iter()
             .map(|s| format!("T.{}", Self::normalize_symbol(s)))
             .collect();
 
@@ -429,32 +488,38 @@ impl DataProvider for PolygonProvider {
         });
 
         let url = format!("{}?apiKey={}", POLYGON_WS_URL, self.api_key);
-        let (ws_stream, _) = connect_async(&url).await.map_err(|e| DataError::WebSocketError(e.to_string()))?;
+        let (ws_stream, _) = connect_async(&url)
+            .await
+            .map_err(|e| DataError::WebSocketError(e.to_string()))?;
 
-        let stream = ws_stream.filter_map(move |msg| {
-            async move {
-                match msg {
-                    Ok(Message::Text(text)) => {
-                        if let Ok(data) = serde_json::from_str::<Value>(&text) {
-                            if let Some(events) = data.as_array() {
-                                for event in events {
-                                    if event["ev"] == "T" {
-                                        if let Some(symbol) = event["sym"].as_str() {
-                                            if let Ok(tick) = PolygonProvider::parse_trade_static(symbol, event) {
-                                                return Some(Ok(tick));
-                                            }
+        let stream = ws_stream.filter_map(move |msg| async move {
+            match msg {
+                Ok(Message::Text(text)) => {
+                    if let Ok(data) = serde_json::from_str::<Value>(&text) {
+                        if let Some(events) = data.as_array() {
+                            for event in events {
+                                if event["ev"] == "T" {
+                                    if let Some(symbol) = event["sym"].as_str() {
+                                        if let Ok(tick) =
+                                            PolygonProvider::parse_trade_static(symbol, event)
+                                        {
+                                            return Some(Ok(tick));
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                    Ok(Message::Close(_)) => return Some(Err(DataError::WebSocketError("Connection closed".to_string()))),
-                    Err(e) => return Some(Err(DataError::WebSocketError(e.to_string()))),
-                    _ => {}
                 }
-                None
+                Ok(Message::Close(_)) => {
+                    return Some(Err(DataError::WebSocketError(
+                        "Connection closed".to_string(),
+                    )));
+                }
+                Err(e) => return Some(Err(DataError::WebSocketError(e.to_string()))),
+                _ => {}
             }
+            None
         });
 
         // Send subscription after connection
@@ -481,8 +546,7 @@ impl PolygonProvider {
             TradeDirection::Unknown
         };
 
-        let timestamp = DateTime::from_timestamp_nanos(timestamp_ns)
-            .unwrap_or_else(|| Utc::now());
+        let timestamp = DateTime::from_timestamp_nanos(timestamp_ns).unwrap_or_else(|| Utc::now());
 
         Ok(Tick::new(
             symbol.to_string(),
@@ -531,8 +595,17 @@ mod tests {
 
     #[test]
     fn test_timeframe_mapping() {
-        assert_eq!(PolygonProvider::timeframe_to_polygon(Timeframe::Minute1), Some((1, "minute")));
-        assert_eq!(PolygonProvider::timeframe_to_polygon(Timeframe::Hour1), Some((1, "hour")));
-        assert_eq!(PolygonProvider::timeframe_to_polygon(Timeframe::Day1), Some((1, "day")));
+        assert_eq!(
+            PolygonProvider::timeframe_to_polygon(Timeframe::Minute1),
+            Some((1, "minute"))
+        );
+        assert_eq!(
+            PolygonProvider::timeframe_to_polygon(Timeframe::Hour1),
+            Some((1, "hour"))
+        );
+        assert_eq!(
+            PolygonProvider::timeframe_to_polygon(Timeframe::Day1),
+            Some((1, "day"))
+        );
     }
 }

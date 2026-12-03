@@ -11,7 +11,7 @@ use tracing::{debug, info};
 
 use crate::error::{DataError, Result};
 use crate::types::{
-    AssetClass, Bar, MarketEvent, OrderBook, Quote, SymbolInfo, TimeRange, Timeframe, Tick,
+    AssetClass, Bar, MarketEvent, OrderBook, Quote, SymbolInfo, Tick, TimeRange, Timeframe,
 };
 
 /// Provider capability flags.
@@ -176,18 +176,12 @@ pub trait DataProvider: Send + Sync {
     }
 
     /// Subscribe to real-time quotes via WebSocket.
-    async fn subscribe_quotes(
-        &self,
-        _symbols: Vec<String>,
-    ) -> Result<QuoteStream> {
+    async fn subscribe_quotes(&self, _symbols: Vec<String>) -> Result<QuoteStream> {
         Err(DataError::unsupported(self.name(), "subscribe_quotes"))
     }
 
     /// Subscribe to real-time trades via WebSocket.
-    async fn subscribe_trades(
-        &self,
-        _symbols: Vec<String>,
-    ) -> Result<TickStream> {
+    async fn subscribe_trades(&self, _symbols: Vec<String>) -> Result<TickStream> {
         Err(DataError::unsupported(self.name(), "subscribe_trades"))
     }
 
@@ -201,10 +195,7 @@ pub trait DataProvider: Send + Sync {
     }
 
     /// Get a unified stream of market events.
-    async fn subscribe_events(
-        &self,
-        _symbols: Vec<String>,
-    ) -> Result<MarketEventStream> {
+    async fn subscribe_events(&self, _symbols: Vec<String>) -> Result<MarketEventStream> {
         Err(DataError::unsupported(self.name(), "subscribe_events"))
     }
 }
@@ -387,7 +378,10 @@ impl ProviderFactory {
             "twelve_data" => Self::create_twelve_data(config),
             #[cfg(feature = "mock")]
             "mock" => Self::create_mock(config),
-            _ => Err(DataError::provider(name, "Unknown provider or feature not enabled")),
+            _ => Err(DataError::provider(
+                name,
+                "Unknown provider or feature not enabled",
+            )),
         }
     }
 
@@ -409,20 +403,20 @@ impl ProviderFactory {
 }
 
 // Provider implementations
-#[cfg(feature = "provider-yahoo")]
-pub mod yahoo;
+#[cfg(feature = "provider-alpha_vantage")]
+pub mod alpha_vantage;
 #[cfg(feature = "provider-binance")]
 pub mod binance;
 #[cfg(feature = "provider-coinbase")]
 pub mod coinbase;
-#[cfg(feature = "provider-alpha_vantage")]
-pub mod alpha_vantage;
+#[cfg(feature = "mock")]
+pub mod mock;
 #[cfg(feature = "provider-polygon")]
 pub mod polygon;
 #[cfg(feature = "provider-twelve_data")]
 pub mod twelve_data;
-#[cfg(feature = "mock")]
-pub mod mock;
+#[cfg(feature = "provider-yahoo")]
+pub mod yahoo;
 
 #[cfg(test)]
 mod tests {

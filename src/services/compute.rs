@@ -130,11 +130,26 @@ impl ComputeService {
                 min,
                 max,
                 percentiles: vec![
-                    Percentile { percentile: 5.0, value: pct(5.0) },
-                    Percentile { percentile: 25.0, value: pct(25.0) },
-                    Percentile { percentile: 50.0, value: pct(50.0) },
-                    Percentile { percentile: 75.0, value: pct(75.0) },
-                    Percentile { percentile: 95.0, value: pct(95.0) },
+                    Percentile {
+                        percentile: 5.0,
+                        value: pct(5.0),
+                    },
+                    Percentile {
+                        percentile: 25.0,
+                        value: pct(25.0),
+                    },
+                    Percentile {
+                        percentile: 50.0,
+                        value: pct(50.0),
+                    },
+                    Percentile {
+                        percentile: 75.0,
+                        value: pct(75.0),
+                    },
+                    Percentile {
+                        percentile: 95.0,
+                        value: pct(95.0),
+                    },
                 ],
             },
         })

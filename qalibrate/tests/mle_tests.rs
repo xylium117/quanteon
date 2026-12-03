@@ -29,7 +29,12 @@ impl CalibrationModel for NormalModel {
         ])
         .unwrap()
     }
-    fn objective(&self, params: &[f64], data: &CalibrationData, _: CalibrationObjective) -> qalibrate::Result<f64> {
+    fn objective(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+        _: CalibrationObjective,
+    ) -> qalibrate::Result<f64> {
         let xs = data.as_univariate()?;
         let (mu, sig) = (params[0], params[1]);
         let d = Normal::new(mu, sig).unwrap();
@@ -48,10 +53,11 @@ fn test_mle_normal_recovery_gradient_profile_and_multistart() {
 
     // Gradient check
     let p_test = [1.8, 1.5];
-    let num_grad = qalibrate::estimators::mle::gradients::central_difference_gradient(&p_test, |x| {
-        problem.evaluate(x)
-    })
-    .unwrap();
+    let num_grad =
+        qalibrate::estimators::mle::gradients::central_difference_gradient(&p_test, |x| {
+            problem.evaluate(x)
+        })
+        .unwrap();
     let rel_err = check_gradient(&p_test, &num_grad, |x| problem.evaluate(x)).unwrap();
     assert!(rel_err < 1e-10);
 

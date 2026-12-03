@@ -376,7 +376,7 @@ mod tests {
 
         for i in 0..10 {
             equity *= 1.01; // 1% per period
-            // Add cash flow at day 5 (after return for day 5 is applied)
+                            // Add cash flow at day 5 (after return for day 5 is applied)
             if i == 5 {
                 equity += 100_000.0;
             }

@@ -61,11 +61,7 @@ pub fn run_multi_start<M: CalibrationModel + ?Sized>(
         match r {
             Ok(run) if run.value.is_finite() => {
                 ok_count += 1;
-                if best
-                    .as_ref()
-                    .map(|b| run.value < b.value)
-                    .unwrap_or(true)
-                {
+                if best.as_ref().map(|b| run.value < b.value).unwrap_or(true) {
                     best = Some(run);
                 }
             }

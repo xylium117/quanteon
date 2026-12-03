@@ -59,10 +59,9 @@ pub mod qexec_adapter {
     /// Convert `qexec::types::EquityPoint` into log-returns for post-backtest model calibration.
     pub fn returns_from_equity(points: &[qexec::types::EquityPoint]) -> Result<CalibrationData> {
         if points.len() < 2 {
-            return Err(CalibrationError::InvalidData(
-                "Need >= 2 equity points".to_string(),
-            )
-            .into());
+            return Err(
+                CalibrationError::InvalidData("Need >= 2 equity points".to_string()).into(),
+            );
         }
         let mut returns = Vec::with_capacity(points.len() - 1);
         let mut ts = Vec::with_capacity(points.len() - 1);

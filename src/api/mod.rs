@@ -10,5 +10,7 @@ pub mod rest;
 pub mod ws;
 
 pub use auth::{ApiKeyInfo, AuthConfig, AuthService, JwtClaims};
-pub use rate_limit::{CostModel, RateLimitExceeded, RateLimitInfo, RateLimiter, RedisRateLimiter, TokenBucketLimiter};
+pub use rate_limit::{
+    CostModel, RateLimitExceeded, RateLimitInfo, RateLimiter, RedisRateLimiter, TokenBucketLimiter,
+};
 pub use rest::{create_router, AppState};

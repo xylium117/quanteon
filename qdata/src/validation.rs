@@ -262,11 +262,10 @@ impl DataValidator {
         invalid_indices: &mut std::collections::HashSet<usize>,
     ) -> Result<()> {
         for i in 1..bars.len() {
-            if bars[i].timestamp <= bars[i - 1].timestamp
-                && invalid_indices.insert(i) {
-                    quality.out_of_order_records += 1;
-                    quality.invalid_records += 1;
-                }
+            if bars[i].timestamp <= bars[i - 1].timestamp && invalid_indices.insert(i) {
+                quality.out_of_order_records += 1;
+                quality.invalid_records += 1;
+            }
         }
         Ok(())
     }
@@ -373,10 +372,9 @@ impl DataValidator {
         invalid_indices: &mut std::collections::HashSet<usize>,
     ) -> Result<()> {
         for (i, bar) in bars.iter().enumerate() {
-            if !bar.is_valid()
-                && invalid_indices.insert(i) {
-                    quality.invalid_records += 1;
-                }
+            if !bar.is_valid() && invalid_indices.insert(i) {
+                quality.invalid_records += 1;
+            }
         }
         Ok(())
     }
@@ -399,11 +397,10 @@ impl DataValidator {
 
         for i in 1..bars.len() {
             let gap = bars[i].timestamp - bars[i - 1].timestamp;
-            if gap > max_gap
-                && invalid_indices.insert(i) {
-                    quality.missing_records += 1;
-                    quality.invalid_records += 1;
-                }
+            if gap > max_gap && invalid_indices.insert(i) {
+                quality.missing_records += 1;
+                quality.invalid_records += 1;
+            }
         }
         Ok(())
     }
@@ -428,10 +425,9 @@ impl DataValidator {
         };
 
         for (i, &is_outlier) in outliers.iter().enumerate() {
-            if is_outlier
-                && invalid_indices.insert(i) {
-                    quality.invalid_records += 1;
-                }
+            if is_outlier && invalid_indices.insert(i) {
+                quality.invalid_records += 1;
+            }
         }
         Ok(())
     }

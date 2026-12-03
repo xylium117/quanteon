@@ -20,14 +20,14 @@ use async_trait::async_trait;
 #[cfg(feature = "storage-parquet")]
 use chrono::{DateTime, Utc};
 #[cfg(feature = "storage-parquet")]
-use object_store::{local::LocalFileSystem, ObjectStore, path::Path as ObjectPath};
-#[cfg(feature = "storage-parquet"])
+use object_store::{ObjectStore, local::LocalFileSystem, path::Path as ObjectPath};
+#[cfg(feature = "storage-parquet")]
 use parquet::arrow::ArrowWriter;
-#[cfg(feature = "storage-parquet"])
+#[cfg(feature = "storage-parquet")]
 use parquet::basic::Compression;
-#[cfg(feature = "storage-parquet"])
+#[cfg(feature = "storage-parquet")]
 use parquet::file::properties::WriterProperties;
-#[cfg(feature = "storage-parquet"])
+#[cfg(feature = "storage-parquet")]
 use tokio::fs;
 #[cfg(feature = "storage-parquet")]
 use tracing::{debug, info, warn};
@@ -35,9 +35,11 @@ use tracing::{debug, info, warn};
 #[cfg(feature = "storage-parquet")]
 use crate::error::{DataError, Result};
 #[cfg(feature = "storage-parquet")]
-use crate::types::{Bar, OrderBook, Quote, SymbolInfo, TimeRange, Timeframe, Tick};
+use crate::storage::{
+    QueryOptions, StorageBackend, StorageConfig, StorageStats, TimeSeriesStorage,
+};
 #[cfg(feature = "storage-parquet")]
-use crate::storage::{QueryOptions, StorageBackend, StorageConfig, StorageStats, TimeSeriesStorage};
+use crate::types::{Bar, OrderBook, Quote, SymbolInfo, Tick, TimeRange, Timeframe};
 
 #[cfg(feature = "storage-parquet")]
 /// Parquet file storage implementation.
@@ -62,7 +64,11 @@ impl ParquetStorage {
             Field::new("symbol", DataType::Utf8, false),
             Field::new("exchange", DataType::Utf8, false),
             Field::new("timeframe", DataType::Utf8, false),
-            Field::new("timestamp", DataType::Timestamp(TimeUnit::Nanosecond, None), false),
+            Field::new(
+                "timestamp",
+                DataType::Timestamp(TimeUnit::Nanosecond, None),
+                false,
+            ),
             Field::new("open", DataType::Int64, false),
             Field::new("high", DataType::Int64, false),
             Field::new("low", DataType::Int64, false),
@@ -75,8 +81,9 @@ impl ParquetStorage {
         ]));
 
         // Ensure base directory exists
-        std::fs::create_dir_all(&base_path)
-            .map_err(|e| DataError::ConfigError(format!("Failed to create storage directory: {}", e)))?;
+        std::fs::create_dir_all(&base_path).map_err(|e| {
+            DataError::ConfigError(format!("Failed to create storage directory: {}", e))
+        })?;
 
         Ok(Self {
             config,
@@ -89,30 +96,31 @@ impl ParquetStorage {
     /// Get the partition path for a symbol/timeframe/date.
     fn partition_path(&self, symbol: &str, timeframe: Timeframe, date: DateTime<Utc>) -> PathBuf {
         match self.config.partition_by {
-            crate::storage::PartitionStrategy::SymbolTimeframeDate => {
-                self.base_path
-                    .join(symbol)
-                    .join(timeframe.name())
-                    .join(date.format("%Y-%m-%d").to_string())
-            }
-            crate::storage::PartitionStrategy::SymbolDate => {
-                self.base_path
-                    .join(symbol)
-                    .join(date.format("%Y-%m-%d").to_string())
-            }
+            crate::storage::PartitionStrategy::SymbolTimeframeDate => self
+                .base_path
+                .join(symbol)
+                .join(timeframe.name())
+                .join(date.format("%Y-%m-%d").to_string()),
+            crate::storage::PartitionStrategy::SymbolDate => self
+                .base_path
+                .join(symbol)
+                .join(date.format("%Y-%m-%d").to_string()),
             crate::storage::PartitionStrategy::Date => {
                 self.base_path.join(date.format("%Y-%m-%d").to_string())
             }
-            crate::storage::PartitionStrategy::None => {
-                self.base_path.join("data")
-            }
+            crate::storage::PartitionStrategy::None => self.base_path.join("data"),
         }
     }
 
     /// Get the file path for a partition.
     fn partition_file(&self, symbol: &str, timeframe: Timeframe, date: DateTime<Utc>) -> PathBuf {
         let dir = self.partition_path(symbol, timeframe, date);
-        let filename = format!("{}-{}-{}.parquet", symbol, timeframe.name(), date.format("%Y%m%d"));
+        let filename = format!(
+            "{}-{}-{}.parquet",
+            symbol,
+            timeframe.name(),
+            date.format("%Y%m%d")
+        );
         dir.join(filename)
     }
 
@@ -121,10 +129,14 @@ impl ParquetStorage {
         let len = bars.len();
 
         let symbols = StringArray::from(bars.iter().map(|b| b.symbol.as_str()).collect::<Vec<_>>());
-        let exchanges = StringArray::from(bars.iter().map(|b| b.exchange.as_str()).collect::<Vec<_>>());
-        let timeframes = StringArray::from(bars.iter().map(|b| b.timeframe.name()).collect::<Vec<_>>());
+        let exchanges =
+            StringArray::from(bars.iter().map(|b| b.exchange.as_str()).collect::<Vec<_>>());
+        let timeframes =
+            StringArray::from(bars.iter().map(|b| b.timeframe.name()).collect::<Vec<_>>());
         let timestamps = TimestampNanosecondArray::from(
-            bars.iter().map(|b| b.timestamp.timestamp_nanos_opt().unwrap_or(0)).collect::<Vec<_>>()
+            bars.iter()
+                .map(|b| b.timestamp.timestamp_nanos_opt().unwrap_or(0))
+                .collect::<Vec<_>>(),
         );
         let opens = Int64Array::from(bars.iter().map(|b| b.open.raw()).collect::<Vec<_>>());
         let highs = Int64Array::from(bars.iter().map(|b| b.high.raw()).collect::<Vec<_>>());
@@ -138,10 +150,12 @@ impl ParquetStorage {
         let vwaps: Vec<Option<i64>> = bars.iter().map(|b| b.vwap.map(|p| p.raw())).collect();
         let vwap_array = Int64Array::from(vwaps);
 
-        let bid_volumes: Vec<Option<i64>> = bars.iter().map(|b| b.bid_volume.map(|v| v.raw())).collect();
+        let bid_volumes: Vec<Option<i64>> =
+            bars.iter().map(|b| b.bid_volume.map(|v| v.raw())).collect();
         let bid_volume_array = Int64Array::from(bid_volumes);
 
-        let ask_volumes: Vec<Option<i64>> = bars.iter().map(|b| b.ask_volume.map(|v| v.raw())).collect();
+        let ask_volumes: Vec<Option<i64>> =
+            bars.iter().map(|b| b.ask_volume.map(|v| v.raw())).collect();
         let ask_volume_array = Int64Array::from(ask_volumes);
 
         RecordBatch::try_new(
@@ -161,18 +175,21 @@ impl ParquetStorage {
                 Arc::new(bid_volume_array),
                 Arc::new(ask_volume_array),
             ],
-        ).map_err(|e| DataError::StorageError(format!("Failed to create record batch: {}", e)))
+        )
+        .map_err(|e| DataError::StorageError(format!("Failed to create record batch: {}", e)))
     }
 
     /// Write a record batch to a parquet file.
     async fn write_batch(&self, path: &Path, batch: RecordBatch) -> Result<()> {
         // Create parent directory
         if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent).await
-                .map_err(|e| DataError::StorageError(format!("Failed to create directory: {}", e)))?;
+            fs::create_dir_all(parent).await.map_err(|e| {
+                DataError::StorageError(format!("Failed to create directory: {}", e))
+            })?;
         }
 
-        let file = fs::File::create(path).await
+        let file = fs::File::create(path)
+            .await
             .map_err(|e| DataError::StorageError(format!("Failed to create file: {}", e)))?;
 
         let compression = match self.config.compression.as_deref() {
@@ -191,10 +208,12 @@ impl ParquetStorage {
         let mut writer = ArrowWriter::try_new(file, self.schema.clone(), Some(props))
             .map_err(|e| DataError::StorageError(format!("Failed to create writer: {}", e)))?;
 
-        writer.write(&batch)
+        writer
+            .write(&batch)
             .map_err(|e| DataError::StorageError(format!("Failed to write batch: {}", e)))?;
 
-        writer.close()
+        writer
+            .close()
             .map_err(|e| DataError::StorageError(format!("Failed to close writer: {}", e)))?;
 
         Ok(())
@@ -206,7 +225,8 @@ impl ParquetStorage {
             return Ok(Vec::new());
         }
 
-        let file = fs::File::open(path).await
+        let file = fs::File::open(path)
+            .await
             .map_err(|e| DataError::StorageError(format!("Failed to open file: {}", e)))?;
 
         let reader = parquet::arrow::ParquetRecordBatchReaderBuilder::try_new(file)
@@ -217,21 +237,74 @@ impl ParquetStorage {
         let mut bars = Vec::new();
 
         for batch in reader {
-            let batch = batch.map_err(|e| DataError::StorageError(format!("Failed to read batch: {}", e)))?;
+            let batch = batch
+                .map_err(|e| DataError::StorageError(format!("Failed to read batch: {}", e)))?;
 
-            let symbols = batch.column(0).as_any().downcast_ref::<StringArray>().unwrap();
-            let exchanges = batch.column(1).as_any().downcast_ref::<StringArray>().unwrap();
-            let timeframes = batch.column(2).as_any().downcast_ref::<StringArray>().unwrap();
-            let timestamps = batch.column(3).as_any().downcast_ref::<TimestampNanosecondArray>().unwrap();
-            let opens = batch.column(4).as_any().downcast_ref::<Int64Array>().unwrap();
-            let highs = batch.column(5).as_any().downcast_ref::<Int64Array>().unwrap();
-            let lows = batch.column(6).as_any().downcast_ref::<Int64Array>().unwrap();
-            let closes = batch.column(7).as_any().downcast_ref::<Int64Array>().unwrap();
-            let volumes = batch.column(8).as_any().downcast_ref::<Int64Array>().unwrap();
-            let trade_counts = batch.column(9).as_any().downcast_ref::<UInt64Array>().unwrap();
-            let vwaps = batch.column(10).as_any().downcast_ref::<Int64Array>().unwrap();
-            let bid_volumes = batch.column(11).as_any().downcast_ref::<Int64Array>().unwrap();
-            let ask_volumes = batch.column(12).as_any().downcast_ref::<Int64Array>().unwrap();
+            let symbols = batch
+                .column(0)
+                .as_any()
+                .downcast_ref::<StringArray>()
+                .unwrap();
+            let exchanges = batch
+                .column(1)
+                .as_any()
+                .downcast_ref::<StringArray>()
+                .unwrap();
+            let timeframes = batch
+                .column(2)
+                .as_any()
+                .downcast_ref::<StringArray>()
+                .unwrap();
+            let timestamps = batch
+                .column(3)
+                .as_any()
+                .downcast_ref::<TimestampNanosecondArray>()
+                .unwrap();
+            let opens = batch
+                .column(4)
+                .as_any()
+                .downcast_ref::<Int64Array>()
+                .unwrap();
+            let highs = batch
+                .column(5)
+                .as_any()
+                .downcast_ref::<Int64Array>()
+                .unwrap();
+            let lows = batch
+                .column(6)
+                .as_any()
+                .downcast_ref::<Int64Array>()
+                .unwrap();
+            let closes = batch
+                .column(7)
+                .as_any()
+                .downcast_ref::<Int64Array>()
+                .unwrap();
+            let volumes = batch
+                .column(8)
+                .as_any()
+                .downcast_ref::<Int64Array>()
+                .unwrap();
+            let trade_counts = batch
+                .column(9)
+                .as_any()
+                .downcast_ref::<UInt64Array>()
+                .unwrap();
+            let vwaps = batch
+                .column(10)
+                .as_any()
+                .downcast_ref::<Int64Array>()
+                .unwrap();
+            let bid_volumes = batch
+                .column(11)
+                .as_any()
+                .downcast_ref::<Int64Array>()
+                .unwrap();
+            let ask_volumes = batch
+                .column(12)
+                .as_any()
+                .downcast_ref::<Int64Array>()
+                .unwrap();
 
             for i in 0..batch.num_rows() {
                 let timestamp_ns = timestamps.value(i);
@@ -245,7 +318,9 @@ impl ParquetStorage {
                 }
 
                 let timeframe_str = timeframes.value(i);
-                let timeframe = timeframe_str.parse::<Timeframe>().unwrap_or(Timeframe::Minute1);
+                let timeframe = timeframe_str
+                    .parse::<Timeframe>()
+                    .unwrap_or(Timeframe::Minute1);
 
                 bars.push(Bar::new(
                     symbols.value(i).to_string(),
@@ -285,16 +360,28 @@ impl TimeSeriesStorage for ParquetStorage {
         let mut stats = StorageStats::default();
 
         // Walk the directory and count files/estimate size
-        let mut entries = fs::read_dir(&self.base_path).await
+        let mut entries = fs::read_dir(&self.base_path)
+            .await
             .map_err(|e| DataError::StorageError(format!("Failed to read storage dir: {}", e)))?;
 
-        while let Some(entry) = entries.next_entry().await
-            .map_err(|e| DataError::StorageError(format!("Failed to read entry: {}", e)))? {
-            let metadata = entry.metadata().await
+        while let Some(entry) = entries
+            .next_entry()
+            .await
+            .map_err(|e| DataError::StorageError(format!("Failed to read entry: {}", e)))?
+        {
+            let metadata = entry
+                .metadata()
+                .await
                 .map_err(|e| DataError::StorageError(format!("Failed to get metadata: {}", e)))?;
             stats.size_bytes += metadata.len();
 
-            if metadata.is_file() && entry.path().extension().map(|e| e == "parquet").unwrap_or(false) {
+            if metadata.is_file()
+                && entry
+                    .path()
+                    .extension()
+                    .map(|e| e == "parquet")
+                    .unwrap_or(false)
+            {
                 // Could read file metadata for row count
                 stats.total_bars += 1000; // Estimate
             }
@@ -312,7 +399,12 @@ impl TimeSeriesStorage for ParquetStorage {
         let mut partitions: HashMap<PathBuf, Vec<Bar>> = HashMap::new();
 
         for bar in bars {
-            let date = bar.timestamp.date_naive().and_hms_opt(0, 0, 0).unwrap().and_utc();
+            let date = bar
+                .timestamp
+                .date_naive()
+                .and_hms_opt(0, 0, 0)
+                .unwrap()
+                .and_utc();
             let path = self.partition_file(&bar.symbol, bar.timeframe, date);
             partitions.entry(path).or_default().push(bar.clone());
         }
@@ -336,11 +428,13 @@ impl TimeSeriesStorage for ParquetStorage {
         let mut all_bars = Vec::new();
 
         // Determine date range to scan
-        let start_date = options.time_range
+        let start_date = options
+            .time_range
             .as_ref()
             .map(|r| r.start.date_naive())
             .unwrap_or_else(|| Utc::now().date_naive() - chrono::Duration::days(30));
-        let end_date = options.time_range
+        let end_date = options
+            .time_range
             .as_ref()
             .map(|r| r.end.date_naive())
             .unwrap_or_else(|| Utc::now().date_naive());
@@ -351,7 +445,9 @@ impl TimeSeriesStorage for ParquetStorage {
             let path = self.partition_file(symbol, timeframe, date_dt);
 
             if path.exists() {
-                let bars = self.read_partition(&path, options.time_range.as_ref()).await?;
+                let bars = self
+                    .read_partition(&path, options.time_range.as_ref())
+                    .await?;
                 all_bars.extend(bars);
             }
 
@@ -417,12 +513,21 @@ impl TimeSeriesStorage for ParquetStorage {
             return Ok(Vec::new());
         }
 
-        let mut entries = fs::read_dir(&symbol_path).await
+        let mut entries = fs::read_dir(&symbol_path)
+            .await
             .map_err(|e| DataError::StorageError(format!("Failed to read symbol dir: {}", e)))?;
 
-        while let Some(entry) = entries.next_entry().await
-            .map_err(|e| DataError::StorageError(format!("Failed to read entry: {}", e)))? {
-            if entry.file_type().await.map(|ft| ft.is_dir()).unwrap_or(false) {
+        while let Some(entry) = entries
+            .next_entry()
+            .await
+            .map_err(|e| DataError::StorageError(format!("Failed to read entry: {}", e)))?
+        {
+            if entry
+                .file_type()
+                .await
+                .map(|ft| ft.is_dir())
+                .unwrap_or(false)
+            {
                 if let Some(name) = entry.file_name().to_str() {
                     if let Ok(tf) = name.parse::<Timeframe>() {
                         timeframes.insert(tf);
@@ -436,12 +541,21 @@ impl TimeSeriesStorage for ParquetStorage {
 
     async fn get_symbols(&self) -> Result<Vec<String>> {
         let mut symbols = Vec::new();
-        let mut entries = fs::read_dir(&self.base_path).await
+        let mut entries = fs::read_dir(&self.base_path)
+            .await
             .map_err(|e| DataError::StorageError(format!("Failed to read base dir: {}", e)))?;
 
-        while let Some(entry) = entries.next_entry().await
-            .map_err(|e| DataError::StorageError(format!("Failed to read entry: {}", e)))? {
-            if entry.file_type().await.map(|ft| ft.is_dir()).unwrap_or(false) {
+        while let Some(entry) = entries
+            .next_entry()
+            .await
+            .map_err(|e| DataError::StorageError(format!("Failed to read entry: {}", e)))?
+        {
+            if entry
+                .file_type()
+                .await
+                .map(|ft| ft.is_dir())
+                .unwrap_or(false)
+            {
                 if let Some(name) = entry.file_name().to_str() {
                     symbols.push(name.to_string());
                 }
@@ -522,7 +636,9 @@ pub struct ParquetStorage;
 #[cfg(not(feature = "storage-parquet"))]
 impl ParquetStorage {
     pub fn new(_path: &str, _config: crate::storage::StorageConfig) -> crate::error::Result<Self> {
-        Err(crate::error::DataError::ConfigError("storage-parquet feature not enabled".to_string()))
+        Err(crate::error::DataError::ConfigError(
+            "storage-parquet feature not enabled".to_string(),
+        ))
     }
 }
 
@@ -569,7 +685,10 @@ mod tests {
         let written = storage.write_bars(&bars).await.unwrap();
         assert_eq!(written, 2);
 
-        let read = storage.read_bars("AAPL", Timeframe::Minute1, &QueryOptions::default()).await.unwrap();
+        let read = storage
+            .read_bars("AAPL", Timeframe::Minute1, &QueryOptions::default())
+            .await
+            .unwrap();
         assert_eq!(read.len(), 2);
     }
 }

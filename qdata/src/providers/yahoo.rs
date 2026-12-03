@@ -5,12 +5,17 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use reqwest::{Client, header::{HeaderMap, HeaderValue, USER_AGENT}};
+use reqwest::{
+    Client,
+    header::{HeaderMap, HeaderValue, USER_AGENT},
+};
 use serde_json::Value;
 
 use crate::error::{DataError, Result};
 use crate::providers::{DataProvider, ProviderCapability, ProviderConfig};
-use crate::types::{AssetClass, Bar, OrderBook, Quote, SymbolInfo, TimeRange, Timeframe, Tick, Volume, Price};
+use crate::types::{
+    AssetClass, Bar, OrderBook, Price, Quote, SymbolInfo, Tick, TimeRange, Timeframe, Volume,
+};
 
 /// Yahoo Finance API endpoints.
 const YAHOO_CHART_URL: &str = "https://query1.finance.yahoo.com/v8/finance/chart";
@@ -67,8 +72,7 @@ impl YahooProvider {
             | Timeframe::Minute15
             | Timeframe::Minute30
             | Timeframe::Hour1 => "1d",
-            Timeframe::Hour2
-            | Timeframe::Hour4 => "5d",
+            Timeframe::Hour2 | Timeframe::Hour4 => "5d",
             Timeframe::Day1 => "1mo",
             Timeframe::Week1 => "3mo",
             Timeframe::Month1 => "1y",
@@ -77,7 +81,12 @@ impl YahooProvider {
     }
 
     /// Parse Yahoo chart response to bars.
-    fn parse_chart_response(&self, symbol: &str, data: &Value, timeframe: Timeframe) -> Result<Vec<Bar>> {
+    fn parse_chart_response(
+        &self,
+        symbol: &str,
+        data: &Value,
+        timeframe: Timeframe,
+    ) -> Result<Vec<Bar>> {
         let result = data["chart"]["result"]
             .as_array()
             .and_then(|arr| arr.first())
@@ -92,16 +101,28 @@ impl YahooProvider {
             .and_then(|arr| arr.first())
             .ok_or_else(|| DataError::parse("yahoo", "Missing quote indicators"))?;
 
-        let opens = quote["open"].as_array().ok_or_else(|| DataError::parse("yahoo", "Missing opens"))?;
-        let highs = quote["high"].as_array().ok_or_else(|| DataError::parse("yahoo", "Missing highs"))?;
-        let lows = quote["low"].as_array().ok_or_else(|| DataError::parse("yahoo", "Missing lows"))?;
-        let closes = quote["close"].as_array().ok_or_else(|| DataError::parse("yahoo", "Missing closes"))?;
-        let volumes = quote["volume"].as_array().ok_or_else(|| DataError::parse("yahoo", "Missing volumes"))?;
+        let opens = quote["open"]
+            .as_array()
+            .ok_or_else(|| DataError::parse("yahoo", "Missing opens"))?;
+        let highs = quote["high"]
+            .as_array()
+            .ok_or_else(|| DataError::parse("yahoo", "Missing highs"))?;
+        let lows = quote["low"]
+            .as_array()
+            .ok_or_else(|| DataError::parse("yahoo", "Missing lows"))?;
+        let closes = quote["close"]
+            .as_array()
+            .ok_or_else(|| DataError::parse("yahoo", "Missing closes"))?;
+        let volumes = quote["volume"]
+            .as_array()
+            .ok_or_else(|| DataError::parse("yahoo", "Missing volumes"))?;
 
         let mut bars = Vec::with_capacity(timestamps.len());
 
         for i in 0..timestamps.len() {
-            let ts = timestamps[i].as_i64().ok_or_else(|| DataError::parse("yahoo", "Invalid timestamp"))?;
+            let ts = timestamps[i]
+                .as_i64()
+                .ok_or_else(|| DataError::parse("yahoo", "Invalid timestamp"))?;
             let timestamp = DateTime::from_timestamp(ts, 0)
                 .ok_or_else(|| DataError::parse("yahoo", "Invalid timestamp value"))?;
 
@@ -180,7 +201,10 @@ impl YahooProvider {
             }
 
             let exchange = quote["exchange"].as_str().unwrap_or("YAHOO").to_string();
-            let name = quote["longname"].as_str().or(quote["shortname"].as_str()).map(|s| s.to_string());
+            let name = quote["longname"]
+                .as_str()
+                .or(quote["shortname"].as_str())
+                .map(|s| s.to_string());
 
             let asset_class = match quote["quoteType"].as_str() {
                 Some("EQUITY") => AssetClass::Equity,
@@ -268,8 +292,9 @@ impl DataProvider for YahooProvider {
         range: &TimeRange,
         limit: Option<usize>,
     ) -> Result<Vec<Bar>> {
-        let interval = Self::timeframe_to_yahoo_interval(timeframe)
-            .ok_or_else(|| DataError::unsupported("yahoo", &format!("Timeframe {:?}", timeframe)))?;
+        let interval = Self::timeframe_to_yahoo_interval(timeframe).ok_or_else(|| {
+            DataError::unsupported("yahoo", &format!("Timeframe {:?}", timeframe))
+        })?;
 
         let yahoo_range = Self::timeframe_to_yahoo_range(timeframe);
 
@@ -420,10 +445,25 @@ mod tests {
 
     #[test]
     fn test_timeframe_mapping() {
-        assert_eq!(YahooProvider::timeframe_to_yahoo_interval(Timeframe::Minute1), Some("1m"));
-        assert_eq!(YahooProvider::timeframe_to_yahoo_interval(Timeframe::Day1), Some("1d"));
-        assert_eq!(YahooProvider::timeframe_to_yahoo_interval(Timeframe::Week1), Some("1wk"));
-        assert_eq!(YahooProvider::timeframe_to_yahoo_interval(Timeframe::Month1), Some("1mo"));
-        assert_eq!(YahooProvider::timeframe_to_yahoo_interval(Timeframe::Second1), None);
+        assert_eq!(
+            YahooProvider::timeframe_to_yahoo_interval(Timeframe::Minute1),
+            Some("1m")
+        );
+        assert_eq!(
+            YahooProvider::timeframe_to_yahoo_interval(Timeframe::Day1),
+            Some("1d")
+        );
+        assert_eq!(
+            YahooProvider::timeframe_to_yahoo_interval(Timeframe::Week1),
+            Some("1wk")
+        );
+        assert_eq!(
+            YahooProvider::timeframe_to_yahoo_interval(Timeframe::Month1),
+            Some("1mo")
+        );
+        assert_eq!(
+            YahooProvider::timeframe_to_yahoo_interval(Timeframe::Second1),
+            None
+        );
     }
 }

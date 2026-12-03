@@ -6,14 +6,20 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use reqwest::{Client, header::{HeaderMap, HeaderValue, USER_AGENT}};
+use futures::{Stream, StreamExt};
+use reqwest::{
+    Client,
+    header::{HeaderMap, HeaderValue, USER_AGENT},
+};
 use serde_json::Value;
 use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
-use futures::{Stream, StreamExt};
 
 use crate::error::{DataError, Result};
 use crate::providers::{DataProvider, ProviderCapability, ProviderConfig};
-use crate::types::{AssetClass, Bar, OrderBook, OrderBookLevel, Quote, SymbolInfo, TimeRange, Timeframe, Tick, TradeDirection, Volume, Price};
+use crate::types::{
+    AssetClass, Bar, OrderBook, OrderBookLevel, Price, Quote, SymbolInfo, Tick, TimeRange,
+    Timeframe, TradeDirection, Volume,
+};
 
 /// Twelve Data API endpoints.
 const TWELVE_DATA_BASE_URL: &str = "https://api.twelvedata.com";
@@ -28,14 +34,13 @@ pub struct TwelveDataProvider {
 impl TwelveDataProvider {
     /// Create a new Twelve Data provider.
     pub fn new(config: ProviderConfig) -> Result<Self> {
-        let api_key = config.api_key.clone()
+        let api_key = config
+            .api_key
+            .clone()
             .ok_or_else(|| DataError::auth("twelve_data", "API key required"))?;
 
         let mut headers = HeaderMap::new();
-        headers.insert(
-            USER_AGENT,
-            HeaderValue::from_static("qdata/0.1"),
-        );
+        headers.insert(USER_AGENT, HeaderValue::from_static("qdata/0.1"));
 
         let client = Client::builder()
             .default_headers(headers)
@@ -69,30 +74,59 @@ impl TwelveDataProvider {
 
     /// Build request URL with API key.
     fn build_url(&self, endpoint: &str) -> String {
-        format!("{}{}?apikey={}", TWELVE_DATA_BASE_URL, endpoint, self.api_key)
+        format!(
+            "{}{}?apikey={}",
+            TWELVE_DATA_BASE_URL, endpoint, self.api_key
+        )
     }
 
     /// Parse Twelve Data time series response to bars.
-    fn parse_time_series(&self, symbol: &str, data: &Value, timeframe: Timeframe) -> Result<Vec<Bar>> {
-        let values = data["values"].as_array()
+    fn parse_time_series(
+        &self,
+        symbol: &str,
+        data: &Value,
+        timeframe: Timeframe,
+    ) -> Result<Vec<Bar>> {
+        let values = data["values"]
+            .as_array()
             .ok_or_else(|| DataError::parse("twelve_data", "Missing values in response"))?;
 
         let mut bars = Vec::with_capacity(values.len());
 
         for value in values {
-            let datetime_str = value["datetime"].as_str()
+            let datetime_str = value["datetime"]
+                .as_str()
                 .ok_or_else(|| DataError::parse("twelve_data", "Missing datetime"))?;
 
             let timestamp = DateTime::parse_from_rfc3339(datetime_str)
                 .or_else(|_| DateTime::parse_from_str(datetime_str, "%Y-%m-%d %H:%M:%S"))
                 .map(|dt| dt.with_timezone(&Utc))
-                .ok_or_else(|| DataError::parse("twelve_data", &format!("Invalid datetime: {}", datetime_str)))?;
+                .ok_or_else(|| {
+                    DataError::parse(
+                        "twelve_data",
+                        &format!("Invalid datetime: {}", datetime_str),
+                    )
+                })?;
 
-            let open = Price::from_f64(value["open"].as_str().unwrap_or("0").parse().unwrap_or(0.0));
-            let high = Price::from_f64(value["high"].as_str().unwrap_or("0").parse().unwrap_or(0.0));
+            let open =
+                Price::from_f64(value["open"].as_str().unwrap_or("0").parse().unwrap_or(0.0));
+            let high =
+                Price::from_f64(value["high"].as_str().unwrap_or("0").parse().unwrap_or(0.0));
             let low = Price::from_f64(value["low"].as_str().unwrap_or("0").parse().unwrap_or(0.0));
-            let close = Price::from_f64(value["close"].as_str().unwrap_or("0").parse().unwrap_or(0.0));
-            let volume = Volume::from_f64(value["volume"].as_str().unwrap_or("0").parse().unwrap_or(0.0));
+            let close = Price::from_f64(
+                value["close"]
+                    .as_str()
+                    .unwrap_or("0")
+                    .parse()
+                    .unwrap_or(0.0),
+            );
+            let volume = Volume::from_f64(
+                value["volume"]
+                    .as_str()
+                    .unwrap_or("0")
+                    .parse()
+                    .unwrap_or(0.0),
+            );
 
             // Skip zero bars
             if close.is_zero() {
@@ -177,7 +211,9 @@ impl DataProvider for TwelveDataProvider {
     async fn health_check(&self) -> crate::providers::ProviderHealth {
         match self.get_quote("AAPL").await {
             Ok(_) => crate::providers::ProviderHealth::Healthy,
-            Err(e) if e.to_string().contains("rate limit") => crate::providers::ProviderHealth::Degraded,
+            Err(e) if e.to_string().contains("rate limit") => {
+                crate::providers::ProviderHealth::Degraded
+            }
             Err(_) => crate::providers::ProviderHealth::Unhealthy,
         }
     }
@@ -189,8 +225,9 @@ impl DataProvider for TwelveDataProvider {
         range: &TimeRange,
         limit: Option<usize>,
     ) -> Result<Vec<Bar>> {
-        let interval = Self::timeframe_to_interval(timeframe)
-            .ok_or_else(|| DataError::unsupported("twelve_data", &format!("Timeframe {:?}", timeframe)))?;
+        let interval = Self::timeframe_to_interval(timeframe).ok_or_else(|| {
+            DataError::unsupported("twelve_data", &format!("Timeframe {:?}", timeframe))
+        })?;
 
         let td_symbol = Self::normalize_symbol(symbol);
         let endpoint = "/time_series";
@@ -198,18 +235,30 @@ impl DataProvider for TwelveDataProvider {
         let mut params = HashMap::new();
         params.insert("symbol", td_symbol);
         params.insert("interval", interval.to_string());
-        params.insert("outputsize", limit.map(|l| l.to_string()).unwrap_or("100".to_string()));
+        params.insert(
+            "outputsize",
+            limit.map(|l| l.to_string()).unwrap_or("100".to_string()),
+        );
         params.insert("format", "JSON".to_string());
         params.insert("start_date", range.start.format("%Y-%m-%d").to_string());
         params.insert("end_date", range.end.format("%Y-%m-%d").to_string());
 
         let url = self.build_url(endpoint);
-        let response = self.client.get(&url).query(&params).send().await.map_err(|e| DataError::from(e))?;
+        let response = self
+            .client
+            .get(&url)
+            .query(&params)
+            .send()
+            .await
+            .map_err(|e| DataError::from(e))?;
         let status = response.status();
 
         if !status.is_success() {
             let text = response.text().await.unwrap_or_default();
-            return Err(DataError::http(status.as_u16(), format!("Twelve Data time_series error: {}", text)));
+            return Err(DataError::http(
+                status.as_u16(),
+                format!("Twelve Data time_series error: {}", text),
+            ));
         }
 
         let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
@@ -242,11 +291,20 @@ impl DataProvider for TwelveDataProvider {
         let params = [("symbol", td_symbol)];
         let url = self.build_url(endpoint);
 
-        let response = self.client.get(&url).query(&params).send().await.map_err(|e| DataError::from(e))?;
+        let response = self
+            .client
+            .get(&url)
+            .query(&params)
+            .send()
+            .await
+            .map_err(|e| DataError::from(e))?;
         let status = response.status();
 
         if !status.is_success() {
-            return Err(DataError::http(status.as_u16(), format!("Twelve Data quote error: {}", status)));
+            return Err(DataError::http(
+                status.as_u16(),
+                format!("Twelve Data quote error: {}", status),
+            ));
         }
 
         let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
@@ -275,16 +333,26 @@ impl DataProvider for TwelveDataProvider {
         let params = [("symbol", query)];
         let url = self.build_url(endpoint);
 
-        let response = self.client.get(&url).query(&params).send().await.map_err(|e| DataError::from(e))?;
+        let response = self
+            .client
+            .get(&url)
+            .query(&params)
+            .send()
+            .await
+            .map_err(|e| DataError::from(e))?;
         let status = response.status();
 
         if !status.is_success() {
-            return Err(DataError::http(status.as_u16(), format!("Twelve Data search error: {}", status)));
+            return Err(DataError::http(
+                status.as_u16(),
+                format!("Twelve Data search error: {}", status),
+            ));
         }
 
         let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
 
-        let matches = data["data"].as_array()
+        let matches = data["data"]
+            .as_array()
             .ok_or_else(|| DataError::parse("twelve_data", "Invalid search response"))?;
 
         let mut results = Vec::new();
@@ -327,7 +395,8 @@ impl DataProvider for TwelveDataProvider {
 
     async fn get_symbol_info(&self, symbol: &str) -> Result<SymbolInfo> {
         let results = self.search_symbols(symbol).await?;
-        results.into_iter()
+        results
+            .into_iter()
             .find(|s| s.symbol.eq_ignore_ascii_case(symbol))
             .ok_or_else(|| DataError::invalid_symbol("twelve_data", symbol, "Symbol not found"))
     }
@@ -337,28 +406,35 @@ impl DataProvider for TwelveDataProvider {
         symbols: Vec<String>,
     ) -> Result<Pin<Box<dyn Stream<Item = Result<Quote>> + Send>>> {
         let symbols_str = symbols.join(",");
-        let url = format!("{}?apikey={}&symbols={}", TWELVE_DATA_WS_URL, self.api_key, symbols_str);
+        let url = format!(
+            "{}?apikey={}&symbols={}",
+            TWELVE_DATA_WS_URL, self.api_key, symbols_str
+        );
 
-        let (ws_stream, _) = connect_async(&url).await.map_err(|e| DataError::WebSocketError(e.to_string()))?;
+        let (ws_stream, _) = connect_async(&url)
+            .await
+            .map_err(|e| DataError::WebSocketError(e.to_string()))?;
 
-        let stream = ws_stream.filter_map(move |msg| {
-            async move {
-                match msg {
-                    Ok(Message::Text(text)) => {
-                        if let Ok(data) = serde_json::from_str::<Value>(&text) {
-                            if let Some(symbol) = data["symbol"].as_str() {
-                                if let Ok(quote) = TwelveDataProvider::parse_ws_quote(symbol, &data) {
-                                    return Some(Ok(quote));
-                                }
+        let stream = ws_stream.filter_map(move |msg| async move {
+            match msg {
+                Ok(Message::Text(text)) => {
+                    if let Ok(data) = serde_json::from_str::<Value>(&text) {
+                        if let Some(symbol) = data["symbol"].as_str() {
+                            if let Ok(quote) = TwelveDataProvider::parse_ws_quote(symbol, &data) {
+                                return Some(Ok(quote));
                             }
                         }
                     }
-                    Ok(Message::Close(_)) => return Some(Err(DataError::WebSocketError("Connection closed".to_string()))),
-                    Err(e) => return Some(Err(DataError::WebSocketError(e.to_string()))),
-                    _ => {}
                 }
-                None
+                Ok(Message::Close(_)) => {
+                    return Some(Err(DataError::WebSocketError(
+                        "Connection closed".to_string(),
+                    )));
+                }
+                Err(e) => return Some(Err(DataError::WebSocketError(e.to_string()))),
+                _ => {}
             }
+            None
         });
 
         Ok(Box::pin(stream))
@@ -422,8 +498,17 @@ mod tests {
 
     #[test]
     fn test_timeframe_mapping() {
-        assert_eq!(TwelveDataProvider::timeframe_to_interval(Timeframe::Minute1), Some("1min"));
-        assert_eq!(TwelveDataProvider::timeframe_to_interval(Timeframe::Hour1), Some("1h"));
-        assert_eq!(TwelveDataProvider::timeframe_to_interval(Timeframe::Day1), Some("1day"));
+        assert_eq!(
+            TwelveDataProvider::timeframe_to_interval(Timeframe::Minute1),
+            Some("1min")
+        );
+        assert_eq!(
+            TwelveDataProvider::timeframe_to_interval(Timeframe::Hour1),
+            Some("1h")
+        );
+        assert_eq!(
+            TwelveDataProvider::timeframe_to_interval(Timeframe::Day1),
+            Some("1day")
+        );
     }
 }

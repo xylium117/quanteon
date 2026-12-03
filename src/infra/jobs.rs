@@ -181,7 +181,12 @@ impl JobManager {
         self.jobs.get(job_id).map(|j| j.clone())
     }
 
-    pub fn list(&self, kind: Option<&str>, status: Option<JobStatus>, limit: usize) -> Vec<JobInfo> {
+    pub fn list(
+        &self,
+        kind: Option<&str>,
+        status: Option<JobStatus>,
+        limit: usize,
+    ) -> Vec<JobInfo> {
         let mut items: Vec<JobInfo> = self
             .jobs
             .iter()
@@ -219,7 +224,13 @@ impl JobManager {
         });
     }
 
-    fn update_progress(&self, job_id: &str, status: JobStatus, progress: f64, message: Option<String>) {
+    fn update_progress(
+        &self,
+        job_id: &str,
+        status: JobStatus,
+        progress: f64,
+        message: Option<String>,
+    ) {
         let progress = progress.clamp(0.0, 1.0);
         if let Some(mut entry) = self.jobs.get_mut(job_id) {
             entry.status = status;
@@ -240,7 +251,12 @@ impl JobManager {
         let mut finished: Vec<(JobId, DateTime<Utc>)> = self
             .jobs
             .iter()
-            .filter(|e| matches!(e.status, JobStatus::Completed | JobStatus::Failed | JobStatus::Cancelled))
+            .filter(|e| {
+                matches!(
+                    e.status,
+                    JobStatus::Completed | JobStatus::Failed | JobStatus::Cancelled
+                )
+            })
             .map(|e| (e.id.clone(), e.updated_at))
             .collect();
         finished.sort_by_key(|(_, ts)| *ts);
@@ -261,8 +277,12 @@ pub struct JobContext {
 
 impl JobContext {
     pub fn report_progress(&self, progress: f64, message: impl Into<String>) {
-        self.manager
-            .update_progress(&self.job_id, JobStatus::Running, progress, Some(message.into()));
+        self.manager.update_progress(
+            &self.job_id,
+            JobStatus::Running,
+            progress,
+            Some(message.into()),
+        );
     }
 
     pub fn is_cancelled(&self) -> bool {

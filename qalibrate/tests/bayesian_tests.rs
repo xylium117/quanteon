@@ -21,13 +21,20 @@ impl CalibrationModel for ConjugateMeanModel {
         "Known-variance Normal mean model"
     }
     fn parameter_space(&self) -> ParameterSpace {
-        ParameterSpace::new(vec![Parameter::free("mu", 0.0).with_prior(PriorSpec::Normal {
-            mean: 0.0,
-            std: 10.0,
-        })])
+        ParameterSpace::new(vec![Parameter::free("mu", 0.0).with_prior(
+            PriorSpec::Normal {
+                mean: 0.0,
+                std: 10.0,
+            },
+        )])
         .unwrap()
     }
-    fn objective(&self, params: &[f64], data: &CalibrationData, _: CalibrationObjective) -> qalibrate::Result<f64> {
+    fn objective(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+        _: CalibrationObjective,
+    ) -> qalibrate::Result<f64> {
         let xs = data.as_univariate()?;
         let d = Normal::new(params[0], 1.0).unwrap();
         Ok(-xs.iter().map(|&x| d.log_pdf(x)).sum::<f64>())

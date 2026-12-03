@@ -9,7 +9,7 @@
 //! - Effective sample size tracking
 
 use crate::compute::config::{ConfidenceInterval, SimulationConfig};
-use crate::compute::utils::{percentile, OnlineMoments};
+use crate::compute::utils::{OnlineMoments, percentile};
 #[cfg(feature = "serde")]
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;

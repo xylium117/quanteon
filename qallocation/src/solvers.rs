@@ -1018,12 +1018,10 @@ mod tests {
             .unwrap();
 
         assert_eq!(result.weights.len(), 3);
-        assert!(
-            result
-                .weights
-                .iter()
-                .all(|&w| w >= -1e-4 && w <= 1.0 + 1e-4)
-        );
+        assert!(result
+            .weights
+            .iter()
+            .all(|&w| w >= -1e-4 && w <= 1.0 + 1e-4));
     }
 
     #[test]

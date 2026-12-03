@@ -9,8 +9,8 @@ use parking_lot::RwLock;
 use tracing::{debug, info};
 
 use crate::error::Result;
-use crate::types::{Bar, OrderBook, Quote, SymbolInfo, TimeRange, Timeframe, Tick};
 use crate::storage::{QueryOptions, StorageBackend, StorageStats, TimeSeriesStorage};
+use crate::types::{Bar, OrderBook, Quote, SymbolInfo, Tick, TimeRange, Timeframe};
 
 /// In-memory storage implementation.
 pub struct MemoryStorage {
@@ -58,7 +58,8 @@ impl MemoryStorage {
         stats.total_quotes += quotes_written as u64;
 
         // Update symbols count
-        stats.unique_symbols = self.bars.len() + self.ticks.len() + self.quotes.len() + self.symbol_info.len();
+        stats.unique_symbols =
+            self.bars.len() + self.ticks.len() + self.quotes.len() + self.symbol_info.len();
 
         // Update timeframes count
         let mut timeframes = HashSet::new();
@@ -180,12 +181,15 @@ impl TimeSeriesStorage for MemoryStorage {
             None => return Ok(Vec::new()),
         };
 
-        let mut bars: Vec<Bar> = tf_map.values().filter_map(|bar| {
+        let mut bars: Vec<Bar> = tf_map
+            .values()
+            .filter_map(|bar| {
                 // Apply time range filter
                 if let Some(range) = &options.time_range
-                    && !range.contains(bar.timestamp) {
-                        return None;
-                    }
+                    && !range.contains(bar.timestamp)
+                {
+                    return None;
+                }
 
                 Some(bar.clone())
             })
@@ -200,9 +204,10 @@ impl TimeSeriesStorage for MemoryStorage {
 
         // Apply limit
         if let Some(limit) = options.limit
-            && bars.len() > limit {
-                bars.truncate(limit);
-            }
+            && bars.len() > limit
+        {
+            bars.truncate(limit);
+        }
 
         Ok(bars)
     }
@@ -230,13 +235,14 @@ impl TimeSeriesStorage for MemoryStorage {
         let mut deleted = 0;
 
         if let Some(symbol_map) = self.bars.get_mut(symbol)
-            && let Some(mut tf_map) = symbol_map.get_mut(&timeframe) {
-                let start_ms = range.start.timestamp_millis();
-                let end_ms = range.end.timestamp_millis();
-                let len_before = tf_map.len();
-                tf_map.retain(|&ts, _| ts < start_ms || ts > end_ms);
-                deleted = len_before.saturating_sub(tf_map.len());
-            }
+            && let Some(mut tf_map) = symbol_map.get_mut(&timeframe)
+        {
+            let start_ms = range.start.timestamp_millis();
+            let end_ms = range.end.timestamp_millis();
+            let len_before = tf_map.len();
+            tf_map.retain(|&ts, _| ts < start_ms || ts > end_ms);
+            deleted = len_before.saturating_sub(tf_map.len());
+        }
 
         self.update_stats(0, 0, 0);
         Ok(deleted)
@@ -296,21 +302,20 @@ impl TimeSeriesStorage for MemoryStorage {
         Ok(written)
     }
 
-    async fn read_ticks(
-        &self,
-        symbol: &str,
-        options: &QueryOptions,
-    ) -> Result<Vec<Tick>> {
+    async fn read_ticks(&self, symbol: &str, options: &QueryOptions) -> Result<Vec<Tick>> {
         let tick_map = match self.ticks.get(symbol) {
             Some(map) => map,
             None => return Ok(Vec::new()),
         };
 
-        let mut ticks: Vec<Tick> = tick_map.values().filter_map(|tick| {
+        let mut ticks: Vec<Tick> = tick_map
+            .values()
+            .filter_map(|tick| {
                 if let Some(range) = &options.time_range
-                    && !range.contains(tick.timestamp) {
-                        return None;
-                    }
+                    && !range.contains(tick.timestamp)
+                {
+                    return None;
+                }
 
                 Some(tick.clone())
             })
@@ -323,18 +328,15 @@ impl TimeSeriesStorage for MemoryStorage {
         }
 
         if let Some(limit) = options.limit
-            && ticks.len() > limit {
-                ticks.truncate(limit);
-            }
+            && ticks.len() > limit
+        {
+            ticks.truncate(limit);
+        }
 
         Ok(ticks)
     }
 
-    async fn delete_ticks(
-        &self,
-        symbol: &str,
-        range: &TimeRange,
-    ) -> Result<usize> {
+    async fn delete_ticks(&self, symbol: &str, range: &TimeRange) -> Result<usize> {
         let mut deleted = 0;
 
         if let Some(mut tick_map) = self.ticks.get_mut(symbol) {
@@ -363,7 +365,8 @@ impl TimeSeriesStorage for MemoryStorage {
                 .entry(quote.symbol.clone())
                 .or_default()
                 .insert(timestamp_key, quote.clone());
-            self.latest_quotes.insert(quote.symbol.clone(), quote.clone());
+            self.latest_quotes
+                .insert(quote.symbol.clone(), quote.clone());
             written += 1;
         }
 
@@ -376,21 +379,20 @@ impl TimeSeriesStorage for MemoryStorage {
         Ok(self.latest_quotes.get(symbol).map(|q| q.clone()))
     }
 
-    async fn read_quotes(
-        &self,
-        symbol: &str,
-        options: &QueryOptions,
-    ) -> Result<Vec<Quote>> {
+    async fn read_quotes(&self, symbol: &str, options: &QueryOptions) -> Result<Vec<Quote>> {
         let quote_map = match self.quotes.get(symbol) {
             Some(map) => map,
             None => return Ok(Vec::new()),
         };
 
-        let mut quotes: Vec<Quote> = quote_map.values().filter_map(|quote| {
+        let mut quotes: Vec<Quote> = quote_map
+            .values()
+            .filter_map(|quote| {
                 if let Some(range) = &options.time_range
-                    && !range.contains(quote.timestamp) {
-                        return None;
-                    }
+                    && !range.contains(quote.timestamp)
+                {
+                    return None;
+                }
 
                 Some(quote.clone())
             })
@@ -403,9 +405,10 @@ impl TimeSeriesStorage for MemoryStorage {
         }
 
         if let Some(limit) = options.limit
-            && quotes.len() > limit {
-                quotes.truncate(limit);
-            }
+            && quotes.len() > limit
+        {
+            quotes.truncate(limit);
+        }
 
         Ok(quotes)
     }
@@ -413,7 +416,8 @@ impl TimeSeriesStorage for MemoryStorage {
     // Order book operations
 
     async fn write_order_book(&self, order_book: &OrderBook) -> Result<()> {
-        self.order_books.insert(order_book.symbol.clone(), order_book.clone());
+        self.order_books
+            .insert(order_book.symbol.clone(), order_book.clone());
         Ok(())
     }
 
@@ -488,7 +492,10 @@ mod tests {
         assert_eq!(written, 3);
 
         let options = QueryOptions::default();
-        let read_bars = storage.read_bars("AAPL", Timeframe::Minute1, &options).await.unwrap();
+        let read_bars = storage
+            .read_bars("AAPL", Timeframe::Minute1, &options)
+            .await
+            .unwrap();
         assert_eq!(read_bars.len(), 3);
     }
 

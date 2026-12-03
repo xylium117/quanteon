@@ -49,11 +49,7 @@ pub struct AdviResult {
 
 /// Fit a Mean-Field or Full-Rank Gaussian variational approximation over unconstrained `u`
 /// by maximizing the Evidence Lower Bound (ELBO).
-pub fn run_advi<F>(
-    u0: &[f64],
-    cfg: &AdviConfig,
-    mut log_post: F,
-) -> Result<AdviResult>
+pub fn run_advi<F>(u0: &[f64], cfg: &AdviConfig, mut log_post: F) -> Result<AdviResult>
 where
     F: FnMut(&[f64]) -> Result<f64>,
 {
@@ -72,7 +68,10 @@ where
     let eval_neg_elbo = |v: &[f64], lp_fn: &mut F| -> Result<f64> {
         let mu = &v[..d];
         let log_sig = &v[d..];
-        let sig: Vec<f64> = log_sig.iter().map(|&ls| ls.clamp(-10.0, 5.0).exp()).collect();
+        let sig: Vec<f64> = log_sig
+            .iter()
+            .map(|&ls| ls.clamp(-10.0, 5.0).exp())
+            .collect();
 
         let mut lp_sum = 0.0;
         let mut valid = 0usize;

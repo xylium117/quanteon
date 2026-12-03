@@ -1,7 +1,10 @@
 //! Authentication module: JWT (HS256/RS256/JWKS), hashed API keys, and OAuth2 metadata.
 
 use dashmap::DashMap;
-use jsonwebtoken::{decode, decode_header, encode, jwk::JwkSet, Algorithm, DecodingKey, EncodingKey, Header, Validation};
+use jsonwebtoken::{
+    decode, decode_header, encode, jwk::JwkSet, Algorithm, DecodingKey, EncodingKey, Header,
+    Validation,
+};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::sync::Arc;
@@ -150,7 +153,9 @@ impl AuthService {
 
     pub async fn validate_token(&self, token: &str) -> Result<JwtClaims, AuthError> {
         if self.revoked_jtis.contains_key(token) {
-            return Err(AuthError::InvalidToken("Token has been revoked".to_string()));
+            return Err(AuthError::InvalidToken(
+                "Token has been revoked".to_string(),
+            ));
         }
 
         // Try HS256 secret first if configured
@@ -171,10 +176,12 @@ impl AuthService {
         // Fallback to JWKS RS256 if configured
         if let Some(jwks_url) = &self.config.jwks_url {
             let jwks = self.get_jwks(jwks_url).await?;
-            let header = decode_header(token).map_err(|e| AuthError::InvalidToken(e.to_string()))?;
+            let header =
+                decode_header(token).map_err(|e| AuthError::InvalidToken(e.to_string()))?;
             let kid = header.kid.ok_or(AuthError::MissingKeyId)?;
             let jwk = jwks.find(&kid).ok_or(AuthError::KeyNotFound)?;
-            let key = DecodingKey::from_jwk(jwk).map_err(|e| AuthError::InvalidToken(e.to_string()))?;
+            let key =
+                DecodingKey::from_jwk(jwk).map_err(|e| AuthError::InvalidToken(e.to_string()))?;
             let mut validation = Validation::new(Algorithm::RS256);
             validation.set_issuer(&[&self.config.jwt_issuer]);
             validation.set_audience(&[&self.config.jwt_audience]);
@@ -184,7 +191,9 @@ impl AuthService {
             return Ok(data.claims);
         }
 
-        Err(AuthError::InvalidToken("Invalid or expired token".to_string()))
+        Err(AuthError::InvalidToken(
+            "Invalid or expired token".to_string(),
+        ))
     }
 
     async fn get_jwks(&self, url: &str) -> Result<JwkSet, AuthError> {

@@ -60,12 +60,16 @@ pub fn norm_ppf(p: f64) -> f64 {
 
 fn extract_bivariate_u(data: &CalibrationData) -> Result<Vec<(f64, f64)>> {
     let CalibrationData::Multivariate { rows, .. } = data else {
-        return Err(CalibrationError::InvalidData("Copulas require Multivariate data".into()).into());
+        return Err(
+            CalibrationError::InvalidData("Copulas require Multivariate data".into()).into(),
+        );
     };
     let mut out = Vec::with_capacity(rows.len());
     for r in rows {
         if r.len() < 2 {
-            return Err(CalibrationError::InvalidData("Copula requires >= 2 columns".into()).into());
+            return Err(
+                CalibrationError::InvalidData("Copula requires >= 2 columns".into()).into(),
+            );
         }
         out.push((r[0].clamp(1e-6, 1.0 - 1e-6), r[1].clamp(1e-6, 1.0 - 1e-6)));
     }
@@ -109,7 +113,12 @@ impl CalibrationModel for GaussianCopula {
         ParameterSpace::new(vec![Parameter::bounded("rho", 0.5, -0.999, 0.999)])
             .expect("valid Gaussian copula space")
     }
-    fn objective(&self, params: &[f64], data: &CalibrationData, _: CalibrationObjective) -> Result<f64> {
+    fn objective(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+        _: CalibrationObjective,
+    ) -> Result<f64> {
         Ok(-self.log_likelihood(params, data)?)
     }
 }
@@ -118,7 +127,10 @@ impl LikelihoodModel for GaussianCopula {
     fn log_likelihood(&self, params: &[f64], data: &CalibrationData) -> Result<f64> {
         self.validate_parameters(params)?;
         let uv = extract_bivariate_u(data)?;
-        Ok(uv.iter().map(|&(u, v)| self.log_density(params, u, v)).sum())
+        Ok(uv
+            .iter()
+            .map(|&(u, v)| self.log_density(params, u, v))
+            .sum())
     }
 }
 
@@ -158,7 +170,12 @@ impl CalibrationModel for StudentTCopula {
         ])
         .expect("valid Student-t copula space")
     }
-    fn objective(&self, params: &[f64], data: &CalibrationData, _: CalibrationObjective) -> Result<f64> {
+    fn objective(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+        _: CalibrationObjective,
+    ) -> Result<f64> {
         Ok(-self.log_likelihood(params, data)?)
     }
 }
@@ -167,7 +184,10 @@ impl LikelihoodModel for StudentTCopula {
     fn log_likelihood(&self, params: &[f64], data: &CalibrationData) -> Result<f64> {
         self.validate_parameters(params)?;
         let uv = extract_bivariate_u(data)?;
-        Ok(uv.iter().map(|&(u, v)| self.log_density(params, u, v)).sum())
+        Ok(uv
+            .iter()
+            .map(|&(u, v)| self.log_density(params, u, v))
+            .sum())
     }
 }
 
@@ -208,7 +228,12 @@ impl CalibrationModel for ClaytonCopula {
         ParameterSpace::new(vec![Parameter::bounded("theta", 1.5, 1e-3, 50.0)])
             .expect("valid Clayton space")
     }
-    fn objective(&self, params: &[f64], data: &CalibrationData, _: CalibrationObjective) -> Result<f64> {
+    fn objective(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+        _: CalibrationObjective,
+    ) -> Result<f64> {
         Ok(-self.log_likelihood(params, data)?)
     }
 }
@@ -217,7 +242,10 @@ impl LikelihoodModel for ClaytonCopula {
     fn log_likelihood(&self, params: &[f64], data: &CalibrationData) -> Result<f64> {
         self.validate_parameters(params)?;
         let uv = extract_bivariate_u(data)?;
-        Ok(uv.iter().map(|&(u, v)| self.log_density(params, u, v)).sum())
+        Ok(uv
+            .iter()
+            .map(|&(u, v)| self.log_density(params, u, v))
+            .sum())
     }
 }
 
@@ -252,7 +280,12 @@ impl CalibrationModel for GumbelCopula {
         ParameterSpace::new(vec![Parameter::bounded("theta", 1.5, 1.001, 50.0)])
             .expect("valid Gumbel space")
     }
-    fn objective(&self, params: &[f64], data: &CalibrationData, _: CalibrationObjective) -> Result<f64> {
+    fn objective(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+        _: CalibrationObjective,
+    ) -> Result<f64> {
         Ok(-self.log_likelihood(params, data)?)
     }
 }
@@ -261,7 +294,10 @@ impl LikelihoodModel for GumbelCopula {
     fn log_likelihood(&self, params: &[f64], data: &CalibrationData) -> Result<f64> {
         self.validate_parameters(params)?;
         let uv = extract_bivariate_u(data)?;
-        Ok(uv.iter().map(|&(u, v)| self.log_density(params, u, v)).sum())
+        Ok(uv
+            .iter()
+            .map(|&(u, v)| self.log_density(params, u, v))
+            .sum())
     }
 }
 
@@ -273,7 +309,9 @@ impl BivariateCopula for GumbelCopula {
         let s = lu.powf(t) + lv.powf(t);
         let a = s.powf(1.0 / t);
         let cdf_val = (-a).exp().max(1e-300);
-        cdf_val.ln() + (t - 1.0) * (lu.ln() + lv.ln()) + (1.0 / t - 2.0) * s.ln()
+        cdf_val.ln()
+            + (t - 1.0) * (lu.ln() + lv.ln())
+            + (1.0 / t - 2.0) * s.ln()
             + (a + t - 1.0).ln()
             - u.ln()
             - v.ln()
@@ -302,7 +340,12 @@ impl CalibrationModel for FrankCopula {
         ParameterSpace::new(vec![Parameter::bounded("theta", 3.0, -40.0, 40.0)])
             .expect("valid Frank space")
     }
-    fn objective(&self, params: &[f64], data: &CalibrationData, _: CalibrationObjective) -> Result<f64> {
+    fn objective(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+        _: CalibrationObjective,
+    ) -> Result<f64> {
         Ok(-self.log_likelihood(params, data)?)
     }
 }
@@ -311,7 +354,10 @@ impl LikelihoodModel for FrankCopula {
     fn log_likelihood(&self, params: &[f64], data: &CalibrationData) -> Result<f64> {
         self.validate_parameters(params)?;
         let uv = extract_bivariate_u(data)?;
-        Ok(uv.iter().map(|&(u, v)| self.log_density(params, u, v)).sum())
+        Ok(uv
+            .iter()
+            .map(|&(u, v)| self.log_density(params, u, v))
+            .sum())
     }
 }
 

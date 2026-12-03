@@ -16,20 +16,18 @@ pub use error::{
     CalibrationError, ConvergenceError, DiagnosticError, EstimationError, ModelError,
     OptimizationError, ParameterError, QalibrateError, Result,
 };
-#[cfg(feature = "bayesian")]
-pub use estimators::{BayesianEstimator, BayesianSampler};
 #[cfg(feature = "mle")]
 pub use estimators::MLEEstimator;
+#[cfg(feature = "bayesian")]
+pub use estimators::{BayesianEstimator, BayesianSampler};
 pub use optimization::{OptimizationConfig, SolverKind};
 pub use parameters::{
-    Parameter, ParameterBounds, ParameterConstraint, ParameterSpace, ParameterTransform,
-    PriorSpec,
+    Parameter, ParameterBounds, ParameterConstraint, ParameterSpace, ParameterTransform, PriorSpec,
 };
 pub use problem::{
-    CalibrationData, CalibrationMethod, CalibrationModel, CalibrationObjective,
-    CalibrationOptions, CalibrationProblem, CharacteristicFunctionModel, ConditionalVarianceModel,
-    LikelihoodModel, MomentModel, OptionObservation, PricingModel, SimulationModel,
-    YieldObservation,
+    CalibrationData, CalibrationMethod, CalibrationModel, CalibrationObjective, CalibrationOptions,
+    CalibrationProblem, CharacteristicFunctionModel, ConditionalVarianceModel, LikelihoodModel,
+    MomentModel, OptionObservation, PricingModel, SimulationModel, YieldObservation,
 };
 pub use results::{
     CalibrationResult, ConfidenceInterval, ConvergenceStatus, DiagnosticNote,

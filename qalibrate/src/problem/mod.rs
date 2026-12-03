@@ -297,7 +297,11 @@ pub trait LikelihoodModel: CalibrationModel {
     fn log_likelihood(&self, params: &[f64], data: &CalibrationData) -> Result<f64>;
 
     /// Per-observation log-likelihoods `log p(y_i | theta)` used for WAIC, PSIS-LOO, and sandwich SEs.
-    fn pointwise_log_likelihood(&self, _params: &[f64], _data: &CalibrationData) -> Result<Vec<f64>> {
+    fn pointwise_log_likelihood(
+        &self,
+        _params: &[f64],
+        _data: &CalibrationData,
+    ) -> Result<Vec<f64>> {
         Err(crate::error::ModelError::UnsupportedCapability {
             model: self.name().to_string(),
             capability: "pointwise_log_likelihood".to_string(),
@@ -309,10 +313,19 @@ pub trait LikelihoodModel: CalibrationModel {
 /// Capability trait for models supporting conditional variance & residual extraction (GARCH family).
 pub trait ConditionalVarianceModel: LikelihoodModel {
     /// Compute conditional variance series `h_t` and standardized residuals `z_t = e_t / sqrt(h_t)`.
-    fn conditional_variance(&self, params: &[f64], data: &CalibrationData) -> Result<(Vec<f64>, Vec<f64>)>;
+    fn conditional_variance(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+    ) -> Result<(Vec<f64>, Vec<f64>)>;
 
     /// Forecast `horizon` steps ahead from the end of `data`.
-    fn forecast_variance(&self, params: &[f64], data: &CalibrationData, horizon: usize) -> Result<Vec<f64>>;
+    fn forecast_variance(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+        horizon: usize,
+    ) -> Result<Vec<f64>>;
 }
 
 /// Capability trait for models supporting forward simulation.
@@ -323,7 +336,8 @@ pub trait SimulationModel: CalibrationModel {
 /// Capability trait for models with closed-form characteristic functions (Heston, Bates, Merton, Kou).
 pub trait CharacteristicFunctionModel: CalibrationModel {
     /// Evaluate `E[exp(i * u * X_T)]` at real/complex frequency `u = (re, im)` and maturity `t`.
-    fn characteristic_fn(&self, params: &[f64], u_re: f64, u_im: f64, t: f64) -> Result<(f64, f64)>;
+    fn characteristic_fn(&self, params: &[f64], u_re: f64, u_im: f64, t: f64)
+        -> Result<(f64, f64)>;
 }
 
 /// Capability trait for models supporting theoretical moments (for MoM / GMM).

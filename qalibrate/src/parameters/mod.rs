@@ -343,8 +343,16 @@ impl ParameterSpace {
                 return Err(ParameterError::OutOfBounds {
                     name: p.name.clone(),
                     value: format!("{v}"),
-                    lower: p.bounds.lower.map(|x| x.to_string()).unwrap_or_else(|| "-inf".into()),
-                    upper: p.bounds.upper.map(|x| x.to_string()).unwrap_or_else(|| "+inf".into()),
+                    lower: p
+                        .bounds
+                        .lower
+                        .map(|x| x.to_string())
+                        .unwrap_or_else(|| "-inf".into()),
+                    upper: p
+                        .bounds
+                        .upper
+                        .map(|x| x.to_string())
+                        .unwrap_or_else(|| "+inf".into()),
                 });
             }
         }

@@ -152,7 +152,8 @@ impl SmithWilsonModel {
     pub fn wilson_kernel(t: f64, u: f64, ufr: f64, alpha: f64) -> f64 {
         let min_tu = t.min(u);
         let max_tu = t.max(u);
-        let w = alpha * min_tu - 0.5 * (-alpha * max_tu).exp() * ((alpha * min_tu).exp() - (-alpha * min_tu).exp());
+        let w = alpha * min_tu
+            - 0.5 * (-alpha * max_tu).exp() * ((alpha * min_tu).exp() - (-alpha * min_tu).exp());
         (-ufr * (t + u)).exp() * w
     }
 }
@@ -183,7 +184,12 @@ impl CalibrationModel for SmithWilsonModel {
         .expect("valid Smith-Wilson space")
     }
 
-    fn objective(&self, params: &[f64], data: &CalibrationData, _: CalibrationObjective) -> Result<f64> {
+    fn objective(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+        _: CalibrationObjective,
+    ) -> Result<f64> {
         self.validate_parameters(params)?;
         let CalibrationData::YieldCurve { observations, .. } = data else {
             return Err(CalibrationError::InvalidData("Expected YieldCurve data".into()).into());
@@ -228,7 +234,12 @@ impl CalibrationModel for HjmModel {
         .expect("valid HJM space")
     }
 
-    fn objective(&self, params: &[f64], data: &CalibrationData, _: CalibrationObjective) -> Result<f64> {
+    fn objective(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+        _: CalibrationObjective,
+    ) -> Result<f64> {
         self.validate_parameters(params)?;
         let CalibrationData::YieldCurve { observations, .. } = data else {
             return Err(CalibrationError::InvalidData("Expected YieldCurve data".into()).into());

@@ -55,7 +55,10 @@ async fn main() -> anyhow::Result<()> {
         ) {
             Ok(r) => Arc::new(r),
             Err(e) => {
-                warn!("Redis rate limiter unavailable ({}), using in-memory token bucket", e);
+                warn!(
+                    "Redis rate limiter unavailable ({}), using in-memory token bucket",
+                    e
+                );
                 Arc::new(TokenBucketLimiter::new(
                     config.rate_limit_default_limit,
                     config.rate_limit_refill_rate,

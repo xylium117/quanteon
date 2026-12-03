@@ -28,10 +28,11 @@ pub async fn list_jobs(
     Query(query): Query<ListJobsQuery>,
     _user: AuthenticatedUser,
 ) -> ApiResult<impl IntoResponse> {
-    let jobs = state
-        .services
-        .jobs
-        .list(query.kind.as_deref(), None, query.limit.unwrap_or(50).min(200));
+    let jobs = state.services.jobs.list(
+        query.kind.as_deref(),
+        None,
+        query.limit.unwrap_or(50).min(200),
+    );
     Ok(Json(jobs))
 }
 
@@ -54,8 +55,13 @@ pub async fn cancel_job(
     _user: AuthenticatedUser,
 ) -> ApiResult<impl IntoResponse> {
     if state.services.jobs.cancel(&job_id) {
-        Ok(Json(serde_json::json!({ "job_id": job_id, "cancelled": true })))
+        Ok(Json(
+            serde_json::json!({ "job_id": job_id, "cancelled": true }),
+        ))
     } else {
-        Err(ApiError::NotFound(format!("Running job '{}' not found", job_id)))
+        Err(ApiError::NotFound(format!(
+            "Running job '{}' not found",
+            job_id
+        )))
     }
 }

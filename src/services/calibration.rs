@@ -73,8 +73,9 @@ impl CalibrationService {
                         est.estimate(&problem).map_err(|e| e.to_string())?
                     }
                     "heston" => {
-                        let problem = CalibrationProblem::new(std::sync::Arc::new(HestonModel), data)
-                            .map_err(|e| e.to_string())?;
+                        let problem =
+                            CalibrationProblem::new(std::sync::Arc::new(HestonModel), data)
+                                .map_err(|e| e.to_string())?;
                         est.estimate(&problem).map_err(|e| e.to_string())?
                     }
                     _ => return Err(format!("Unsupported calibration model '{}'", request.model)),

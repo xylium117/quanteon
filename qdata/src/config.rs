@@ -455,9 +455,11 @@ pub fn load_config_from_file(path: &std::path::Path) -> Result<DataConfig, confi
 }
 
 /// Save config to file (TOML).
-pub fn save_config_to_file(config: &DataConfig, path: &std::path::Path) -> Result<(), std::io::Error> {
-    let toml = toml::to_string_pretty(config)
-        .map_err(std::io::Error::other)?;
+pub fn save_config_to_file(
+    config: &DataConfig,
+    path: &std::path::Path,
+) -> Result<(), std::io::Error> {
+    let toml = toml::to_string_pretty(config).map_err(std::io::Error::other)?;
 
     std::fs::write(path, toml)
 }

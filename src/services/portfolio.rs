@@ -58,7 +58,10 @@ impl PortfolioService {
         Self
     }
 
-    pub async fn optimize(&self, request: PortfolioOptimizeRequest) -> ApiResult<OptimizationResult> {
+    pub async fn optimize(
+        &self,
+        request: PortfolioOptimizeRequest,
+    ) -> ApiResult<OptimizationResult> {
         tokio::task::spawn_blocking(move || {
             let n = request.n_assets;
             let mu = ExpectedReturns::from_vec(request.expected_returns.clone());
@@ -129,7 +132,10 @@ impl PortfolioService {
         let cvar_95 = 2.062_712_8 * port_vol;
 
         let marginal_var: Vec<f64> = if port_vol > 1e-12 {
-            cov_w.iter().map(|&cw| 1.644_853_6 * cw / port_vol).collect()
+            cov_w
+                .iter()
+                .map(|&cw| 1.644_853_6 * cw / port_vol)
+                .collect()
         } else {
             vec![0.0; n_assets]
         };

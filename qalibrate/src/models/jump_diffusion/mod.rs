@@ -69,7 +69,13 @@ impl CalibrationModel for MertonJumpDiffusion {
 }
 
 impl CharacteristicFunctionModel for MertonJumpDiffusion {
-    fn characteristic_fn(&self, params: &[f64], u_re: f64, u_im: f64, t: f64) -> Result<(f64, f64)> {
+    fn characteristic_fn(
+        &self,
+        params: &[f64],
+        u_re: f64,
+        u_im: f64,
+        t: f64,
+    ) -> Result<(f64, f64)> {
         let (sigma, lambda, mu_j, sigma_j) = (params[0], params[1], params[2], params[3]);
         let u = C64::new(u_re, u_im);
         let iu = C64::new(-u.im, u.re);
@@ -86,7 +92,9 @@ impl CharacteristicFunctionModel for MertonJumpDiffusion {
 
 impl PricingModel for MertonJumpDiffusion {
     fn price_option(&self, params: &[f64], obs: &OptionObservation) -> Result<f64> {
-        price_from_cf(obs, |ur, ui| self.characteristic_fn(params, ur, ui, obs.maturity))
+        price_from_cf(obs, |ur, ui| {
+            self.characteristic_fn(params, ur, ui, obs.maturity)
+        })
     }
 
     fn implied_volatility(&self, params: &[f64], obs: &OptionObservation) -> Result<f64> {
@@ -165,14 +173,22 @@ impl CalibrationModel for KouJumpDiffusion {
 }
 
 impl CharacteristicFunctionModel for KouJumpDiffusion {
-    fn characteristic_fn(&self, params: &[f64], u_re: f64, u_im: f64, t: f64) -> Result<(f64, f64)> {
+    fn characteristic_fn(
+        &self,
+        params: &[f64],
+        u_re: f64,
+        u_im: f64,
+        t: f64,
+    ) -> Result<(f64, f64)> {
         let (sigma, lambda, p_up, eta1, eta2) =
             (params[0], params[1], params[2], params[3], params[4]);
         let u = C64::new(u_re, u_im);
         let iu = C64::new(-u.im, u.re);
         let u2 = u.c_mul(u);
 
-        let term1 = C64::new(eta1, 0.0).c_div(C64::new(eta1, 0.0).c_sub(iu)).scale(p_up);
+        let term1 = C64::new(eta1, 0.0)
+            .c_div(C64::new(eta1, 0.0).c_sub(iu))
+            .scale(p_up);
         let term2 = C64::new(eta2, 0.0)
             .c_div(C64::new(eta2, 0.0).c_add(iu))
             .scale(1.0 - p_up);
@@ -190,7 +206,9 @@ impl CharacteristicFunctionModel for KouJumpDiffusion {
 
 impl PricingModel for KouJumpDiffusion {
     fn price_option(&self, params: &[f64], obs: &OptionObservation) -> Result<f64> {
-        price_from_cf(obs, |ur, ui| self.characteristic_fn(params, ur, ui, obs.maturity))
+        price_from_cf(obs, |ur, ui| {
+            self.characteristic_fn(params, ur, ui, obs.maturity)
+        })
     }
 
     fn implied_volatility(&self, params: &[f64], obs: &OptionObservation) -> Result<f64> {

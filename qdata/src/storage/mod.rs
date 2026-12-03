@@ -8,7 +8,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::error::{DataError, Result};
-use crate::types::{Bar, OrderBook, Quote, SymbolInfo, TimeRange, Timeframe, Tick};
+use crate::types::{Bar, OrderBook, Quote, SymbolInfo, Tick, TimeRange, Timeframe};
 
 /// Storage backend type.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -156,18 +156,10 @@ pub trait TimeSeriesStorage: Send + Sync {
     async fn write_ticks(&self, ticks: &[Tick]) -> Result<usize>;
 
     /// Read ticks for a symbol.
-    async fn read_ticks(
-        &self,
-        symbol: &str,
-        options: &QueryOptions,
-    ) -> Result<Vec<Tick>>;
+    async fn read_ticks(&self, symbol: &str, options: &QueryOptions) -> Result<Vec<Tick>>;
 
     /// Delete ticks for a symbol in a time range.
-    async fn delete_ticks(
-        &self,
-        symbol: &str,
-        range: &TimeRange,
-    ) -> Result<usize>;
+    async fn delete_ticks(&self, symbol: &str, range: &TimeRange) -> Result<usize>;
 
     // Quote operations
 
@@ -178,11 +170,7 @@ pub trait TimeSeriesStorage: Send + Sync {
     async fn read_latest_quote(&self, symbol: &str) -> Result<Option<Quote>>;
 
     /// Read quotes for a symbol.
-    async fn read_quotes(
-        &self,
-        symbol: &str,
-        options: &QueryOptions,
-    ) -> Result<Vec<Quote>>;
+    async fn read_quotes(&self, symbol: &str, options: &QueryOptions) -> Result<Vec<Quote>>;
 
     // Order book operations
 
@@ -229,29 +217,37 @@ impl StorageFactory {
                     Ok(Arc::new(MemoryStorage::new()))
                 }
                 #[cfg(not(feature = "storage-memory"))]
-                Err(DataError::ConfigError("storage-memory feature not enabled".to_string()))
+                Err(DataError::ConfigError(
+                    "storage-memory feature not enabled".to_string(),
+                ))
             }
             StorageBackend::Parquet => {
                 #[cfg(feature = "storage-parquet")]
                 {
                     use crate::storage::parquet::ParquetStorage;
-                    let path = config.path.clone()
-                        .ok_or_else(|| DataError::ConfigError("Parquet storage requires path".to_string()))?;
+                    let path = config.path.clone().ok_or_else(|| {
+                        DataError::ConfigError("Parquet storage requires path".to_string())
+                    })?;
                     Ok(Arc::new(ParquetStorage::new(&path, config.clone())?))
                 }
                 #[cfg(not(feature = "storage-parquet"))]
-                Err(DataError::ConfigError("storage-parquet feature not enabled".to_string()))
+                Err(DataError::ConfigError(
+                    "storage-parquet feature not enabled".to_string(),
+                ))
             }
             StorageBackend::DuckDB => {
                 #[cfg(feature = "storage-duckdb")]
                 {
                     use crate::storage::duckdb::DuckDBStorage;
-                    let path = config.path.clone()
-                        .ok_or_else(|| DataError::ConfigError("DuckDB storage requires path".to_string()))?;
+                    let path = config.path.clone().ok_or_else(|| {
+                        DataError::ConfigError("DuckDB storage requires path".to_string())
+                    })?;
                     Ok(Arc::new(DuckDBStorage::new(&path, config.clone())?))
                 }
                 #[cfg(not(feature = "storage-duckdb"))]
-                Err(DataError::ConfigError("storage-duckdb feature not enabled".to_string()))
+                Err(DataError::ConfigError(
+                    "storage-duckdb feature not enabled".to_string(),
+                ))
             }
         }
     }
@@ -298,12 +294,12 @@ impl QueryOptions {
 }
 
 // Storage implementations
+#[cfg(feature = "storage-duckdb")]
+pub mod duckdb;
 #[cfg(feature = "storage-memory")]
 pub mod memory;
 #[cfg(feature = "storage-parquet")]
 pub mod parquet;
-#[cfg(feature = "storage-duckdb")]
-pub mod duckdb;
 
 #[cfg(test)]
 mod tests {

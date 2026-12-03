@@ -377,7 +377,11 @@ impl TransactionCostModel {
         };
 
         let participation_rate = if let Some(vol) = snapshot.volume {
-            if vol > 0.0 { order.quantity / vol } else { 0.0 }
+            if vol > 0.0 {
+                order.quantity / vol
+            } else {
+                0.0
+            }
         } else {
             0.0
         };

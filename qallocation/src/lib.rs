@@ -24,9 +24,9 @@ pub mod solvers;
 pub mod types;
 
 pub use analytics::{AttributionResult, DiagnosticReport, Diagnostics, PortfolioAnalytics};
-pub use builder::{OptimizationResult, PortfolioBuilder, quick};
+pub use builder::{quick, OptimizationResult, PortfolioBuilder};
 pub use constraints::ConstraintBuilder;
-pub use objectives::{ObjectiveFunction, create_objective, utils};
+pub use objectives::{create_objective, utils, ObjectiveFunction};
 pub use returns::{BlackLittermanEstimator, ReturnsEstimator, ReturnsEstimatorFactory};
 pub use risk::{
     FactorModelRisk, LedoitWolf, OracleApproximatingShrinkage, RiskModel, RiskModelFactory,

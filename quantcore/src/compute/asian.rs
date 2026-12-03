@@ -19,7 +19,7 @@
 //! - **Discrete**: Requires numerical methods (Monte Carlo) - not in this module
 
 use crate::compute::analytical::{
-    disc, forward, ncdf, npdf, validate_option_params, AnalyticalResult, OptionType,
+    AnalyticalResult, OptionType, disc, forward, ncdf, npdf, validate_option_params,
 };
 use crate::compute::errors::ComputeResult;
 

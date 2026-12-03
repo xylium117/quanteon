@@ -6,13 +6,7 @@ use crate::api::rest::state::AppState;
 use crate::api::rest::validation::{
     BacktestSubmitRequest, PortfolioOptimizeRequest, ValidatedJson,
 };
-use axum::{
-    extract::State,
-    http::StatusCode,
-    response::IntoResponse,
-    routing::post,
-    Json, Router,
-};
+use axum::{extract::State, http::StatusCode, response::IntoResponse, routing::post, Json, Router};
 use serde::Deserialize;
 
 #[derive(Debug, Deserialize)]

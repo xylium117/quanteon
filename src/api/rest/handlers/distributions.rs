@@ -4,8 +4,8 @@ use crate::api::rest::error::{ApiError, ApiResult};
 use crate::api::rest::middleware::AuthenticatedUser;
 use crate::api::rest::state::AppState;
 use crate::api::rest::validation::{
-    DistributionFitRequest, DistributionParamsRequest, DistributionSampleRequest,
-    PaginationParams, ValidatedJson, ValidatedQuery,
+    DistributionFitRequest, DistributionParamsRequest, DistributionSampleRequest, PaginationParams,
+    ValidatedJson, ValidatedQuery,
 };
 use axum::{
     extract::{Path, State},
@@ -142,7 +142,9 @@ pub async fn sample_distribution(
         .distributions
         .sample(&name, &payload.parameters, payload.n, payload.seed)
         .await?;
-    Ok(Json(json!({ "distribution": name, "n": samples.len(), "samples": samples })))
+    Ok(Json(
+        json!({ "distribution": name, "n": samples.len(), "samples": samples }),
+    ))
 }
 
 pub async fn distribution_pdf(

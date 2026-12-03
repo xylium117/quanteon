@@ -1,12 +1,12 @@
 //! Input validation and custom extractors for domain types
 
+use crate::api::rest::error::ApiError;
 use axum::{
-    extract::{FromRequest, Request, rejection::JsonRejection},
+    extract::{rejection::JsonRejection, FromRequest, Request},
     Json,
 };
 use serde::de::DeserializeOwned;
 use validator::Validate;
-use crate::api::rest::error::ApiError;
 
 /// Validated JSON extractor that returns Problem Details on validation failure
 pub struct ValidatedJson<T>(pub T);
@@ -20,15 +20,23 @@ where
     type Rejection = ApiError;
 
     async fn from_request(req: Request, state: &S) -> Result<Self, Self::Rejection> {
-        let Json(value) = Json::<T>::from_request(req, state).await.map_err(|rejection| {
-            match rejection {
-                JsonRejection::JsonDataError(e) => ApiError::BadRequest(format!("Invalid JSON: {}", e)),
-                JsonRejection::JsonSyntaxError(e) => ApiError::BadRequest(format!("JSON syntax error: {}", e)),
-                JsonRejection::MissingJsonContentType(_) => ApiError::BadRequest("Missing Content-Type: application/json".to_string()),
-                JsonRejection::BytesRejection(e) => ApiError::BadRequest(format!("Body read error: {}", e)),
+        let Json(value) = Json::<T>::from_request(req, state)
+            .await
+            .map_err(|rejection| match rejection {
+                JsonRejection::JsonDataError(e) => {
+                    ApiError::BadRequest(format!("Invalid JSON: {}", e))
+                }
+                JsonRejection::JsonSyntaxError(e) => {
+                    ApiError::BadRequest(format!("JSON syntax error: {}", e))
+                }
+                JsonRejection::MissingJsonContentType(_) => {
+                    ApiError::BadRequest("Missing Content-Type: application/json".to_string())
+                }
+                JsonRejection::BytesRejection(e) => {
+                    ApiError::BadRequest(format!("Body read error: {}", e))
+                }
                 _ => ApiError::BadRequest("Invalid request body".to_string()),
-            }
-        })?;
+            })?;
 
         value.validate().map_err(ApiError::Validation)?;
 
@@ -74,9 +82,10 @@ where
     type Rejection = ApiError;
 
     async fn from_request(req: Request, state: &S) -> Result<Self, Self::Rejection> {
-        let axum::extract::Path(value) = axum::extract::Path::<T>::from_request(req, state).await.map_err(|e| {
-            ApiError::BadRequest(format!("Path parameter error: {}", e))
-        })?;
+        let axum::extract::Path(value) =
+            axum::extract::Path::<T>::from_request(req, state)
+                .await
+                .map_err(|e| ApiError::BadRequest(format!("Path parameter error: {}", e)))?;
 
         value.validate().map_err(ApiError::Validation)?;
 
@@ -104,8 +113,12 @@ where
 
         match key {
             Some(k) if !k.is_empty() => Ok(IdempotencyKey(k)),
-            Some(_) => Err(ApiError::BadRequest("Idempotency-Key header cannot be empty".to_string())),
-            None => Err(ApiError::BadRequest("Missing required Idempotency-Key header".to_string())),
+            Some(_) => Err(ApiError::BadRequest(
+                "Idempotency-Key header cannot be empty".to_string(),
+            )),
+            None => Err(ApiError::BadRequest(
+                "Missing required Idempotency-Key header".to_string(),
+            )),
         }
     }
 }
@@ -157,7 +170,9 @@ where
 }
 
 /// Pagination parameters
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema,
+)]
 pub struct PaginationParams {
     /// Page number (1-indexed)
     #[validate(range(min = 1))]
@@ -172,8 +187,12 @@ pub struct PaginationParams {
     pub per_page: u32,
 }
 
-fn default_page() -> u32 { 1 }
-fn default_per_page() -> u32 { 50 }
+fn default_page() -> u32 {
+    1
+}
+fn default_per_page() -> u32 {
+    50
+}
 
 impl Default for PaginationParams {
     fn default() -> Self {
@@ -219,7 +238,9 @@ impl<T> PaginatedResponse<T> {
 }
 
 /// Sorting parameters
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema,
+)]
 pub struct SortParams {
     /// Field to sort by
     #[schema(example = "created_at")]
@@ -235,7 +256,9 @@ fn default_sort_order() -> SortOrder {
     SortOrder::Desc
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize, utoipa::ToSchema,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum SortOrder {
     Asc,
@@ -252,7 +275,9 @@ impl Default for SortParams {
 }
 
 /// Time range parameters
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema,
+)]
 pub struct TimeRangeParams {
     /// Start time (RFC3339)
     #[schema(example = "2024-01-01T00:00:00Z")]
@@ -264,7 +289,9 @@ pub struct TimeRangeParams {
 }
 
 /// Distribution parameter validation
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema,
+)]
 pub struct DistributionParamsRequest {
     /// Distribution name (e.g., "Normal", "LogNormal", "Beta")
     #[validate(length(min = 1, max = 100))]
@@ -277,7 +304,9 @@ pub struct DistributionParamsRequest {
 }
 
 /// Distribution fit request
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema,
+)]
 pub struct DistributionFitRequest {
     /// Data points to fit
     #[validate(length(min = 2))]
@@ -299,7 +328,9 @@ fn default_fit_method() -> FitMethod {
     FitMethod::MLE
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize, utoipa::ToSchema,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum FitMethod {
     MLE,
@@ -307,7 +338,9 @@ pub enum FitMethod {
 }
 
 /// Distribution sample request
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema,
+)]
 pub struct DistributionSampleRequest {
     /// Distribution parameters
     #[serde(default)]
@@ -325,7 +358,9 @@ pub struct DistributionSampleRequest {
 }
 
 /// Monte Carlo simulation request
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema,
+)]
 pub struct MonteCarloRequest {
     /// Number of simulation paths
     #[validate(range(min = 1, max = 10_000_000))]
@@ -366,7 +401,9 @@ pub struct MonteCarloRequest {
 }
 
 /// Analytical pricing request
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema,
+)]
 pub struct AnalyticalPricingRequest {
     /// Option type
     #[schema(example = "european_call")]
@@ -402,7 +439,9 @@ pub struct AnalyticalPricingRequest {
     pub dividend_yield: f64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize, utoipa::ToSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum OptionType {
     EuropeanCall,
@@ -412,7 +451,9 @@ pub enum OptionType {
 }
 
 /// Greeks calculation request
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema,
+)]
 pub struct GreeksRequest {
     /// Option type
     #[schema(example = "european_call")]
@@ -453,7 +494,9 @@ pub struct GreeksRequest {
     pub greeks: Vec<GreekType>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize, utoipa::ToSchema,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum GreekType {
     Delta,
@@ -467,7 +510,9 @@ pub enum GreekType {
 }
 
 /// Market data bars request
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema,
+)]
 pub struct BarsRequest {
     /// Symbol(s) to fetch
     #[validate(length(min = 1))]
@@ -496,7 +541,9 @@ fn default_adjustment() -> Adjustment {
     Adjustment::Split
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize, utoipa::ToSchema,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum Timeframe {
     Tick,
@@ -516,7 +563,9 @@ pub enum Timeframe {
     Month,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize, utoipa::ToSchema,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum Adjustment {
     Raw,
@@ -526,7 +575,9 @@ pub enum Adjustment {
 }
 
 /// Symbol search request
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema,
+)]
 pub struct SymbolSearchRequest {
     /// Search query
     #[validate(length(min = 1, max = 100))]
@@ -553,7 +604,9 @@ fn default_search_limit() -> usize {
 }
 
 /// Portfolio optimization request
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema,
+)]
 pub struct PortfolioOptimizeRequest {
     /// Expected returns for each asset
     #[validate(length(min = 2))]
@@ -588,7 +641,9 @@ fn default_objective() -> OptimizationObjective {
     OptimizationObjective::MaxSharpe
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize, utoipa::ToSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum OptimizationObjective {
     MaxSharpe,
@@ -599,7 +654,15 @@ pub enum OptimizationObjective {
     Custom,
 }
 
-#[derive(Debug, Clone, Default, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(
+    Debug,
+    Clone,
+    Default,
+    serde::Deserialize,
+    serde::Serialize,
+    validator::Validate,
+    utoipa::ToSchema,
+)]
 pub struct PortfolioConstraints {
     /// Minimum weight per asset
     #[validate(range(min = 0.0, max = 1.0))]
@@ -630,7 +693,9 @@ fn default_max_weight() -> f64 {
     1.0
 }
 
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema,
+)]
 pub struct SectorConstraint {
     /// Sector name
     #[validate(length(min = 1))]
@@ -660,7 +725,9 @@ fn default_max_allocation() -> f64 {
 }
 
 /// Calibration job request
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema,
+)]
 pub struct CalibrationJobRequest {
     /// Model to calibrate
     #[validate(length(min = 1))]
@@ -689,7 +756,9 @@ fn default_calibration_method() -> CalibrationMethod {
     CalibrationMethod::LeastSquares
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize, utoipa::ToSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum CalibrationMethod {
     LeastSquares,
@@ -698,7 +767,15 @@ pub enum CalibrationMethod {
     MCMC,
 }
 
-#[derive(Debug, Clone, Default, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(
+    Debug,
+    Clone,
+    Default,
+    serde::Deserialize,
+    serde::Serialize,
+    validator::Validate,
+    utoipa::ToSchema,
+)]
 pub struct CalibrationOptions {
     /// Maximum iterations
     #[validate(range(min = 1, max = 10000))]
@@ -725,13 +802,23 @@ pub struct CalibrationOptions {
     pub chains: usize,
 }
 
-fn default_max_iter() -> usize { 100 }
-fn default_tolerance() -> f64 { 1e-6 }
-fn default_mcmc_samples() -> usize { 10000 }
-fn default_chains() -> usize { 4 }
+fn default_max_iter() -> usize {
+    100
+}
+fn default_tolerance() -> f64 {
+    1e-6
+}
+fn default_mcmc_samples() -> usize {
+    10000
+}
+fn default_chains() -> usize {
+    4
+}
 
 /// Visualization render request
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema,
+)]
 pub struct VizRenderRequest {
     /// Chart type
     #[validate(length(min = 1))]
@@ -757,7 +844,9 @@ fn default_output_format() -> OutputFormat {
     OutputFormat::Json
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize, utoipa::ToSchema,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum OutputFormat {
     Json,
@@ -768,7 +857,9 @@ pub enum OutputFormat {
 }
 
 /// Backtest submission request
-#[derive(Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema)]
+#[derive(
+    Debug, Clone, serde::Deserialize, serde::Serialize, validator::Validate, utoipa::ToSchema,
+)]
 pub struct BacktestSubmitRequest {
     /// Strategy configuration
     #[schema(value_type = Object)]

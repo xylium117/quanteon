@@ -148,10 +148,8 @@ pub fn to_qvizz_posterior_charts(result: &CalibrationResult) -> Vec<(String, qvi
         }
     }
     if let Some(ref unc) = result.uncertainty {
-        let id = identification::analyze_identification(
-            &unc.parameter_names,
-            &unc.covariance_matrix,
-        );
+        let id =
+            identification::analyze_identification(&unc.parameter_names, &unc.covariance_matrix);
         let flat: Vec<f64> = id.correlations.into_iter().flatten().collect();
         charts.push((
             "parameter_correlation".to_string(),

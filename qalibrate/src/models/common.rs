@@ -24,7 +24,10 @@ impl C64 {
     }
 
     pub fn c_mul(self, o: Self) -> Self {
-        Self::new(self.re * o.re - self.im * o.im, self.re * o.im + self.im * o.re)
+        Self::new(
+            self.re * o.re - self.im * o.im,
+            self.re * o.im + self.im * o.re,
+        )
     }
 
     pub fn scale(self, s: f64) -> Self {
@@ -149,7 +152,8 @@ where
     F: Fn(f64, f64) -> Result<(f64, f64)>,
 {
     let t = obs.maturity;
-    let k_log = (obs.spot * (-obs.dividend_yield * t).exp() / (obs.strike * (-obs.rate * t).exp())).ln();
+    let k_log =
+        (obs.spot * (-obs.dividend_yield * t).exp() / (obs.strike * (-obs.rate * t).exp())).ln();
     let n_pts = 96usize;
     let u_max = 60.0;
     let du = u_max / n_pts as f64;
@@ -168,7 +172,8 @@ where
 
     let df_q = (-obs.dividend_yield * t).exp();
     let df_r = (-obs.rate * t).exp();
-    let call = obs.spot * df_q - (obs.spot * obs.strike * df_q * df_r).sqrt() * integral / std::f64::consts::PI;
+    let call = obs.spot * df_q
+        - (obs.spot * obs.strike * df_q * df_r).sqrt() * integral / std::f64::consts::PI;
     let call = call.max(0.0);
     if obs.is_call {
         Ok(call)

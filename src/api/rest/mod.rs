@@ -74,7 +74,9 @@ pub fn create_router(state: AppState) -> Router {
     let middleware_stack = ServiceBuilder::new()
         .layer(TraceLayer::new_for_http())
         .layer(SetRequestIdLayer::x_request_id(UuidRequestIdMaker))
-        .layer(PropagateHeaderLayer::new(axum::http::header::HeaderName::from_static("x-request-id")))
+        .layer(PropagateHeaderLayer::new(
+            axum::http::header::HeaderName::from_static("x-request-id"),
+        ))
         .layer(SetSensitiveHeadersLayer::new(std::iter::once(
             header::AUTHORIZATION,
         )))
@@ -84,12 +86,18 @@ pub fn create_router(state: AppState) -> Router {
         )));
 
     let api_routes = Router::new()
-        .nest(&format!("{}/distributions", api_prefix), distributions::router())
+        .nest(
+            &format!("{}/distributions", api_prefix),
+            distributions::router(),
+        )
         .nest(&format!("{}/compute", api_prefix), compute::router())
         .nest(&format!("{}/stats", api_prefix), stats::router())
         .nest(&format!("{}/data", api_prefix), data::router())
         .nest(&format!("{}/portfolio", api_prefix), portfolio::router())
-        .nest(&format!("{}/calibration", api_prefix), calibration::router())
+        .nest(
+            &format!("{}/calibration", api_prefix),
+            calibration::router(),
+        )
         .nest(&format!("{}/viz", api_prefix), viz::router())
         .nest(&format!("{}/jobs", api_prefix), jobs::router())
         .layer(axum_mw::from_fn_with_state(

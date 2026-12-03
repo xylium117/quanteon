@@ -42,8 +42,16 @@ pub fn analyze_residuals(residuals: &[f64], lags: usize) -> ResidualReport {
     let mean = residuals.iter().sum::<f64>() / nf;
     let m2 = residuals.iter().map(|&v| (v - mean).powi(2)).sum::<f64>() / nf;
     let std_dev = m2.sqrt().max(1e-12);
-    let m3 = residuals.iter().map(|&v| ((v - mean) / std_dev).powi(3)).sum::<f64>() / nf;
-    let m4 = residuals.iter().map(|&v| ((v - mean) / std_dev).powi(4)).sum::<f64>() / nf;
+    let m3 = residuals
+        .iter()
+        .map(|&v| ((v - mean) / std_dev).powi(3))
+        .sum::<f64>()
+        / nf;
+    let m4 = residuals
+        .iter()
+        .map(|&v| ((v - mean) / std_dev).powi(4))
+        .sum::<f64>()
+        / nf;
 
     let acf = sample_acf(residuals, lags);
     let ljung_box_q = nf

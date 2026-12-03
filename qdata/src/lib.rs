@@ -174,15 +174,21 @@
 //! ## Contributing
 //!
 //! Contributions welcome! Please read our contributing guidelines before submitting PRs.
-    
+
 // Re-export commonly used types at crate root
-pub use config::{DataConfig, DataConfigBuilder, ProviderConfigBuilder, StorageConfigBuilder, ValidationConfigBuilder};
+pub use config::{
+    DataConfig, DataConfigBuilder, ProviderConfigBuilder, StorageConfigBuilder,
+    ValidationConfigBuilder,
+};
 pub use error::{DataError, Result};
-pub use providers::{DataProvider, ProviderCapability, ProviderConfig, ProviderFactory, ProviderRegistry};
+pub use providers::{
+    DataProvider, ProviderCapability, ProviderConfig, ProviderFactory, ProviderRegistry,
+};
 pub use storage::{StorageBackend, StorageConfig, StorageFactory, TimeSeriesStorage};
 pub use types::{
-    AssetClass, Bar, BarBuilder, DataQuality, EventId, MarketEvent, OrderBook, OrderBookLevel, PaginationParams,
-    Price, Quote, Side, SymbolInfo, Timeframe, TimeRange, Tick, TradeDirection, Volume,
+    AssetClass, Bar, BarBuilder, DataQuality, EventId, MarketEvent, OrderBook, OrderBookLevel,
+    PaginationParams, Price, Quote, Side, SymbolInfo, Tick, TimeRange, Timeframe, TradeDirection,
+    Volume,
 };
 pub use validation::{DataValidator, OutlierMethod, ValidationConfig};
 

@@ -33,7 +33,11 @@ fn dot(a: &[f64], b: &[f64]) -> f64 {
 }
 
 fn u_turn(q_plus: &[f64], q_minus: &[f64], p_plus: &[f64], p_minus: &[f64]) -> bool {
-    let diff: Vec<f64> = q_plus.iter().zip(q_minus.iter()).map(|(a, b)| a - b).collect();
+    let diff: Vec<f64> = q_plus
+        .iter()
+        .zip(q_minus.iter())
+        .map(|(a, b)| a - b)
+        .collect();
     dot(&diff, p_minus) < 0.0 || dot(&diff, p_plus) < 0.0
 }
 
@@ -70,12 +74,21 @@ where
 {
     if j == 0 {
         let (q_p, p_p, lp_p, g_p) = leapfrog_step(q, p, grad, v * eps, inv_mass, log_post)?;
-        let kin = 0.5 * p_p.iter().zip(inv_mass.iter()).map(|(pi, mi)| pi * pi * mi).sum::<f64>();
+        let kin = 0.5
+            * p_p
+                .iter()
+                .zip(inv_mass.iter())
+                .map(|(pi, mi)| pi * pi * mi)
+                .sum::<f64>();
         let h_new = -lp_p + kin;
         let valid = lp_p.is_finite() && h_new.is_finite();
         let n_p = if valid && log_u <= -h_new { 1 } else { 0 };
         let s_p = valid && (log_u < -h_new + 1000.0);
-        let alpha = if valid { (-h_new + h0).exp().min(1.0) } else { 0.0 };
+        let alpha = if valid {
+            (-h_new + h0).exp().min(1.0)
+        } else {
+            0.0
+        };
         return Ok((
             q_p.clone(),
             p_p.clone(),
@@ -107,7 +120,19 @@ where
         mut s_prop,
         mut alpha,
         mut n_alpha,
-    ) = build_tree(q, p, grad, log_u, v, j - 1, eps, h0, inv_mass, rng, log_post)?;
+    ) = build_tree(
+        q,
+        p,
+        grad,
+        log_u,
+        v,
+        j - 1,
+        eps,
+        h0,
+        inv_mass,
+        rng,
+        log_post,
+    )?;
 
     if s_prop {
         let (
@@ -125,9 +150,33 @@ where
             alpha2,
             n_alpha2,
         ) = if v < 0.0 {
-            build_tree(&q_minus, &p_minus, &g_minus, log_u, v, j - 1, eps, h0, inv_mass, rng, log_post)?
+            build_tree(
+                &q_minus,
+                &p_minus,
+                &g_minus,
+                log_u,
+                v,
+                j - 1,
+                eps,
+                h0,
+                inv_mass,
+                rng,
+                log_post,
+            )?
         } else {
-            build_tree(&q_plus, &p_plus, &g_plus, log_u, v, j - 1, eps, h0, inv_mass, rng, log_post)?
+            build_tree(
+                &q_plus,
+                &p_plus,
+                &g_plus,
+                log_u,
+                v,
+                j - 1,
+                eps,
+                h0,
+                inv_mass,
+                rng,
+                log_post,
+            )?
         };
 
         if v < 0.0 {
@@ -153,19 +202,8 @@ where
     }
 
     Ok((
-        q_minus,
-        p_minus,
-        g_minus,
-        q_plus,
-        p_plus,
-        g_plus,
-        q_prop,
-        lp_prop,
-        g_prop,
-        n_prop,
-        s_prop,
-        alpha,
-        n_alpha,
+        q_minus, p_minus, g_minus, q_plus, p_plus, g_plus, q_prop, lp_prop, g_prop, n_prop, s_prop,
+        alpha, n_alpha,
     ))
 }
 
@@ -204,7 +242,11 @@ where
     for m in 1..=(cfg.warmup + cfg.draws) {
         let p_std = sample_standard_normal(&mut rng, d);
         let p0: Vec<f64> = (0..d).map(|i| p_std[i] / inv_mass[i].sqrt()).collect();
-        let k0 = 0.5 * p0.iter().zip(inv_mass.iter()).map(|(pi, mi)| pi * pi * mi).sum::<f64>();
+        let k0 = 0.5
+            * p0.iter()
+                .zip(inv_mass.iter())
+                .map(|(pi, mi)| pi * pi * mi)
+                .sum::<f64>();
         let h0 = -lp + k0;
         let log_u = -h0 + rng.next_f64().max(1e-15).ln();
 
@@ -242,9 +284,33 @@ where
                 a2,
                 na2,
             ) = if v < 0.0 {
-                build_tree(&q_minus, &p_minus, &g_minus, log_u, v, j, eps, h0, &inv_mass, &mut rng, &mut log_post)?
+                build_tree(
+                    &q_minus,
+                    &p_minus,
+                    &g_minus,
+                    log_u,
+                    v,
+                    j,
+                    eps,
+                    h0,
+                    &inv_mass,
+                    &mut rng,
+                    &mut log_post,
+                )?
             } else {
-                build_tree(&q_plus, &p_plus, &g_plus, log_u, v, j, eps, h0, &inv_mass, &mut rng, &mut log_post)?
+                build_tree(
+                    &q_plus,
+                    &p_plus,
+                    &g_plus,
+                    log_u,
+                    v,
+                    j,
+                    eps,
+                    h0,
+                    &inv_mass,
+                    &mut rng,
+                    &mut log_post,
+                )?
             };
 
             if v < 0.0 {
@@ -281,10 +347,16 @@ where
 
         if m <= cfg.warmup {
             warmup_samples.push(q.clone());
-            let stat = if n_alpha > 0 { alpha_sum / n_alpha as f64 } else { 0.0 };
+            let stat = if n_alpha > 0 {
+                alpha_sum / n_alpha as f64
+            } else {
+                0.0
+            };
             let w = 1.0 / (m as f64 + t0);
             h_bar = (1.0 - w) * h_bar + w * (cfg.target_accept - stat);
-            eps = (mu - (m as f64).sqrt() / gamma * h_bar).exp().clamp(1e-5, 2.0);
+            eps = (mu - (m as f64).sqrt() / gamma * h_bar)
+                .exp()
+                .clamp(1e-5, 2.0);
             let m_pow = (m as f64).powf(-kappa);
             eps_bar = (m_pow * eps.ln() + (1.0 - m_pow) * eps_bar.ln()).exp();
 

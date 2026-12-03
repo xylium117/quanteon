@@ -80,10 +80,7 @@ impl MLEEstimator {
             diagnostics.push(DiagnosticNote {
                 metric: "multi_start_failures".to_string(),
                 severity: "warning".to_string(),
-                message: format!(
-                    "{} of {} starts failed",
-                    ms.failed_starts, ms.total_starts
-                ),
+                message: format!("{} of {} starts failed", ms.failed_starts, ms.total_starts),
             });
         }
 

@@ -4,8 +4,8 @@ use qalibrate::diagnostics::information::{compute_dic, compute_psis_loo, compute
 use qalibrate::diagnostics::residuals::analyze_residuals;
 use qalibrate::diagnostics::DiagnosticReport;
 use qalibrate::{
-    CalibrationData, CalibrationMethod, CalibrationObjective, CalibrationResult,
-    ConvergenceStatus, InformationCriteriaSummary, ParameterEstimate, RESULT_VERSION,
+    CalibrationData, CalibrationMethod, CalibrationObjective, CalibrationResult, ConvergenceStatus,
+    InformationCriteriaSummary, ParameterEstimate, RESULT_VERSION,
 };
 use std::collections::HashMap;
 
@@ -49,7 +49,11 @@ fn test_diagnostics_suite_and_exports() {
     assert_eq!(resid_rep.count, 8);
     assert!(resid_rep.ljung_box_q >= 0.0);
 
-    let pw = vec![vec![-1.0, -1.2, -0.9], vec![-1.1, -1.1, -1.0], vec![-0.95, -1.25, -0.85]];
+    let pw = vec![
+        vec![-1.0, -1.2, -0.9],
+        vec![-1.1, -1.1, -1.0],
+        vec![-0.95, -1.25, -0.85],
+    ];
     assert!(compute_waic(&pw).unwrap().is_finite());
     assert!(compute_psis_loo(&pw).unwrap().is_finite());
     assert!(compute_dic(&[-3.1, -3.2, -3.05], -3.0).unwrap().is_finite());

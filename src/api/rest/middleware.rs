@@ -51,11 +51,7 @@ impl FromRequestParts<AppState> for AuthenticatedUser {
         }
 
         // 2. Try X-API-Key
-        if let Some(raw_key) = parts
-            .headers
-            .get("x-api-key")
-            .and_then(|v| v.to_str().ok())
-        {
+        if let Some(raw_key) = parts.headers.get("x-api-key").and_then(|v| v.to_str().ok()) {
             let info = state
                 .auth
                 .validate_api_key(raw_key)

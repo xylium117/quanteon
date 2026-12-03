@@ -34,7 +34,9 @@ impl StatisticsService {
 
     pub async fn descriptive(&self, data: &[f64]) -> ApiResult<DescriptiveStatsResult> {
         if data.is_empty() {
-            return Err(ApiError::BadRequest("Input data cannot be empty".to_string()));
+            return Err(ApiError::BadRequest(
+                "Input data cannot be empty".to_string(),
+            ));
         }
         let m = mean(data, None).map_err(|e| ApiError::Computation(e.to_string()))?;
         let med = median(data, None).map_err(|e| ApiError::Computation(e.to_string()))?;

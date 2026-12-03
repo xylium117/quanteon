@@ -110,13 +110,7 @@ impl BayesianEstimator {
                 .iter()
                 .map(|u| problem.parameter_space.to_constrained(u))
                 .collect();
-            let post = summarize_posterior(
-                &param_names,
-                vec![constrained_samples],
-                0,
-                0,
-                1.0,
-            );
+            let post = summarize_posterior(&param_names, vec![constrained_samples], 0, 0, 1.0);
             let estimates = post
                 .parameter_summaries
                 .iter()
@@ -151,11 +145,8 @@ impl BayesianEstimator {
             });
         }
 
-        let mut streams = create_parallel_streams(
-            RngAlgorithm::Pcg64,
-            problem.options.seed,
-            self.chains,
-        );
+        let mut streams =
+            create_parallel_streams(RngAlgorithm::Pcg64, problem.options.seed, self.chains);
         let seeds: Vec<u64> = (0..self.chains)
             .map(|i| problem.options.seed.wrapping_add(i as u64 * 10_007 + 1))
             .collect();
@@ -173,16 +164,17 @@ impl BayesianEstimator {
             })
             .collect();
 
-        let chain_results: Vec<Result<ChainSamples>> = if problem.options.parallel && self.chains > 1 {
-            (0..self.chains)
-                .into_par_iter()
-                .map(|i| self.run_chain(problem, &init_qs[i], seeds[i]))
-                .collect()
-        } else {
-            (0..self.chains)
-                .map(|i| self.run_chain(problem, &init_qs[i], seeds[i]))
-                .collect()
-        };
+        let chain_results: Vec<Result<ChainSamples>> =
+            if problem.options.parallel && self.chains > 1 {
+                (0..self.chains)
+                    .into_par_iter()
+                    .map(|i| self.run_chain(problem, &init_qs[i], seeds[i]))
+                    .collect()
+            } else {
+                (0..self.chains)
+                    .map(|i| self.run_chain(problem, &init_qs[i], seeds[i]))
+                    .collect()
+            };
 
         let mut constrained_chains = Vec::with_capacity(self.chains);
         let mut total_acc = 0usize;
@@ -259,7 +251,11 @@ impl BayesianEstimator {
             objective: problem.objective,
             status: ConvergenceStatus::Converged,
             objective_value: obj_val,
-            log_likelihood: if obj_val.is_finite() { Some(-obj_val) } else { None },
+            log_likelihood: if obj_val.is_finite() {
+                Some(-obj_val)
+            } else {
+                None
+            },
             estimates,
             uncertainty: None,
             information_criteria: None,

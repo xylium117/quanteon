@@ -5,12 +5,15 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
-use reqwest::{Client, header::{HeaderMap, HeaderValue, USER_AGENT}};
+use reqwest::{
+    Client,
+    header::{HeaderMap, HeaderValue, USER_AGENT},
+};
 use serde_json::Value;
 
 use crate::error::{DataError, Result};
 use crate::providers::{DataProvider, ProviderCapability, ProviderConfig};
-use crate::types::{AssetClass, Bar, Quote, SymbolInfo, TimeRange, Timeframe, Volume, Price};
+use crate::types::{AssetClass, Bar, Price, Quote, SymbolInfo, TimeRange, Timeframe, Volume};
 
 /// Alpha Vantage API endpoint.
 const ALPHA_VANTAGE_BASE_URL: &str = "https://www.alphavantage.co/query";
@@ -24,14 +27,13 @@ pub struct AlphaVantageProvider {
 impl AlphaVantageProvider {
     /// Create a new Alpha Vantage provider.
     pub fn new(config: ProviderConfig) -> Result<Self> {
-        let api_key = config.api_key.clone()
+        let api_key = config
+            .api_key
+            .clone()
             .ok_or_else(|| DataError::auth("alpha_vantage", "API key required"))?;
 
         let mut headers = HeaderMap::new();
-        headers.insert(
-            USER_AGENT,
-            HeaderValue::from_static("qdata/0.1"),
-        );
+        headers.insert(USER_AGENT, HeaderValue::from_static("qdata/0.1"));
 
         let client = Client::builder()
             .default_headers(headers)
@@ -63,7 +65,12 @@ impl AlphaVantageProvider {
     }
 
     /// Build request parameters.
-    fn build_params(&self, function: &str, symbol: &str, interval: Option<&str>) -> HashMap<String, String> {
+    fn build_params(
+        &self,
+        function: &str,
+        symbol: &str,
+        interval: Option<&str>,
+    ) -> HashMap<String, String> {
         let mut params = HashMap::new();
         params.insert("function", function.to_string());
         params.insert("symbol", symbol.to_string());
@@ -79,10 +86,19 @@ impl AlphaVantageProvider {
     }
 
     /// Parse Alpha Vantage time series response to bars.
-    fn parse_time_series(&self, symbol: &str, data: &Value, timeframe: Timeframe) -> Result<Vec<Bar>> {
+    fn parse_time_series(
+        &self,
+        symbol: &str,
+        data: &Value,
+        timeframe: Timeframe,
+    ) -> Result<Vec<Bar>> {
         // Find the time series key (varies by function)
-        let ts_key = data.as_object()
-            .and_then(|obj| obj.keys().find(|k| k.contains("Time Series") || k.contains("Time Series")))
+        let ts_key = data
+            .as_object()
+            .and_then(|obj| {
+                obj.keys()
+                    .find(|k| k.contains("Time Series") || k.contains("Time Series"))
+            })
             .ok_or_else(|| DataError::parse("alpha_vantage", "No time series found in response"))?;
 
         let time_series = &data[ts_key];
@@ -92,23 +108,60 @@ impl AlphaVantageProvider {
             // Parse timestamp
             let timestamp = if timestamp_str.contains(' ') {
                 // Intraday: "2024-01-15 14:30:00"
-                NaiveDate::parse_from_str(&timestamp_str[..10], "%Y-%m-%d")
-                    .and_then(|d| timestamp_str[11..].parse::<chrono::NaiveTime>()
-                        .map(|t| d.and_time(t).and_utc()))
+                NaiveDate::parse_from_str(&timestamp_str[..10], "%Y-%m-%d").and_then(|d| {
+                    timestamp_str[11..]
+                        .parse::<chrono::NaiveTime>()
+                        .map(|t| d.and_time(t).and_utc())
+                })
             } else {
                 // Daily/weekly/monthly: "2024-01-15"
                 NaiveDate::parse_from_str(timestamp_str, "%Y-%m-%d")
                     .map(|d| d.and_hms_opt(0, 0, 0).unwrap().and_utc())
             };
 
-            let timestamp = timestamp.ok_or_else(|| DataError::parse("alpha_vantage", &format!("Invalid timestamp: {}", timestamp_str)))?;
+            let timestamp = timestamp.ok_or_else(|| {
+                DataError::parse(
+                    "alpha_vantage",
+                    &format!("Invalid timestamp: {}", timestamp_str),
+                )
+            })?;
 
             // Parse OHLCV
-            let open = Price::from_f64(values["1. open"].as_str().unwrap_or("0").parse().unwrap_or(0.0));
-            let high = Price::from_f64(values["2. high"].as_str().unwrap_or("0").parse().unwrap_or(0.0));
-            let low = Price::from_f64(values["3. low"].as_str().unwrap_or("0").parse().unwrap_or(0.0));
-            let close = Price::from_f64(values["4. close"].as_str().unwrap_or("0").parse().unwrap_or(0.0));
-            let volume = Volume::from_f64(values["5. volume"].as_str().unwrap_or("0").parse().unwrap_or(0.0));
+            let open = Price::from_f64(
+                values["1. open"]
+                    .as_str()
+                    .unwrap_or("0")
+                    .parse()
+                    .unwrap_or(0.0),
+            );
+            let high = Price::from_f64(
+                values["2. high"]
+                    .as_str()
+                    .unwrap_or("0")
+                    .parse()
+                    .unwrap_or(0.0),
+            );
+            let low = Price::from_f64(
+                values["3. low"]
+                    .as_str()
+                    .unwrap_or("0")
+                    .parse()
+                    .unwrap_or(0.0),
+            );
+            let close = Price::from_f64(
+                values["4. close"]
+                    .as_str()
+                    .unwrap_or("0")
+                    .parse()
+                    .unwrap_or(0.0),
+            );
+            let volume = Volume::from_f64(
+                values["5. volume"]
+                    .as_str()
+                    .unwrap_or("0")
+                    .parse()
+                    .unwrap_or(0.0),
+            );
 
             // Skip zero bars
             if close.is_zero() {
@@ -137,8 +190,16 @@ impl AlphaVantageProvider {
     fn parse_quote(&self, symbol: &str, data: &Value) -> Result<Quote> {
         let global = &data["Global Quote"];
 
-        let price = global["05. price"].as_str().unwrap_or("0").parse().unwrap_or(0.0);
-        let change = global["09. change"].as_str().unwrap_or("0").parse().unwrap_or(0.0);
+        let price = global["05. price"]
+            .as_str()
+            .unwrap_or("0")
+            .parse()
+            .unwrap_or(0.0);
+        let change = global["09. change"]
+            .as_str()
+            .unwrap_or("0")
+            .parse()
+            .unwrap_or(0.0);
 
         // Alpha Vantage doesn't provide bid/ask directly, use price as mid
         let bid = price - change.abs() * 0.0001; // Approximate
@@ -193,7 +254,9 @@ impl DataProvider for AlphaVantageProvider {
     async fn health_check(&self) -> crate::providers::ProviderHealth {
         match self.get_quote("AAPL").await {
             Ok(_) => crate::providers::ProviderHealth::Healthy,
-            Err(e) if e.to_string().contains("rate limit") => crate::providers::ProviderHealth::Degraded,
+            Err(e) if e.to_string().contains("rate limit") => {
+                crate::providers::ProviderHealth::Degraded
+            }
             Err(_) => crate::providers::ProviderHealth::Unhealthy,
         }
     }
@@ -205,17 +268,27 @@ impl DataProvider for AlphaVantageProvider {
         range: &TimeRange,
         limit: Option<usize>,
     ) -> Result<Vec<Bar>> {
-        let (function, interval) = Self::timeframe_to_function(timeframe)
-            .ok_or_else(|| DataError::unsupported("alpha_vantage", &format!("Timeframe {:?}", timeframe)))?;
+        let (function, interval) = Self::timeframe_to_function(timeframe).ok_or_else(|| {
+            DataError::unsupported("alpha_vantage", &format!("Timeframe {:?}", timeframe))
+        })?;
 
         let av_symbol = Self::normalize_symbol(symbol);
         let params = self.build_params(function, &av_symbol, interval);
 
-        let response = self.client.get(ALPHA_VANTAGE_BASE_URL).query(&params).send().await.map_err(|e| DataError::from(e))?;
+        let response = self
+            .client
+            .get(ALPHA_VANTAGE_BASE_URL)
+            .query(&params)
+            .send()
+            .await
+            .map_err(|e| DataError::from(e))?;
         let status = response.status();
 
         if !status.is_success() {
-            return Err(DataError::http(status.as_u16(), format!("Alpha Vantage error: {}", status)));
+            return Err(DataError::http(
+                status.as_u16(),
+                format!("Alpha Vantage error: {}", status),
+            ));
         }
 
         let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
@@ -247,11 +320,20 @@ impl DataProvider for AlphaVantageProvider {
         let av_symbol = Self::normalize_symbol(symbol);
         let params = self.build_params("GLOBAL_QUOTE", &av_symbol, None);
 
-        let response = self.client.get(ALPHA_VANTAGE_BASE_URL).query(&params).send().await.map_err(|e| DataError::from(e))?;
+        let response = self
+            .client
+            .get(ALPHA_VANTAGE_BASE_URL)
+            .query(&params)
+            .send()
+            .await
+            .map_err(|e| DataError::from(e))?;
         let status = response.status();
 
         if !status.is_success() {
-            return Err(DataError::http(status.as_u16(), format!("Alpha Vantage quote error: {}", status)));
+            return Err(DataError::http(
+                status.as_u16(),
+                format!("Alpha Vantage quote error: {}", status),
+            ));
         }
 
         let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
@@ -272,23 +354,37 @@ impl DataProvider for AlphaVantageProvider {
         Err(DataError::unsupported("alpha_vantage", "get_trades"))
     }
 
-    async fn get_order_book(&self, _symbol: &str, _depth: usize) -> Result<crate::types::OrderBook> {
+    async fn get_order_book(
+        &self,
+        _symbol: &str,
+        _depth: usize,
+    ) -> Result<crate::types::OrderBook> {
         Err(DataError::unsupported("alpha_vantage", "get_order_book"))
     }
 
     async fn search_symbols(&self, query: &str) -> Result<Vec<SymbolInfo>> {
         let params = self.build_params("SYMBOL_SEARCH", query, None);
 
-        let response = self.client.get(ALPHA_VANTAGE_BASE_URL).query(&params).send().await.map_err(|e| DataError::from(e))?;
+        let response = self
+            .client
+            .get(ALPHA_VANTAGE_BASE_URL)
+            .query(&params)
+            .send()
+            .await
+            .map_err(|e| DataError::from(e))?;
         let status = response.status();
 
         if !status.is_success() {
-            return Err(DataError::http(status.as_u16(), format!("Alpha Vantage search error: {}", status)));
+            return Err(DataError::http(
+                status.as_u16(),
+                format!("Alpha Vantage search error: {}", status),
+            ));
         }
 
         let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
 
-        let matches = data["bestMatches"].as_array()
+        let matches = data["bestMatches"]
+            .as_array()
             .ok_or_else(|| DataError::parse("alpha_vantage", "Invalid search response"))?;
 
         let mut results = Vec::new();
@@ -330,7 +426,8 @@ impl DataProvider for AlphaVantageProvider {
 
     async fn get_symbol_info(&self, symbol: &str) -> Result<SymbolInfo> {
         let results = self.search_symbols(symbol).await?;
-        results.into_iter()
+        results
+            .into_iter()
             .find(|s| s.symbol.eq_ignore_ascii_case(symbol))
             .ok_or_else(|| DataError::invalid_symbol("alpha_vantage", symbol, "Symbol not found"))
     }
@@ -372,8 +469,17 @@ mod tests {
 
     #[test]
     fn test_timeframe_mapping() {
-        assert_eq!(AlphaVantageProvider::timeframe_to_function(Timeframe::Minute1), Some(("TIME_SERIES_INTRADAY", Some("1min"))));
-        assert_eq!(AlphaVantageProvider::timeframe_to_function(Timeframe::Day1), Some(("TIME_SERIES_DAILY", None)));
-        assert_eq!(AlphaVantageProvider::timeframe_to_function(Timeframe::Week1), Some(("TIME_SERIES_WEEKLY", None)));
+        assert_eq!(
+            AlphaVantageProvider::timeframe_to_function(Timeframe::Minute1),
+            Some(("TIME_SERIES_INTRADAY", Some("1min")))
+        );
+        assert_eq!(
+            AlphaVantageProvider::timeframe_to_function(Timeframe::Day1),
+            Some(("TIME_SERIES_DAILY", None))
+        );
+        assert_eq!(
+            AlphaVantageProvider::timeframe_to_function(Timeframe::Week1),
+            Some(("TIME_SERIES_WEEKLY", None))
+        );
     }
 }

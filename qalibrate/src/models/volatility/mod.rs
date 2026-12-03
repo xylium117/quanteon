@@ -38,7 +38,8 @@ impl Garch11 {
         let mut h_prev = (omega / denom).max(mean_r2).max(1e-10);
         for t in 0..n {
             if t > 0 {
-                h_prev = (omega + alpha * returns[t - 1] * returns[t - 1] + beta * h_prev).max(1e-12);
+                h_prev =
+                    (omega + alpha * returns[t - 1] * returns[t - 1] + beta * h_prev).max(1e-12);
             }
             h.push(h_prev);
         }
@@ -96,15 +97,28 @@ impl LikelihoodModel for Garch11 {
 }
 
 impl ConditionalVarianceModel for Garch11 {
-    fn conditional_variance(&self, params: &[f64], data: &CalibrationData) -> Result<(Vec<f64>, Vec<f64>)> {
+    fn conditional_variance(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+    ) -> Result<(Vec<f64>, Vec<f64>)> {
         self.validate_parameters(params)?;
         let r = data.as_univariate()?;
         let h = self.variance_series(params, r);
-        let z = r.iter().zip(h.iter()).map(|(&ri, &hi)| ri / hi.sqrt()).collect();
+        let z = r
+            .iter()
+            .zip(h.iter())
+            .map(|(&ri, &hi)| ri / hi.sqrt())
+            .collect();
         Ok((h, z))
     }
 
-    fn forecast_variance(&self, params: &[f64], data: &CalibrationData, horizon: usize) -> Result<Vec<f64>> {
+    fn forecast_variance(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+        horizon: usize,
+    ) -> Result<Vec<f64>> {
         self.validate_parameters(params)?;
         let r = data.as_univariate()?;
         let h = self.variance_series(params, r);
@@ -182,7 +196,12 @@ impl CalibrationModel for Egarch11 {
         ])
         .expect("valid EGARCH space")
     }
-    fn objective(&self, params: &[f64], data: &CalibrationData, _: CalibrationObjective) -> Result<f64> {
+    fn objective(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+        _: CalibrationObjective,
+    ) -> Result<f64> {
         Ok(-self.log_likelihood(params, data)?)
     }
 }
@@ -234,7 +253,12 @@ impl CalibrationModel for GjrGarch11 {
         ])
         .expect("valid GJR-GARCH space")
     }
-    fn objective(&self, params: &[f64], data: &CalibrationData, _: CalibrationObjective) -> Result<f64> {
+    fn objective(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+        _: CalibrationObjective,
+    ) -> Result<f64> {
         Ok(-self.log_likelihood(params, data)?)
     }
 }
@@ -308,7 +332,12 @@ impl CalibrationModel for Figarch {
         ])
         .expect("valid FIGARCH space")
     }
-    fn objective(&self, params: &[f64], data: &CalibrationData, _: CalibrationObjective) -> Result<f64> {
+    fn objective(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+        _: CalibrationObjective,
+    ) -> Result<f64> {
         Ok(-self.log_likelihood(params, data)?)
     }
 }
@@ -363,7 +392,12 @@ impl CalibrationModel for HarRv {
         ])
         .expect("valid HAR-RV space")
     }
-    fn objective(&self, params: &[f64], data: &CalibrationData, _: CalibrationObjective) -> Result<f64> {
+    fn objective(
+        &self,
+        params: &[f64],
+        data: &CalibrationData,
+        _: CalibrationObjective,
+    ) -> Result<f64> {
         self.validate_parameters(params)?;
         let rv = data.as_univariate()?;
         self.sse(params, rv)

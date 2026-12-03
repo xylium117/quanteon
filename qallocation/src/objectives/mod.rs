@@ -53,7 +53,7 @@ pub trait ObjectiveFunction: Send + Sync {
 
     /// Quadratic term for QP (P matrix)
     fn quadratic_term(&self, covariance: &CovarianceMatrix)
-    -> Result<DMatrix<f64>, ObjectiveError>;
+        -> Result<DMatrix<f64>, ObjectiveError>;
 
     /// Linear term for QP (q vector)
     fn linear_term(

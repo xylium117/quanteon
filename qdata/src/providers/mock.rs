@@ -8,12 +8,15 @@ use async_trait::async_trait;
 use chrono::{Duration as ChronoDuration, Utc};
 use futures::stream;
 use rand::{Rng, SeedableRng};
-use std::pin::Pin;
 use rand_chacha::ChaCha8Rng;
+use std::pin::Pin;
 
 use crate::error::{DataError, Result};
 use crate::providers::{DataProvider, ProviderCapability, ProviderConfig};
-use crate::types::{AssetClass, Bar, OrderBook, OrderBookLevel, Quote, SymbolInfo, TimeRange, Timeframe, Tick, TradeDirection, Volume, Price};
+use crate::types::{
+    AssetClass, Bar, OrderBook, OrderBookLevel, Price, Quote, SymbolInfo, Tick, TimeRange,
+    Timeframe, TradeDirection, Volume,
+};
 
 /// Mock provider configuration.
 #[derive(Debug, Clone, serde::Deserialize)]
@@ -60,7 +63,9 @@ pub struct MockProvider {
 impl MockProvider {
     /// Create a new mock provider.
     pub fn new(config: ProviderConfig) -> Result<Self> {
-        let mock_config: MockProviderConfig = config.extra.get("mock")
+        let mock_config: MockProviderConfig = config
+            .extra
+            .get("mock")
             .and_then(|v| serde_json::from_value(v.clone()).ok())
             .unwrap_or_default();
 
@@ -75,7 +80,13 @@ impl MockProvider {
     }
 
     /// Generate deterministic bars for a symbol.
-    fn generate_bars(&self, symbol: &str, timeframe: Timeframe, range: &TimeRange, limit: Option<usize>) -> Vec<Bar> {
+    fn generate_bars(
+        &self,
+        symbol: &str,
+        timeframe: Timeframe,
+        range: &TimeRange,
+        limit: Option<usize>,
+    ) -> Vec<Bar> {
         let interval_secs = timeframe.as_seconds().unwrap_or(60) as i64;
         let mut bars = Vec::new();
 
@@ -83,9 +94,8 @@ impl MockProvider {
         let mut price = self.mock_config.base_price;
         let mut rng = self.rng.lock().unwrap();
 
-        let count = limit.unwrap_or_else(|| {
-            ((range.end - range.start).num_seconds() / interval_secs) as usize
-        });
+        let count = limit
+            .unwrap_or_else(|| ((range.end - range.start).num_seconds() / interval_secs) as usize);
 
         for _i in 0..count {
             if timestamp >= range.end {
@@ -93,17 +103,28 @@ impl MockProvider {
             }
 
             // Random walk for price
-            let change_pct: f64 = rng.gen_range(-self.mock_config.volatility..self.mock_config.volatility);
+            let change_pct: f64 =
+                rng.gen_range(-self.mock_config.volatility..self.mock_config.volatility);
             price *= 1.0 + change_pct;
             price = price.max(0.01);
 
             let open = Price::from_f64(price);
-            let high = Price::from_f64(price * (1.0 + rng.gen_range(0.0..self.mock_config.volatility)));
-            let low = Price::from_f64(price * (1.0 - rng.gen_range(0.0..self.mock_config.volatility)));
-            let close = Price::from_f64(price * (1.0 + rng.gen_range(-self.mock_config.volatility..self.mock_config.volatility)));
+            let high =
+                Price::from_f64(price * (1.0 + rng.gen_range(0.0..self.mock_config.volatility)));
+            let low =
+                Price::from_f64(price * (1.0 - rng.gen_range(0.0..self.mock_config.volatility)));
+            let close = Price::from_f64(
+                price
+                    * (1.0
+                        + rng.gen_range(-self.mock_config.volatility..self.mock_config.volatility)),
+            );
 
             let volume = Volume::from_f64(
-                self.mock_config.volume_base * (1.0 + rng.gen_range(-self.mock_config.volume_volatility..self.mock_config.volume_volatility))
+                self.mock_config.volume_base
+                    * (1.0
+                        + rng.gen_range(
+                            -self.mock_config.volume_volatility..self.mock_config.volume_volatility,
+                        )),
             );
 
             // Ensure OHLC consistency
@@ -153,7 +174,11 @@ impl MockProvider {
         for i in 0..limit {
             let price = self.mock_config.base_price * (1.0 + rng.gen_range(-0.001..0.001));
             let volume = self.mock_config.volume_base * (1.0 + rng.gen_range(-0.5..0.5)) / 100.0;
-            let direction = if rng.gen_bool(0.5) { TradeDirection::Buy } else { TradeDirection::Sell };
+            let direction = if rng.gen_bool(0.5) {
+                TradeDirection::Buy
+            } else {
+                TradeDirection::Sell
+            };
 
             ticks.push(Tick::new(
                 symbol.to_string(),
@@ -295,7 +320,10 @@ impl DataProvider for MockProvider {
             AssetClass::Etf,
             AssetClass::Crypto,
             AssetClass::Forex,
-        ].iter().enumerate() {
+        ]
+        .iter()
+        .enumerate()
+        {
             results.push(SymbolInfo {
                 symbol: format!("{}{}", query.to_uppercase(), i),
                 exchange: "MOCK".to_string(),
@@ -362,13 +390,27 @@ impl DataProvider for MockProvider {
 
                     let mut bars = Vec::new();
                     for symbol in &symbols {
-                        bars.push(provider.generate_bars(symbol, timeframe, &TimeRange::new(last_time - ChronoDuration::seconds(interval), last_time).unwrap(), Some(1)).pop().unwrap());
+                        bars.push(
+                            provider
+                                .generate_bars(
+                                    symbol,
+                                    timeframe,
+                                    &TimeRange::new(
+                                        last_time - ChronoDuration::seconds(interval),
+                                        last_time,
+                                    )
+                                    .unwrap(),
+                                    Some(1),
+                                )
+                                .pop()
+                                .unwrap(),
+                        );
                     }
 
                     // Return first bar (simplified)
                     Some((Ok(bars[0].clone()), (symbols, timeframe, last_time)))
                 }
-            }
+            },
         );
 
         Ok(Box::pin(stream))
@@ -379,24 +421,20 @@ impl DataProvider for MockProvider {
         symbols: Vec<String>,
     ) -> Result<Pin<Box<dyn futures::Stream<Item = Result<Quote>> + Send>>> {
         let provider = self.clone();
-        let stream = stream::unfold(
-            symbols,
-            move |symbols| {
-                let provider = provider.clone();
-                async move {
-                    provider.simulate_delay().await;
-                    if let Err(e) = provider.maybe_error() {
-                        return Some((Err(e), symbols.clone()));
-                    }
-
-                    let quotes: Vec<Quote> = symbols.iter()
-                        .map(|s| provider.generate_quote(s))
-                        .collect();
-
-                    Some((Ok(quotes[0].clone()), symbols))
+        let stream = stream::unfold(symbols, move |symbols| {
+            let provider = provider.clone();
+            async move {
+                provider.simulate_delay().await;
+                if let Err(e) = provider.maybe_error() {
+                    return Some((Err(e), symbols.clone()));
                 }
+
+                let quotes: Vec<Quote> =
+                    symbols.iter().map(|s| provider.generate_quote(s)).collect();
+
+                Some((Ok(quotes[0].clone()), symbols))
             }
-        );
+        });
 
         Ok(Box::pin(stream))
     }
@@ -406,21 +444,18 @@ impl DataProvider for MockProvider {
         symbols: Vec<String>,
     ) -> Result<Pin<Box<dyn futures::Stream<Item = Result<Tick>> + Send>>> {
         let provider = self.clone();
-        let stream = stream::unfold(
-            symbols,
-            move |symbols| {
-                let provider = provider.clone();
-                async move {
-                    provider.simulate_delay().await;
-                    if let Err(e) = provider.maybe_error() {
-                        return Some((Err(e), symbols.clone()));
-                    }
-
-                    let trades = provider.generate_trades(&symbols[0], 1);
-                    Some((Ok(trades[0].clone()), symbols))
+        let stream = stream::unfold(symbols, move |symbols| {
+            let provider = provider.clone();
+            async move {
+                provider.simulate_delay().await;
+                if let Err(e) = provider.maybe_error() {
+                    return Some((Err(e), symbols.clone()));
                 }
+
+                let trades = provider.generate_trades(&symbols[0], 1);
+                Some((Ok(trades[0].clone()), symbols))
             }
-        );
+        });
 
         Ok(Box::pin(stream))
     }
@@ -431,21 +466,18 @@ impl DataProvider for MockProvider {
         depth: usize,
     ) -> Result<Pin<Box<dyn futures::Stream<Item = Result<OrderBook>> + Send>>> {
         let provider = self.clone();
-        let stream = stream::unfold(
-            (symbols, depth),
-            move |(symbols, depth)| {
-                let provider = provider.clone();
-                async move {
-                    provider.simulate_delay().await;
-                    if let Err(e) = provider.maybe_error() {
-                        return Some((Err(e), (symbols, depth)));
-                    }
-
-                    let ob = provider.generate_order_book(&symbols[0], depth);
-                    Some((Ok(ob), (symbols, depth)))
+        let stream = stream::unfold((symbols, depth), move |(symbols, depth)| {
+            let provider = provider.clone();
+            async move {
+                provider.simulate_delay().await;
+                if let Err(e) = provider.maybe_error() {
+                    return Some((Err(e), (symbols, depth)));
                 }
+
+                let ob = provider.generate_order_book(&symbols[0], depth);
+                Some((Ok(ob), (symbols, depth)))
             }
-        );
+        });
 
         Ok(Box::pin(stream))
     }
@@ -472,11 +504,14 @@ mod tests {
         let config = ProviderConfig {
             extra: {
                 let mut m = HashMap::new();
-                m.insert("mock".to_string(), serde_json::json!({
-                    "base_price": 100.0,
-                    "seed": 123,
-                    "delay_ms": 0
-                }));
+                m.insert(
+                    "mock".to_string(),
+                    serde_json::json!({
+                        "base_price": 100.0,
+                        "seed": 123,
+                        "delay_ms": 0
+                    }),
+                );
                 m
             },
             ..Default::default()
@@ -510,7 +545,10 @@ mod tests {
         let config = ProviderConfig {
             extra: {
                 let mut m = HashMap::new();
-                m.insert("mock".to_string(), serde_json::json!({"seed": 42, "delay_ms": 0}));
+                m.insert(
+                    "mock".to_string(),
+                    serde_json::json!({"seed": 42, "delay_ms": 0}),
+                );
                 m
             },
             ..Default::default()
@@ -519,8 +557,24 @@ mod tests {
         let provider1 = MockProvider::new(config.clone()).unwrap();
         let provider2 = MockProvider::new(config).unwrap();
 
-        let bars1 = provider1.get_bars("AAPL", Timeframe::Minute1, &crate::types::TimeRange::last_minutes(5), Some(3)).await.unwrap();
-        let bars2 = provider2.get_bars("AAPL", Timeframe::Minute1, &crate::types::TimeRange::last_minutes(5), Some(3)).await.unwrap();
+        let bars1 = provider1
+            .get_bars(
+                "AAPL",
+                Timeframe::Minute1,
+                &crate::types::TimeRange::last_minutes(5),
+                Some(3),
+            )
+            .await
+            .unwrap();
+        let bars2 = provider2
+            .get_bars(
+                "AAPL",
+                Timeframe::Minute1,
+                &crate::types::TimeRange::last_minutes(5),
+                Some(3),
+            )
+            .await
+            .unwrap();
 
         assert_eq!(bars1.len(), bars2.len());
         for (b1, b2) in bars1.iter().zip(bars2.iter()) {

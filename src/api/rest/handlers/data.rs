@@ -3,9 +3,7 @@
 use crate::api::rest::error::ApiResult;
 use crate::api::rest::middleware::AuthenticatedUser;
 use crate::api::rest::state::AppState;
-use crate::api::rest::validation::{
-    BarsRequest, SymbolSearchRequest, ValidatedQuery,
-};
+use crate::api::rest::validation::{BarsRequest, SymbolSearchRequest, ValidatedQuery};
 use axum::{
     extract::State,
     response::IntoResponse,
@@ -52,7 +50,9 @@ pub async fn get_ticks(
     Json(payload): Json<TicksRequest>,
 ) -> ApiResult<impl IntoResponse> {
     let end = payload.end.unwrap_or_else(Utc::now);
-    let start = payload.start.unwrap_or_else(|| end - chrono::Duration::hours(1));
+    let start = payload
+        .start
+        .unwrap_or_else(|| end - chrono::Duration::hours(1));
     let ticks = state
         .services
         .data

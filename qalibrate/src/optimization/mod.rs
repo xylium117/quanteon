@@ -181,8 +181,8 @@ where
             let yhy = dot(&y, &hy);
             for i in 0..n {
                 for j in 0..n {
-                    let term = (1.0 + rho * yhy) * rho * s[i] * s[j]
-                        - rho * (s[i] * hy[j] + hy[i] * s[j]);
+                    let term =
+                        (1.0 + rho * yhy) * rho * s[i] * s[j] - rho * (s[i] * hy[j] + hy[i] * s[j]);
                     h_inv[i * n + j] += term;
                 }
             }
