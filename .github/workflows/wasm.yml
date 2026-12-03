@@ -4,12 +4,12 @@ on:
   push:
     branches: [main, develop]
     paths:
-      - 'quanteon-viz/crates/quanteon-viz-wasm/**'
+      - 'qvizz/crates/qvizz-wasm/**'
       - '.github/workflows/wasm.yml'
   pull_request:
     branches: [main, develop]
     paths:
-      - 'quanteon-viz/crates/quanteon-viz-wasm/**'
+      - 'qvizz/crates/qvizz-wasm/**'
       - '.github/workflows/wasm.yml'
   workflow_dispatch:
 
@@ -42,8 +42,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-            quanteon-viz/crates/quanteon-viz-wasm/pkg
-          key: ${{ runner.os }}-cargo-wasm-${{ hashFiles('quanteon-viz/crates/quanteon-viz-wasm/Cargo.toml', '**/Cargo.lock') }}
+            qvizz/crates/qvizz-wasm/pkg
+          key: ${{ runner.os }}-cargo-wasm-${{ hashFiles('qvizz/crates/qvizz-wasm/Cargo.toml', '**/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-cargo-wasm-
 
@@ -52,17 +52,17 @@ jobs:
 
       - name: Build WASM package (release)
         run: |
-          cd quanteon-viz/crates/quanteon-viz-wasm
+          cd qvizz/crates/qvizz-wasm
           wasm-pack build --target web --release --out-dir pkg
 
       - name: Build WASM package (dev)
         run: |
-          cd quanteon-viz/crates/quanteon-viz-wasm
+          cd qvizz/crates/qvizz-wasm
           wasm-pack build --target web --dev --out-dir pkg-dev
 
       - name: Verify package contents
         run: |
-          cd quanteon-viz/crates/quanteon-viz-wasm
+          cd qvizz/crates/qvizz-wasm
           ls -la pkg/
           cat pkg/package.json
 
@@ -70,14 +70,14 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: wasm-pkg-release
-          path: quanteon-viz/crates/quanteon-viz-wasm/pkg/
+          path: qvizz/crates/qvizz-wasm/pkg/
           retention-days: 30
 
       - name: Upload WASM package (dev)
         uses: actions/upload-artifact@v4
         with:
           name: wasm-pkg-dev
-          path: quanteon-viz/crates/quanteon-viz-wasm/pkg-dev/
+          path: qvizz/crates/qvizz-wasm/pkg-dev/
           retention-days: 30
 
   wasm-test:
@@ -101,7 +101,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-wasm-test-${{ hashFiles('quanteon-viz/crates/quanteon-viz-wasm/Cargo.toml', '**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-wasm-test-${{ hashFiles('qvizz/crates/qvizz-wasm/Cargo.toml', '**/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-cargo-wasm-test-
 
@@ -110,12 +110,12 @@ jobs:
 
       - name: Run WASM tests (headless Firefox)
         run: |
-          cd quanteon-viz/crates/quanteon-viz-wasm
+          cd qvizz/crates/qvizz-wasm
           wasm-pack test --headless --firefox --release
 
       - name: Run WASM tests (headless Chrome)
         run: |
-          cd quanteon-viz/crates/quanteon-viz-wasm
+          cd qvizz/crates/qvizz-wasm
           wasm-pack test --headless --chrome --release
 
       - name: Upload test results
@@ -123,7 +123,7 @@ jobs:
         if: always()
         with:
           name: wasm-test-results
-          path: quanteon-viz/crates/quanteon-viz-wasm/target/wasm32-unknown-unknown/test-results/
+          path: qvizz/crates/qvizz-wasm/target/wasm32-unknown-unknown/test-results/
           retention-days: 30
 
   wasm-browser-test:
@@ -146,11 +146,11 @@ jobs:
         with:
           node-version: '20'
           cache: 'npm'
-          cache-dependency-path: quanteon-viz/crates/quanteon-viz-wasm/package-lock.json
+          cache-dependency-path: qvizz/crates/qvizz-wasm/package-lock.json
 
       - name: Install Playwright
         run: |
-          cd quanteon-viz/crates/quanteon-viz-wasm
+          cd qvizz/crates/qvizz-wasm
           npm ci
           npx playwright install --with-deps chromium firefox webkit
 
@@ -164,7 +164,7 @@ jobs:
             <meta charset="utf-8">
             <title>Quanteon WASM Test</title>
             <script type="module">
-              import init, { run_tests } from '../wasm-pkg/quanteon_viz_wasm.js';
+              import init, { run_tests } from '../wasm-pkg/qvizz_wasm.js';
 
               async function run() {
                 await init();
@@ -201,7 +201,7 @@ jobs:
 
       - name: Run Playwright tests
         run: |
-          cd quanteon-viz/crates/quanteon-viz-wasm
+          cd qvizz/crates/qvizz-wasm
           npx playwright test test-page/ --reporter=line
 
       - name: Upload Playwright report
@@ -209,7 +209,7 @@ jobs:
         if: always()
         with:
           name: playwright-report
-          path: quanteon-viz/crates/quanteon-viz-wasm/playwright-report/
+          path: qvizz/crates/qvizz-wasm/playwright-report/
           retention-days: 30
 
   # Publish to npm (if configured)

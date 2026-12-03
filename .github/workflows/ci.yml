@@ -231,10 +231,10 @@ jobs:
 
       - name: Build WASM package
         run: |
-          cd quanteon-viz/crates/quanteon-viz-wasm
+          cd qvizz/crates/qvizz-wasm
           wasm-pack build --target web --release
 
       - name: Test WASM package
         run: |
-          cd quanteon-viz/crates/quanteon-viz-wasm
+          cd qvizz/crates/qvizz-wasm
           wasm-pack test --headless --firefox --release

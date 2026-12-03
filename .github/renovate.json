@@ -141,7 +141,7 @@
     {
       "description": "Custom grouping for workspace crates",
       "matchManagers": ["cargo"],
-      "matchPackageNames": ["quanteon-core", "quanteon-data", "quanteon-portfolio", "quanteon-calibration", "quanteon-viz", "quanteon-cli", "quanteon-api"],
+      "matchPackageNames": ["quanteon-core", "quanteon-data", "quanteon-portfolio", "quanteon-calibration", "qvizz", "qvizz-core", "quanteon-cli", "quanteon-api"],
       "groupName": "quanteon-workspace",
       "groupSlug": "quanteon-workspace",
       "automerge": false,

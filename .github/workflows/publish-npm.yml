@@ -81,7 +81,7 @@ jobs:
       - name: Check for WASM package
         id: check-wasm
         run: |
-          if [ -d "./quanteon-viz/crates/quanteon-viz-wasm/pkg" ]; then
+          if [ -d "./qvizz/crates/qvizz-wasm/pkg" ]; then
             echo "has_wasm=true" >> $GITHUB_OUTPUT
           else
             echo "has_wasm=false" >> $GITHUB_OUTPUT
@@ -89,7 +89,7 @@ jobs:
 
       - name: Publish WASM package
         if: steps.check-wasm.outputs.has_wasm == 'true'
-        working-directory: ./quanteon-viz/crates/quanteon-viz-wasm/pkg
+        working-directory: ./qvizz/crates/qvizz-wasm/pkg
         run: |
           npm publish --access public
         env:

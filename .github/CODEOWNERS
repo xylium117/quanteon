@@ -22,10 +22,10 @@ Dockerfile* @quanteon/platform-team
 quanteon-core/ @quanteon/core-team
 quanteon-data/ @quanteon/data-team
 quanteon-portfolio/ @quanteon/portfolio-team
-quanteon-model-calibration/ @quanteon/quant-team
+qalibrate/ @quanteon/quant-team
 
 # Visualization - require viz team
-quanteon-viz/ @quanteon/viz-team
+qvizz/ @quanteon/viz-team
 
 # CLI - require CLI team
 quanteon-cli/ @quanteon/cli-team

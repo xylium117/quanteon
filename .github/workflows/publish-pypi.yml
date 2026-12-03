@@ -44,7 +44,7 @@ jobs:
       - name: Check for Python crate
         id: check-python
         run: |
-          if [ -f "./quanteon-viz/crates/quanteon-viz-python/Cargo.toml" ]; then
+          if [ -f "./qvizz/crates/qvizz-python/Cargo.toml" ]; then
             echo "has_python=true" >> $GITHUB_OUTPUT
           else
             echo "has_python=false" >> $GITHUB_OUTPUT
@@ -68,7 +68,7 @@ jobs:
 
       - name: Build wheels
         if: steps.check-python.outputs.has_python == 'true'
-        working-directory: ./quanteon-viz/crates/quanteon-viz-python
+        working-directory: ./qvizz/crates/qvizz-python
         run: |
           maturin build --release --target ${{ matrix.target }} --out dist
 
@@ -77,7 +77,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: wheels-${{ matrix.os }}
-          path: quanteon-viz/crates/quanteon-viz-python/dist/
+          path: qvizz/crates/qvizz-python/dist/
           retention-days: 1
 
   publish-pypi:
