@@ -21,11 +21,11 @@ Quanteon provides a comprehensive suite of tools for quantitative finance resear
 | **quanteon-core** | Distributions, RNG, statistics, computation kernel | ✅ Stable |
 | **quanteon-data** | Market data ingestion, time-series storage, validation | ✅ Stable |
 | **qallocation** | Mean-variance, risk parity, Black-Litterman, HRP | ✅ Stable |
-| **quanteon-model-calibration** | MLE, Bayesian, MCMC parameter estimation | 🚧 Beta |
+| **qalibrate** | MLE, Bayesian, MCMC parameter estimation | 🚧 Beta |
 | **quanteon-backtest** | Event-driven backtest engine with execution models | 🚧 Beta |
 | **quanteon-cli** | CLI for experiments, batch simulation, reports | 🚧 Beta |
 | **quanteon-api** | REST/gRPC/GraphQL API with WebSocket support | 🚧 Alpha |
-| **quanteon-viz** | Distribution plots, payoff diagrams, Greeks surfaces | 🚧 Alpha |
+| **qvizz** | Distribution plots, payoff diagrams, Greeks surfaces | 🚧 Alpha |
 
 ## Quickstart
 
@@ -166,9 +166,9 @@ println!("Max Drawdown: {:.2}%", backtest.metrics.max_drawdown * 100.0);
 ┌─────────────────────────────────────────────────────────────┐
 │                      QUANTEON ECOSYSTEM                     │
 ├─────────────────────────────────────────────────────────────┤
-│  quanteon-cli    quanteon-api    quanteon-viz               │
+│  quanteon-cli    quanteon-api    qvizz                      │
 ├─────────────────────────────────────────────────────────────┤
-│  quanteon-backtest  quanteon-model-calibration              │
+│  quanteon-backtest  qalibrate                               │
 ├─────────────────────────────────────────────────────────────┤
 │  quanteon-portfolio  quanteon-data                          │
 ├─────────────────────────────────────────────────────────────┤
@@ -184,11 +184,11 @@ println!("Max Drawdown: {:.2}%", backtest.metrics.max_drawdown * 100.0);
 | `quanteon-core` | Core math: distributions, RNG, statistics, linear algebra | [![docs](https://docs.rs/quanteon-core/badge.svg)](https://docs.rs/quanteon-core) |
 | `quanteon-data` | Market data providers, time-series storage, validation | [![docs](https://docs.rs/quanteon-data/badge.svg)](https://docs.rs/quanteon-data) |
 | `quanteon-portfolio` | Portfolio optimization, risk models, allocation | [![docs](https://docs.rs/quanteon-portfolio/badge.svg)](https://docs.rs/quanteon-portfolio) |
-| `quanteon-model-calibration` | Parameter estimation: MLE, Bayesian, MCMC | [![docs](https://docs.rs/quanteon-model-calibration/badge.svg)](https://docs.rs/quanteon-model-calibration) |
+| `qalibrate` | Parameter estimation: MLE, Bayesian, MCMC | [![docs](https://docs.rs/qalibrate/badge.svg)](https://docs.rs/qalibrate) |
 | `quanteon-backtest` | Event-driven backtesting engine | [![docs](https://docs.rs/quanteon-backtest/badge.svg)](https://docs.rs/quanteon-backtest) |
 | `quanteon-cli` | Command-line interface | [![docs](https://docs.rs/quanteon-cli/badge.svg)](https://docs.rs/quanteon-cli) |
 | `quanteon-api` | REST/gRPC/GraphQL API server | [![docs](https://docs.rs/quanteon-api/badge.svg)](https://docs.rs/quanteon-api) |
-| `quanteon-viz` | Visualization components | [![docs](https://docs.rs/quanteon-viz/badge.svg)](https://docs.rs/quanteon-viz) |
+| `qvizz` | Visualization components | [![docs](https://docs.rs/qvizz/badge.svg)](https://docs.rs/qvizz) |
 
 ## Documentation
 
