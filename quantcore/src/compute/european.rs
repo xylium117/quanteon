@@ -29,7 +29,7 @@
 //! - For futures: carry = 0
 
 use crate::compute::analytical::{
-    disc, forward, ncdf, npdf, validate_option_params, AnalyticalResult, OptionType,
+    AnalyticalResult, OptionType, disc, forward, ncdf, npdf, validate_option_params,
 };
 use crate::compute::errors::{ComputeError, ComputeResult};
 

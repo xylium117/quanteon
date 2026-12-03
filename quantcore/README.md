@@ -1,4 +1,4 @@
-# QuantCore
+# quantcore
 
 [![Crates.io](https://img.shields.io/crates/v/quantcore.svg)](https://crates.io/crates/quantcore)
 [![Documentation](https://docs.rs/quantcore/badge.svg)](https://docs.rs/quantcore)
@@ -7,15 +7,15 @@
 [![Edition](https://img.shields.io/badge/edition-2024-blue.svg)](https://doc.rust-lang.org/edition-guide/rust-2024/index.html)
 [![Dependencies](https://deps.rs/repo/github/xylium117/quanteon/status.svg)](https://deps.rs/repo/github/xylium117/quanteon)
 
-> **QuantCore** — Core quantitative finance engine providing probability distributions, random number generation, statistical computation, and Monte Carlo simulation.
+> **quantcore** — Foundational quantitative finance engine: 7 RNG algorithms (PCG64, XorShift64*, SplitMix64, ChaCha8/12, Philox4x32/4x64) with jump-ahead/stream-splitting, 9 probability distributions (Normal, Gamma, Beta, Exponential, Uniform, Poisson, Binomial) with sampling/PDF/CDF/quantile, statistical computation (descriptive, correlation, hypothesis testing, online algorithms), Monte Carlo engine with 5 variance reduction methods and quasi-Monte Carlo (Sobol, Halton, Niederreiter), and analytical pricing for 6 option types (Black-Scholes, Asian, Barrier, Lookback, Binary, Cliquet).
 
 ---
 
 ## Overview
 
-QuantCore is the foundational computation crate of the [Quanteon](https://github.com/xylium117/quanteon) quantitative finance ecosystem. It provides production-grade implementations of:
+**quantcore** is the foundational computation crate of the [Quanteon](https://github.com/xylium117/quanteon) quantitative finance ecosystem. It provides production-grade implementations of:
 
-- **Random Number Generators** — Multiple algorithms (PCG64, XorShift64*, SplitMix64, ChaCha8/12, Philox4x32/4x64) with jump-ahead and stream splitting
+- **Random Number Generators** — Multiple algorithms (PCG64, XorShift64\*, SplitMix64, ChaCha8/12, Philox4x32/4x64) with jump-ahead and stream splitting
 - **Probability Distributions** — Continuous (Normal, Gamma, Beta, Exponential, Uniform) and Discrete (Poisson, Binomial) with sampling, PDF, CDF, and quantile functions
 - **Statistical Computation** — Descriptive statistics, correlation (Pearson, Spearman, Kendall), hypothesis testing (t-tests, KS tests), online algorithms (Welford, Kahan)
 - **Monte Carlo Engine** — Variance reduction (antithetic, control variates, importance sampling, stratification, Latin Hypercube), quasi-Monte Carlo (Sobol, Halton, Niederreiter)
@@ -25,12 +25,12 @@ QuantCore is the foundational computation crate of the [Quanteon](https://github
 
 ## Features
 
-| Feature | Description |
-|---------|-------------|
-| `std` | Standard library support (enabled by default) |
-| `serde` | Serialization/deserialization via `serde` |
-| `rayon` | Parallel execution via Rayon |
-| `stats` | Statistical computation module (opt-in) |
+| Feature | Description                               | Default |
+| ------- | ----------------------------------------- | :-----: |
+| `std`   | Standard library support                  |   ✅    |
+| `serde` | Serialization/deserialization via `serde` |         |
+| `rayon` | Parallel execution via Rayon              |         |
+| `stats` | Statistical computation module (opt-in)   |         |
 
 ---
 
@@ -188,7 +188,7 @@ quantcore/
 
 ## Benchmarking
 
-QuantCore includes comprehensive benchmarks using Criterion.rs with custom runners.
+quantcore includes comprehensive benchmarks using Criterion.rs with custom runners.
 
 ### Run Benchmarks
 
@@ -209,12 +209,12 @@ cd quantcore/benches
 
 ### Available Benchmarks
 
-| Benchmark | Description |
-|-----------|-------------|
-| `rng_bench` | RNG throughput, sampling, serialization, jump-ahead |
-| `distribution_bench` | Sampling, PDF/CDF/quantile for all distributions |
-| `stats_bench` | Descriptive stats, correlation, hypothesis tests, online algorithms |
-| `compute_bench` | Monte Carlo engine, GBM paths, variance reduction, analytical pricing |
+| Benchmark            | Description                                                           |
+| -------------------- | --------------------------------------------------------------------- |
+| `rng_bench`          | RNG throughput, sampling, serialization, jump-ahead                   |
+| `distribution_bench` | Sampling, PDF/CDF/quantile for all distributions                      |
+| `stats_bench`        | Descriptive stats, correlation, hypothesis tests, online algorithms   |
+| `compute_bench`      | Monte Carlo engine, GBM paths, variance reduction, analytical pricing |
 
 ---
 
@@ -265,6 +265,20 @@ cargo test --features stats proptest
 
 ---
 
+## Integration with Quanteon Ecosystem
+
+| Crate           | Purpose                                                       |
+| --------------- | ------------------------------------------------------------- |
+| **quantcore**   | RNG, distributions, stats, Monte Carlo (this crate)           |
+| **qdata**       | Market data providers, time-series storage, validation        |
+| **qallocation** | Portfolio optimization, risk models, returns estimation       |
+| **qexec**       | Event-driven backtesting, execution models, transaction costs |
+| **qalibrate**   | Model calibration, parameter estimation, Bayesian inference   |
+| **qvizz**       | Visualization (charts, plots, dashboards)                     |
+| **qnt**         | CLI for all Quanteon functionality                            |
+
+---
+
 ## Contributing
 
 1. Fork the repository
@@ -292,11 +306,11 @@ Licensed under the **MIT License** — see [LICENSE](LICENSE) for details.
 
 ## Citation
 
-If you use QuantCore in academic work, please cite:
+If you use quantcore in academic work, please cite:
 
 ```bibtex
 @software{quantcore,
-  title = {QuantCore: Probability Distributions, Monte Carlo, and Statistical Computation},
+  title = {quantcore: Probability Distributions, Monte Carlo, and Statistical Computation},
   author = {Ayushman Sarkar},
   year = {2026},
   url = {https://github.com/xylium117/quanteon},

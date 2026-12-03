@@ -7,7 +7,7 @@
 
 use crate::compute::config::RngAlgorithm;
 use crate::rng::{
-    ChaCha12, ChaCha8, Pcg64, Philox4x32, Philox4x64, Rng, SplitMix64, XorShift64Star,
+    ChaCha8, ChaCha12, Pcg64, Philox4x32, Philox4x64, Rng, SplitMix64, XorShift64Star,
 };
 use core::fmt::Debug;
 use std::sync::{Arc, Mutex};

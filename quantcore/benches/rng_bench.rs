@@ -2,8 +2,8 @@
 //!
 //! Benchmarks comparing throughput and quality of different RNG implementations.
 
-use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
-use quantcore::rng::{ChaCha12, ChaCha8, Pcg64, Philox4x32, Rng, SplitMix64, XorShift64Star};
+use criterion::{BenchmarkId, Criterion, Throughput, black_box, criterion_group, criterion_main};
+use quantcore::rng::{ChaCha8, ChaCha12, Pcg64, Philox4x32, Rng, SplitMix64, XorShift64Star};
 
 const SAMPLE_SIZE: usize = 1_000_000;
 const SIZES: &[usize] = &[1024, 8192, 65536, 1_048_576];

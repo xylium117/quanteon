@@ -7,7 +7,7 @@
 mod t_test_impl {
     use crate::stats::errors::{StatisticalError, StatsResult};
     use crate::stats::hypothesis::{
-        cohens_d_onesample, hedges_g, Alternative, CriticalValues, TestResult,
+        Alternative, CriticalValues, TestResult, cohens_d_onesample, hedges_g,
     };
     use crate::stats::traits::{
         validate_confidence_level, validate_finite, validate_min_length, validate_non_empty,

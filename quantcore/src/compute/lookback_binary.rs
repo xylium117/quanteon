@@ -19,7 +19,7 @@
 //! These are the building blocks for many exotic options.
 
 use crate::compute::analytical::{
-    disc, forward, ncdf, npdf, validate_option_params, AnalyticalResult, OptionType,
+    AnalyticalResult, OptionType, disc, forward, ncdf, npdf, validate_option_params,
 };
 use crate::compute::errors::ComputeResult;
 
@@ -996,30 +996,34 @@ mod tests {
 
     #[test]
     fn test_binary_validation() {
-        assert!(binary_option(
-            0.0,
-            100.0,
-            1.0,
-            0.05,
-            0.2,
-            OptionType::Call,
-            BinaryType::CashOrNothing,
-            None,
-            None
-        )
-        .is_err());
-        assert!(binary_option(
-            100.0,
-            100.0,
-            -1.0,
-            0.05,
-            0.2,
-            OptionType::Call,
-            BinaryType::CashOrNothing,
-            None,
-            None
-        )
-        .is_err());
+        assert!(
+            binary_option(
+                0.0,
+                100.0,
+                1.0,
+                0.05,
+                0.2,
+                OptionType::Call,
+                BinaryType::CashOrNothing,
+                None,
+                None
+            )
+            .is_err()
+        );
+        assert!(
+            binary_option(
+                100.0,
+                100.0,
+                -1.0,
+                0.05,
+                0.2,
+                OptionType::Call,
+                BinaryType::CashOrNothing,
+                None,
+                None
+            )
+            .is_err()
+        );
     }
 
     #[test]

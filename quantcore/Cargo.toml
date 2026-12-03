@@ -2,7 +2,7 @@
 name = "quantcore"
 version = "0.2.4"
 edition = "2024"
-description = "High-performance quantitative finance core: probability distributions, cryptographic & parallel RNGs, statistical tests, analytical pricing, Greeks, and Monte Carlo simulation"
+description = "Quantitative finance core: RNGs, probability distributions, statistics, Monte Carlo simulation, and analytical option pricing"
 license = "MIT"
 repository = "https://github.com/xylium117/quanteon"
 keywords = ["quantitative", "finance", "statistics", "distributions", "monte-carlo"]

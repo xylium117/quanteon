@@ -2,10 +2,10 @@
 //!
 //! Benchmarks for Monte Carlo engine, quasi-MC, variance reduction, parallel streams, analytical pricing.
 
-use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
+use criterion::{BenchmarkId, Criterion, Throughput, black_box, criterion_group, criterion_main};
 use quantcore::compute::{
-    analytical::ncdf, create_parallel_streams, KahanSum, MonteCarloEngine, OnlineMoments,
-    RngAlgorithm, SimulationConfig,
+    KahanSum, MonteCarloEngine, OnlineMoments, RngAlgorithm, SimulationConfig, analytical::ncdf,
+    create_parallel_streams,
 };
 use quantcore::rng::{Pcg64, Rng};
 

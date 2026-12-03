@@ -512,7 +512,7 @@ mod tests {
         // Put-call parity for geometric Asian: C - P = DF * (F_A - K)
         // where F_A = S * exp((carry/2 - σ²/12)T)
         let fwd_a = 100.0 * ((0.05_f64 / 2.0 - 0.04_f64 / 12.0) * 1.0).exp();
-        let _parity = call.price - result.price - df * (fwd_a - 100.0);
+        let parity = call.price - result.price - df * (fwd_a - 100.0);
         assert_relative_eq!(parity, 0.0, epsilon = 1e-8);
     }
 

@@ -8,7 +8,7 @@ use crate::distributions::errors::{
     DistributionError, DistributionResult, FitError, ParameterError,
 };
 use crate::distributions::params::{
-    validate_fit_data, validate_ordered, Positive, ValidateParameter,
+    Positive, ValidateParameter, validate_fit_data, validate_ordered,
 };
 use crate::distributions::traits::{
     Distribution, DistributionCategory, FitOptions, FitResult, LocationScale, Support,
@@ -555,19 +555,11 @@ impl Distribution for Exponential {
     }
 
     fn pdf(&self, x: f64) -> f64 {
-        if x < 0.0 {
-            0.0
-        } else {
-            self.statrs_exp.pdf(x)
-        }
+        if x < 0.0 { 0.0 } else { self.statrs_exp.pdf(x) }
     }
 
     fn cdf(&self, x: f64) -> f64 {
-        if x < 0.0 {
-            0.0
-        } else {
-            self.statrs_exp.cdf(x)
-        }
+        if x < 0.0 { 0.0 } else { self.statrs_exp.cdf(x) }
     }
 
     fn quantile(&self, p: f64) -> DistributionResult<f64> {

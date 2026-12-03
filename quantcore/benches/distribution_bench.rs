@@ -2,7 +2,7 @@
 //!
 //! Benchmarks for probability distribution operations: sampling, PDF, CDF, quantile, fitting.
 
-use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
+use criterion::{BenchmarkId, Criterion, Throughput, black_box, criterion_group, criterion_main};
 use quantcore::distributions::{
     Beta, Binomial, Distribution, Exponential, Gamma, Normal, Poisson, Uniform,
 };

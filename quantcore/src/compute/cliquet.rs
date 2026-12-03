@@ -29,7 +29,7 @@
 //! - Local caps/floors applied per period
 //! - Global cap/floor applied to total
 
-use crate::compute::analytical::{disc, ncdf, AnalyticalResult, OptionType};
+use crate::compute::analytical::{AnalyticalResult, OptionType, disc, ncdf};
 use crate::compute::errors::{ComputeError, ComputeResult};
 
 /// Cliquet option parameters

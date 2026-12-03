@@ -1,8 +1,8 @@
 //! Compute integration tests
 
 use quantcore::compute::{
-    create_parallel_streams, KahanSum, MasterRng, OnlineMoments, RngAlgorithm, RngStream,
-    SharedRng, SimulationConfig, SimulationResult,
+    KahanSum, MasterRng, OnlineMoments, RngAlgorithm, RngStream, SharedRng, SimulationConfig,
+    SimulationResult, create_parallel_streams,
 };
 use quantcore::rng::{Pcg64, Rng};
 

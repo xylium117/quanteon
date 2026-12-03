@@ -6,16 +6,16 @@
 
 #![cfg(feature = "stats")]
 
-use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
+use criterion::{BenchmarkId, Criterion, Throughput, black_box, criterion_group, criterion_main};
 use quantcore::rng::{Pcg64, Rng};
 use quantcore::stats::correlation::{kendall_tau, pearson, spearman};
 use quantcore::stats::descriptive::{
-    cv, five_number_summary, iqr, kurtosis, mad, mean, median, quantile, skewness, std,
-    trimmed_mean, variance, DescriptiveConfig, QuantileMethod,
+    DescriptiveConfig, QuantileMethod, cv, five_number_summary, iqr, kurtosis, mad, mean, median,
+    quantile, skewness, std, trimmed_mean, variance,
 };
 use quantcore::stats::hypothesis::{
-    cohens_d, cohens_d_onesample, hedges_g, ks_test_1sample, ks_test_2sample, t_test_1sample,
-    t_test_2sample, t_test_paired, Alternative,
+    Alternative, cohens_d, cohens_d_onesample, hedges_g, ks_test_1sample, ks_test_2sample,
+    t_test_1sample, t_test_2sample, t_test_paired,
 };
 use statrs::distribution::{ContinuousCDF, Normal};
 

@@ -563,11 +563,7 @@ impl ConfidenceInterval {
                     + 1.0)
                     / (((((0.322467 * r + 0.452444) * r + 0.146823) * r + 0.019839) * r + 1.0) * r
                         + 1.0);
-            if q < 0.0 {
-                -val
-            } else {
-                val
-            }
+            if q < 0.0 { -val } else { val }
         }
     }
 

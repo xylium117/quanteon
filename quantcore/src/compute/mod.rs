@@ -55,26 +55,26 @@ pub use config::{
 pub use errors::{ComputeError, ComputeResult};
 
 pub use rng::{
-    create_parallel_streams, generate_sequence, generate_sequence_u64, MasterRng, RngStream,
-    SharedRng,
+    MasterRng, RngStream, SharedRng, create_parallel_streams, generate_sequence,
+    generate_sequence_u64,
 };
 
 pub use utils::{
-    add_assign, approx_eq, box_muller, clamp, dot, expm1, expm1_over_x, hadamard, is_pow2, log1p,
-    log_softmax, log_sum_exp, log_sum_exp_weighted, marsaglia_polar, next_pow2, norm_l1, norm_l2,
-    normalize, normalize_l2, percentile, percentiles, rel_diff, safe_div, safe_ln, safe_sqrt,
-    scale, softmax, validate_dimension, validate_finite, validate_non_empty, validate_non_negative,
-    validate_positive, validate_probability, ziggurat_normal, KahanSum, OnlineMoments,
+    KahanSum, OnlineMoments, add_assign, approx_eq, box_muller, clamp, dot, expm1, expm1_over_x,
+    hadamard, is_pow2, log_softmax, log_sum_exp, log_sum_exp_weighted, log1p, marsaglia_polar,
+    next_pow2, norm_l1, norm_l2, normalize, normalize_l2, percentile, percentiles, rel_diff,
+    safe_div, safe_ln, safe_sqrt, scale, softmax, validate_dimension, validate_finite,
+    validate_non_empty, validate_non_negative, validate_positive, validate_probability,
+    ziggurat_normal,
 };
 
 pub use monte_carlo::{
     AntitheticConfig, BatchStatistics, ControlVariateConfig, ConvergenceDiagnostics,
     EulerSimulator, ImportanceProposalParams, ImportanceSampler, ImportanceSamplingConfig,
-    LatinHypercubeSampler, MilsteinSimulator, MonteCarloEngine, PercentileConfig,
-    QmcGenerator, QmcSequenceType, RunningStatistics, SamplingEngine, SamplingStrategy,
-    SimulationOutput, SimulationStatistics, SimulationSummary, StratificationConfig,
-    StratifiedSampler, Stratifier, VarianceReducer, VarianceReductionConfig,
-    VarianceReductionMethod,
+    LatinHypercubeSampler, MilsteinSimulator, MonteCarloEngine, PercentileConfig, QmcGenerator,
+    QmcSequenceType, RunningStatistics, SamplingEngine, SamplingStrategy, SimulationOutput,
+    SimulationStatistics, SimulationSummary, StratificationConfig, StratifiedSampler, Stratifier,
+    VarianceReducer, VarianceReductionConfig, VarianceReductionMethod,
 };
 
 /// Prelude module for convenient imports.
@@ -85,20 +85,20 @@ pub mod prelude {
     };
     pub use crate::compute::errors::{ComputeError, ComputeResult};
     pub use crate::compute::rng::{
-        create_parallel_streams, generate_sequence, generate_sequence_u64, MasterRng, RngStream,
-        SharedRng,
+        MasterRng, RngStream, SharedRng, create_parallel_streams, generate_sequence,
+        generate_sequence_u64,
     };
     pub use crate::compute::traits::{
         ControlVariate, ImportanceSampling, PathPayoffFn, PayoffFn, QmcSequence, RandomSequence,
         SdeModel, SimulationMethod, Stratification, VarianceReduction,
     };
     pub use crate::compute::utils::{
-        add_assign, approx_eq, box_muller, clamp, dot, expm1, expm1_over_x, hadamard, is_pow2,
-        log1p, log_softmax, log_sum_exp, log_sum_exp_weighted, marsaglia_polar, next_pow2, norm_l1,
-        norm_l2, normalize, normalize_l2, percentile, percentiles, rel_diff, safe_div, safe_ln,
-        safe_sqrt, scale, softmax, validate_dimension, validate_finite, validate_non_empty,
-        validate_non_negative, validate_positive, validate_probability, ziggurat_normal, KahanSum,
-        OnlineMoments,
+        KahanSum, OnlineMoments, add_assign, approx_eq, box_muller, clamp, dot, expm1,
+        expm1_over_x, hadamard, is_pow2, log_softmax, log_sum_exp, log_sum_exp_weighted, log1p,
+        marsaglia_polar, next_pow2, norm_l1, norm_l2, normalize, normalize_l2, percentile,
+        percentiles, rel_diff, safe_div, safe_ln, safe_sqrt, scale, softmax, validate_dimension,
+        validate_finite, validate_non_empty, validate_non_negative, validate_positive,
+        validate_probability, ziggurat_normal,
     };
 }
 

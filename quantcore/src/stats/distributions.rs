@@ -79,11 +79,7 @@ impl Normal {
                 + C[1])
                 * r
                 + C[0];
-            if q < 0.0 {
-                -num
-            } else {
-                num
-            }
+            if q < 0.0 { -num } else { num }
         };
 
         Ok(result)
