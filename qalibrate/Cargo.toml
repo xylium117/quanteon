@@ -1,0 +1,51 @@
+[package]
+name = "qalibrate"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+description = "Model calibration & inference: MLE (BFGS/L-BFGS/Nelder-Mead), Bayesian (NUTS/HMC/ADVI), 21 financial models (vol, SV, jumps, term structure, copulas), diagnostics"
+license = "MIT"
+repository = "https://github.com/xylium117/quanteon"
+keywords = ["quantitative", "finance", "calibration", "mle", "bayesian", "mcmc", "heston", "garch", "sabr"]
+categories = ["finance", "mathematics", "science", "statistics"]
+
+[lints.rust]
+unused_crate_dependencies = "warn"
+unused_imports = "warn"
+
+[dependencies]
+quantcore = { path = "../quantcore", version = "0.2.4", features = ["serde", "stats", "rayon"] }
+nalgebra = { version = "0.32", features = ["serde"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+thiserror = "1.0"
+rayon = "1.10"
+
+# Optional ecosystem integrations
+qdata = { path = "../qdata", version = "0.1.2", default-features = false, features = ["std", "storage-memory"], optional = true }
+qallocation = { path = "../qallocation", version = "0.1.1", optional = true }
+qexec = { path = "../qexec", version = "0.1.0", optional = true }
+qvizz = { path = "../qvizz/crates/qvizz", version = "0.1.0", default-features = false, features = ["svg"], optional = true }
+
+[features]
+default = ["mle", "bayesian", "models"]
+mle = []
+bayesian = []
+models = []
+qdata = ["dep:qdata"]
+qallocation = ["dep:qallocation"]
+qexec = ["dep:qexec"]
+qvizz = ["dep:qvizz"]
+full = ["mle", "bayesian", "models", "qdata", "qvizz"]
+
+[[bench]]
+name = "calibration_benchmarks"
+harness = false
+
+[profile.release]
+lto = true
+codegen-units = 1
+opt-level = 3
+
+[profile.dev]
+debug = true
