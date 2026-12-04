@@ -28,7 +28,7 @@ resolver = "2"
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.80"
+rust-version = "1.82"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/xylium117/quanteon"
 keywords = ["quantitative", "finance", "visualization", "charts", "plotly", "svg", "webgl"]
@@ -54,12 +54,9 @@ parquet = { version = "60.0", default-features = false }
 lru = { version = "0.18" }
 object_store = { version = "0.11", features = ["aws", "azure", "gcp", "http"] }
 object = "0.41"
-rand = "0.8"
 proptest = "1.0"
 criterion = "0.5"
 clap = { version = "4.4", features = ["derive", "env", "wrap_help", "color"] }
-clap_builder = "0.7"
-clap_lex = "0.7"
 csv = "1.3"
 
 [workspace.lints]
