@@ -278,7 +278,7 @@ impl std::str::FromStr for Timeframe {
             "12h" | "h12" => Ok(Self::Hour12),
             "1d" | "d1" | "day" => Ok(Self::Day1),
             "1w" | "w1" | "week" => Ok(Self::Week1),
-            "1m" | "1mth" | "month" => Ok(Self::Month1),
+            "1mo" | "1mth" | "month" => Ok(Self::Month1),
             _ => Err(format!("Unknown timeframe: {}", s)),
         }
     }
