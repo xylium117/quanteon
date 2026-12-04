@@ -242,10 +242,10 @@ impl VarianceReducer for AntitheticReducer {
 
             completed += batch_size;
 
-            if let Some(max_runtime) = config.max_runtime_secs
-                && start_time.elapsed().as_secs_f64() > max_runtime
-            {
-                break;
+            if let Some(max_runtime) = config.max_runtime_secs {
+                if start_time.elapsed().as_secs_f64() > max_runtime {
+                    break;
+                }
             }
         }
 
@@ -395,10 +395,10 @@ impl VarianceReducer for ControlVariateReducer {
 
             completed += batch_size;
 
-            if let Some(max_runtime) = config.max_runtime_secs
-                && start_time.elapsed().as_secs_f64() > max_runtime
-            {
-                break;
+            if let Some(max_runtime) = config.max_runtime_secs {
+                if start_time.elapsed().as_secs_f64() > max_runtime {
+                    break;
+                }
             }
         }
 
@@ -511,10 +511,10 @@ impl VarianceReducer for ImportanceSamplingReducer {
 
             completed += batch_size;
 
-            if let Some(max_runtime) = config.max_runtime_secs
-                && start_time.elapsed().as_secs_f64() > max_runtime
-            {
-                break;
+            if let Some(max_runtime) = config.max_runtime_secs {
+                if start_time.elapsed().as_secs_f64() > max_runtime {
+                    break;
+                }
             }
         }
 
@@ -592,8 +592,8 @@ where
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::compute::SimulationConfig;
     use crate::compute::traits::SdeModel;
+    use crate::compute::SimulationConfig;
 
     struct GbmModel {
         drift: f64,

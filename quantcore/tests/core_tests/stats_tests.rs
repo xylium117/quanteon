@@ -5,12 +5,12 @@ mod stats_integration_tests {
     use approx::assert_relative_eq;
     use quantcore::rng::{Pcg64, Rng};
     use quantcore::stats::descriptive::{
-        DescriptiveConfig, QuantileMethod, cv, five_number_summary, iqr, kurtosis, mad, mean,
-        median, quantile, skewness, std, trimmed_mean, variance,
+        cv, five_number_summary, iqr, kurtosis, mad, mean, median, quantile, skewness, std,
+        trimmed_mean, variance, DescriptiveConfig, QuantileMethod,
     };
     use quantcore::stats::hypothesis::{
-        Alternative, TestResult, cohens_d, cohens_d_onesample, hedges_g, ks_test_1sample,
-        ks_test_2sample, t_test_1sample, t_test_2sample, t_test_paired,
+        cohens_d, cohens_d_onesample, hedges_g, ks_test_1sample, ks_test_2sample, t_test_1sample,
+        t_test_2sample, t_test_paired, Alternative, TestResult,
     };
     use statrs::distribution::{ContinuousCDF, Normal};
 

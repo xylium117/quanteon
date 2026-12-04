@@ -7,7 +7,7 @@ use crate::distributions::errors::{
     DistributionError, DistributionResult, FitError, ParameterError,
 };
 use crate::distributions::params::{
-    Positive, PositiveInteger, UnitIntervalClosed, ValidateParameter, validate_fit_data,
+    validate_fit_data, Positive, PositiveInteger, UnitIntervalClosed, ValidateParameter,
 };
 use crate::distributions::traits::{
     Distribution, DistributionCategory, FitOptions, FitResult, Support,
@@ -209,7 +209,11 @@ impl Distribution for Binomial {
         (0..=self.n)
             .map(|k| {
                 let pk = self.statrs_binomial.pmf(k);
-                if pk > 0.0 { -pk * pk.ln() } else { 0.0 }
+                if pk > 0.0 {
+                    -pk * pk.ln()
+                } else {
+                    0.0
+                }
             })
             .sum()
     }

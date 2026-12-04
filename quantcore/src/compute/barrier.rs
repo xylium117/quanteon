@@ -26,7 +26,7 @@
 //! - European exercise at maturity
 
 use crate::compute::analytical::{
-    AnalyticalResult, OptionType, disc, forward, ncdf, validate_option_params,
+    disc, forward, ncdf, validate_option_params, AnalyticalResult, OptionType,
 };
 use crate::compute::errors::{ComputeError, ComputeResult};
 
@@ -993,53 +993,47 @@ mod tests {
     #[test]
     fn test_barrier_validation() {
         // Invalid barrier for DownOut call (H > S)
-        assert!(
-            barrier_option(
-                100.0,
-                100.0,
-                110.0,
-                1.0,
-                0.05,
-                0.2,
-                OptionType::Call,
-                BarrierType::DownOut,
-                None,
-                None
-            )
-            .is_err()
-        );
+        assert!(barrier_option(
+            100.0,
+            100.0,
+            110.0,
+            1.0,
+            0.05,
+            0.2,
+            OptionType::Call,
+            BarrierType::DownOut,
+            None,
+            None
+        )
+        .is_err());
         // Invalid barrier for UpOut call (H < S)
-        assert!(
-            barrier_option(
-                100.0,
-                100.0,
-                90.0,
-                1.0,
-                0.05,
-                0.2,
-                OptionType::Call,
-                BarrierType::UpOut,
-                None,
-                None
-            )
-            .is_err()
-        );
+        assert!(barrier_option(
+            100.0,
+            100.0,
+            90.0,
+            1.0,
+            0.05,
+            0.2,
+            OptionType::Call,
+            BarrierType::UpOut,
+            None,
+            None
+        )
+        .is_err());
         // Zero barrier
-        assert!(
-            barrier_option(
-                100.0,
-                100.0,
-                0.0,
-                1.0,
-                0.05,
-                0.2,
-                OptionType::Call,
-                BarrierType::DownOut,
-                None,
-                None
-            )
-            .is_err()
-        );
+        assert!(barrier_option(
+            100.0,
+            100.0,
+            0.0,
+            1.0,
+            0.05,
+            0.2,
+            OptionType::Call,
+            BarrierType::DownOut,
+            None,
+            None
+        )
+        .is_err());
     }
 
     #[test]

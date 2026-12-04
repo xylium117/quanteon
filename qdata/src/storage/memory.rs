@@ -185,10 +185,10 @@ impl TimeSeriesStorage for MemoryStorage {
             .values()
             .filter_map(|bar| {
                 // Apply time range filter
-                if let Some(range) = &options.time_range
-                    && !range.contains(bar.timestamp)
-                {
-                    return None;
+                if let Some(range) = &options.time_range {
+                    if !range.contains(bar.timestamp) {
+                        return None;
+                    }
                 }
 
                 Some(bar.clone())
@@ -203,10 +203,10 @@ impl TimeSeriesStorage for MemoryStorage {
         }
 
         // Apply limit
-        if let Some(limit) = options.limit
-            && bars.len() > limit
-        {
-            bars.truncate(limit);
+        if let Some(limit) = options.limit {
+            if bars.len() > limit {
+                bars.truncate(limit);
+            }
         }
 
         Ok(bars)
@@ -234,14 +234,14 @@ impl TimeSeriesStorage for MemoryStorage {
     ) -> Result<usize> {
         let mut deleted = 0;
 
-        if let Some(symbol_map) = self.bars.get_mut(symbol)
-            && let Some(mut tf_map) = symbol_map.get_mut(&timeframe)
-        {
-            let start_ms = range.start.timestamp_millis();
-            let end_ms = range.end.timestamp_millis();
-            let len_before = tf_map.len();
-            tf_map.retain(|&ts, _| ts < start_ms || ts > end_ms);
-            deleted = len_before.saturating_sub(tf_map.len());
+        if let Some(symbol_map) = self.bars.get_mut(symbol) {
+            if let Some(mut tf_map) = symbol_map.get_mut(&timeframe) {
+                let start_ms = range.start.timestamp_millis();
+                let end_ms = range.end.timestamp_millis();
+                let len_before = tf_map.len();
+                tf_map.retain(|&ts, _| ts < start_ms || ts > end_ms);
+                deleted = len_before.saturating_sub(tf_map.len());
+            }
         }
 
         self.update_stats(0, 0, 0);
@@ -311,10 +311,10 @@ impl TimeSeriesStorage for MemoryStorage {
         let mut ticks: Vec<Tick> = tick_map
             .values()
             .filter_map(|tick| {
-                if let Some(range) = &options.time_range
-                    && !range.contains(tick.timestamp)
-                {
-                    return None;
+                if let Some(range) = &options.time_range {
+                    if !range.contains(tick.timestamp) {
+                        return None;
+                    }
                 }
 
                 Some(tick.clone())
@@ -327,10 +327,10 @@ impl TimeSeriesStorage for MemoryStorage {
             ticks.sort_by_key(|t| std::cmp::Reverse(t.timestamp));
         }
 
-        if let Some(limit) = options.limit
-            && ticks.len() > limit
-        {
-            ticks.truncate(limit);
+        if let Some(limit) = options.limit {
+            if ticks.len() > limit {
+                ticks.truncate(limit);
+            }
         }
 
         Ok(ticks)
@@ -388,10 +388,10 @@ impl TimeSeriesStorage for MemoryStorage {
         let mut quotes: Vec<Quote> = quote_map
             .values()
             .filter_map(|quote| {
-                if let Some(range) = &options.time_range
-                    && !range.contains(quote.timestamp)
-                {
-                    return None;
+                if let Some(range) = &options.time_range {
+                    if !range.contains(quote.timestamp) {
+                        return None;
+                    }
                 }
 
                 Some(quote.clone())
@@ -404,10 +404,10 @@ impl TimeSeriesStorage for MemoryStorage {
             quotes.sort_by_key(|q| std::cmp::Reverse(q.timestamp));
         }
 
-        if let Some(limit) = options.limit
-            && quotes.len() > limit
-        {
-            quotes.truncate(limit);
+        if let Some(limit) = options.limit {
+            if quotes.len() > limit {
+                quotes.truncate(limit);
+            }
         }
 
         Ok(quotes)

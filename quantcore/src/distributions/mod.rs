@@ -44,9 +44,9 @@ pub mod traits;
 // Re-export core types
 pub use errors::{DistributionError, DistributionResult, FitError, ParameterError};
 pub use params::{
+    validate_all, validate_finite, validate_fit_data, validate_ordered, validate_ordered_inclusive,
     Integer, NonNegative, Positive, PositiveInteger, UnitInterval, UnitIntervalClosed,
-    ValidateParameter, validate_all, validate_finite, validate_fit_data, validate_ordered,
-    validate_ordered_inclusive,
+    ValidateParameter,
 };
 pub use traits::{
     Distribution, DistributionCategory, FitOptions, FitResult, LocationScale, MethodOfMoments,

@@ -47,7 +47,7 @@ pub use variance_reduction::{
 // Re-export core types from parent module
 pub use crate::compute::config::{RngAlgorithm, SimulationConfig, SimulationResult};
 pub use crate::compute::errors::{ComputeError, ComputeResult};
-pub use crate::compute::rng::{MasterRng, RngStream, create_parallel_streams};
+pub use crate::compute::rng::{create_parallel_streams, MasterRng, RngStream};
 pub use crate::compute::traits::{PathPayoffFn, PayoffFn, SdeModel};
 pub use crate::compute::utils::{KahanSum, OnlineMoments};
 

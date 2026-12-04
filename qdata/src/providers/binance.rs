@@ -490,15 +490,15 @@ impl DataProvider for BinanceProvider {
             async move {
                 match msg {
                     Ok(Message::Text(text)) => {
-                        if let Ok(data) = serde_json::from_str::<Value>(&text)
-                            && let Some(stream_name) = data["s"].as_str()
-                        {
-                            let symbol = symbol_map
-                                .get(stream_name)
-                                .cloned()
-                                .unwrap_or_else(|| stream_name.to_uppercase());
-                            if let Ok(tick) = BinanceProvider::parse_trade_static(&symbol, &data) {
-                                return Some(Ok(tick));
+                        if let Ok(data) = serde_json::from_str::<Value>(&text) {
+                            if let Some(stream_name) = data["s"].as_str() {
+                                let symbol = symbol_map
+                                    .get(stream_name)
+                                    .cloned()
+                                    .unwrap_or_else(|| stream_name.to_uppercase());
+                                if let Ok(tick) = BinanceProvider::parse_trade_static(&symbol, &data) {
+                                    return Some(Ok(tick));
+                                }
                             }
                         }
                     }
@@ -547,16 +547,16 @@ impl DataProvider for BinanceProvider {
             async move {
                 match msg {
                     Ok(Message::Text(text)) => {
-                        if let Ok(data) = serde_json::from_str::<Value>(&text)
-                            && let Some(stream_name) = data["s"].as_str()
-                        {
-                            let symbol = symbol_map
-                                .get(stream_name)
-                                .cloned()
-                                .unwrap_or_else(|| stream_name.to_uppercase());
-                            if let Ok(ob) = BinanceProvider::parse_order_book_static(&symbol, &data)
-                            {
-                                return Some(Ok(ob));
+                        if let Ok(data) = serde_json::from_str::<Value>(&text) {
+                            if let Some(stream_name) = data["s"].as_str() {
+                                let symbol = symbol_map
+                                    .get(stream_name)
+                                    .cloned()
+                                    .unwrap_or_else(|| stream_name.to_uppercase());
+                                if let Ok(ob) = BinanceProvider::parse_order_book_static(&symbol, &data)
+                                {
+                                    return Some(Ok(ob));
+                                }
                             }
                         }
                     }

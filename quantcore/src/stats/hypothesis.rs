@@ -220,7 +220,11 @@ pub fn cohens_d_onesample(diffs: &[f64]) -> f64 {
     let n = diffs.len() as f64;
     let mean = diffs.iter().sum::<f64>() / n;
     let sd = (diffs.iter().map(|&v| (v - mean).powi(2)).sum::<f64>() / (n - 1.0)).sqrt();
-    if sd == 0.0 { 0.0 } else { mean / sd }
+    if sd == 0.0 {
+        0.0
+    } else {
+        mean / sd
+    }
 }
 
 #[cfg(test)]

@@ -1,7 +1,7 @@
 //! RNG integration tests
 
 use quantcore::rng::{
-    ChaCha8, ChaCha12, Pcg64, Philox4x32, Rng, SplitMix64, XorShift64Star, thread_rng,
+    thread_rng, ChaCha12, ChaCha8, Pcg64, Philox4x32, Rng, SplitMix64, XorShift64Star,
 };
 
 #[test]

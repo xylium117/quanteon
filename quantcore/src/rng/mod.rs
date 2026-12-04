@@ -80,7 +80,7 @@ pub mod splitmix;
 pub mod xorshift;
 // pub mod streams;
 
-pub use chacha::{ChaCha8, ChaCha12};
+pub use chacha::{ChaCha12, ChaCha8};
 pub use pcg::Pcg64;
 pub use philox::{Philox4x32, Philox4x64};
 pub use seed::{EntropySource, FromEntropy, Seed, SeedableRng};

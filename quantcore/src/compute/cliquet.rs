@@ -29,7 +29,7 @@
 //! - Local caps/floors applied per period
 //! - Global cap/floor applied to total
 
-use crate::compute::analytical::{AnalyticalResult, OptionType, disc, ncdf};
+use crate::compute::analytical::{disc, ncdf, AnalyticalResult, OptionType};
 use crate::compute::errors::{ComputeError, ComputeResult};
 
 /// Cliquet option parameters
@@ -132,37 +132,37 @@ pub fn cliquet_option(spot: f64, params: &CliquetParams) -> ComputeResult<Analyt
     if !params.carry.is_finite() {
         return Err(ComputeError::invalid_parameter("carry", "must be finite"));
     }
-    if let Some(cap) = params.local_cap
-        && !cap.is_finite()
-    {
-        return Err(ComputeError::invalid_parameter(
-            "local_cap",
-            "must be finite",
-        ));
+    if let Some(cap) = params.local_cap {
+        if !cap.is_finite() {
+            return Err(ComputeError::invalid_parameter(
+                "local_cap",
+                "must be finite",
+            ));
+        }
     }
-    if let Some(floor) = params.local_floor
-        && !floor.is_finite()
-    {
-        return Err(ComputeError::invalid_parameter(
-            "local_floor",
-            "must be finite",
-        ));
+    if let Some(floor) = params.local_floor {
+        if !floor.is_finite() {
+            return Err(ComputeError::invalid_parameter(
+                "local_floor",
+                "must be finite",
+            ));
+        }
     }
-    if let Some(cap) = params.global_cap
-        && (!cap.is_finite() || cap < 0.0)
-    {
-        return Err(ComputeError::invalid_parameter(
-            "global_cap",
-            "must be non-negative and finite",
-        ));
+    if let Some(cap) = params.global_cap {
+        if !cap.is_finite() || cap < 0.0 {
+            return Err(ComputeError::invalid_parameter(
+                "global_cap",
+                "must be non-negative and finite",
+            ));
+        }
     }
-    if let Some(floor) = params.global_floor
-        && !floor.is_finite()
-    {
-        return Err(ComputeError::invalid_parameter(
-            "global_floor",
-            "must be finite",
-        ));
+    if let Some(floor) = params.global_floor {
+        if !floor.is_finite() {
+            return Err(ComputeError::invalid_parameter(
+                "global_floor",
+                "must be finite",
+            ));
+        }
     }
 
     let dt = params.maturity / params.periods as f64;

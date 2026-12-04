@@ -9,16 +9,16 @@
 // Suppress unused dev-dependencies warnings (transitive deps of quantcore)
 use rand as _;
 
-use criterion::{BenchmarkId, Criterion, Throughput, black_box, criterion_group, criterion_main};
+use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
 use quantcore::rng::{Pcg64, Rng};
 use quantcore::stats::correlation::{kendall_tau, pearson, spearman};
 use quantcore::stats::descriptive::{
-    DescriptiveConfig, QuantileMethod, cv, five_number_summary, iqr, kurtosis, mad, mean, median,
-    quantile, skewness, std, trimmed_mean, variance,
+    cv, five_number_summary, iqr, kurtosis, mad, mean, median, quantile, skewness, std,
+    trimmed_mean, variance, DescriptiveConfig, QuantileMethod,
 };
 use quantcore::stats::hypothesis::{
-    Alternative, cohens_d, cohens_d_onesample, hedges_g, ks_test_1sample, ks_test_2sample,
-    t_test_1sample, t_test_2sample, t_test_paired,
+    cohens_d, cohens_d_onesample, hedges_g, ks_test_1sample, ks_test_2sample, t_test_1sample,
+    t_test_2sample, t_test_paired, Alternative,
 };
 use statrs::distribution::{ContinuousCDF, Normal};
 

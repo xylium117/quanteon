@@ -504,12 +504,15 @@ impl DataProvider for CoinbaseProvider {
         let stream = read.filter_map(move |msg| async move {
             match msg {
                 Ok(Message::Text(text)) => {
-                    if let Ok(data) = serde_json::from_str::<Value>(&text)
-                        && data["type"] == "match"
-                        && let Some(product_id) = data["product_id"].as_str()
-                        && let Ok(tick) = CoinbaseProvider::parse_trade_static(product_id, &data)
-                    {
-                        return Some(Ok(tick));
+                    if let Ok(data) = serde_json::from_str::<Value>(&text) {
+                        if data["type"] == "match" {
+                            if let Some(product_id) = data["product_id"].as_str() {
+                                if let Ok(tick) = CoinbaseProvider::parse_trade_static(product_id, &data)
+                                {
+                                    return Some(Ok(tick));
+                                }
+                            }
+                        }
                     }
                 }
                 Ok(Message::Close(_)) => {
@@ -552,12 +555,15 @@ impl DataProvider for CoinbaseProvider {
         let stream = read.filter_map(move |msg| async move {
             match msg {
                 Ok(Message::Text(text)) => {
-                    if let Ok(data) = serde_json::from_str::<Value>(&text)
-                        && (data["type"] == "l2update" || data["type"] == "snapshot")
-                        && let Some(product_id) = data["product_id"].as_str()
-                        && let Ok(ob) = CoinbaseProvider::parse_order_book_static(product_id, &data)
-                    {
-                        return Some(Ok(ob));
+                    if let Ok(data) = serde_json::from_str::<Value>(&text) {
+                        if data["type"] == "l2update" || data["type"] == "snapshot" {
+                            if let Some(product_id) = data["product_id"].as_str() {
+                                if let Ok(ob) = CoinbaseProvider::parse_order_book_static(product_id, &data)
+                                {
+                                    return Some(Ok(ob));
+                                }
+                            }
+                        }
                     }
                 }
                 Ok(Message::Close(_)) => {

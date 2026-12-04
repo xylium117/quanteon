@@ -239,12 +239,12 @@ pub fn validate_fit_data(
                 value: x,
             });
         }
-        if let Some(pred) = predicate
-            && !pred(x)
-        {
-            return Err(ParameterError::UnsupportedData {
-                message: format!("data value {} is outside distribution support", x),
-            });
+        if let Some(pred) = predicate {
+            if !pred(x) {
+                return Err(ParameterError::UnsupportedData {
+                    message: format!("data value {} is outside distribution support", x),
+                });
+            }
         }
     }
 

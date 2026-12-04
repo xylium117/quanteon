@@ -5,10 +5,10 @@
 // Suppress unused dev-dependencies warnings (transitive deps of quantcore)
 use rand as _;
 
-use criterion::{BenchmarkId, Criterion, Throughput, black_box, criterion_group, criterion_main};
+use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
 use quantcore::compute::{
-    KahanSum, MonteCarloEngine, OnlineMoments, RngAlgorithm, SimulationConfig, analytical::ncdf,
-    create_parallel_streams,
+    analytical::ncdf, create_parallel_streams, KahanSum, MonteCarloEngine, OnlineMoments,
+    RngAlgorithm, SimulationConfig,
 };
 use quantcore::rng::{Pcg64, Rng};
 

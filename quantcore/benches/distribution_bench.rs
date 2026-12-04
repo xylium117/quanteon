@@ -5,7 +5,7 @@
 // Suppress unused dev-dependencies warnings (transitive deps of quantcore)
 use rand as _;
 
-use criterion::{BenchmarkId, Criterion, Throughput, black_box, criterion_group, criterion_main};
+use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
 use quantcore::distributions::{
     Beta, Binomial, Distribution, Exponential, Gamma, Normal, Poisson, Uniform,
 };
