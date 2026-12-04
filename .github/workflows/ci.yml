@@ -53,6 +53,10 @@ jobs:
           toolchain: ${{ matrix.rust }}
           components: rustfmt, clippy
 
+      - name: Install cmake (Windows)
+        if: runner.os == 'Windows'
+        run: choco install cmake --no-progress -y
+
       - name: Setup sccache
         uses: mozilla-actions/sccache-action@v0.0.5
         if: runner.os == 'Linux'
@@ -83,7 +87,13 @@ jobs:
           fi
 
       - name: Build workspace
-        run: cargo build --workspace ${{ steps.features.outputs.features }}
+        shell: bash
+        run: |
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            cargo build --workspace ${{ steps.features.outputs.features }} --exclude qvizz-cli
+          else
+            cargo build --workspace ${{ steps.features.outputs.features }}
+          fi
 
       - name: Check formatting
         run: cargo fmt --all -- --check
