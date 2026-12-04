@@ -284,22 +284,22 @@ impl ParquetStorage {
                 .as_any()
                 .downcast_ref::<Int64Array>()
                 .unwrap();
-            let trade_counts = batch
+            let _trade_counts = batch
                 .column(9)
                 .as_any()
                 .downcast_ref::<UInt64Array>()
                 .unwrap();
-            let vwaps = batch
+            let _vwaps = batch
                 .column(10)
                 .as_any()
                 .downcast_ref::<Int64Array>()
                 .unwrap();
-            let bid_volumes = batch
+            let _bid_volumes = batch
                 .column(11)
                 .as_any()
                 .downcast_ref::<Int64Array>()
                 .unwrap();
-            let ask_volumes = batch
+            let _ask_volumes = batch
                 .column(12)
                 .as_any()
                 .downcast_ref::<Int64Array>()
