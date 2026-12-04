@@ -228,7 +228,7 @@ impl ParquetStorage {
         let file = std::fs::File::open(path)
             .map_err(|e| DataError::StorageError(format!("Failed to open file: {}", e)))?;
 
-        let reader = parquet::arrow::ParquetRecordBatchReaderBuilder::try_new(file)
+        let reader = parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder::try_new(file)
             .map_err(|e| DataError::StorageError(format!("Failed to create reader: {}", e)))?
             .build()
             .map_err(|e| DataError::StorageError(format!("Failed to build reader: {}", e)))?;
