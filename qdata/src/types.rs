@@ -1012,6 +1012,35 @@ pub enum OptionType {
     Bermudan,
 }
 
+impl std::str::FromStr for ContractType {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.to_lowercase().as_str() {
+            "perpetual" => Ok(ContractType::Perpetual),
+            "futures" => Ok(ContractType::Futures),
+            "call" => Ok(ContractType::Call),
+            "put" => Ok(ContractType::Put),
+            "forward" => Ok(ContractType::Forward),
+            "swap" => Ok(ContractType::Swap),
+            _ => Err(format!("Unknown ContractType: {}", s)),
+        }
+    }
+}
+
+impl std::str::FromStr for OptionType {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.to_lowercase().as_str() {
+            "european" => Ok(OptionType::European),
+            "american" => Ok(OptionType::American),
+            "bermudan" => Ok(OptionType::Bermudan),
+            _ => Err(format!("Unknown OptionType: {}", s)),
+        }
+    }
+}
+
 /// Pagination parameters.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PaginationParams {

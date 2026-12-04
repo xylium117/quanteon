@@ -52,7 +52,7 @@ sha2 = "0.10"
 # Workspace dependencies (Lru, Arrow, Parquet updated for security)
 lru = { workspace = true }
 arrow = { workspace = true, optional = true }
-parquet = { workspace = true, optional = true }
+parquet = { workspace = true, optional = true, features = ["arrow"] }
 object_store = { workspace = true, optional = true }
 duckdb = { version = "1.3", features = ["bundled", "modern-full", "parquet", "json", "csv"], optional = true }
 

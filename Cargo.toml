@@ -53,6 +53,7 @@ arrow = { version = "60.0", default-features = false }
 parquet = { version = "60.0", default-features = false }
 lru = { version = "0.18" }
 object_store = { version = "0.11", features = ["aws", "azure", "gcp", "http"] }
+object = "0.41"
 proptest = "1.0"
 criterion = "0.5"
 clap = { version = "4.4", features = ["derive", "env", "wrap_help", "color"] }
@@ -174,3 +175,4 @@ debug = true
 
 [lints]
 workspace = true
+

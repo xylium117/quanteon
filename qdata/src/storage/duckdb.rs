@@ -9,13 +9,13 @@ use duckdb::{params, Connection, OptionalExt};
 #[cfg(feature = "storage-duckdb")]
 use std::collections::HashMap;
 #[cfg(feature = "storage-duckdb")]
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 #[cfg(feature = "storage-duckdb")]
 use std::sync::Arc;
 #[cfg(feature = "storage-duckdb")]
 use tokio::sync::Mutex;
 #[cfg(feature = "storage-duckdb")]
-use tracing::{debug, info, warn};
+use tracing::{debug, info};
 
 #[cfg(feature = "storage-duckdb")]
 use crate::error::{DataError, Result};
@@ -279,7 +279,7 @@ impl TimeSeriesStorage for DuckDBStorage {
             return Ok(0);
         }
 
-        let conn = self.conn.lock().await;
+        let mut conn = self.conn.lock().await;
         let tx = conn
             .transaction()
             .map_err(|e| DataError::StorageError(e.to_string()))?;
@@ -475,7 +475,7 @@ impl TimeSeriesStorage for DuckDBStorage {
             return Ok(0);
         }
 
-        let conn = self.conn.lock().await;
+        let mut conn = self.conn.lock().await;
         let tx = conn
             .transaction()
             .map_err(|e| DataError::StorageError(e.to_string()))?;
@@ -557,8 +557,8 @@ impl TimeSeriesStorage for DuckDBStorage {
                     _ => crate::types::TradeDirection::Unknown,
                 };
 
-                let aggressor_str: String = row.get(7)?;
-                let aggressor = match aggressor_str.as_str() {
+                let _aggressor_str: String = row.get(7)?;
+                let _aggressor = match _aggressor_str.as_str() {
                     "bid" => Some(crate::types::Side::Bid),
                     "ask" => Some(crate::types::Side::Ask),
                     _ => None,
@@ -609,7 +609,7 @@ impl TimeSeriesStorage for DuckDBStorage {
             return Ok(0);
         }
 
-        let conn = self.conn.lock().await;
+        let mut conn = self.conn.lock().await;
         let tx = conn
             .transaction()
             .map_err(|e| DataError::StorageError(e.to_string()))?;

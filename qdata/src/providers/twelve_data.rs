@@ -17,8 +17,7 @@ use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
 use crate::error::{DataError, Result};
 use crate::providers::{DataProvider, ProviderCapability, ProviderConfig};
 use crate::types::{
-    AssetClass, Bar, OrderBook, OrderBookLevel, Price, Quote, SymbolInfo, Tick, TimeRange,
-    Timeframe, TradeDirection, Volume,
+    AssetClass, Bar, OrderBook, Price, Quote, SymbolInfo, Tick, TimeRange, Timeframe, Volume,
 };
 
 /// Twelve Data API endpoints.

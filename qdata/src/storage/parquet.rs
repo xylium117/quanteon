@@ -6,11 +6,9 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 #[cfg(feature = "storage-parquet")]
 use std::sync::Arc;
-#[cfg(feature = "storage-parquet")]
-use std::time::Instant;
 
 #[cfg(feature = "storage-parquet")]
-use arrow::array::{Float64Array, Int64Array, StringArray, TimestampNanosecondArray, UInt64Array};
+use arrow::array::{Int64Array, StringArray, TimestampNanosecondArray, UInt64Array};
 #[cfg(feature = "storage-parquet")]
 use arrow::datatypes::{DataType, Field, Schema, TimeUnit};
 #[cfg(feature = "storage-parquet")]
@@ -20,7 +18,7 @@ use async_trait::async_trait;
 #[cfg(feature = "storage-parquet")]
 use chrono::{DateTime, Utc};
 #[cfg(feature = "storage-parquet")]
-use object_store::{local::LocalFileSystem, path::Path as ObjectPath, ObjectStore};
+use object_store::{local::LocalFileSystem, ObjectStore};
 #[cfg(feature = "storage-parquet")]
 use parquet::arrow::ArrowWriter;
 #[cfg(feature = "storage-parquet")]
@@ -30,7 +28,7 @@ use parquet::file::properties::WriterProperties;
 #[cfg(feature = "storage-parquet")]
 use tokio::fs;
 #[cfg(feature = "storage-parquet")]
-use tracing::{debug, info, warn};
+use tracing::{debug, info};
 
 #[cfg(feature = "storage-parquet")]
 use crate::error::{DataError, Result};
@@ -126,7 +124,7 @@ impl ParquetStorage {
 
     /// Convert bars to record batch.
     fn bars_to_batch(&self, bars: &[Bar]) -> Result<RecordBatch> {
-        let len = bars.len();
+        let _len = bars.len();
 
         let symbols = StringArray::from(bars.iter().map(|b| b.symbol.as_str()).collect::<Vec<_>>());
         let exchanges =
@@ -193,7 +191,7 @@ impl ParquetStorage {
             .map_err(|e| DataError::StorageError(format!("Failed to create file: {}", e)))?;
 
         let compression = match self.config.compression.as_deref() {
-            Some("zstd") => Compression::ZSTD,
+            Some("zstd") => Compression::ZSTD(parquet::basic::ZstdLevel::default()),
             Some("snappy") => Compression::SNAPPY,
             Some("lz4") => Compression::LZ4,
             Some("gzip") => Compression::GZIP,
@@ -202,7 +200,7 @@ impl ParquetStorage {
 
         let props = WriterProperties::builder()
             .set_compression(compression)
-            .set_max_row_group_size(self.config.max_rows_per_partition)
+            .set_max_row_group_bytes(self.config.max_rows_per_partition as i64)
             .build();
 
         let mut writer = ArrowWriter::try_new(file, self.schema.clone(), Some(props))
@@ -479,7 +477,7 @@ impl TimeSeriesStorage for ParquetStorage {
     async fn read_bars_multi(
         &self,
         symbols: &[String],
-        timeframe: Timeframe,
+        _timeframe: Timeframe,
         options: &QueryOptions,
     ) -> Result<HashMap<String, Vec<Bar>>> {
         let mut result = HashMap::new();
@@ -496,9 +494,9 @@ impl TimeSeriesStorage for ParquetStorage {
 
     async fn delete_bars(
         &self,
-        symbol: &str,
-        timeframe: Timeframe,
-        range: &TimeRange,
+        _symbol: &str,
+        _timeframe: Timeframe,
+        _range: &TimeRange,
     ) -> Result<usize> {
         // For Parquet, we'd need to rewrite files - not implemented for MVP
         warn!("Delete bars not fully implemented for Parquet storage");

@@ -4,7 +4,7 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use async_trait::async_trait;
-use chrono::{DateTime, NaiveDate, Utc};
+use chrono::{NaiveDate, Utc};
 use reqwest::{
     header::{HeaderMap, HeaderValue, USER_AGENT},
     Client,
@@ -190,12 +190,12 @@ impl AlphaVantageProvider {
     fn parse_quote(&self, symbol: &str, data: &Value) -> Result<Quote> {
         let global = &data["Global Quote"];
 
-        let price = global["05. price"]
+        let price: f64 = global["05. price"]
             .as_str()
             .unwrap_or("0")
             .parse()
             .unwrap_or(0.0);
-        let change = global["09. change"]
+        let change: f64 = global["09. change"]
             .as_str()
             .unwrap_or("0")
             .parse()
