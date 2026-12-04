@@ -27,7 +27,6 @@ impl MakeRequestId for UuidRequestIdMaker {
 #[derive(Debug, Clone)]
 pub struct AuthenticatedUser(pub JwtClaims);
 
-#[axum::async_trait]
 impl FromRequestParts<AppState> for AuthenticatedUser {
     type Rejection = ApiError;
 
@@ -105,7 +104,6 @@ impl FromRequestParts<AppState> for AuthenticatedUser {
 #[derive(Debug, Clone)]
 pub struct OptionalUser(pub Option<JwtClaims>);
 
-#[axum::async_trait]
 impl FromRequestParts<AppState> for OptionalUser {
     type Rejection = ApiError;
 

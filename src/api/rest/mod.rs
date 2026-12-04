@@ -81,9 +81,10 @@ pub fn create_router(state: AppState) -> Router {
             header::AUTHORIZATION,
         )))
         .layer(cors)
-        .layer(TimeoutLayer::new(Duration::from_secs(
-            state.config.request_timeout_secs,
-        )));
+        .layer(TimeoutLayer::with_status_code(
+            axum::http::StatusCode::REQUEST_TIMEOUT,
+            Duration::from_secs(state.config.request_timeout_secs),
+        ));
 
     let api_routes = Router::new()
         .nest(

@@ -1,6 +1,7 @@
 //! WebSocket endpoints for real-time market data and background job progress.
 
 use crate::api::rest::state::AppState;
+use axum::extract::ws::Utf8Bytes;
 use axum::{
     extract::{
         ws::{Message, WebSocket, WebSocketUpgrade},
@@ -58,7 +59,7 @@ async fn handle_market_socket(socket: WebSocket, state: AppState) {
                         "timestamp": end,
                         "data": ticks.into_iter().take(10).collect::<Vec<_>>(),
                     });
-                    if sender.send(Message::Text(payload.to_string())).await.is_err() {
+                    if sender.send(Message::Text(Utf8Bytes::from(payload.to_string()))).await.is_err() {
                         break;
                     }
                 }
@@ -79,9 +80,9 @@ async fn handle_job_socket(mut socket: WebSocket, job_id: String, state: AppStat
     // Send initial snapshot if job exists
     if let Some(info) = state.services.jobs.get(&job_id) {
         let _ = socket
-            .send(Message::Text(
+            .send(Message::Text(Utf8Bytes::from(
                 serde_json::to_string(&info).unwrap_or_default(),
-            ))
+            )))
             .await;
         if matches!(
             info.status,
@@ -97,7 +98,11 @@ async fn handle_job_socket(mut socket: WebSocket, job_id: String, state: AppStat
     while let Ok(ev) = rx.recv().await {
         if ev.job_id == job_id {
             let text = serde_json::to_string(&ev).unwrap_or_default();
-            if socket.send(Message::Text(text)).await.is_err() {
+            if socket
+                .send(Message::Text(Utf8Bytes::from(text)))
+                .await
+                .is_err()
+            {
                 break;
             }
             if matches!(

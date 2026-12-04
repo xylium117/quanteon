@@ -2,7 +2,7 @@
 
 use crate::api::rest::error::ApiError;
 use axum::{
-    extract::{rejection::JsonRejection, FromRequest, Request},
+    extract::{rejection::JsonRejection, FromRequest, FromRequestParts, Request},
     Json,
 };
 use serde::de::DeserializeOwned;
@@ -11,7 +11,6 @@ use validator::Validate;
 /// Validated JSON extractor that returns Problem Details on validation failure
 pub struct ValidatedJson<T>(pub T);
 
-#[axum::async_trait]
 impl<T, S> FromRequest<S> for ValidatedJson<T>
 where
     T: DeserializeOwned + Validate + Send,
@@ -47,7 +46,6 @@ where
 /// Validated query extractor
 pub struct ValidatedQuery<T>(pub T);
 
-#[axum::async_trait]
 impl<T, S> axum::extract::FromRequestParts<S> for ValidatedQuery<T>
 where
     T: DeserializeOwned + Validate + Send,
@@ -73,7 +71,6 @@ where
 /// Validated path extractor
 pub struct ValidatedPath<T>(pub T);
 
-#[axum::async_trait]
 impl<T, S> FromRequest<S> for ValidatedPath<T>
 where
     T: DeserializeOwned + Validate + Send,
@@ -96,7 +93,6 @@ where
 /// Idempotency key header extractor
 pub struct IdempotencyKey(pub String);
 
-#[axum::async_trait]
 impl<S> FromRequest<S> for IdempotencyKey
 where
     S: Send + Sync,
@@ -126,7 +122,6 @@ where
 /// Optional idempotency key extractor
 pub struct OptionalIdempotencyKey(pub Option<String>);
 
-#[axum::async_trait]
 impl<S> FromRequest<S> for OptionalIdempotencyKey
 where
     S: Send + Sync,
@@ -149,7 +144,6 @@ where
 /// Request ID extractor (from header or generated)
 pub struct RequestId(pub String);
 
-#[axum::async_trait]
 impl<S> FromRequest<S> for RequestId
 where
     S: Send + Sync,
