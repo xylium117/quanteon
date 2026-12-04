@@ -72,14 +72,14 @@ impl AlphaVantageProvider {
         interval: Option<&str>,
     ) -> HashMap<String, String> {
         let mut params = HashMap::new();
-        params.insert("function", function.to_string());
-        params.insert("symbol", symbol.to_string());
-        params.insert("apikey", self.api_key.clone());
-        params.insert("outputsize", "compact".to_string()); // 100 data points
-        params.insert("datatype", "json".to_string());
+        params.insert("function".to_string(), function.to_string());
+        params.insert("symbol".to_string(), symbol.to_string());
+        params.insert("apikey".to_string(), self.api_key.clone());
+        params.insert("outputsize".to_string(), "compact".to_string()); // 100 data points
+        params.insert("datatype".to_string(), "json".to_string());
 
         if let Some(intv) = interval {
-            params.insert("interval", intv.to_string());
+            params.insert("interval".to_string(), intv.to_string());
         }
 
         params

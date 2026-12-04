@@ -28,7 +28,7 @@ use parquet::file::properties::WriterProperties;
 #[cfg(feature = "storage-parquet")]
 use tokio::fs;
 #[cfg(feature = "storage-parquet")]
-use tracing::{debug, info};
+use tracing::{debug, info, warn};
 
 #[cfg(feature = "storage-parquet")]
 use crate::error::{DataError, Result};
@@ -194,16 +194,18 @@ impl ParquetStorage {
             Some("zstd") => Compression::ZSTD(parquet::basic::ZstdLevel::default()),
             Some("snappy") => Compression::SNAPPY,
             Some("lz4") => Compression::LZ4,
-            Some("gzip") => Compression::GZIP,
+            Some("gzip") => Compression::GZIP(parquet::basic::GzipLevel::default()),
             _ => Compression::UNCOMPRESSED,
         };
 
         let props = WriterProperties::builder()
             .set_compression(compression)
-            .set_max_row_group_bytes(self.config.max_rows_per_partition as i64)
+            .set_max_row_group_bytes(Some(self.config.max_rows_per_partition as usize))
             .build();
 
-        let mut writer = ArrowWriter::try_new(file, self.schema.clone(), Some(props))
+        // Use tokio::io::BufWriter to get std::io::Write implementation
+        let std_file = tokio::fs::File::into_std(file);
+        let mut writer = ArrowWriter::try_new(std_file, self.schema.clone(), Some(props))
             .map_err(|e| DataError::StorageError(format!("Failed to create writer: {}", e)))?;
 
         writer
@@ -223,11 +225,10 @@ impl ParquetStorage {
             return Ok(Vec::new());
         }
 
-        let file = fs::File::open(path)
-            .await
+        let file = std::fs::File::open(path)
             .map_err(|e| DataError::StorageError(format!("Failed to open file: {}", e)))?;
 
-        let reader = parquet::arrow::ParquetRecordBatchReaderBuilder::try_new(file)
+        let reader = parquet::arrow::ArrowReaderBuilder::try_new(file)
             .map_err(|e| DataError::StorageError(format!("Failed to create reader: {}", e)))?
             .build()
             .map_err(|e| DataError::StorageError(format!("Failed to build reader: {}", e)))?;
@@ -477,7 +478,7 @@ impl TimeSeriesStorage for ParquetStorage {
     async fn read_bars_multi(
         &self,
         symbols: &[String],
-        _timeframe: Timeframe,
+        timeframe: Timeframe,
         options: &QueryOptions,
     ) -> Result<HashMap<String, Vec<Bar>>> {
         let mut result = HashMap::new();

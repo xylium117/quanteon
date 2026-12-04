@@ -17,8 +17,8 @@ use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
 use crate::error::{DataError, Result};
 use crate::providers::{DataProvider, ProviderCapability, ProviderConfig};
 use crate::types::{
-    AssetClass, Bar, OrderBook, Price, Quote, SymbolInfo, Tick, TimeRange, Timeframe,
-    TradeDirection, Volume,
+    AssetClass, Bar, OrderBook, OrderBookLevel, Price, Quote, SymbolInfo, Tick, TimeRange,
+    Timeframe, TradeDirection, Volume,
 };
 
 /// Polygon.io API endpoints.
@@ -162,7 +162,7 @@ impl PolygonProvider {
             TradeDirection::Unknown
         };
 
-        let timestamp = DateTime::from_timestamp_nanos(timestamp_ns).unwrap_or(Utc::now());
+        let timestamp = DateTime::from_timestamp_nanos(timestamp_ns).unwrap_or_else(|| Utc::now());
 
         Ok(Tick::new(
             symbol.to_string(),
@@ -546,7 +546,7 @@ impl PolygonProvider {
             TradeDirection::Unknown
         };
 
-        let timestamp = DateTime::from_timestamp_nanos(timestamp_ns).unwrap_or(Utc::now());
+        let timestamp = DateTime::from_timestamp_nanos(timestamp_ns).unwrap_or_else(|| Utc::now());
 
         Ok(Tick::new(
             symbol.to_string(),
