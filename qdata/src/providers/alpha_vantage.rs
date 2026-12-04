@@ -6,8 +6,8 @@ use std::time::Duration;
 use async_trait::async_trait;
 use chrono::{DateTime, NaiveDate, Utc};
 use reqwest::{
-    Client,
     header::{HeaderMap, HeaderValue, USER_AGENT},
+    Client,
 };
 use serde_json::Value;
 

@@ -20,7 +20,7 @@ use async_trait::async_trait;
 #[cfg(feature = "storage-parquet")]
 use chrono::{DateTime, Utc};
 #[cfg(feature = "storage-parquet")]
-use object_store::{ObjectStore, local::LocalFileSystem, path::Path as ObjectPath};
+use object_store::{local::LocalFileSystem, path::Path as ObjectPath, ObjectStore};
 #[cfg(feature = "storage-parquet")]
 use parquet::arrow::ArrowWriter;
 #[cfg(feature = "storage-parquet")]

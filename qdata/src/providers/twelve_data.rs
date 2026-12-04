@@ -8,8 +8,8 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use futures::{Stream, StreamExt};
 use reqwest::{
-    Client,
     header::{HeaderMap, HeaderValue, USER_AGENT},
+    Client,
 };
 use serde_json::Value;
 use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};

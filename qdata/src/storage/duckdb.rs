@@ -5,7 +5,7 @@ use async_trait::async_trait;
 #[cfg(feature = "storage-duckdb")]
 use chrono::{DateTime, Utc};
 #[cfg(feature = "storage-duckdb")]
-use duckdb::{Connection, OptionalExt, params};
+use duckdb::{params, Connection, OptionalExt};
 #[cfg(feature = "storage-duckdb")]
 use std::collections::HashMap;
 #[cfg(feature = "storage-duckdb")]

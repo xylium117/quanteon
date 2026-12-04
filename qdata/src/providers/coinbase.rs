@@ -8,8 +8,8 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use futures::{SinkExt, Stream, StreamExt};
 use reqwest::{
-    Client,
     header::{HeaderMap, HeaderValue, USER_AGENT},
+    Client,
 };
 use serde_json::Value;
 use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
@@ -507,7 +507,8 @@ impl DataProvider for CoinbaseProvider {
                     if let Ok(data) = serde_json::from_str::<Value>(&text) {
                         if data["type"] == "match" {
                             if let Some(product_id) = data["product_id"].as_str() {
-                                if let Ok(tick) = CoinbaseProvider::parse_trade_static(product_id, &data)
+                                if let Ok(tick) =
+                                    CoinbaseProvider::parse_trade_static(product_id, &data)
                                 {
                                     return Some(Ok(tick));
                                 }
@@ -558,7 +559,8 @@ impl DataProvider for CoinbaseProvider {
                     if let Ok(data) = serde_json::from_str::<Value>(&text) {
                         if data["type"] == "l2update" || data["type"] == "snapshot" {
                             if let Some(product_id) = data["product_id"].as_str() {
-                                if let Ok(ob) = CoinbaseProvider::parse_order_book_static(product_id, &data)
+                                if let Ok(ob) =
+                                    CoinbaseProvider::parse_order_book_static(product_id, &data)
                                 {
                                     return Some(Ok(ob));
                                 }

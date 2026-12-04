@@ -8,8 +8,8 @@ use async_trait::async_trait;
 use chrono::{DateTime, Utc};
 use futures::{Stream, StreamExt};
 use reqwest::{
-    Client,
     header::{HeaderMap, HeaderValue, USER_AGENT},
+    Client,
 };
 use serde_json::Value;
 use tokio_tungstenite::{connect_async, tungstenite::protocol::Message};
@@ -496,7 +496,9 @@ impl DataProvider for BinanceProvider {
                                     .get(stream_name)
                                     .cloned()
                                     .unwrap_or_else(|| stream_name.to_uppercase());
-                                if let Ok(tick) = BinanceProvider::parse_trade_static(&symbol, &data) {
+                                if let Ok(tick) =
+                                    BinanceProvider::parse_trade_static(&symbol, &data)
+                                {
                                     return Some(Ok(tick));
                                 }
                             }
@@ -553,7 +555,8 @@ impl DataProvider for BinanceProvider {
                                     .get(stream_name)
                                     .cloned()
                                     .unwrap_or_else(|| stream_name.to_uppercase());
-                                if let Ok(ob) = BinanceProvider::parse_order_book_static(&symbol, &data)
+                                if let Ok(ob) =
+                                    BinanceProvider::parse_order_book_static(&symbol, &data)
                                 {
                                     return Some(Ok(ob));
                                 }
