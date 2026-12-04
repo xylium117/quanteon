@@ -198,3 +198,41 @@ jobs:
 
       - name: Test container (arm64)
         run: docker run --rm --platform linux/arm64 quanteon-api:test-arm64 cargo test --workspace --all-features
+
+  # WASM build verification
+  wasm:
+    name: WASM Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache cargo registry and target
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-wasm-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-wasm-
+
+      - name: Install wasm-pack
+        run: cargo install wasm-pack --locked
+
+      - name: Build WASM package
+        run: |
+          cd qvizz/crates/qvizz-wasm
+          wasm-pack build --target web --release
+
+      - name: Test WASM package
+        run: |
+          cd qvizz/crates/qvizz-wasm
+          wasm-pack test --headless --firefox --release
