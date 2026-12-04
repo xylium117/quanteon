@@ -119,10 +119,12 @@ impl AlphaVantageProvider {
                     .map(|d| d.and_hms_opt(0, 0, 0).unwrap().and_utc())
             };
 
-            let timestamp = timestamp.ok_or_else(|| DataError::parse(
-                "alpha_vantage",
-                &format!("Invalid timestamp: {}", timestamp_str),
-            ))?;
+            let timestamp = timestamp.ok_or_else(|| {
+                DataError::parse(
+                    "alpha_vantage",
+                    &format!("Invalid timestamp: {}", timestamp_str),
+                )
+            })?;
 
             // Parse OHLCV
             let open = Price::from_f64(
