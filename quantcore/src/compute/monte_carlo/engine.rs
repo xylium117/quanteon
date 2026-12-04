@@ -353,10 +353,10 @@ impl MonteCarloEngine {
             }
 
             // Check timeout
-            if let Some(max_runtime) = self.config.max_runtime_secs {
-                if start_time.elapsed().as_secs_f64() > max_runtime {
-                    break;
-                }
+            if let Some(max_runtime) = self.config.max_runtime_secs
+                && start_time.elapsed().as_secs_f64() > max_runtime
+            {
+                break;
             }
         }
 
@@ -456,10 +456,10 @@ impl MonteCarloEngine {
                 callback(&progress);
             }
 
-            if let Some(max_runtime) = self.config.max_runtime_secs {
-                if start_time.elapsed().as_secs_f64() > max_runtime {
-                    break;
-                }
+            if let Some(max_runtime) = self.config.max_runtime_secs
+                && start_time.elapsed().as_secs_f64() > max_runtime
+            {
+                break;
             }
         }
 

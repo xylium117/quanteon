@@ -100,6 +100,7 @@ impl PortfolioAnalytics {
     }
 
     /// Compute higher moments from return history
+    #[allow(clippy::type_complexity)]
     fn compute_higher_moments(
         weights: &Weights,
         returns: &DMatrix<f64>,

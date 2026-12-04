@@ -258,7 +258,7 @@ pub mod session {
 
         // Regular hours: 13:30 - 20:00 UTC
         let mins = hour * 60 + minute;
-        mins >= 13 * 60 + 30 && mins < 20 * 60
+        (13 * 60 + 30..20 * 60).contains(&mins)
     }
 
     /// Check if timestamp is during pre-market (4:00 - 9:30 AM ET)
@@ -272,7 +272,7 @@ pub mod session {
         }
 
         let mins = hour * 60 + minute;
-        mins >= 8 * 60 && mins < 13 * 60 + 30
+        (8 * 60..13 * 60 + 30).contains(&mins)
     }
 
     /// Check if timestamp is during after-hours (4:00 - 8:00 PM ET)
@@ -286,7 +286,7 @@ pub mod session {
         }
 
         let mins = hour * 60 + minute;
-        mins >= 20 * 60 && mins < 24 * 60
+        (20 * 60..24 * 60).contains(&mins)
     }
 
     /// Get next market open time

@@ -57,6 +57,7 @@ pub enum LookbackType {
 /// - Continuous monitoring only
 /// - Goldman, Sosin, Gatto (1979) for fixed strike
 /// - Conze, Viswanathan (1991) for floating strike
+#[allow(clippy::too_many_arguments)]
 pub fn lookback_option(
     spot: f64,
     strike: f64,
@@ -511,6 +512,7 @@ pub enum BinaryType {
 /// - Cash-or-Nothing Put: cash * N(-d2)
 /// - Asset-or-Nothing Call: S * e^(-qT) * N(d1)
 /// - Asset-or-Nothing Put: S * e^(-qT) * N(-d1)
+#[allow(clippy::too_many_arguments)]
 pub fn binary_option(
     spot: f64,
     strike: f64,

@@ -2,6 +2,9 @@
 //!
 //! Benchmarks for probability distribution operations: sampling, PDF, CDF, quantile, fitting.
 
+// Suppress unused dev-dependencies warnings (transitive deps of quantcore)
+use rand as _;
+
 use criterion::{BenchmarkId, Criterion, Throughput, black_box, criterion_group, criterion_main};
 use quantcore::distributions::{
     Beta, Binomial, Distribution, Exponential, Gamma, Normal, Poisson, Uniform,
@@ -54,7 +57,7 @@ fn bench_normal_pdf_cdf(c: &mut Criterion) {
         let ps: Vec<f64> = (1..1000).map(|i| i as f64 / 1000.0).collect();
         b.iter(|| {
             for &p in &ps {
-                black_box(normal.quantile(p));
+                let _ = black_box(normal.quantile(p));
             }
         });
     });

@@ -101,7 +101,7 @@ fn test_sampling_engine() {
     let mut rng = Pcg64::seed_from_u64(42);
     let samples: Vec<f64> = (0..100).map(|_| rng.next_f64()).collect();
     assert_eq!(samples.len(), 100);
-    assert!(samples.iter().all(|&x| x >= 0.0 && x < 1.0));
+    assert!(samples.iter().all(|&x| (0.0..1.0).contains(&x)));
 }
 
 #[test]

@@ -2,28 +2,32 @@
 # Build stage
 FROM rust:1.82-slim-bookworm AS builder
 
-# Install build dependencies
+# Install build dependencies (including LAPACK/BLAS for nalgebra/lax used by qvizz)
 RUN apt-get update && apt-get install -y \
     pkg-config \
     libssl-dev \
     libpq-dev \
+    libopenblas-dev \
+    liblapack-dev \
+    g++ \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
 # Copy workspace files
-COPY Cargo.toml cargo-workspace.toml ./
-COPY quanteon-core/ ./quanteon-core/
-COPY quanteon-data/ ./quanteon-data/
+COPY Cargo.toml Cargo.lock cargo-workspace.toml ./
+COPY quantcore/ ./quantcore/
+COPY qdata/ ./qdata/
 COPY qallocation/ ./qallocation/
-COPY quanteon-model-calibration/ ./quanteon-model-calibration/
-COPY quanteon-cli/ ./quanteon-cli/
+COPY qexec/ ./qexec/
+COPY qalibrate/ ./qalibrate/
+COPY qvizz/ ./qvizz/
 
 # Copy API source (root crate)
 COPY src/ ./src/
 
-# Build the API binary
-RUN cargo build --workspace --release --bin quanteon-api
+# Build the API binary (exclude qvizz-cli which needs WASM target)
+RUN cargo build --workspace --release --bin quanteon-api --exclude qvizz-cli
 
 # Runtime stage
 FROM debian:bookworm-slim AS runtime
@@ -43,9 +47,6 @@ WORKDIR /app
 
 # Copy binary from builder
 COPY --from=builder /app/target/release/quanteon-api /app/quanteon-api
-
-# Copy configuration
-COPY config/ ./config/
 
 # Set ownership
 RUN chown -R quanteon:quanteon /app

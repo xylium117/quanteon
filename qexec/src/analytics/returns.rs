@@ -185,8 +185,7 @@ pub fn rolling_returns(equity_curve: &[EquityPoint], window: Duration) -> Vec<Ro
 
     equity_curve
         .windows(window_days + 1)
-        .enumerate()
-        .map(|(_i, window_points)| {
+        .map(|window_points| {
             let start = window_points.first().unwrap();
             let end = window_points.last().unwrap();
             let ret = (end.equity - start.equity) / start.equity;
@@ -196,7 +195,7 @@ pub fn rolling_returns(equity_curve: &[EquityPoint], window: Duration) -> Vec<Ro
                 timestamp: end.timestamp,
                 period_return: ret,
                 annualized_return: ann_ret,
-                window: window,
+                window,
             }
         })
         .collect()

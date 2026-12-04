@@ -458,8 +458,10 @@ mod tests {
 
     #[test]
     fn test_short_sell() {
-        let mut config = BacktestConfig::default();
-        config.enable_shorting = true;
+        let config = BacktestConfig {
+            enable_shorting: true,
+            ..Default::default()
+        };
         let mut portfolio = Portfolio::new(1_000_000.0, config);
 
         let fill = create_test_fill("AAPL", Side::Sell, 100.0, 150.0);
@@ -472,9 +474,11 @@ mod tests {
 
     #[test]
     fn test_risk_limits() {
-        let mut config = BacktestConfig::default();
-        config.max_leverage = 1.0;
-        config.position_limit_pct = 0.1; // 10% max per position
+        let config = BacktestConfig {
+            max_leverage: 1.0,
+            position_limit_pct: 0.1, // 10% max per position
+            ..Default::default()
+        };
         let portfolio = Portfolio::new(1_000_000.0, config);
 
         // Order that would exceed position limit

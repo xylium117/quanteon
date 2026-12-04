@@ -45,6 +45,7 @@ pub trait ObjectiveFunction: Send + Sync {
     ) -> Result<f64, ObjectiveError>;
 
     /// Compute gradient
+    #[allow(clippy::type_complexity)]
     fn gradient(
         &self,
         covariance: &CovarianceMatrix,

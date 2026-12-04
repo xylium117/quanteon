@@ -15,6 +15,7 @@ use osqp::{CscMatrix, Problem, Settings};
 use thiserror::Error;
 
 // Helper function to build standard constraint matrices (dense)
+#[allow(clippy::type_complexity)]
 fn build_constraint_matrices(
     constraints: &[Constraint],
     n: usize,
@@ -432,6 +433,7 @@ impl Default for ADMMSolver {
 }
 
 impl ADMMSolver {
+    #[allow(clippy::type_complexity)]
     fn build_standard_constraints(
         &self,
         constraints: &[Constraint],
@@ -1009,8 +1011,10 @@ mod tests {
             DVector::from_element(3, 0.0),
             DVector::from_element(3, 1.0),
         )];
-        let mut config = SolverConfig::default();
-        config.max_iterations = 10000;
+        let config = SolverConfig {
+            max_iterations: 10000,
+            ..Default::default()
+        };
 
         let solver = GradientDescentSolver::new();
         let result = solver
@@ -1021,7 +1025,7 @@ mod tests {
         assert!(result
             .weights
             .iter()
-            .all(|&w| w >= -1e-4 && w <= 1.0 + 1e-4));
+            .all(|&w| (-1e-4..=1.0 + 1e-4).contains(&w)));
     }
 
     #[test]

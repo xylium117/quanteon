@@ -10,43 +10,43 @@ use std::collections::HashMap;
 pub fn generate_report(result: &crate::analytics::AnalyticsResult) -> String {
     let mut report = String::new();
 
-    report.push_str(&format!("# Backtest Performance Report\n\n"));
+    report.push_str("# Backtest Performance Report\n\n");
     report.push_str(&format!(
         "Generated: {}\n\n",
         Utc::now().format("%Y-%m-%d %H:%M:%S UTC")
     ));
 
-    report.push_str(&format!("## Summary\n"));
-    report.push_str(&format!("{}", result.summary()));
+    report.push_str("## Summary\n");
+    report.push_str(&result.summary().to_string());
     report.push_str("\n\n");
 
-    report.push_str(&format!("## Returns Analysis\n"));
+    report.push_str("## Returns Analysis\n");
     report.push_str(&format_returns(&result.returns));
-    report.push_str("\n");
+    report.push('\n');
 
-    report.push_str(&format!("## Risk Metrics\n"));
+    report.push_str("## Risk Metrics\n");
     report.push_str(&format_risk(&result.risk));
-    report.push_str("\n");
+    report.push('\n');
 
-    report.push_str(&format!("## Drawdown Analysis\n"));
+    report.push_str("## Drawdown Analysis\n");
     report.push_str(&format_drawdown(&result.drawdown));
-    report.push_str("\n");
+    report.push('\n');
 
-    report.push_str(&format!("## Trade Analysis\n"));
+    report.push_str("## Trade Analysis\n");
     report.push_str(&format_trades(&result.trades));
-    report.push_str("\n");
+    report.push('\n');
 
     if let Some(attribution) = &result.attribution {
-        report.push_str(&format!("## Performance Attribution\n"));
+        report.push_str("## Performance Attribution\n");
         report.push_str(&format_attribution(attribution));
-        report.push_str("\n");
+        report.push('\n');
     }
 
-    report.push_str(&format!("## Monthly Returns\n"));
+    report.push_str("## Monthly Returns\n");
     report.push_str(&format_monthly(&result.monthly_returns));
-    report.push_str("\n");
+    report.push('\n');
 
-    report.push_str(&format!("## Yearly Returns\n"));
+    report.push_str("## Yearly Returns\n");
     report.push_str(&format_yearly(&result.yearly_returns));
 
     report
@@ -285,7 +285,7 @@ pub fn generate_html_report(result: &crate::analytics::AnalyticsResult) -> Strin
 <body>
 "#);
 
-    html.push_str(&format!("<h1>Backtest Performance Report</h1>"));
+    html.push_str("<h1>Backtest Performance Report</h1>");
     html.push_str(&format!(
         "<p>Generated: {}</p>",
         Utc::now().format("%Y-%m-%d %H:%M:%S UTC")

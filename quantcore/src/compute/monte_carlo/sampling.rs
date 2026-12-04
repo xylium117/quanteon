@@ -100,6 +100,7 @@ impl StratifiedSampler {
     }
 
     /// Generate the next sample point in [0, 1)^d
+    #[allow(clippy::should_implement_trait)]
     pub fn next(&mut self) -> Vec<f64> {
         let n_strata = self.config.n_strata;
         let mut point = Vec::with_capacity(self.n_dimensions);
@@ -204,6 +205,7 @@ impl LatinHypercubeSampler {
     }
 
     /// Generate the next sample point in [0, 1)^d
+    #[allow(clippy::should_implement_trait)]
     pub fn next(&mut self) -> Vec<f64> {
         if self.current_sample >= self.config.n_samples {
             // Restart with new permutations
@@ -300,6 +302,7 @@ impl SamplingEngine {
     }
 
     /// Generate next sample point
+    #[allow(clippy::should_implement_trait)]
     pub fn next(&mut self) -> Vec<f64> {
         match self.strategy {
             SamplingStrategy::MonteCarlo | SamplingStrategy::QuasiMonteCarlo => {
@@ -374,6 +377,7 @@ impl QmcGenerator {
     }
 
     /// Generate the next point
+    #[allow(clippy::should_implement_trait)]
     pub fn next(&mut self) -> Vec<f64> {
         // Placeholder implementation - would use actual QMC sequences
         // For now, return pseudo-random as fallback
@@ -426,7 +430,7 @@ mod tests {
         for sample in &samples {
             assert_eq!(sample.len(), 2);
             for &v in sample {
-                assert!(v >= 0.0 && v < 1.0);
+                assert!((0.0..1.0).contains(&v));
             }
         }
     }
@@ -444,7 +448,7 @@ mod tests {
         let samples = sampler.next_n(5);
 
         // Check each stratum is covered exactly once
-        let mut covered = vec![false; 5];
+        let mut covered = [false; 5];
         for sample in &samples {
             let stratum = (sample[0] * 5.0) as usize;
             assert!(stratum < 5);
@@ -468,7 +472,7 @@ mod tests {
         for sample in &samples {
             assert_eq!(sample.len(), 3);
             for &v in sample {
-                assert!(v >= 0.0 && v < 1.0);
+                assert!((0.0..1.0).contains(&v));
             }
         }
     }
@@ -486,7 +490,7 @@ mod tests {
 
         // Check each dimension covers all strata
         for dim in 0..2 {
-            let mut covered = vec![false; 5];
+            let mut covered = [false; 5];
             for sample in &samples {
                 let stratum = (sample[dim] * 5.0) as usize;
                 assert!(stratum < 5);

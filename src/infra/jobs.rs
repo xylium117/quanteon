@@ -190,11 +190,11 @@ impl JobManager {
         let mut items: Vec<JobInfo> = self
             .jobs
             .iter()
-            .filter(|e| kind.map_or(true, |k| e.kind == k))
-            .filter(|e| status.map_or(true, |s| e.status == s))
+            .filter(|e| kind.is_none_or(|k| e.kind == k))
+            .filter(|e| status.is_none_or(|s| e.status == s))
             .map(|e| e.value().clone())
             .collect();
-        items.sort_by(|a, b| b.created_at.cmp(&a.created_at));
+        items.sort_by_key(|a| std::cmp::Reverse(a.created_at));
         items.truncate(limit);
         items
     }

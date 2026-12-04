@@ -34,3 +34,7 @@ pub use results::{
     InformationCriteriaSummary, OptimizationSummary, ParameterEstimate, PosteriorParameterSummary,
     PosteriorSummary, UncertaintyEstimate, RESULT_VERSION,
 };
+
+// Suppress unused crate dependencies
+#[cfg(feature = "qallocation")]
+use qallocation as _;

@@ -14,6 +14,26 @@
 //!
 //! MIT License - Copyright (c) 2026 Ayushman Sarkar
 
+// Suppress unused crate dependencies (feature-gated or indirect)
+use anyhow as _;
+use arc_swap as _;
+use chrono as _;
+use config as _;
+use figment as _;
+use indexmap as _;
+use metrics as _;
+use metrics_exporter_prometheus as _;
+use ndarray as _;
+use ndarray_linalg as _;
+use once_cell as _;
+use parking_lot as _;
+use qdata as _;
+use serde_with as _;
+use statrs as _;
+use tokio as _;
+use tracing as _;
+use tracing_subscriber as _;
+
 pub mod analytics;
 pub mod builder;
 pub mod constraints;

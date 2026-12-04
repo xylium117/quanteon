@@ -222,10 +222,9 @@ impl MockProvider {
 
     /// Maybe simulate an error.
     fn maybe_error(&self) -> Result<()> {
-        if self.mock_config.error_rate > 0.0 {
-            if rand::random::<f64>() < self.mock_config.error_rate {
-                return Err(DataError::provider("mock", "Simulated error"));
-            }
+        if self.mock_config.error_rate > 0.0 && rand::random::<f64>() < self.mock_config.error_rate
+        {
+            return Err(DataError::provider("mock", "Simulated error"));
         }
         Ok(())
     }

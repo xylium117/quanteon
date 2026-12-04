@@ -182,6 +182,7 @@ impl Rng for ChaCha8 {
         // Expand 64-bit seed to 256-bit key using SplitMix64
         let mut sm = SplitMix64::seed_from_u64(seed);
         let mut key = [0u32; 8];
+        #[allow(clippy::needless_range_loop)]
         for i in 0..8 {
             key[i] = sm.next_u64() as u32;
         }
@@ -401,6 +402,7 @@ impl Rng for ChaCha12 {
     fn seed_from_u64(seed: u64) -> Self {
         let mut sm = SplitMix64::seed_from_u64(seed);
         let mut key = [0u32; 8];
+        #[allow(clippy::needless_range_loop)]
         for i in 0..8 {
             key[i] = sm.next_u64() as u32;
         }
@@ -697,9 +699,9 @@ mod tests {
             let v = rng.next_u64_range(1000);
             assert!(v < 1000);
             let v = rng.next_f32_range(5.0, 10.0);
-            assert!(v >= 5.0 && v < 10.0);
+            assert!((5.0..10.0).contains(&v));
             let v = rng.next_f64_range(-1.0, 1.0);
-            assert!(v >= -1.0 && v < 1.0);
+            assert!((-1.0..1.0).contains(&v));
         }
     }
 

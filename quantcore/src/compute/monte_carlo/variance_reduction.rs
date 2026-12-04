@@ -94,6 +94,7 @@ pub struct ImportanceSamplingConfig {
     /// Proposal distribution parameters (e.g., shifted drift for GBM)
     pub proposal_params: ImportanceProposalParams,
     /// Function to compute likelihood ratio (Radon-Nikodym derivative)
+    #[allow(clippy::type_complexity)]
     pub likelihood_ratio: Box<dyn Fn(&[f64], &ImportanceProposalParams) -> f64 + Send + Sync>,
 }
 
@@ -174,6 +175,7 @@ impl AntitheticReducer {
     }
 
     /// Create a new AntitheticReducer with default configuration.
+    #[allow(clippy::should_implement_trait)]
     pub fn default() -> Self {
         Self::new(AntitheticConfig::default())
     }
@@ -240,10 +242,10 @@ impl VarianceReducer for AntitheticReducer {
 
             completed += batch_size;
 
-            if let Some(max_runtime) = config.max_runtime_secs {
-                if start_time.elapsed().as_secs_f64() > max_runtime {
-                    break;
-                }
+            if let Some(max_runtime) = config.max_runtime_secs
+                && start_time.elapsed().as_secs_f64() > max_runtime
+            {
+                break;
             }
         }
 
@@ -393,10 +395,10 @@ impl VarianceReducer for ControlVariateReducer {
 
             completed += batch_size;
 
-            if let Some(max_runtime) = config.max_runtime_secs {
-                if start_time.elapsed().as_secs_f64() > max_runtime {
-                    break;
-                }
+            if let Some(max_runtime) = config.max_runtime_secs
+                && start_time.elapsed().as_secs_f64() > max_runtime
+            {
+                break;
             }
         }
 
@@ -509,10 +511,10 @@ impl VarianceReducer for ImportanceSamplingReducer {
 
             completed += batch_size;
 
-            if let Some(max_runtime) = config.max_runtime_secs {
-                if start_time.elapsed().as_secs_f64() > max_runtime {
-                    break;
-                }
+            if let Some(max_runtime) = config.max_runtime_secs
+                && start_time.elapsed().as_secs_f64() > max_runtime
+            {
+                break;
             }
         }
 

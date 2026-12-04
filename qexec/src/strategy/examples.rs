@@ -91,7 +91,7 @@ impl Strategy for MomentumStrategy {
         } = bar
         {
             // Store price history
-            let history = self.prices.entry(symbol.clone()).or_insert_with(Vec::new);
+            let history = self.prices.entry(symbol.clone()).or_default();
             history.push(*close);
 
             // Keep only needed history
@@ -117,7 +117,7 @@ impl Strategy for MomentumStrategy {
                     timestamp: *timestamp,
                     symbol: symbol.clone(),
                     signal_type: SignalType::Buy,
-                    strength: momentum.min(1.0).max(0.0),
+                    strength: momentum.clamp(0.0, 1.0),
                     target_weight: None,
                     target_price: None,
                     metadata: HashMap::new(),
@@ -299,7 +299,7 @@ impl Strategy for MeanReversionStrategy {
             ..
         } = bar
         {
-            let history = self.prices.entry(symbol.clone()).or_insert_with(Vec::new);
+            let history = self.prices.entry(symbol.clone()).or_default();
             history.push(*close);
 
             if history.len() > self.lookback {
@@ -518,7 +518,7 @@ impl Strategy for TrendFollowingStrategy {
             ..
         } = bar
         {
-            let history = self.prices.entry(symbol.clone()).or_insert_with(Vec::new);
+            let history = self.prices.entry(symbol.clone()).or_default();
             history.push(*close);
 
             if history.len() > self.slow_ma {
@@ -551,7 +551,7 @@ impl Strategy for TrendFollowingStrategy {
                     } else {
                         SignalType::Buy
                     },
-                    strength: ((fast - slow) / slow).min(1.0).max(0.0),
+                    strength: ((fast - slow) / slow).clamp(0.0, 1.0),
                     target_weight: None,
                     target_price: None,
                     metadata: HashMap::new(),
@@ -574,7 +574,7 @@ impl Strategy for TrendFollowingStrategy {
                     } else {
                         SignalType::Sell
                     },
-                    strength: ((slow - fast) / slow).min(1.0).max(0.0),
+                    strength: ((slow - fast) / slow).clamp(0.0, 1.0),
                     target_weight: None,
                     target_price: None,
                     metadata: HashMap::new(),
@@ -674,37 +674,36 @@ impl Strategy for BuyAndHoldStrategy {
             ..
         } = bar
         {
-            if self.symbols.contains(symbol) && !self.invested.get(symbol).copied().unwrap_or(false)
-            {
-                if portfolio
+            if self.symbols.contains(symbol)
+                && !self.invested.get(symbol).copied().unwrap_or(false)
+                && portfolio
                     .positions
                     .get(symbol)
                     .map(|p| p.is_flat())
                     .unwrap_or(true)
-                {
-                    // Invest equally in each symbol
-                    let allocation = portfolio.total_value / self.symbols.len() as f64;
-                    let qty = (allocation / close).floor();
+            {
+                // Invest equally in each symbol
+                let allocation = portfolio.total_value / self.symbols.len() as f64;
+                let qty = (allocation / close).floor();
 
-                    if qty > 0.0 {
-                        orders.push(Order {
-                            id: Uuid::new_v4(),
-                            backtest_id: BacktestId::new(),
-                            symbol: symbol.clone(),
-                            side: Side::Buy,
-                            order_type: OrderType::Market,
-                            quantity: qty,
-                            filled_quantity: 0.0,
-                            avg_fill_price: 0.0,
-                            status: OrderStatus::New,
-                            time_in_force: TimeInForce::Day,
-                            created_at: *timestamp,
-                            updated_at: *timestamp,
-                            strategy_id: Some(self.name().to_string()),
-                            metadata: HashMap::new(),
-                        });
-                        self.invested.insert(symbol.clone(), true);
-                    }
+                if qty > 0.0 {
+                    orders.push(Order {
+                        id: Uuid::new_v4(),
+                        backtest_id: BacktestId::new(),
+                        symbol: symbol.clone(),
+                        side: Side::Buy,
+                        order_type: OrderType::Market,
+                        quantity: qty,
+                        filled_quantity: 0.0,
+                        avg_fill_price: 0.0,
+                        status: OrderStatus::New,
+                        time_in_force: TimeInForce::Day,
+                        created_at: *timestamp,
+                        updated_at: *timestamp,
+                        strategy_id: Some(self.name().to_string()),
+                        metadata: HashMap::new(),
+                    });
+                    self.invested.insert(symbol.clone(), true);
                 }
             }
         }

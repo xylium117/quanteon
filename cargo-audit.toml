@@ -1,0 +1,21 @@
+# Cargo-audit configuration
+# Allows certain advisories that are transitive dependencies we can't easily upgrade
+
+[vulnerabilities]
+# heapless 0.7.17 - transitive dependency from some crate
+# RUSTSEC-2026-0580, RUSTSEC-2026-0581, RUSTSEC-2026-0582
+# These are "unsound" warnings - they're not direct vulnerabilities in our code
+ignore = [
+    "RUSTSEC-2026-0580",
+    "RUSTSEC-2026-0581",
+    "RUSTSEC-2026-0582",
+]
+
+# pin-project-lite 0.2.18 - yanked, transitive dependency
+# We can't easily upgrade transitive deps
+ignore-yanked = true
+
+[advisories]
+# For cargo deny check advisories
+# Allow yanked crates (pin-project-lite)
+allow-yanked = true

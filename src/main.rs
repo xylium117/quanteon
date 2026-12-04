@@ -1,5 +1,7 @@
 //! Quanteon Server binary entrypoint.
 
+#![allow(unused_crate_dependencies)]
+
 use chrono::Utc;
 use quanteon_api::api::auth::{AuthConfig, AuthService};
 use quanteon_api::api::rate_limit::{RateLimiter, RedisRateLimiter, TokenBucketLimiter};

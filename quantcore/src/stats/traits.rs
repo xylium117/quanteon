@@ -164,12 +164,12 @@ impl SampleData for Vec<f64> {
 
 impl SampleData for &[f64] {
     fn len(&self) -> usize {
-        <[f64]>::len(*self)
+        (*self).len()
     }
 
     fn iter(&self) -> Box<dyn Iterator<Item = f64> + '_> {
         // self is &&[f64], so we need to dereference once to get &[f64]
-        let slice: &[f64] = *self;
+        let slice: &[f64] = self;
         let iter = slice.iter().copied();
         Box::new(iter)
     }
@@ -248,7 +248,7 @@ pub fn validate_confidence_level(confidence: f64) -> StatsResult<()> {
 
 /// Validate a probability is in [0, 1].
 pub fn validate_probability(p: f64) -> StatsResult<()> {
-    if !(0.0 <= p && p <= 1.0) {
+    if !(0.0..=1.0).contains(&p) {
         return Err(StatisticalError::invalid_probability(p));
     }
     Ok(())

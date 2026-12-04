@@ -267,7 +267,7 @@ mod tests {
         let w = MaxReturnObjective::max_return_portfolio(&returns, &lower, &upper);
 
         assert!((w.sum() - 1.0).abs() < 1e-10);
-        assert!(w.iter().all(|&x| x >= 0.0 && x <= 1.0));
+        assert!(w.iter().all(|&x| (0.0..=1.0).contains(&x)));
 
         // Should concentrate in highest return asset
         assert!((w[0] - 1.0).abs() < 1e-6);

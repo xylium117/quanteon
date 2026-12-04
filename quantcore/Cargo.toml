@@ -11,14 +11,12 @@ categories = ["mathematics", "science", "finance"]
 [dependencies]
 statrs = "0.16"
 rand = "0.8"
-rand_distr = "0.4"
 thiserror = "1.0"
 serde = { version = "1.0", features = ["derive"], optional = true }
 serde_json = { version = "1.0", optional = true }
 num-traits = "0.2"
 num-complex = "0.4"
 libm = "0.2"
-approx = "0.5"
 rayon = { version = "1.10", optional = true }
 
 [dev-dependencies]
@@ -26,30 +24,36 @@ criterion = "0.5"
 proptest = "1.0"
 statrs = "0.16"
 serde_json = "1.0"
+approx = "0.5"
+rand_distr = "0.4"
 
 [features]
 default = ["std"]
-std = ["rand/std", "rand_distr/std"]
+std = ["rand/std"]
 serde = ["dep:serde"]
 rayon = ["dep:rayon"]
 stats = []
+bench = []
 
 [[bench]]
 name = "rng_bench"
 harness = false
+required-features = ["bench"]
 
 [[bench]]
 name = "distribution_bench"
 harness = false
+required-features = ["bench"]
 
 [[bench]]
 name = "stats_bench"
 harness = false
-required-features = ["stats"]
+required-features = ["stats", "bench"]
 
 [[bench]]
 name = "compute_bench"
 harness = false
+required-features = ["bench"]
 
 [lints]
 workspace = true

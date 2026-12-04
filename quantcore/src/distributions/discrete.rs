@@ -1099,7 +1099,7 @@ mod tests {
         // quantile should return integer values
         let q = binom.quantile(0.5).unwrap();
         assert!(q.fract() == 0.0);
-        assert!(q >= 0.0 && q <= 5.0);
+        assert!((0.0..=5.0).contains(&q));
         assert!(binom.quantile(-0.1).is_err());
         assert!(binom.quantile(1.1).is_err());
     }
@@ -1114,7 +1114,7 @@ mod tests {
 
         // All samples should be integers in [0, 10]
         for &s in &samples {
-            assert!(s >= 0.0 && s <= 10.0 && s.fract() == 0.0);
+            assert!((0.0..=10.0).contains(&s) && s.fract() == 0.0);
         }
 
         // Check sample mean is close to true mean (3.0)

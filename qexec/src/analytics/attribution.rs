@@ -294,7 +294,8 @@ pub fn money_weighted_return(
             dnpv -= cf_amount * years * (1.0 + guess).powf(-years - 1.0);
         }
 
-        let final_years = (valuation_date - valuation_date).num_days() as f64 / 365.25;
+        // Final value is at valuation_date, so time difference is 0
+        let final_years = 0.0_f64;
         let final_discount = (1.0 + guess).powf(-final_years);
         npv += final_value * final_discount;
         dnpv -= final_value * final_years * (1.0 + guess).powf(-final_years - 1.0);

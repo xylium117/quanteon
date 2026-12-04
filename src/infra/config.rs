@@ -4,18 +4,13 @@ use serde::Deserialize;
 use std::fmt;
 
 /// Deployment profile.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum EnvironmentProfile {
+    #[default]
     Development,
     Testing,
     Production,
-}
-
-impl Default for EnvironmentProfile {
-    fn default() -> Self {
-        Self::Development
-    }
 }
 
 /// Authoritative server configuration loaded from environment and optional TOML file.

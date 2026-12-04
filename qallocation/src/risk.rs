@@ -232,7 +232,7 @@ impl LedoitWolf {
         }
 
         // Optimal shrinkage
-        let intensity = (pi_hat / gamma_hat).min(1.0).max(0.0);
+        let intensity = (pi_hat / gamma_hat).clamp(0.0, 1.0);
         Ok(intensity)
     }
 }
@@ -278,7 +278,7 @@ impl RiskModel for OracleApproximatingShrinkage {
             let den = (n + 1.0 - 2.0 / p) * (tr_sample_sq - 2.0 * tr_sample_target + tr_target_sq);
 
             if den > 0.0 {
-                (num / den).min(1.0).max(0.0)
+                (num / den).clamp(0.0, 1.0)
             } else {
                 1.0
             }
@@ -398,14 +398,13 @@ impl RiskModel for FactorModelRisk {
         let loadings = eigenvectors.columns(n_assets - n_factors, n_factors);
 
         // Factor returns
-        let factor_returns = &centered * &loadings;
+        let factor_returns = centered * loadings;
 
         // Factor covariance
-        let factor_cov =
-            factor_returns.transpose() * &factor_returns / (returns.nrows() - 1) as f64;
+        let factor_cov = factor_returns.transpose() * factor_returns / (returns.nrows() - 1) as f64;
 
         // Idiosyncratic variance
-        let common_cov = &loadings * &factor_cov * loadings.transpose();
+        let common_cov = loadings * &factor_cov * loadings.transpose();
         let mut idio_var = DVector::zeros(n_assets);
         for i in 0..n_assets {
             let var = sample_cov[(i, i)] - common_cov[(i, i)];
@@ -414,7 +413,7 @@ impl RiskModel for FactorModelRisk {
 
         // Reconstruct covariance: B * F * B' + D
         let reconstructed =
-            &loadings * &factor_cov * loadings.transpose() + DMatrix::from_diagonal(&idio_var);
+            loadings * &factor_cov * loadings.transpose() + DMatrix::from_diagonal(&idio_var);
 
         // Regularization
         let mut result = reconstructed;
@@ -452,6 +451,8 @@ impl FactorModelRisk {
             .min(n_assets);
 
         let centered = returns.row_mean_center();
+        // Clone centered before it gets moved in sample_cov computation
+        let centered_clone = centered.clone();
         let sample_cov = centered.transpose() * &centered / (returns.nrows() - 1) as f64;
 
         let eigen = SymmetricEigen::new(sample_cov.clone());
@@ -459,12 +460,15 @@ impl FactorModelRisk {
         let eigenvectors = eigen.eigenvectors;
 
         let loadings = eigenvectors.columns(n_assets - n_factors, n_factors);
-        let factor_returns = &centered * &loadings;
+        let factor_returns = centered_clone.clone() * loadings;
+
+        // Clone factor_returns before it gets moved in factor_cov computation
+        let factor_returns_clone = factor_returns.clone();
 
         let factor_cov =
-            factor_returns.transpose() * &factor_returns / (returns.nrows() - 1) as f64;
+            factor_returns.transpose() * factor_returns.clone() / (returns.nrows() - 1) as f64;
 
-        let common_cov = &loadings * &factor_cov * loadings.transpose();
+        let common_cov = loadings * &factor_cov * loadings.transpose();
         let mut idio_var = DVector::zeros(n_assets);
         for i in 0..n_assets {
             idio_var[i] = (sample_cov[(i, i)] - common_cov[(i, i)]).max(1e-8);
@@ -488,13 +492,13 @@ impl FactorModelRisk {
         }
 
         // Residuals
-        let predicted = &factor_returns * loadings.transpose();
-        let residuals = &centered - &predicted;
+        let predicted = &factor_returns_clone * loadings.transpose();
+        let residuals = &centered_clone.clone() - &predicted;
 
         // R-squared per asset
         let mut r_squared = DVector::zeros(n_assets);
         for i in 0..n_assets {
-            let asset_centered: Vec<f64> = centered.column(i).iter().copied().collect();
+            let asset_centered: Vec<f64> = centered_clone.column(i).iter().copied().collect();
             let asset_resid: Vec<f64> = residuals.column(i).iter().copied().collect();
             let var_total = unwrap_stats(covariance(&asset_centered, &asset_centered, None, 1));
             let var_resid = unwrap_stats(covariance(&asset_resid, &asset_resid, None, 1));
@@ -737,8 +741,10 @@ mod tests {
             ],
         );
 
-        let mut config = RiskModelConfig::default();
-        config.min_eigenvalue = Some(1e-4);
+        let config = RiskModelConfig {
+            min_eigenvalue: Some(1e-4),
+            ..Default::default()
+        };
 
         let model = SampleCovariance;
         let cov = model.estimate(&returns, &config).unwrap();

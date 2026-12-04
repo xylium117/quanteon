@@ -192,7 +192,82 @@ pub use types::{
 };
 pub use validation::{DataValidator, OutlierMethod, ValidationConfig};
 
+// Suppress unused crate dependencies for feature-gated optional dependencies
+#[cfg(feature = "provider-yahoo")]
+use anyhow as _;
+#[cfg(feature = "provider-yahoo")]
+use base64 as _;
+#[cfg(feature = "provider-yahoo")]
+use bytes as _;
+#[cfg(feature = "provider-yahoo")]
+use flate2 as _;
+#[cfg(feature = "provider-yahoo")]
+use hex as _;
+#[cfg(feature = "provider-yahoo")]
+use hmac as _;
+#[cfg(feature = "provider-yahoo")]
+use percent_encoding as _;
+#[cfg(feature = "provider-yahoo")]
+use ring as _;
+#[cfg(feature = "provider-yahoo")]
+use sha2 as _;
+#[cfg(feature = "provider-yahoo")]
+use url as _;
+
+#[cfg(feature = "provider-binance")]
+use arc_swap as _;
+#[cfg(feature = "provider-binance")]
+use async_compression as _;
+#[cfg(feature = "provider-binance")]
+use governor as _;
+#[cfg(feature = "provider-binance")]
+use lru as _;
+#[cfg(feature = "provider-binance")]
+use metrics as _;
+#[cfg(feature = "provider-binance")]
+use metrics_exporter_prometheus as _;
+#[cfg(feature = "provider-binance")]
+use once_cell as _;
+#[cfg(feature = "provider-binance")]
+use tokio_stream as _;
+#[cfg(feature = "provider-binance")]
+use tokio_util as _;
+#[cfg(feature = "provider-binance")]
+use tracing_subscriber as _;
+#[cfg(feature = "provider-binance")]
+use tungstenite as _;
+
+#[cfg(feature = "provider-coinbase")]
+use figment as _;
+
+#[cfg(feature = "storage-parquet")]
+use arrow as _;
+#[cfg(feature = "storage-parquet")]
+use object_store as _;
+#[cfg(feature = "storage-parquet")]
+use parquet as _;
+
+#[cfg(feature = "storage-duckdb")]
+use duckdb as _;
+
+#[cfg(feature = "mock")]
+use rand as _;
+#[cfg(feature = "mock")]
+use rand_chacha as _;
+
+// quantcore is always a dependency but only used via re-exports in some features
+use quantcore as _;
+// tokio is used in async providers but only conditionally
+use tokio as _;
+
 pub mod config;
+
+#[cfg(test)]
+mod test_imports {
+    use proptest as _;
+    use tokio_test as _;
+    use wiremock as _;
+}
 pub mod error;
 pub mod providers;
 pub mod storage;

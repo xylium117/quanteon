@@ -150,6 +150,7 @@ pub trait Rng: Debug + Send + Sync + 'static {
 
     /// Fill a byte slice with random bytes.
     fn fill_bytes(&mut self, dest: &mut [u8]) {
+        #[allow(clippy::chunks_exact_to_as_chunks)]
         let mut chunks = dest.chunks_exact_mut(8);
         for chunk in chunks.by_ref() {
             let val = self.next_u64();
@@ -323,9 +324,9 @@ mod tests {
             let v = rng.next_u64_range(1000);
             assert!(v < 1000);
             let v = rng.next_f32_range(5.0, 10.0);
-            assert!(v >= 5.0 && v < 10.0);
+            assert!((5.0..10.0).contains(&v));
             let v = rng.next_f64_range(-1.0, 1.0);
-            assert!(v >= -1.0 && v < 1.0);
+            assert!((-1.0..1.0).contains(&v));
         }
     }
 

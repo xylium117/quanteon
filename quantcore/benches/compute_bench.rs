@@ -2,6 +2,9 @@
 //!
 //! Benchmarks for Monte Carlo engine, quasi-MC, variance reduction, parallel streams, analytical pricing.
 
+// Suppress unused dev-dependencies warnings (transitive deps of quantcore)
+use rand as _;
+
 use criterion::{BenchmarkId, Criterion, Throughput, black_box, criterion_group, criterion_main};
 use quantcore::compute::{
     KahanSum, MonteCarloEngine, OnlineMoments, RngAlgorithm, SimulationConfig, analytical::ncdf,

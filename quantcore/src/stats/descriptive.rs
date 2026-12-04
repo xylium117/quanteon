@@ -226,7 +226,7 @@ pub fn quantile<T: Float + FromPrimitive + std::iter::Sum>(
 
     // Validate probability
     let p_f64 = p.to_f64().unwrap();
-    if !(0.0 <= p_f64 && p_f64 <= 1.0) {
+    if !(0.0..=1.0).contains(&p_f64) {
         return Err(StatisticalError::invalid_probability(p_f64));
     }
 
@@ -248,13 +248,11 @@ pub fn quantile<T: Float + FromPrimitive + std::iter::Sum>(
     let index = match config.quantile_method {
         QuantileMethod::Linear => {
             // R-7 method: (n - 1) * p
-            let h = (n as f64 - 1.0) * p_f64;
-            h
+            (n as f64 - 1.0) * p_f64
         }
         QuantileMethod::Midpoint => {
             // R-5 method: (n - 1) * p
-            let h = (n as f64 - 1.0) * p_f64;
-            h
+            (n as f64 - 1.0) * p_f64
         }
         QuantileMethod::Nearest => {
             // R-3 method: round((n + 1) * p) - 1
@@ -333,9 +331,7 @@ pub fn quantiles<T: Float + FromPrimitive + std::iter::Sum>(
 /// ============================================================================
 /// BATCH 2: Dispersion
 /// ============================================================================
-
 /// Compute the sample variance.
-///
 /// Uses the two-pass algorithm for numerical stability: first compute the mean,
 /// then compute the sum of squared deviations.
 ///
@@ -478,9 +474,7 @@ pub fn cv<T: Float + FromPrimitive + std::iter::Sum>(
 /// ============================================================================
 /// BATCH 3: Distribution Shape
 /// ============================================================================
-
 /// Compute the Fisher-Pearson sample skewness (sample skewness).
-///
 /// g1 = (n / ((n-1)*(n-2))) * sum(((x_i - mean) / std)^3)
 ///
 /// # Arguments
@@ -594,9 +588,7 @@ pub fn kurtosis<T: Float + FromPrimitive + std::iter::Sum>(
 /// ============================================================================
 /// BATCH 4: Quantiles (additional methods)
 /// ============================================================================
-
 /// Compute the five-number summary.
-///
 /// Returns (min, Q1, median, Q3, max)
 ///
 /// # Arguments
@@ -923,7 +915,6 @@ mod tests_batch2 {
 #[cfg(test)]
 mod tests_batch3 {
     use super::*;
-    use approx::assert_relative_eq;
 
     #[test]
     fn test_skewness_normal() {
@@ -1124,7 +1115,7 @@ mod tests_batch4 {
     #[test]
     fn test_f32_batch4() {
         let data: [f32; 8] = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0];
-        let (min_v, q1, med, q3, max_v) = five_number_summary(&data, None).unwrap();
+        let (min_v, _q1, _med, _q3, max_v) = five_number_summary(&data, None).unwrap();
         assert_relative_eq!(min_v, 1.0);
         assert_relative_eq!(max_v, 8.0);
 

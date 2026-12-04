@@ -40,7 +40,6 @@ metrics-exporter-prometheus = "0.14"
 parking_lot = "0.12"
 arc-swap = "1.6"
 once_cell = "1.19"
-lru = "0.10"
 ring = "0.17"
 base64 = { version = "0.22", features = ["std"] }
 percent-encoding = "2.3"
@@ -49,6 +48,13 @@ flate2 = "1.0"
 async-compression = { version = "0.4", features = ["tokio", "gzip", "brotli", "zstd"] }
 hmac = "0.12"
 sha2 = "0.10"
+
+# Workspace dependencies (Lru, Arrow, Parquet updated for security)
+lru = { workspace = true }
+arrow = { workspace = true, optional = true }
+parquet = { workspace = true, optional = true }
+object_store = { workspace = true, optional = true }
+duckdb = { version = "1.3", features = ["bundled", "modern-full", "parquet", "json", "csv"], optional = true }
 
 [features]
 default = ["std", "provider-yahoo", "provider-binance", "provider-coinbase", "storage-memory"]
@@ -63,26 +69,6 @@ mock = ["dep:rand", "dep:rand_chacha"]
 storage-memory = []
 storage-parquet = ["dep:arrow", "dep:parquet", "dep:object_store"]
 storage-duckdb = ["dep:duckdb"]
-
-[dependencies.arrow]
-version = "55.0"
-features = ["csv", "json", "ipc", "prettyprint"]
-optional = true
-
-[dependencies.parquet]
-version = "55.0"
-features = ["async", "arrow", "brotli", "lz4", "lz4_flex", "encryption", "futures", "tokio", "zstd"]
-optional = true
-
-[dependencies.object_store]
-version = "0.11"
-features = ["aws", "azure", "gcp", "http"]
-optional = true
-
-[dependencies.duckdb]
-version = "1.2"
-features = ["bundled", "parquet", "json"]
-optional = true
 
 [dependencies.rand]
 version = "0.8"

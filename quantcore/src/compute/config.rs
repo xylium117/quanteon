@@ -379,6 +379,7 @@ pub struct SimulationResult {
 
 impl SimulationResult {
     /// Create a new simulation result.
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         mean: f64,
         std_error: f64,

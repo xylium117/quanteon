@@ -173,17 +173,19 @@ impl BacktestService {
         let job_id: JobId = self.jobs.submit("backtest", move |ctx| async move {
             ctx.report_progress(0.1, "Initializing qexec BacktestEngine");
             let res = tokio::task::spawn_blocking(move || {
-                let mut cfg = BacktestConfig::default();
-                cfg.symbols = request.universe;
-                cfg.initial_capital = request.initial_capital;
-                cfg.start_date = DateTime::<Utc>::from_naive_utc_and_offset(
-                    request.start_date.and_hms_opt(0, 0, 0).unwrap(),
-                    Utc,
-                );
-                cfg.end_date = DateTime::<Utc>::from_naive_utc_and_offset(
-                    request.end_date.and_hms_opt(23, 59, 59).unwrap(),
-                    Utc,
-                );
+                let cfg = BacktestConfig {
+                    symbols: request.universe,
+                    initial_capital: request.initial_capital,
+                    start_date: DateTime::<Utc>::from_naive_utc_and_offset(
+                        request.start_date.and_hms_opt(0, 0, 0).unwrap(),
+                        Utc,
+                    ),
+                    end_date: DateTime::<Utc>::from_naive_utc_and_offset(
+                        request.end_date.and_hms_opt(23, 59, 59).unwrap(),
+                        Utc,
+                    ),
+                    ..Default::default()
+                };
                 let _engine = BacktestEngine::new(cfg).map_err(|e| e.to_string())?;
                 Ok::<_, String>(serde_json::json!({
                     "strategy": request.strategy,

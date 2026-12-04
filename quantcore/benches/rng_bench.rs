@@ -2,6 +2,9 @@
 //!
 //! Benchmarks comparing throughput and quality of different RNG implementations.
 
+// Suppress unused dev-dependencies warnings (transitive deps of quantcore)
+use rand as _;
+
 use criterion::{BenchmarkId, Criterion, Throughput, black_box, criterion_group, criterion_main};
 use quantcore::rng::{ChaCha8, ChaCha12, Pcg64, Philox4x32, Rng, SplitMix64, XorShift64Star};
 

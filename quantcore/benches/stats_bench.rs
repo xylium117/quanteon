@@ -6,6 +6,9 @@
 
 #![cfg(feature = "stats")]
 
+// Suppress unused dev-dependencies warnings (transitive deps of quantcore)
+use rand as _;
+
 use criterion::{BenchmarkId, Criterion, Throughput, black_box, criterion_group, criterion_main};
 use quantcore::rng::{Pcg64, Rng};
 use quantcore::stats::correlation::{kendall_tau, pearson, spearman};

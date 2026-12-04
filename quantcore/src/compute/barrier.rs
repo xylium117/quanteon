@@ -43,6 +43,20 @@ pub enum BarrierType {
     DownOut,
 }
 
+/// Parameters for barrier option pricing
+#[derive(Debug, Clone, Copy)]
+struct BarrierParams {
+    spot: f64,
+    strike: f64,
+    barrier: f64,
+    time: f64,
+    rate: f64,
+    vol: f64,
+    carry: f64,
+    rebate: f64,
+    df: f64,
+}
+
 /// Barrier option pricing (continuous monitoring)
 ///
 /// Implements the Merton (1973) / Rubinstein-Reiner (1991) formulas.
@@ -67,6 +81,7 @@ pub enum BarrierType {
 /// - σ = 0: Deterministic path
 /// - Barrier already hit: Handle appropriately
 /// - Continuous monitoring only
+#[allow(clippy::too_many_arguments)]
 pub fn barrier_option(
     spot: f64,
     strike: f64,
@@ -90,6 +105,18 @@ pub fn barrier_option(
     let carry = carry.unwrap_or(rate);
     let rebate = rebate.unwrap_or(0.0);
     let df = disc(rate, time);
+
+    let params = BarrierParams {
+        spot,
+        strike,
+        barrier,
+        time,
+        rate,
+        vol,
+        carry,
+        rebate,
+        df,
+    };
 
     // Handle zero time to expiration
     if time == 0.0 {
@@ -260,9 +287,7 @@ pub fn barrier_option(
                     "Down-and-Out Call requires H < S and H < K",
                 ));
             }
-            Ok(price_down_out_call(
-                spot, strike, barrier, time, rate, vol, carry, rebate, df,
-            )?)
+            Ok(price_down_out_call(&params)?)
         }
         // Up-and-Out Call
         (OptionType::Call, BarrierType::UpOut) => {
@@ -273,9 +298,7 @@ pub fn barrier_option(
                     "Up-and-Out Call requires H > S and H > K",
                 ));
             }
-            Ok(price_up_out_call(
-                spot, strike, barrier, time, rate, vol, carry, rebate, df,
-            )?)
+            Ok(price_up_out_call(&params)?)
         }
         // Down-and-In Call = Vanilla - Down-and-Out Call
         (OptionType::Call, BarrierType::DownIn) => {
@@ -288,10 +311,18 @@ pub fn barrier_option(
                 OptionType::Call,
                 Some(carry),
             )?;
-            let out =
-                price_down_out_call(spot, strike, barrier, time, rate, vol, carry, rebate, df)?;
+            let out = price_down_out_call(&params)?;
             let price = vanilla.price - out.0
-                + rebate * df * prob_hit_down(spot, barrier, time, rate, vol, carry);
+                + params.rebate
+                    * params.df
+                    * prob_hit_down(
+                        params.spot,
+                        params.barrier,
+                        params.time,
+                        params.rate,
+                        params.vol,
+                        params.carry,
+                    );
             // Greeks via in-out parity
             let delta = vanilla.delta - out.1;
             let gamma = vanilla.gamma - out.2;
@@ -311,9 +342,18 @@ pub fn barrier_option(
                 OptionType::Call,
                 Some(carry),
             )?;
-            let out = price_up_out_call(spot, strike, barrier, time, rate, vol, carry, rebate, df)?;
+            let out = price_up_out_call(&params)?;
             let price = vanilla.price - out.0
-                + rebate * df * prob_hit_up(spot, barrier, time, rate, vol, carry);
+                + params.rebate
+                    * params.df
+                    * prob_hit_up(
+                        params.spot,
+                        params.barrier,
+                        params.time,
+                        params.rate,
+                        params.vol,
+                        params.carry,
+                    );
             let delta = vanilla.delta - out.1;
             let gamma = vanilla.gamma - out.2;
             let vega = vanilla.vega - out.3;
@@ -330,9 +370,7 @@ pub fn barrier_option(
                     "Up-and-Out Put requires H > S and H > K",
                 ));
             }
-            Ok(price_up_out_put(
-                spot, strike, barrier, time, rate, vol, carry, rebate, df,
-            )?)
+            Ok(price_up_out_put(&params)?)
         }
         // Down-and-Out Put
         (OptionType::Put, BarrierType::DownOut) => {
@@ -343,9 +381,7 @@ pub fn barrier_option(
                     "Down-and-Out Put requires H < S and H < K",
                 ));
             }
-            Ok(price_down_out_put(
-                spot, strike, barrier, time, rate, vol, carry, rebate, df,
-            )?)
+            Ok(price_down_out_put(&params)?)
         }
         // Up-and-In Put = Vanilla - Up-and-Out Put
         (OptionType::Put, BarrierType::UpIn) => {
@@ -358,9 +394,18 @@ pub fn barrier_option(
                 OptionType::Put,
                 Some(carry),
             )?;
-            let out = price_up_out_put(spot, strike, barrier, time, rate, vol, carry, rebate, df)?;
+            let out = price_up_out_put(&params)?;
             let price = vanilla.price - out.0
-                + rebate * df * prob_hit_up(spot, barrier, time, rate, vol, carry);
+                + params.rebate
+                    * params.df
+                    * prob_hit_up(
+                        params.spot,
+                        params.barrier,
+                        params.time,
+                        params.rate,
+                        params.vol,
+                        params.carry,
+                    );
             let delta = vanilla.delta - out.1;
             let gamma = vanilla.gamma - out.2;
             let vega = vanilla.vega - out.3;
@@ -379,10 +424,18 @@ pub fn barrier_option(
                 OptionType::Put,
                 Some(carry),
             )?;
-            let out =
-                price_down_out_put(spot, strike, barrier, time, rate, vol, carry, rebate, df)?;
+            let out = price_down_out_put(&params)?;
             let price = vanilla.price - out.0
-                + rebate * df * prob_hit_down(spot, barrier, time, rate, vol, carry);
+                + params.rebate
+                    * params.df
+                    * prob_hit_down(
+                        params.spot,
+                        params.barrier,
+                        params.time,
+                        params.rate,
+                        params.vol,
+                        params.carry,
+                    );
             let delta = vanilla.delta - out.1;
             let gamma = vanilla.gamma - out.2;
             let vega = vanilla.vega - out.3;
@@ -398,27 +451,18 @@ pub fn barrier_option(
 
 /// Down-and-Out Call pricing (H < S, H < K)
 /// Returns only the price, used for finite difference Greeks
-fn price_down_out_call_price_only(
-    spot: f64,
-    strike: f64,
-    barrier: f64,
-    time: f64,
-    rate: f64,
-    vol: f64,
-    carry: f64,
-    rebate: f64,
-    df: f64,
-) -> ComputeResult<f64> {
-    let vol_sqrt_t = vol * time.sqrt();
-    let mu = (carry - 0.5 * vol * vol) / (vol * vol);
-    let lambda = (mu * mu + 2.0 * rate / (vol * vol)).sqrt();
+fn price_down_out_call_price_only(params: &BarrierParams) -> ComputeResult<f64> {
+    let vol_sqrt_t = params.vol * params.time.sqrt();
+    let mu = (params.carry - 0.5 * params.vol * params.vol) / (params.vol * params.vol);
+    let lambda = (mu * mu + 2.0 * params.rate / (params.vol * params.vol)).sqrt();
 
-    let x1 = (spot / strike).ln() / vol_sqrt_t + (mu + 1.0) * vol_sqrt_t;
+    let x1 = (params.spot / params.strike).ln() / vol_sqrt_t + (mu + 1.0) * vol_sqrt_t;
     let x2 = x1 - vol_sqrt_t;
-    let y1 = (barrier * barrier / (spot * strike)).ln() / vol_sqrt_t + (mu + 1.0) * vol_sqrt_t;
+    let y1 = (params.barrier * params.barrier / (params.spot * params.strike)).ln() / vol_sqrt_t
+        + (mu + 1.0) * vol_sqrt_t;
     let y2 = y1 - vol_sqrt_t;
 
-    let z = (barrier / spot).ln() / vol_sqrt_t + lambda * vol_sqrt_t;
+    let z = (params.barrier / params.spot).ln() / vol_sqrt_t + lambda * vol_sqrt_t;
 
     let n1 = ncdf(x1);
     let n2 = ncdf(x2);
@@ -427,105 +471,55 @@ fn price_down_out_call_price_only(
     let n4 = ncdf(y2);
     let n6 = ncdf(z - vol_sqrt_t);
 
-    let pow_h_s = (barrier / spot).powf(2.0 * (mu + 1.0));
-    let pow_h_s2 = (barrier / spot).powf(2.0 * mu);
+    let pow_h_s = (params.barrier / params.spot).powf(2.0 * (mu + 1.0));
+    let pow_h_s2 = (params.barrier / params.spot).powf(2.0 * mu);
 
     // Price
-    let price = spot * (n1 - pow_h_s * n3) - strike * df * (n2 - pow_h_s2 * n4)
-        + rebate * df * (pow_h_s2 * n6);
+    let price = params.spot * (n1 - pow_h_s * n3)
+        - params.strike * params.df * (n2 - pow_h_s2 * n4)
+        + params.rebate * params.df * (pow_h_s2 * n6);
 
     Ok(price)
 }
 
 /// Down-and-Out Call pricing (H < S, H < K)
-fn price_down_out_call(
-    spot: f64,
-    strike: f64,
-    barrier: f64,
-    time: f64,
-    rate: f64,
-    vol: f64,
-    carry: f64,
-    rebate: f64,
-    df: f64,
-) -> ComputeResult<(f64, f64, f64, f64, f64, f64)> {
-    let price =
-        price_down_out_call_price_only(spot, strike, barrier, time, rate, vol, carry, rebate, df)?;
+fn price_down_out_call(params: &BarrierParams) -> ComputeResult<(f64, f64, f64, f64, f64, f64)> {
+    let price = price_down_out_call_price_only(params)?;
 
     // Greeks (simplified - full analytical Greeks are very complex)
     // For production use, consider finite difference or automatic differentiation
     let eps = 1e-4;
-    let delta = (price_down_out_call_price_only(
-        spot + eps,
-        strike,
-        barrier,
-        time,
-        rate,
-        vol,
-        carry,
-        rebate,
-        df,
-    )? - price)
-        / eps;
-    let gamma = (price_down_out_call_price_only(
-        spot + eps,
-        strike,
-        barrier,
-        time,
-        rate,
-        vol,
-        carry,
-        rebate,
-        df,
-    )? - 2.0 * price
-        + price_down_out_call_price_only(
-            spot - eps,
-            strike,
-            barrier,
-            time,
-            rate,
-            vol,
-            carry,
-            rebate,
-            df,
-        )?)
-        / (eps * eps);
-    let vega = (price_down_out_call_price_only(
-        spot,
-        strike,
-        barrier,
-        time,
-        rate,
-        vol + eps,
-        carry,
-        rebate,
-        df,
-    )? - price)
-        / eps;
-    let theta = (price_down_out_call_price_only(
-        spot,
-        strike,
-        barrier,
-        time - eps,
-        rate,
-        vol,
-        carry,
-        rebate,
-        (-rate * (time - eps)).exp(),
-    )? - price)
-        / (-eps);
-    let rho = (price_down_out_call_price_only(
-        spot,
-        strike,
-        barrier,
-        time,
-        rate + eps,
-        vol,
-        carry + eps,
-        rebate,
-        (-(rate + eps) * time).exp(),
-    )? - price)
-        / eps;
+    let delta = {
+        let mut p = *params;
+        p.spot += eps;
+        (price_down_out_call_price_only(&p)? - price) / eps
+    };
+    let gamma = {
+        let mut p = *params;
+        p.spot += eps;
+        let p1 = price_down_out_call_price_only(&p)?;
+        p.spot = params.spot - eps;
+        let p2 = price_down_out_call_price_only(&p)?;
+        (p1 - 2.0 * price + p2) / (eps * eps)
+    };
+    let vega = {
+        let mut p = *params;
+        p.vol += eps;
+        (price_down_out_call_price_only(&p)? - price) / eps
+    };
+    let theta = {
+        let mut p = *params;
+        p.time -= eps;
+        p.df = (-params.rate * p.time).exp();
+        (price_down_out_call_price_only(&p)? - price) / (-eps)
+    };
+    let rho = {
+        let mut p = *params;
+        p.rate += eps;
+        p.carry += eps;
+        p.df = (-p.rate * params.time).exp();
+        (price_down_out_call_price_only(&p)? - price) / eps
+    };
 
     Ok((price, delta, gamma, vega, theta, rho))
 }
@@ -535,26 +529,17 @@ fn price_down_out_call(
 /// Uses the formula from Bouzoubaa (Exotic Options and Hybrids) for H > K:
 /// C = S*N(d1) - K*df*N(d2) - S*(H/S)^(2μ)*N(-y1) + K*df*(H/S)^(2μ-2)*N(-y2)
 /// where y1 = ln(H/S)/(σ√T) + μσ√T, y2 = y1 - σ√T
-fn price_up_out_call_price_only(
-    spot: f64,
-    strike: f64,
-    barrier: f64,
-    time: f64,
-    rate: f64,
-    vol: f64,
-    carry: f64,
-    rebate: f64,
-    df: f64,
-) -> ComputeResult<f64> {
-    let vol_sqrt_t = vol * time.sqrt();
-    let mu = (carry - 0.5 * vol * vol) / (vol * vol);
+fn price_up_out_call_price_only(params: &BarrierParams) -> ComputeResult<f64> {
+    let vol_sqrt_t = params.vol * params.time.sqrt();
+    let mu = (params.carry - 0.5 * params.vol * params.vol) / (params.vol * params.vol);
 
     // d1 and d2 for vanilla call
-    let d1 = (spot / strike).ln() / vol_sqrt_t + (carry + 0.5 * vol * vol) / vol * time.sqrt();
-    let d2 = d1 - vol * time.sqrt();
+    let d1 = (params.spot / params.strike).ln() / vol_sqrt_t
+        + (params.carry + 0.5 * params.vol * params.vol) / params.vol * params.time.sqrt();
+    let d2 = d1 - params.vol * params.time.sqrt();
 
     // y1 and y2 for the barrier correction (using a = mu)
-    let y1 = (barrier / spot).ln() / vol_sqrt_t + mu * vol_sqrt_t;
+    let y1 = (params.barrier / params.spot).ln() / vol_sqrt_t + mu * vol_sqrt_t;
     let y2 = y1 - vol_sqrt_t;
 
     let n1 = ncdf(d1);
@@ -562,129 +547,68 @@ fn price_up_out_call_price_only(
     let n3 = ncdf(-y1);
     let n4 = ncdf(-y2);
 
-    let pow_h_s = (barrier / spot).powf(2.0 * mu);
-    let pow_h_s2 = (barrier / spot).powf(2.0 * mu - 2.0);
+    let pow_h_s = (params.barrier / params.spot).powf(2.0 * mu);
+    let pow_h_s2 = (params.barrier / params.spot).powf(2.0 * mu - 2.0);
 
     // z for rebate (probability of hitting barrier)
-    let lambda = (mu * mu + 2.0 * rate / (vol * vol)).sqrt();
-    let z = (barrier / spot).ln() / vol_sqrt_t + lambda * vol_sqrt_t;
+    let lambda = (mu * mu + 2.0 * params.rate / (params.vol * params.vol)).sqrt();
+    let z = (params.barrier / params.spot).ln() / vol_sqrt_t + lambda * vol_sqrt_t;
     let n6 = ncdf(z - vol_sqrt_t);
 
     // Price = Vanilla - S*(H/S)^(2μ)*N(-y1) + K*df*(H/S)^(2μ-2)*N(-y2) + rebate
-    let price = spot * n1 - strike * df * n2 - spot * pow_h_s * n3
-        + strike * df * pow_h_s2 * n4
-        + rebate * df * (pow_h_s * n6); // Approximate rebate
+    let price = params.spot * n1 - params.strike * params.df * n2 - params.spot * pow_h_s * n3
+        + params.strike * params.df * pow_h_s2 * n4
+        + params.rebate * params.df * (pow_h_s * n6); // Approximate rebate
 
     Ok(price)
 }
 
 /// Up-and-Out Call pricing (H > S, H > K)
-fn price_up_out_call(
-    spot: f64,
-    strike: f64,
-    barrier: f64,
-    time: f64,
-    rate: f64,
-    vol: f64,
-    carry: f64,
-    rebate: f64,
-    df: f64,
-) -> ComputeResult<(f64, f64, f64, f64, f64, f64)> {
-    let price =
-        price_up_out_call_price_only(spot, strike, barrier, time, rate, vol, carry, rebate, df)?;
+fn price_up_out_call(params: &BarrierParams) -> ComputeResult<(f64, f64, f64, f64, f64, f64)> {
+    let price = price_up_out_call_price_only(params)?;
 
     let eps = 1e-4;
-    let delta = (price_up_out_call_price_only(
-        spot + eps,
-        strike,
-        barrier,
-        time,
-        rate,
-        vol,
-        carry,
-        rebate,
-        df,
-    )? - price)
-        / eps;
-    let gamma = (price_up_out_call_price_only(
-        spot + eps,
-        strike,
-        barrier,
-        time,
-        rate,
-        vol,
-        carry,
-        rebate,
-        df,
-    )? - 2.0 * price
-        + price_up_out_call_price_only(
-            spot - eps,
-            strike,
-            barrier,
-            time,
-            rate,
-            vol,
-            carry,
-            rebate,
-            df,
-        )?)
-        / (eps * eps);
-    let vega = (price_up_out_call_price_only(
-        spot,
-        strike,
-        barrier,
-        time,
-        rate,
-        vol + eps,
-        carry,
-        rebate,
-        df,
-    )? - price)
-        / eps;
-    let theta = (price_up_out_call_price_only(
-        spot,
-        strike,
-        barrier,
-        time - eps,
-        rate,
-        vol,
-        carry,
-        rebate,
-        (-rate * (time - eps)).exp(),
-    )? - price)
-        / (-eps);
-    let rho = (price_up_out_call_price_only(
-        spot,
-        strike,
-        barrier,
-        time,
-        rate + eps,
-        vol,
-        carry + eps,
-        rebate,
-        (-(rate + eps) * time).exp(),
-    )? - price)
-        / eps;
+    let delta = {
+        let mut p = *params;
+        p.spot += eps;
+        (price_up_out_call_price_only(&p)? - price) / eps
+    };
+    let gamma = {
+        let mut p = *params;
+        p.spot += eps;
+        let p1 = price_up_out_call_price_only(&p)?;
+        p.spot = params.spot - eps;
+        let p2 = price_up_out_call_price_only(&p)?;
+        (p1 - 2.0 * price + p2) / (eps * eps)
+    };
+    let vega = {
+        let mut p = *params;
+        p.vol += eps;
+        (price_up_out_call_price_only(&p)? - price) / eps
+    };
+    let theta = {
+        let mut p = *params;
+        p.time -= eps;
+        p.df = (-params.rate * p.time).exp();
+        (price_up_out_call_price_only(&p)? - price) / (-eps)
+    };
+    let rho = {
+        let mut p = *params;
+        p.rate += eps;
+        p.carry += eps;
+        p.df = (-p.rate * params.time).exp();
+        (price_up_out_call_price_only(&p)? - price) / eps
+    };
 
     Ok((price, delta, gamma, vega, theta, rho))
 }
 
 /// Down-and-Out Put pricing (H < S, H < K)
 /// Returns only the price, used for finite difference Greeks
-fn price_down_out_put_price_only(
-    spot: f64,
-    strike: f64,
-    barrier: f64,
-    time: f64,
-    rate: f64,
-    vol: f64,
-    carry: f64,
-    rebate: f64,
-    df: f64,
-) -> ComputeResult<f64> {
-    let vol_sqrt_t = vol * time.sqrt();
-    let mu = (carry - 0.5 * vol * vol) / (vol * vol);
-    let lambda = (mu * mu + 2.0 * rate / (vol * vol)).sqrt();
+fn price_down_out_put_price_only(params: &BarrierParams) -> ComputeResult<f64> {
+    let vol_sqrt_t = params.vol * params.time.sqrt();
+    let mu = (params.carry - 0.5 * params.vol * params.vol) / (params.vol * params.vol);
+    let lambda = (mu * mu + 2.0 * params.rate / (params.vol * params.vol)).sqrt();
 
     // FIX: Use correct formulas for Down-and-Out Put (H < K)
     // x1 = d1 = ln(S/K)/(σ√T) + (μ+1)σ√T
@@ -692,12 +616,13 @@ fn price_down_out_put_price_only(
     // y1 = ln(H^2/(S*K))/(σ√T) + (μ+1)σ√T (PLUS)
     // y2 = y1 - σ√T (MINUS)
     // z = ln(H/S)/(σ√T) + λσ√T (PLUS)
-    let x1 = (spot / strike).ln() / vol_sqrt_t + (mu + 1.0) * vol_sqrt_t;
+    let x1 = (params.spot / params.strike).ln() / vol_sqrt_t + (mu + 1.0) * vol_sqrt_t;
     let x2 = x1 - vol_sqrt_t;
-    let y1 = (barrier * barrier / (spot * strike)).ln() / vol_sqrt_t + (mu + 1.0) * vol_sqrt_t;
+    let y1 = (params.barrier * params.barrier / (params.spot * params.strike)).ln() / vol_sqrt_t
+        + (mu + 1.0) * vol_sqrt_t;
     let y2 = y1 - vol_sqrt_t;
 
-    let z = (barrier / spot).ln() / vol_sqrt_t + lambda * vol_sqrt_t;
+    let z = (params.barrier / params.spot).ln() / vol_sqrt_t + lambda * vol_sqrt_t;
 
     let n1 = ncdf(-x1); // N(-d1)
     let n2 = ncdf(-x2); // N(-d2)
@@ -705,129 +630,70 @@ fn price_down_out_put_price_only(
     let n4 = ncdf(y2); // N(y2)
     let n6 = ncdf(-z - vol_sqrt_t);
 
-    let pow_h_s = (barrier / spot).powf(2.0 * (mu + 1.0));
-    let pow_h_s2 = (barrier / spot).powf(2.0 * mu);
+    let pow_h_s = (params.barrier / params.spot).powf(2.0 * (mu + 1.0));
+    let pow_h_s2 = (params.barrier / params.spot).powf(2.0 * mu);
 
     // FIX: Down-and-Out Put = Vanilla_Put - Down-and-In_Put
     // Vanilla_Put = K*df*N(-d2) - S*N(-d1)
     // P_di = S*(H/S)^(2(μ+1))*N(y1) - K*df*(H/S)^(2μ)*N(y2)
     // P_do = K*df*(N(-d2) + (H/S)^(2μ)*N(y2)) - S*(N(-d1) + (H/S)^(2(μ+1))*N(y1))
-    let price = strike * df * (n2 + pow_h_s2 * n4) - spot * (n1 + pow_h_s * n3)
-        + rebate * df * (pow_h_s2 * n6);
+    let price = params.strike * params.df * (n2 + pow_h_s2 * n4)
+        - params.spot * (n1 + pow_h_s * n3)
+        + params.rebate * params.df * (pow_h_s2 * n6);
 
     Ok(price)
 }
 
 /// Down-and-Out Put pricing (H < S, H < K)
-fn price_down_out_put(
-    spot: f64,
-    strike: f64,
-    barrier: f64,
-    time: f64,
-    rate: f64,
-    vol: f64,
-    carry: f64,
-    rebate: f64,
-    df: f64,
-) -> ComputeResult<(f64, f64, f64, f64, f64, f64)> {
-    let price =
-        price_down_out_put_price_only(spot, strike, barrier, time, rate, vol, carry, rebate, df)?;
+fn price_down_out_put(params: &BarrierParams) -> ComputeResult<(f64, f64, f64, f64, f64, f64)> {
+    let price = price_down_out_put_price_only(params)?;
 
     let eps = 1e-4;
-    let delta = (price_down_out_put_price_only(
-        spot + eps,
-        strike,
-        barrier,
-        time,
-        rate,
-        vol,
-        carry,
-        rebate,
-        df,
-    )? - price)
-        / eps;
-    let gamma = (price_down_out_put_price_only(
-        spot + eps,
-        strike,
-        barrier,
-        time,
-        rate,
-        vol,
-        carry,
-        rebate,
-        df,
-    )? - 2.0 * price
-        + price_down_out_put_price_only(
-            spot - eps,
-            strike,
-            barrier,
-            time,
-            rate,
-            vol,
-            carry,
-            rebate,
-            df,
-        )?)
-        / (eps * eps);
-    let vega = (price_down_out_put_price_only(
-        spot,
-        strike,
-        barrier,
-        time,
-        rate,
-        vol + eps,
-        carry,
-        rebate,
-        df,
-    )? - price)
-        / eps;
-    let theta = (price_down_out_put_price_only(
-        spot,
-        strike,
-        barrier,
-        time - eps,
-        rate,
-        vol,
-        carry,
-        rebate,
-        (-rate * (time - eps)).exp(),
-    )? - price)
-        / (-eps);
-    let rho = (price_down_out_put_price_only(
-        spot,
-        strike,
-        barrier,
-        time,
-        rate + eps,
-        vol,
-        carry + eps,
-        rebate,
-        (-(rate + eps) * time).exp(),
-    )? - price)
-        / eps;
+    let delta = {
+        let mut p = *params;
+        p.spot += eps;
+        (price_down_out_put_price_only(&p)? - price) / eps
+    };
+    let gamma = {
+        let mut p = *params;
+        p.spot += eps;
+        let p1 = price_down_out_put_price_only(&p)?;
+        p.spot = params.spot - eps;
+        let p2 = price_down_out_put_price_only(&p)?;
+        (p1 - 2.0 * price + p2) / (eps * eps)
+    };
+    let vega = {
+        let mut p = *params;
+        p.vol += eps;
+        (price_down_out_put_price_only(&p)? - price) / eps
+    };
+    let theta = {
+        let mut p = *params;
+        p.time -= eps;
+        p.df = (-params.rate * p.time).exp();
+        (price_down_out_put_price_only(&p)? - price) / (-eps)
+    };
+    let rho = {
+        let mut p = *params;
+        p.rate += eps;
+        p.carry += eps;
+        p.df = (-p.rate * params.time).exp();
+        (price_down_out_put_price_only(&p)? - price) / eps
+    };
 
     Ok((price, delta, gamma, vega, theta, rho))
 }
 
 /// Up-and-Out Put pricing (H > S, H > K)
 /// Returns only the price, used for finite difference Greeks
-fn price_up_out_put_price_only(
-    spot: f64,
-    strike: f64,
-    barrier: f64,
-    time: f64,
-    _rate: f64,
-    vol: f64,
-    carry: f64,
-    rebate: f64,
-    df: f64,
-) -> ComputeResult<f64> {
-    let vol_sqrt_t = vol * time.sqrt();
-    let mu = (carry - 0.5 * vol * vol) / (vol * vol);
+fn price_up_out_put_price_only(params: &BarrierParams) -> ComputeResult<f64> {
+    let vol_sqrt_t = params.vol * params.time.sqrt();
+    let mu = (params.carry - 0.5 * params.vol * params.vol) / (params.vol * params.vol);
 
-    let x1 = (strike / spot).ln() / vol_sqrt_t - (mu + 1.0) * vol_sqrt_t;
+    let x1 = (params.strike / params.spot).ln() / vol_sqrt_t - (mu + 1.0) * vol_sqrt_t;
     let x2 = x1 + vol_sqrt_t;
-    let y1 = (barrier * barrier / (spot * strike)).ln() / vol_sqrt_t - (mu + 1.0) * vol_sqrt_t;
+    let y1 = (params.barrier * params.barrier / (params.spot * params.strike)).ln() / vol_sqrt_t
+        - (mu + 1.0) * vol_sqrt_t;
     let y2 = y1 + vol_sqrt_t;
 
     let n1 = ncdf(-x1);
@@ -835,102 +701,52 @@ fn price_up_out_put_price_only(
     let n3 = ncdf(y1);
     let n4 = ncdf(y2);
 
-    let pow_h_s = (barrier / spot).powf(2.0 * (mu + 1.0));
-    let pow_h_s2 = (barrier / spot).powf(2.0 * mu);
+    let pow_h_s = (params.barrier / params.spot).powf(2.0 * (mu + 1.0));
+    let pow_h_s2 = (params.barrier / params.spot).powf(2.0 * mu);
 
-    let price = strike * df * (n2 - pow_h_s2 * n4) - spot * (n1 - pow_h_s * n3)
-        + rebate * df * (pow_h_s2 * ncdf(y2 - vol_sqrt_t));
+    let price = params.strike * params.df * (n2 - pow_h_s2 * n4)
+        - params.spot * (n1 - pow_h_s * n3)
+        + params.rebate * params.df * (pow_h_s2 * ncdf(y2 - vol_sqrt_t));
 
     Ok(price)
 }
 
 /// Up-and-Out Put pricing (H > S, H > K)
-fn price_up_out_put(
-    spot: f64,
-    strike: f64,
-    barrier: f64,
-    time: f64,
-    rate: f64,
-    vol: f64,
-    carry: f64,
-    rebate: f64,
-    df: f64,
-) -> ComputeResult<(f64, f64, f64, f64, f64, f64)> {
-    let price =
-        price_up_out_put_price_only(spot, strike, barrier, time, rate, vol, carry, rebate, df)?;
+fn price_up_out_put(params: &BarrierParams) -> ComputeResult<(f64, f64, f64, f64, f64, f64)> {
+    let price = price_up_out_put_price_only(params)?;
 
     let eps = 1e-4;
-    let delta = (price_up_out_put_price_only(
-        spot + eps,
-        strike,
-        barrier,
-        time,
-        rate,
-        vol,
-        carry,
-        rebate,
-        df,
-    )? - price)
-        / eps;
-    let gamma = (price_up_out_put_price_only(
-        spot + eps,
-        strike,
-        barrier,
-        time,
-        rate,
-        vol,
-        carry,
-        rebate,
-        df,
-    )? - 2.0 * price
-        + price_up_out_put_price_only(
-            spot - eps,
-            strike,
-            barrier,
-            time,
-            rate,
-            vol,
-            carry,
-            rebate,
-            df,
-        )?)
-        / (eps * eps);
-    let vega = (price_up_out_put_price_only(
-        spot,
-        strike,
-        barrier,
-        time,
-        rate,
-        vol + eps,
-        carry,
-        rebate,
-        df,
-    )? - price)
-        / eps;
-    let theta = (price_up_out_put_price_only(
-        spot,
-        strike,
-        barrier,
-        time - eps,
-        rate,
-        vol,
-        carry,
-        rebate,
-        (-rate * (time - eps)).exp(),
-    )? - price)
-        / (-eps);
-    let rho = (price_up_out_put_price_only(
-        spot,
-        strike,
-        barrier,
-        time,
-        rate + eps,
-        vol,
-        carry + eps,
-        rebate,
-        (-(rate + eps) * time).exp(),
-    )? - price)
-        / eps;
+    let delta = {
+        let mut p = *params;
+        p.spot += eps;
+        (price_up_out_put_price_only(&p)? - price) / eps
+    };
+    let gamma = {
+        let mut p = *params;
+        p.spot += eps;
+        let p1 = price_up_out_put_price_only(&p)?;
+        p.spot = params.spot - eps;
+        let p2 = price_up_out_put_price_only(&p)?;
+        (p1 - 2.0 * price + p2) / (eps * eps)
+    };
+    let vega = {
+        let mut p = *params;
+        p.vol += eps;
+        (price_up_out_put_price_only(&p)? - price) / eps
+    };
+    let theta = {
+        let mut p = *params;
+        p.time -= eps;
+        p.df = (-params.rate * p.time).exp();
+        (price_up_out_put_price_only(&p)? - price) / (-eps)
+    };
+    let rho = {
+        let mut p = *params;
+        p.rate += eps;
+        p.carry += eps;
+        p.df = (-p.rate * params.time).exp();
+        (price_up_out_put_price_only(&p)? - price) / eps
+    };
 
     Ok((price, delta, gamma, vega, theta, rho))
 }

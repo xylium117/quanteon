@@ -4,10 +4,10 @@ members = [
     "quantcore",
     "qdata",
     "qallocation",
-    "qcalib",
+    "qcalibrate",
     "qvizz",
-    "qcli",
-    "backtest",
+    "qnt",
+    "qexec",
 ]
 resolver = "2"
 
@@ -48,11 +48,11 @@ sqlx = { version = "0.8", features = ["runtime-tokio-rustls", "postgres", "chron
 redis = { version = "0.25", features = ["tokio-comp", "connection-manager", "scripts", "streams", "json"] }
 
 # DuckDB for embedded OLAP
-duckdb = { version = "1.2", features = ["bundled", "modern_sqlite", "arrow", "parquet", "json", "autoload", "fts", "icu", "vector"] }
+duckdb = { version = "1.3", features = ["bundled", "modern_sqlite", "arrow", "parquet", "json", "autoload", "fts", "icu", "vector"] }
 
 # Arrow/Parquet for columnar storage
-arrow = { version = "55.0", features = ["compute", "csv", "json", "parquet", "flight", "ipc", "temporal", "prettyprint"] }
-parquet = { version = "55.0", features = ["async", "arrow", "bloom", "compression-snappy", "compression-lz4", "compression-zstd", "encryption", "metadata", "page-index", "async-reader", "async-writer", "encrypted-reader", "encrypted-writer"] }
+arrow = { version = "60.0", features = ["compute", "csv", "json", "parquet", "flight", "ipc", "temporal", "prettyprint"] }
+parquet = { version = "60.0", features = ["async", "arrow", "bloom", "compression-snappy", "compression-lz4", "compression-zstd", "encryption", "metadata", "page-index", "async-reader", "async-writer", "encrypted-reader", "encrypted-writer"] }
 object_store = { version = "0.11", features = ["local", "aws", "azure", "gcp", "http", "memory"] }
 
 # InfluxDB IOx/3.x client
@@ -148,7 +148,7 @@ chrono = { version = "0.4", features = ["serde", "clock"] }
 parking_lot = "0.12"
 arc-swap = "1.6"
 once_cell = "1.19"
-lru = "0.10"
+lru = "0.18"
 indexmap = "2.2"
 dirs = "5.0"
 humantime = "2.1"

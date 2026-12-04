@@ -52,6 +52,7 @@ pub struct SimulationStatistics {
 
 impl SimulationStatistics {
     /// Create statistics from online moments
+    #[allow(clippy::too_many_arguments)]
     pub fn from_moments(
         moments: &OnlineMoments,
         config: &SimulationConfig,

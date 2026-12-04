@@ -272,9 +272,9 @@ mod tests {
             let v = rng.next_u64_range(1000);
             assert!(v < 1000);
             let v = rng.next_f32_range(5.0, 10.0);
-            assert!(v >= 5.0 && v < 10.0);
+            assert!((5.0..10.0).contains(&v));
             let v = rng.next_f64_range(-1.0, 1.0);
-            assert!(v >= -1.0 && v < 1.0);
+            assert!((-1.0..1.0).contains(&v));
         }
     }
 

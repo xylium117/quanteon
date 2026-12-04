@@ -231,16 +231,14 @@ impl BacktestState {
 
     /// Save checkpoint to file
     pub fn save_checkpoint(&self, path: &std::path::Path) -> std::io::Result<()> {
-        let bytes = self
-            .to_bytes()
-            .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+        let bytes = self.to_bytes().map_err(std::io::Error::other)?;
         std::fs::write(path, bytes)
     }
 
     /// Load checkpoint from file
     pub fn load_checkpoint(path: &std::path::Path) -> std::io::Result<Self> {
         let bytes = std::fs::read(path)?;
-        Self::from_bytes(&bytes).map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))
+        Self::from_bytes(&bytes).map_err(std::io::Error::other)
     }
 
     /// Compress state by removing old snapshots (keep every Nth)

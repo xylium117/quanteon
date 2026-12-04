@@ -101,9 +101,7 @@ impl PositionSizer for KellySizer {
             return 0.0;
         }
 
-        let kelly_pct = (self.kelly_percentage() * self.kelly_fraction)
-            .max(0.0)
-            .min(1.0);
+        let kelly_pct = (self.kelly_percentage() * self.kelly_fraction).clamp(0.0, 1.0);
         let target_value = portfolio.total_value * kelly_pct * signal.strength.abs();
         let max_value = portfolio.total_value * self.max_position_pct;
         let qty = (target_value.min(max_value) / price).floor();

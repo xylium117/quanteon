@@ -4,7 +4,7 @@ use crate::types::EquityPoint;
 use chrono::{DateTime, Duration, Utc};
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
 pub struct RollingMetrics {
     pub rolling_returns: Vec<RollingReturn>,
     pub rolling_sharpe: Vec<RollingMetricPoint>,
@@ -297,22 +297,6 @@ pub fn rolling_correlation(
     }
 
     result
-}
-
-impl Default for RollingMetrics {
-    fn default() -> Self {
-        Self {
-            rolling_returns: Vec::new(),
-            rolling_sharpe: Vec::new(),
-            rolling_sortino: Vec::new(),
-            rolling_volatility: Vec::new(),
-            rolling_max_drawdown: Vec::new(),
-            rolling_beta: Vec::new(),
-            rolling_correlation: Vec::new(),
-            rolling_win_rate: Vec::new(),
-            rolling_profit_factor: Vec::new(),
-        }
-    }
 }
 
 #[cfg(test)]

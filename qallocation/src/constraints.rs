@@ -399,22 +399,19 @@ impl ConstraintSystem {
     }
 
     fn validate(&self, constraint: &Constraint) -> Result<(), ConstraintError> {
-        match &constraint.linear {
-            Some(lc) => {
-                if lc.a.ncols() != self.n_assets {
-                    return Err(ConstraintError::DimensionMismatch {
-                        expected: self.n_assets,
-                        got: lc.a.ncols(),
-                    });
-                }
-                if lc.b.len() != lc.a.nrows() {
-                    return Err(ConstraintError::DimensionMismatch {
-                        expected: lc.a.nrows(),
-                        got: lc.b.len(),
-                    });
-                }
+        if let Some(lc) = &constraint.linear {
+            if lc.a.ncols() != self.n_assets {
+                return Err(ConstraintError::DimensionMismatch {
+                    expected: self.n_assets,
+                    got: lc.a.ncols(),
+                });
             }
-            None => {}
+            if lc.b.len() != lc.a.nrows() {
+                return Err(ConstraintError::DimensionMismatch {
+                    expected: self.n_assets,
+                    got: lc.b.len(),
+                });
+            }
         }
 
         if let Some(bc) = &constraint.box_constraints {
@@ -693,7 +690,7 @@ pub mod utils {
 
     /// Create sector constraint matrix
     pub fn sector_matrix(sector_map: &[String]) -> (DMatrix<f64>, Vec<String>) {
-        let mut sectors: Vec<String> = sector_map.iter().cloned().collect();
+        let mut sectors: Vec<String> = sector_map.to_vec();
         sectors.sort();
         sectors.dedup();
 

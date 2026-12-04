@@ -137,14 +137,13 @@ impl EventStore {
     }
 
     pub fn save(&self, path: &std::path::Path) -> std::io::Result<()> {
-        let bytes = bincode::serialize(self)
-            .map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))?;
+        let bytes = bincode::serialize(self).map_err(std::io::Error::other)?;
         std::fs::write(path, bytes)
     }
 
     pub fn load(path: &std::path::Path) -> std::io::Result<Self> {
         let bytes = std::fs::read(path)?;
-        bincode::deserialize(&bytes).map_err(|e| std::io::Error::new(std::io::ErrorKind::Other, e))
+        bincode::deserialize(&bytes).map_err(std::io::Error::other)
     }
 
     /// Compress event store by removing old events (keep last N)
@@ -187,7 +186,7 @@ impl ReplayEngine {
             self.current_sequence = event.sequence;
 
             if let Some(handler) = self.handlers.get_mut(&event.event_type) {
-                handler.handle(&event, &mut result)?;
+                handler.handle(event, &mut result)?;
             }
 
             processed += 1;

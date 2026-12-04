@@ -185,6 +185,12 @@ impl AnalyticsResult {
     }
 }
 
+impl Default for AnalyticsEngine {
+    fn default() -> Self {
+        Self::new(AnalyticsConfig::default())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -215,11 +221,5 @@ mod tests {
 
         assert!(result.returns.total_return > 0.0);
         assert!(result.risk.sharpe_ratio > 0.0);
-    }
-}
-
-impl Default for AnalyticsEngine {
-    fn default() -> Self {
-        Self::new(AnalyticsConfig::default())
     }
 }

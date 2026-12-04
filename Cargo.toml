@@ -49,7 +49,10 @@ indexmap = { version = "2.2", features = ["serde"] }
 chrono = { version = "0.4", features = ["serde"] }
 tracing = "0.1"
 rayon = "1.10"
-arrow = { version = "55.0", default-features = false }
+arrow = { version = "60.0", default-features = false }
+parquet = { version = "60.0", default-features = false }
+lru = { version = "0.18" }
+object_store = { version = "0.11", features = ["aws", "azure", "gcp", "http"] }
 proptest = "1.0"
 criterion = "0.5"
 clap = { version = "4.5", features = ["derive", "env", "wrap_help", "color"] }
@@ -70,17 +73,17 @@ qvizz = { path = "qvizz/crates/qvizz", version = "0.1.0", features = ["svg", "pl
 qvizz-adapters = { path = "qvizz/crates/qvizz-adapters", version = "0.1.0", features = ["all-upstream"] }
 
 # Web framework
-axum = { version = "0.7", features = ["macros", "json", "multipart", "ws"] }
-axum-extra = { version = "0.9", features = ["typed-header", "cookie"] }
-tower = { version = "0.4", features = ["limit", "timeout", "util"] }
-tower-http = { version = "0.5", features = ["cors", "compression-full", "trace", "sensitive-headers", "fs", "add-extension", "propagate-header", "set-header", "request-id", "auth", "limit", "timeout", "decompression-full", "normalize-path"] }
+axum = { version = "0.8", features = ["macros", "json", "multipart", "ws"] }
+axum-extra = { version = "0.10", features = ["typed-header", "cookie"] }
+tower = { version = "0.5", features = ["limit", "timeout", "util"] }
+tower-http = { version = "0.6", features = ["cors", "compression-full", "trace", "sensitive-headers", "fs", "add-extension", "propagate-header", "set-header", "request-id", "auth", "limit", "timeout", "decompression-full", "normalize-path"] }
 
 # gRPC
 tonic = { version = "0.14", default-features = false, features = ["codegen", "router", "server"] }
 prost = "0.14"
 
 # Async runtime
-tokio = { version = "1.38", features = ["full", "tracing"] }
+tokio = { version = "1.42", features = ["full", "tracing"] }
 tokio-stream = "0.1"
 tokio-util = { version = "0.7", features = ["codec", "io"] }
 
@@ -91,10 +94,10 @@ serde_with = "3.6"
 async-trait = "0.1"
 sha2 = "0.10"
 hex = "0.4"
-reqwest = { version = "0.12", features = ["json", "rustls-tls"] }
+reqwest = { version = "0.13", features = ["json", "rustls", "native-tls"] }
 
 # Validation
-validator = { version = "0.19", features = ["derive"] }
+validator = { version = "0.20", features = ["derive"] }
 garde = "0.6"
 
 # OpenAPI
@@ -107,7 +110,7 @@ jsonwebtoken = "9.3"
 oauth2 = { version = "5.0", features = ["reqwest", "pkce-plain"] }
 bcrypt = "0.15"
 ring = "0.17"
-base64 = { version = "0.22", features = ["std"] }
+base64 = { version = "0.23", features = ["std"] }
 
 # Rate limiting
 governor = { version = "0.7", features = ["std"] }

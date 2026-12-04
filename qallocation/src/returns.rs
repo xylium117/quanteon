@@ -147,7 +147,7 @@ impl ReturnsEstimator for FactorModelEstimator {
 
         // Take top k factors
         let factor_loadings = eigenvectors.columns(n_assets - n_factors, n_factors);
-        let factor_returns = &centered * &factor_loadings;
+        let factor_returns = centered * factor_loadings;
 
         // Factor expected returns
         let mut factor_mu = DVector::zeros(n_factors);
@@ -157,7 +157,7 @@ impl ReturnsEstimator for FactorModelEstimator {
         }
 
         // Asset expected returns = loadings * factor_mu
-        let mu = &factor_loadings * &factor_mu;
+        let mu = factor_loadings * &factor_mu;
 
         Ok(mu)
     }
@@ -211,7 +211,7 @@ impl ReturnsEstimator for ShrinkageEstimator {
             let p = returns.ncols() as f64;
             let sample_var = sample_mu.variance();
             if sample_var > 0.0 {
-                ((p - 2.0) / n * sample_var).min(1.0).max(0.0)
+                ((p - 2.0) / n * sample_var).clamp(0.0, 1.0)
             } else {
                 1.0
             }

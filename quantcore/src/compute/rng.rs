@@ -496,7 +496,7 @@ mod tests {
         let point = seq.next();
         assert_eq!(point.len(), 3);
         for &v in &point {
-            assert!(v >= 0.0 && v < 1.0);
+            assert!((0.0..1.0).contains(&v));
         }
     }
 }

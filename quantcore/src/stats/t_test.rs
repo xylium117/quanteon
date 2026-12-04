@@ -458,7 +458,6 @@ mod t_test_impl {
         #[test]
         fn test_t_test_paired_ci() {
             let x = [1.0, 2.0, 3.0, 4.0, 5.0];
-            let y = [1.5, 2.5, 3.5, 4.5, 5.5];
             // Differences are constant -0.5, which will error due to zero variance
             // Use varying differences
             let y = [1.2, 2.3, 3.1, 4.4, 5.2];
@@ -477,7 +476,6 @@ mod t_test_impl {
         #[test]
         fn test_t_test_paired_effect_size() {
             let x = [1.0, 2.0, 3.0, 4.0, 5.0];
-            let y = [1.5, 2.5, 3.5, 4.5, 5.5];
             // constant diff -0.5, will error
             let y = [1.2, 2.3, 3.1, 4.4, 5.2];
             let result = t_test_paired(&x, &y, Alternative::TwoSided, 0.95).unwrap();

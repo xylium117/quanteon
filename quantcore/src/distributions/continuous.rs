@@ -1694,7 +1694,7 @@ mod tests {
 
         // All samples should be within bounds
         for &s in &samples {
-            assert!(s >= -2.0 && s <= 3.0);
+            assert!((-2.0..=3.0).contains(&s));
         }
 
         // Check sample mean is close to true mean (0.5)

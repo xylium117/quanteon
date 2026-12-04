@@ -137,6 +137,7 @@ impl Seed {
     }
 
     /// Generate a seed from a string (for reproducible seeds from names)
+    #[allow(clippy::should_implement_trait)]
     pub fn from_str(s: &str) -> Self {
         use core::hash::{Hash, Hasher};
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
@@ -188,12 +189,14 @@ impl Seed {
     /// Mix two seeds together
     pub fn mix(&self, other: &Seed) -> Seed {
         let mut result = [0u8; 32];
+        #[allow(clippy::needless_range_loop)]
         for i in 0..32 {
             result[i] = self.bytes[i] ^ other.bytes[i];
         }
         // Apply a final mix
         let mut sm =
             SplitMix64::seed_from_u64(u64::from_le_bytes(result[0..8].try_into().unwrap()));
+        #[allow(clippy::needless_range_loop)]
         for i in 0..4 {
             let val =
                 sm.next_u64() ^ u64::from_le_bytes(result[i * 8..(i + 1) * 8].try_into().unwrap());
