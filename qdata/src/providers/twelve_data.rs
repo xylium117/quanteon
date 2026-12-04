@@ -100,12 +100,10 @@ impl TwelveDataProvider {
             let timestamp = DateTime::parse_from_rfc3339(datetime_str)
                 .or_else(|_| DateTime::parse_from_str(datetime_str, "%Y-%m-%d %H:%M:%S"))
                 .map(|dt| dt.with_timezone(&Utc))
-                .ok_or_else(|| {
-                    DataError::parse(
-                        "twelve_data",
-                        &format!("Invalid datetime: {}", datetime_str),
-                    )
-                })?;
+                .or_else(|| Err(DataError::parse(
+                    "twelve_data",
+                    &format!("Invalid datetime: {}", datetime_str),
+                )))?;
 
             let open =
                 Price::from_f64(value["open"].as_str().unwrap_or("0").parse().unwrap_or(0.0));

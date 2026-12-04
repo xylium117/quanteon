@@ -58,6 +58,7 @@ rand = "0.8"
 proptest = "1.0"
 criterion = "0.5"
 clap = { version = "4.4", features = ["derive", "env", "wrap_help", "color"] }
+clap_builder = "0.7"
 clap_lex = "0.7"
 csv = "1.3"
 
