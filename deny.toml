@@ -1,0 +1,171 @@
+# Cargo Deny Configuration
+# This file configures cargo-deny for license, advisory, ban, and source checks.
+
+[licenses]
+# Allow common open-source licenses
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "0BSD",
+    "MPL-2.0",
+    "LGPL-2.0",
+    "LGPL-2.1",
+    "LGPL-3.0",
+    "GPL-2.0",
+    "GPL-3.0",
+    "Unlicense",
+    "Zlib",
+    "CC0-1.0",
+    "BlueOak-1.0.0",
+    "Unicode-DFS-2015",
+    "Unicode-DFS-2016",
+]
+
+# Allow license expressions (e.g., "MIT OR Apache-2.0")
+allow-expression = [
+    "MIT OR Apache-2.0",
+    "MIT OR Apache-2.0 OR 0BSD",
+    "Apache-2.0 OR MIT",
+    "Apache-2.0 OR BSD-3-Clause",
+    "BSD-2-Clause OR Apache-2.0 OR MIT",
+    "MPL-2.0 OR Apache-2.0 OR MIT",
+]
+
+# Require all licenses to be explicitly allowed (no unknown licenses)
+# We set this to false to allow the allow-expression to handle complex cases
+unlicensed = "deny"
+confidence-threshold = 0.8
+
+[advisories]
+# Vulnerability database to use (default: RustSec)
+db = "rustsec"
+db-path = ""
+
+# Advisory exceptions - these are known issues that can't be easily fixed
+# Each exception requires a note explaining why it's acceptable
+ignore = [
+    # idna 0.3.0 - RUSTSEC-2024-0421
+    # Used by garde 0.6.1 which has strict version requirements
+    # Upgrading garde would require significant API changes
+    { id = "RUSTSEC-2024-0421", note = "idna 0.3.0 via garde 0.6.1 - garde upgrade requires API migration" },
+
+    # bincode 1.3.3 - RUSTSEC-2025-0141 (unmaintained)
+    # bincode team has ceased development, but 1.3.3 is considered complete
+    # Used by qexec for serialization; migration to postcard/rkyv is planned
+    { id = "RUSTSEC-2025-0141", note = "bincode 1.3.3 is considered complete by maintainers; migration planned" },
+
+    # rustls-webpki 0.102.8 - RUSTSEC-2026-0049
+    # Used by rustls 0.22.4 which has strict version requirements
+    # Upgrading rustls would require significant API changes
+    { id = "RUSTSEC-2026-0049", note = "rustls-webpki 0.102.8 via rustls 0.22.4 - rustls upgrade requires API migration" },
+
+    # Additional advisories that may appear
+    # heapless - RUSTSEC-2025-0091 (already in cargo-audit.toml)
+    # pin-project-lite - RUSTSEC-2026-0011 (already in cargo-audit.toml)
+]
+
+# Severity levels to deny (warn will just warn, deny will fail)
+severity = "medium"
+
+[yanked]
+# Allow yanked crates that are explicitly required
+allow = []
+
+[bans]
+# Deny multiple versions of the same crate (default: true)
+multiple-versions = true
+
+# Crates to allow multiple versions for
+allow-multiple-versions = [
+    "rand",
+    "rand_chacha",
+    "syn",
+    "quote",
+    "proc-macro2",
+    "unicode-ident",
+    "smallvec",
+    "bitflags",
+    "cfg-if",
+    "once_cell",
+    "serde",
+    "serde_json",
+    "tokio",
+    "tower",
+    "tower-service",
+    "tower-layer",
+    "http",
+    "http-body",
+    "bytes",
+    "futures-core",
+    "futures-util",
+    "pin-project-lite",
+    "pin-utils",
+    "mio",
+    "slab",
+    "parking_lot",
+    "parking_lot_core",
+    "lock_api",
+    "scopeguard",
+    "crossbeam-utils",
+    "crossbeam-channel",
+    "crossbeam-deque",
+    "crossbeam-epoch",
+    "hashbrown",
+    "indexmap",
+    "equivalent",
+    "ahash",
+    "ryu",
+    "itoa",
+    "memchr",
+    "simd-json",
+    "uuid",
+    "chrono",
+    "time",
+    "url",
+    "idna",
+    "percent-encoding",
+    "form_urlencoded",
+    "data-encoding",
+    "base64",
+    "hex",
+    "sha2",
+    "hmac",
+    "digest",
+    "generic-array",
+    "typenum",
+    "subtle",
+    "zeroize",
+    "aes",
+    "aes-gcm",
+    "cipher",
+    "block-buffer",
+    "crypto-common",
+    "ctr",
+    "ctr0",
+    "ctr1",
+    "ctr2",
+    "ctr3",
+    "ctr4",
+    "ctr5",
+    "ctr6",
+    "ctr7",
+]
+
+# Crates to deny entirely (replace with alternatives)
+deny = [
+    # Example: { name = "openssl", version = "*", reason = "Use rustls instead" }
+]
+
+[sources]
+# Allow crates.io and git sources
+allow-unknown-registries = false
+allow-unknown-git = false
+
+# Specific registries to allow
+allow-registries = ["crates.io"]
+
+# Specific git sources to allow
+allow-git = []

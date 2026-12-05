@@ -210,38 +210,31 @@ impl TimeSeriesStorage for DuckDBStorage {
 
     async fn stats(&self) -> Result<StorageStats> {
         let conn = self.conn.lock().await;
-        let mut stats = StorageStats::default();
 
-        // Count bars
-        stats.total_bars = conn
+        let total_bars = conn
             .query_row("SELECT COUNT(*) FROM bars", [], |row| row.get(0))
             .unwrap_or(0);
 
-        // Count ticks
-        stats.total_ticks = conn
+        let total_ticks = conn
             .query_row("SELECT COUNT(*) FROM ticks", [], |row| row.get(0))
             .unwrap_or(0);
 
-        // Count quotes
-        stats.total_quotes = conn
+        let total_quotes = conn
             .query_row("SELECT COUNT(*) FROM quotes", [], |row| row.get(0))
             .unwrap_or(0);
 
-        // Unique symbols
-        stats.unique_symbols = conn
+        let unique_symbols = conn
             .query_row("SELECT COUNT(DISTINCT symbol) FROM bars", [], |row| {
                 row.get(0)
             })
             .unwrap_or(0);
 
-        // Unique timeframes
-        stats.unique_timeframes = conn
+        let unique_timeframes = conn
             .query_row("SELECT COUNT(DISTINCT timeframe) FROM bars", [], |row| {
                 row.get(0)
             })
             .unwrap_or(0);
 
-        // Timestamp range
         let earliest: Option<String> = conn
             .query_row("SELECT MIN(timestamp) FROM bars", [], |row| row.get(0))
             .optional()
@@ -254,23 +247,24 @@ impl TimeSeriesStorage for DuckDBStorage {
             .unwrap_or(None)
             .flatten();
 
-        if let Some(ts) = earliest {
-            stats.earliest_timestamp = DateTime::parse_from_rfc3339(&ts)
-                .map(|dt| dt.with_timezone(&Utc))
-                .ok();
-        }
-        if let Some(ts) = latest {
-            stats.latest_timestamp = DateTime::parse_from_rfc3339(&ts)
-                .map(|dt| dt.with_timezone(&Utc))
-                .ok();
-        }
+        let earliest_timestamp = earliest
+            .and_then(|ts| DateTime::parse_from_rfc3339(&ts).map(|dt| dt.with_timezone(&Utc)).ok());
 
-        // Database file size
-        if let Ok(metadata) = std::fs::metadata(&self.db_path) {
-            stats.size_bytes = metadata.len();
-        }
+        let latest_timestamp = latest
+            .and_then(|ts| DateTime::parse_from_rfc3339(&ts).map(|dt| dt.with_timezone(&Utc)).ok());
 
-        Ok(stats)
+        let size_bytes = std::fs::metadata(&self.db_path).map(|m| m.len()).unwrap_or(0);
+
+        Ok(StorageStats {
+            total_bars,
+            total_ticks,
+            total_quotes,
+            unique_symbols,
+            unique_timeframes,
+            earliest_timestamp,
+            latest_timestamp,
+            size_bytes,
+        })
     }
 
     // Bar operations
