@@ -119,7 +119,7 @@ impl AlphaVantageProvider {
                     .map(|d| d.and_hms_opt(0, 0, 0).unwrap().and_utc())
             };
 
-            let timestamp = timestamp.or_else(|_| {
+            let timestamp = timestamp.map_err(|_| {
                 DataError::parse(
                     "alpha_vantage",
                     &format!("Invalid timestamp: {}", timestamp_str),
