@@ -5,7 +5,7 @@ use std::pin::Pin;
 use std::time::Duration;
 
 use async_trait::async_trait;
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeZone, Utc};
 use futures::{Stream, StreamExt};
 use reqwest::{
     header::{HeaderMap, HeaderValue, USER_AGENT},

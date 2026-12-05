@@ -82,6 +82,7 @@ optional = true
 tokio-test = "0.4"
 wiremock = "0.6"
 proptest = "1.0"
+tempfile = "3.0"
 
 [profile.release]
 lto = true

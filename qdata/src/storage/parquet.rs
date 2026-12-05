@@ -16,7 +16,7 @@ use arrow::record_batch::RecordBatch;
 #[cfg(feature = "storage-parquet")]
 use async_trait::async_trait;
 #[cfg(feature = "storage-parquet")]
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeZone, Utc};
 #[cfg(feature = "storage-parquet")]
 use object_store::{local::LocalFileSystem, ObjectStore};
 #[cfg(feature = "storage-parquet")]
@@ -646,7 +646,7 @@ impl ParquetStorage {
 mod tests {
     use super::*;
     use crate::types::{Bar, Price, Timeframe, Volume};
-    use chrono::{Duration, Utc};
+    use chrono::{Duration, TimeZone, Utc};
     use tempfile::tempdir;
 
     fn create_test_bar(symbol: &str, timestamp: DateTime<Utc>, close: f64) -> Bar {
