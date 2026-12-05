@@ -1,5 +1,4 @@
 # Cargo Deny Configuration
-# This file configures cargo-deny for license, advisory, ban, and source checks.
 
 [licenses]
 # Allow common open-source licenses
@@ -39,102 +38,23 @@ unlicensed = "deny"
 confidence-threshold = 0.8
 
 [advisories]
-# Advisory exceptions - these are known issues that can't be easily fixed
+# Advisory exceptions
 ignore = [
-    # idna 0.3.0 - RUSTSEC-2024-0421
     { id = "RUSTSEC-2024-0421", reason = "idna 0.3.0 via garde 0.6.1 - garde upgrade requires API migration" },
-
-    # bincode 1.3.3 - RUSTSEC-2025-0141 (unmaintained)
     { id = "RUSTSEC-2025-0141", reason = "bincode 1.3.3 is considered complete by maintainers; migration planned" },
-
-    # rustls-webpki 0.102.8 - RUSTSEC-2026-0049
     { id = "RUSTSEC-2026-0049", reason = "rustls-webpki 0.102.8 via rustls 0.22.4 - rustls upgrade requires API migration" },
 ]
 
-# Severity levels to deny (warn will just warn, deny will fail)
+# Severity levels to deny
 severity = "medium"
 
 [bans]
-# Deny multiple versions of the same crate (default: deny)
+# Deny multiple versions of the same crate
 multiple-versions = "deny"
 
 # Crates to allow multiple versions for
-allow = [
-    { name = "rand", reason = "Common transitive dependency" },
-    { name = "rand_chacha", reason = "Common transitive dependency" },
-    { name = "syn", reason = "Common transitive dependency" },
-    { name = "quote", reason = "Common transitive dependency" },
-    { name = "proc-macro2", reason = "Common transitive dependency" },
-    { name = "unicode-ident", reason = "Common transitive dependency" },
-    { name = "smallvec", reason = "Common transitive dependency" },
-    { name = "bitflags", reason = "Common transitive dependency" },
-    { name = "cfg-if", reason = "Common transitive dependency" },
-    { name = "once_cell", reason = "Common transitive dependency" },
-    { name = "serde", reason = "Common transitive dependency" },
-    { name = "serde_json", reason = "Common transitive dependency" },
-    { name = "tokio", reason = "Common transitive dependency" },
-    { name = "tower", reason = "Common transitive dependency" },
-    { name = "tower-service", reason = "Common transitive dependency" },
-    { name = "tower-layer", reason = "Common transitive dependency" },
-    { name = "http", reason = "Common transitive dependency" },
-    { name = "http-body", reason = "Common transitive dependency" },
-    { name = "bytes", reason = "Common transitive dependency" },
-    { name = "futures-core", reason = "Common transitive dependency" },
-    { name = "futures-util", reason = "Common transitive dependency" },
-    { name = "pin-project-lite", reason = "Common transitive dependency" },
-    { name = "pin-utils", reason = "Common transitive dependency" },
-    { name = "mio", reason = "Common transitive dependency" },
-    { name = "slab", reason = "Common transitive dependency" },
-    { name = "parking_lot", reason = "Common transitive dependency" },
-    { name = "parking_lot_core", reason = "Common transitive dependency" },
-    { name = "lock_api", reason = "Common transitive dependency" },
-    { name = "scopeguard", reason = "Common transitive dependency" },
-    { name = "crossbeam-utils", reason = "Common transitive dependency" },
-    { name = "crossbeam-channel", reason = "Common transitive dependency" },
-    { name = "crossbeam-deque", reason = "Common transitive dependency" },
-    { name = "crossbeam-epoch", reason = "Common transitive dependency" },
-    { name = "hashbrown", reason = "Common transitive dependency" },
-    { name = "indexmap", reason = "Common transitive dependency" },
-    { name = "equivalent", reason = "Common transitive dependency" },
-    { name = "ahash", reason = "Common transitive dependency" },
-    { name = "ryu", reason = "Common transitive dependency" },
-    { name = "itoa", reason = "Common transitive dependency" },
-    { name = "memchr", reason = "Common transitive dependency" },
-    { name = "simd-json", reason = "Common transitive dependency" },
-    { name = "uuid", reason = "Common transitive dependency" },
-    { name = "chrono", reason = "Common transitive dependency" },
-    { name = "time", reason = "Common transitive dependency" },
-    { name = "url", reason = "Common transitive dependency" },
-    { name = "idna", reason = "Common transitive dependency" },
-    { name = "percent-encoding", reason = "Common transitive dependency" },
-    { name = "form_urlencoded", reason = "Common transitive dependency" },
-    { name = "data-encoding", reason = "Common transitive dependency" },
-    { name = "base64", reason = "Common transitive dependency" },
-    { name = "hex", reason = "Common transitive dependency" },
-    { name = "sha2", reason = "Common transitive dependency" },
-    { name = "hmac", reason = "Common transitive dependency" },
-    { name = "digest", reason = "Common transitive dependency" },
-    { name = "generic-array", reason = "Common transitive dependency" },
-    { name = "typenum", reason = "Common transitive dependency" },
-    { name = "subtle", reason = "Common transitive dependency" },
-    { name = "zeroize", reason = "Common transitive dependency" },
-    { name = "aes", reason = "Common transitive dependency" },
-    { name = "aes-gcm", reason = "Common transitive dependency" },
-    { name = "cipher", reason = "Common transitive dependency" },
-    { name = "block-buffer", reason = "Common transitive dependency" },
-    { name = "crypto-common", reason = "Common transitive dependency" },
-    { name = "ctr", reason = "Common transitive dependency" },
-]
-
-# Crates to deny entirely (replace with alternatives)
-deny = []
+allow = []
 
 [sources]
 # Allow crates.io registry
 allow-registry = ["crates.io"]
-
-# Allow specific git sources (empty for now)
-allow-git = []
-
-# Allow specific orgs on crates.io (empty for now)
-allow-org = {}
