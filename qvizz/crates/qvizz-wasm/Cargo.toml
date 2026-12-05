@@ -23,3 +23,6 @@ serde_json = { workspace = true }
 default = []
 canvas = ["qvizz/canvas"]
 webgl = ["qvizz/webgl"]
+
+[package.metadata.wasm-pack]
+profile.release = { wasm-opt = false }

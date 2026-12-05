@@ -32,11 +32,11 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(list_distributions))
         .route("/fit", post(fit_distribution))
-        .route("/:name", get(get_distribution))
-        .route("/:name/sample", post(sample_distribution))
-        .route("/:name/pdf", post(distribution_pdf))
-        .route("/:name/cdf", post(distribution_cdf))
-        .route("/:name/quantile", post(distribution_quantile))
+        .route("/{name}", get(get_distribution))
+        .route("/{name}/sample", post(sample_distribution))
+        .route("/{name}/pdf", post(distribution_pdf))
+        .route("/{name}/cdf", post(distribution_cdf))
+        .route("/{name}/quantile", post(distribution_quantile))
         .route("/validate", post(validate_distribution))
 }
 

@@ -785,9 +785,8 @@ impl ADMMSolver {
             return Ok((DMatrix::zeros(0, n), DVector::zeros(0), DVector::zeros(0)));
         }
 
-        // DMatrix::from_rows expects &[Matrix<_, Const<1>, Dyn, _>] - use iter() to get references
-        let a_rows_ref: Vec<_> = a_rows.iter().collect();
-        let a = DMatrix::from_rows(&a_rows_ref);
+        // DMatrix::from_rows expects &[Matrix<_, Const<1>, Dyn, _>] - pass slice directly
+        let a = DMatrix::from_rows(&a_rows[..]);
         let l = DVector::from_vec(l_vec);
         let u = DVector::from_vec(u_vec);
 

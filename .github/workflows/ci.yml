@@ -53,12 +53,15 @@ jobs:
           toolchain: ${{ matrix.rust }}
           components: rustfmt, clippy
 
-      - name: Install cmake (Windows)
+      - name: Install cmake and OpenBLAS (Windows)
         if: runner.os == 'Windows'
         run: |
-          choco install cmake --no-progress -y
+          choco install cmake openblas --no-progress -y
           echo "CMAKE_GENERATOR=Visual Studio 17 2022" >> $GITHUB_ENV
           echo "CMAKE_GENERATOR_PLATFORM=x64" >> $GITHUB_ENV
+          # Set OpenBLAS library path for linking
+          echo "OPENBLAS_DIR=C:/Program Files/OpenBLAS" >> $GITHUB_ENV
+          echo "LIB=$LIB;C:/Program Files/OpenBLAS/lib" >> $GITHUB_ENV
 
       - name: Setup sccache
         uses: mozilla-actions/sccache-action@v0.0.5

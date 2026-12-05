@@ -20,7 +20,7 @@ pub struct ListJobsQuery {
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(list_jobs))
-        .route("/:job_id", get(get_job).delete(cancel_job))
+        .route("/{job_id}", get(get_job).delete(cancel_job))
 }
 
 pub async fn list_jobs(
