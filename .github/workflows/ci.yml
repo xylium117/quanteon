@@ -82,24 +82,24 @@ jobs:
 
       - name: Configure features
         id: features
-        shell: bash
+        shell: pwsh
         run: |
-          if [ "${{ matrix.features }}" = "default" ]; then
-            echo "features=" >> $GITHUB_OUTPUT
-          elif [ "${{ matrix.features }}" = "full" ]; then
-            echo "features=--all-features" >> $GITHUB_OUTPUT
-          else
-            echo "features=--no-default-features" >> $GITHUB_OUTPUT
-          fi
+          if ("${{ matrix.features }}" -eq "default") {
+            "features=" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          } elseif ("${{ matrix.features }}" -eq "full") {
+            "features=--all-features" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          } else {
+            "features=--no-default-features" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          }
 
       - name: Build workspace
-        shell: bash
+        shell: pwsh
         run: |
-          if [ "${{ runner.os }}" = "Windows" ]; then
+          if ("${{ runner.os }}" -eq "Windows") {
             cargo build --workspace ${{ steps.features.outputs.features }} --exclude qvizz-cli
-          else
+          } else {
             cargo build --workspace ${{ steps.features.outputs.features }}
-          fi
+          }
 
       - name: Check formatting
         run: cargo fmt --all -- --check
