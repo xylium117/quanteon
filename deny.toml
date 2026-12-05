@@ -25,7 +25,7 @@ allow = [
 ]
 
 # Allow license expressions (e.g., "MIT OR Apache-2.0")
-allow-expression = [
+exceptions = [
     "MIT OR Apache-2.0",
     "MIT OR Apache-2.0 OR 0BSD",
     "Apache-2.0 OR MIT",
@@ -40,37 +40,25 @@ confidence-threshold = 0.8
 
 [advisories]
 # Advisory exceptions - these are known issues that can't be easily fixed
-# Each exception requires a reason explaining why it's acceptable
 ignore = [
     # idna 0.3.0 - RUSTSEC-2024-0421
-    # Used by garde 0.6.1 which has strict version requirements
-    # Upgrading garde would require significant API changes
     { id = "RUSTSEC-2024-0421", reason = "idna 0.3.0 via garde 0.6.1 - garde upgrade requires API migration" },
 
     # bincode 1.3.3 - RUSTSEC-2025-0141 (unmaintained)
-    # bincode team has ceased development, but 1.3.3 is considered complete
-    # Used by qexec for serialization; migration to postcard/rkyv is planned
     { id = "RUSTSEC-2025-0141", reason = "bincode 1.3.3 is considered complete by maintainers; migration planned" },
 
     # rustls-webpki 0.102.8 - RUSTSEC-2026-0049
-    # Used by rustls 0.22.4 which has strict version requirements
-    # Upgrading rustls would require significant API changes
     { id = "RUSTSEC-2026-0049", reason = "rustls-webpki 0.102.8 via rustls 0.22.4 - rustls upgrade requires API migration" },
 ]
 
 # Severity levels to deny (warn will just warn, deny will fail)
 severity = "medium"
 
-[yanked]
-# Allow yanked crates that are explicitly required
-allow = []
-
 [bans]
 # Deny multiple versions of the same crate (default: deny)
 multiple-versions = "deny"
 
 # Crates to allow multiple versions for
-# Each entry requires a name and reason when using table format
 allow = [
     { name = "rand", reason = "Common transitive dependency" },
     { name = "rand_chacha", reason = "Common transitive dependency" },
@@ -139,9 +127,7 @@ allow = [
 ]
 
 # Crates to deny entirely (replace with alternatives)
-deny = [
-    # Example: { name = "openssl", version = "*", reason = "Use rustls instead" }
-]
+deny = []
 
 [sources]
 # Allow crates.io registry
@@ -151,4 +137,4 @@ allow-registry = ["crates.io"]
 allow-git = []
 
 # Allow specific orgs on crates.io (empty for now)
-allow-org = []
+allow-org = {}
