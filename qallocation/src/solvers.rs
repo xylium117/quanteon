@@ -432,6 +432,7 @@ impl Default for ADMMSolver {
     }
 }
 
+#[cfg(not(feature = "osqp"))]
 impl ADMMSolver {
     #[allow(clippy::type_complexity)]
     fn build_standard_constraints(
@@ -655,7 +656,14 @@ impl ADMMSolver {
             return Ok((DMatrix::zeros(0, n), DVector::zeros(0), DVector::zeros(0)));
         }
 
-        let a = DMatrix::from_rows(&a_rows);
+        // Convert row vectors to owned matrices with consistent type
+        let mut owned_rows: Vec<DMatrix<f64>> = Vec::with_capacity(a_rows.len());
+        for row in a_rows {
+            // row is Matrix<f64, Const<1>, Dyn, _>, convert to DMatrix
+            owned_rows.push(DMatrix::from_row_slice(1, n, row.as_slice()));
+        }
+
+        let a = DMatrix::from_rows(&owned_rows);
         let l = DVector::from_vec(l_vec);
         let u = DVector::from_vec(u_vec);
 
@@ -663,7 +671,7 @@ impl ADMMSolver {
     }
 
     fn project(&self, v: DVector<f64>, l: &DVector<f64>, u: &DVector<f64>) -> DVector<f64> {
-        let mut result = v;
+        let mut result = v.clone();
         for i in 0..v.len() {
             result[i] = result[i].clamp(l[i], u[i]);
         }
