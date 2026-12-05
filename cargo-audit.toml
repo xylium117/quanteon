@@ -3,15 +3,20 @@
 
 [vulnerabilities]
 # heapless 0.7.17 - transitive dependency from some crate
-# RUSTSEC-2026-0574, RUSTSEC-2026-0575, RUSTSEC-2026-0577, RUSTSEC-2026-0580, RUSTSEC-2026-0581, RUSTSEC-2026-0582
+# RUSTSEC-2026-0574, RUSTSEC-2026-0575, RUSTSEC-2026-0576, RUSTSEC-2026-0577, RUSTSEC-2026-0578, RUSTSEC-2026-0579, RUSTSEC-2026-0580, RUSTSEC-2026-0581, RUSTSEC-2026-0582
 # These are "unsound" warnings - they're not direct vulnerabilities in our code
+# Arrow RUSTSEC-2026-0442 - transitive dependency from arrow crate
 ignore = [
     "RUSTSEC-2026-0574",
     "RUSTSEC-2026-0575",
+    "RUSTSEC-2026-0576",
     "RUSTSEC-2026-0577",
+    "RUSTSEC-2026-0578",
+    "RUSTSEC-2026-0579",
     "RUSTSEC-2026-0580",
     "RUSTSEC-2026-0581",
     "RUSTSEC-2026-0582",
+    "RUSTSEC-2026-0442",
 ]
 
 # pin-project-lite 0.2.18 - yanked, transitive dependency

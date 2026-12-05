@@ -26,3 +26,6 @@ webgl = ["qvizz/webgl"]
 
 [package.metadata.wasm-pack]
 profile.release = { wasm-opt = false }
+
+[dev-dependencies]
+wasm-bindgen-test = "0.3"

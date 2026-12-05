@@ -18,7 +18,7 @@ use std::time::Duration;
 pub fn router() -> Router<AppState> {
     Router::new()
         .route("/ws/market-data", get(ws_market_data))
-        .route("/ws/jobs/:job_id", get(ws_job_progress))
+        .route("/ws/jobs/{job_id}", get(ws_job_progress))
 }
 
 #[derive(Debug, Deserialize)]
