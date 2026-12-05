@@ -142,13 +142,13 @@ pub struct OSQPSolver {
 impl OSQPSolver {
     pub fn new() -> Self {
         let mut settings = Settings::default();
-        settings.verbose = false;
-        settings.eps_abs = 1e-6;
-        settings.eps_rel = 1e-6;
-        settings.max_iter = 4000;
-        settings.polish = true;
-        settings.polish_refine_iter = 3;
-        settings.adaptive_rho = true;
+        settings.set_verbose(false);
+        settings.set_eps_abs(1e-6);
+        settings.set_eps_rel(1e-6);
+        settings.set_max_iter(4000);
+        settings.set_polish(true);
+        settings.set_polish_refine_iter(3);
+        settings.set_adaptive_rho(true);
         Self { settings }
     }
 }
@@ -176,15 +176,9 @@ impl Solver for OSQPSolver {
         // Build QP problem: min 1/2 x' P x + q' x
         // s.t. A x = b (equality), l <= A x <= u (inequality)
 
-        // Objective quadratic term
+        // Objective quadratic term - convert to upper triangular CSC format
         let p_data = objective.quadratic_term(covariance)?;
-        // osqp CscMatrix::from_row_iter_dense expects row-major data
-        // nalgebra DMatrix is column-major, so we transpose by iterating rows
-        let p_data_row_major: Vec<f64> = (0..n)
-            .flat_map(|i| (0..n).map(move |j| p_data[(i, j)]))
-            .collect();
-        let p = CscMatrix::from_row_iter_dense(n, n, p_data_row_major.into_iter())
-            .ok_or(SolverError::MatrixConstructionFailed)?;
+        let p = Self::dmatrix_to_csc_upper_tri(&p_data)?;
 
         // Objective linear term
         let q = objective.linear_term(expected_returns)?;
@@ -192,16 +186,16 @@ impl Solver for OSQPSolver {
         // Build constraints
         let (a, l, u) = self.build_constraints(constraints, n)?;
 
-        // Create problem
-        let mut prob = Problem::new(p, q, a, l, u)
+        // Create problem (osqp 1.0 expects 6 args: P, q, A, l, u, settings)
+        let mut prob = Problem::new(p, q, a, l, u, &self.settings)
             .map_err(|e| SolverError::ProblemConstructionFailed(e.to_string()))?;
 
-        // Update settings
+        // Update settings for this solve
         let mut settings = self.settings.clone();
-        settings.verbose = config.verbose;
-        settings.max_iter = config.max_iter as i32;
-        settings.eps_abs = config.tolerance;
-        settings.eps_rel = config.tolerance;
+        settings.set_verbose(config.verbose);
+        settings.set_max_iter(config.max_iter as i32);
+        settings.set_eps_abs(config.tolerance);
+        settings.set_eps_rel(config.tolerance);
 
         // Warm start
         if config.warm_start {
@@ -221,11 +215,11 @@ impl Solver for OSQPSolver {
                 let weights = DVector::from_vec(x.to_vec());
 
                 let status = match solution.info().status() {
-                    osqp::Status::Solved => SolverStatus::Optimal,
-                    osqp::Status::SolvedInaccurate => SolverStatus::Suboptimal,
-                    osqp::Status::PrimalInfeasible => SolverStatus::Infeasible,
-                    osqp::Status::DualInfeasible => SolverStatus::Unbounded,
-                    osqp::Status::MaxIterationsReached => SolverStatus::MaxIterations,
+                    osqp::Status::Solved(_) => SolverStatus::Optimal,
+                    osqp::Status::SolvedInaccurate(_) => SolverStatus::Suboptimal,
+                    osqp::Status::PrimalInfeasible(_) => SolverStatus::Infeasible,
+                    osqp::Status::DualInfeasible(_) => SolverStatus::Unbounded,
+                    osqp::Status::MaxIterationsReached(_) => SolverStatus::MaxIterations,
                     _ => SolverStatus::NumericalError,
                 };
 
@@ -286,6 +280,53 @@ impl Solver for OSQPSolver {
 
 #[cfg(feature = "osqp")]
 impl OSQPSolver {
+    /// Convert nalgebra DMatrix to osqp CscMatrix (upper triangular only for symmetric P)
+    fn dmatrix_to_csc_upper_tri(mat: &DMatrix<f64>) -> Result<CscMatrix, SolverError> {
+        let n = mat.nrows();
+        // osqp expects upper triangular P matrix in CSC format
+        // Collect non-zero elements from upper triangle
+        let mut col_ptr = vec![0; n + 1];
+        let mut row_idx = Vec::new();
+        let mut values = Vec::new();
+
+        for j in 0..n {
+            col_ptr[j] = row_idx.len();
+            for i in 0..=j {
+                let val = mat[(i, j)];
+                if val.abs() > 1e-12 {
+                    row_idx.push(i);
+                    values.push(val);
+                }
+            }
+        }
+        col_ptr[n] = row_idx.len();
+
+        CscMatrix::new(n, n, values, row_idx, col_ptr).ok_or(SolverError::MatrixConstructionFailed)
+    }
+
+    /// Convert general nalgebra DMatrix to osqp CscMatrix (full matrix for constraints A)
+    fn dmatrix_to_csc_general(mat: &DMatrix<f64>) -> Result<CscMatrix, SolverError> {
+        let m = mat.nrows();
+        let n = mat.ncols();
+        let mut col_ptr = vec![0; n + 1];
+        let mut row_idx = Vec::new();
+        let mut values = Vec::new();
+
+        for j in 0..n {
+            col_ptr[j] = row_idx.len();
+            for i in 0..m {
+                let val = mat[(i, j)];
+                if val.abs() > 1e-12 {
+                    row_idx.push(i);
+                    values.push(val);
+                }
+            }
+        }
+        col_ptr[n] = row_idx.len();
+
+        CscMatrix::new(m, n, values, row_idx, col_ptr).ok_or(SolverError::MatrixConstructionFailed)
+    }
+
     fn build_constraints(
         &self,
         constraints: &[Constraint],
@@ -318,7 +359,9 @@ impl OSQPSolver {
         let m = n_eq + n_ineq;
         if m == 0 {
             // No constraints - return empty
-            return Ok((CscMatrix::zeros(0, n), DVector::zeros(0), DVector::zeros(0)));
+            let empty_csc = CscMatrix::new(0, n, vec![], vec![], vec![0])
+                .ok_or(SolverError::MatrixConstructionFailed)?;
+            return Ok((empty_csc, DVector::zeros(0), DVector::zeros(0)));
         }
 
         // Build dense matrix first
@@ -367,11 +410,8 @@ impl OSQPSolver {
             }
         }
 
-        // Convert to CSC - osqp CscMatrix::from_row_iter_dense expects row-major data
-        let a_dense_row_major: Vec<f64> = (0..m)
-            .flat_map(|i| (0..n).map(move |j| a_dense[(i, j)]))
-            .collect();
-        let a_csc = CscMatrix::from_row_iter_dense(m, n, a_dense_row_major.into_iter());
+        // Convert to CSC using CscMatrix::new
+        let a_csc = Self::dmatrix_to_csc_general(&a_dense)?;
 
         Ok((a_csc, l, u))
     }
