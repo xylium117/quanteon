@@ -163,7 +163,7 @@ impl BinanceProvider {
         let time = data["T"].as_i64().unwrap_or(0);
         let is_buyer_maker = data["m"].as_bool().unwrap_or(false);
 
-        let timestamp = DateTime::from_timestamp_millis(time).unwrap_or_else(|| Utc::now());
+        let timestamp = DateTime::from_timestamp_millis(time).unwrap_or_else(Utc::now);
 
         let direction = if is_buyer_maker {
             TradeDirection::Sell
@@ -586,7 +586,7 @@ impl BinanceProvider {
         let time = data["T"].as_i64().unwrap_or(0);
         let is_buyer_maker = data["m"].as_bool().unwrap_or(false);
 
-        let timestamp = DateTime::from_timestamp_millis(time).unwrap_or_else(|| Utc::now());
+        let timestamp = DateTime::from_timestamp_millis(time).unwrap_or_else(Utc::now);
 
         let direction = if is_buyer_maker {
             TradeDirection::Sell

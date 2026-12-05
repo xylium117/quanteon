@@ -80,12 +80,12 @@ pub mod splitmix;
 pub mod xorshift;
 // pub mod streams;
 
-pub use chacha::{ChaCha12, ChaCha8};
+pub use chacha::{ChaCha12, ChaCha8, ChaChaState};
 pub use pcg::Pcg64;
-pub use philox::{Philox4x32, Philox4x64};
+pub use philox::{Philox4x32, Philox4x32State, Philox4x64, Philox4x64State};
 pub use seed::{EntropySource, FromEntropy, Seed, SeedableRng};
-pub use splitmix::SplitMix64;
-pub use xorshift::XorShift64Star;
+pub use splitmix::{SplitMix64, SplitMix64State};
+pub use xorshift::{XorShift64Star, XorShift64StarState};
 // pub use streams::{StreamSplit, IndependentStream, StreamManager, ParallelRngs};
 
 use core::fmt::Debug;

@@ -162,7 +162,6 @@ fn bench_split(c: &mut Criterion) {
 
 #[cfg(feature = "serde")]
 fn bench_serialization(c: &mut Criterion) {
-    use serde::{Deserialize, Serialize};
     let mut group = c.benchmark_group("serialization");
 
     macro_rules! bench_rng {
