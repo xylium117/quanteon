@@ -220,7 +220,7 @@ impl Solver for OSQPSolver {
                     osqp::Status::SolvedInaccurate => SolverStatus::Suboptimal,
                     osqp::Status::PrimalInfeasible => SolverStatus::Infeasible,
                     osqp::Status::DualInfeasible => SolverStatus::Unbounded,
-                    osqp::Status::MaxIterReached => SolverStatus::MaxIterations,
+                    osqp::Status::MaxIterationsReached => SolverStatus::MaxIterations,
                     _ => SolverStatus::NumericalError,
                 };
 
@@ -313,11 +313,7 @@ impl OSQPSolver {
         let m = n_eq + n_ineq;
         if m == 0 {
             // No constraints - return empty
-            return Ok((
-                CscMatrix::from_column_iter(0, n, std::iter::empty()).unwrap(),
-                DVector::zeros(0),
-                DVector::zeros(0),
-            ));
+            return Ok((CscMatrix::zeros(0, n), DVector::zeros(0), DVector::zeros(0)));
         }
 
         // Build dense matrix first
@@ -367,7 +363,7 @@ impl OSQPSolver {
         }
 
         // Convert to CSC
-        let a_csc = CscMatrix::from(&a_dense).ok_or(SolverError::MatrixConstructionFailed)?;
+        let a_csc = CscMatrix::from_dense(&a_dense);
 
         Ok((a_csc, l, u))
     }
@@ -640,9 +636,7 @@ impl ADMMSolver {
                 for i in 0..n {
                     if bc.lower[i] > -f64::INFINITY {
                         let mut row =
-                            Matrix::<f64, Const<1>, Dyn, VecStorage<f64, Const<1>, Dyn>>::zeros(
-                                1, n,
-                            );
+                            Matrix::<f64, Const<1>, Dyn, VecStorage<f64, Const<1>, Dyn>>::zeros(n);
                         row[(0, i)] = 1.0;
                         a_rows.push(row);
                         l_vec.push(bc.lower[i]);
@@ -650,9 +644,7 @@ impl ADMMSolver {
                     }
                     if bc.upper[i] < f64::INFINITY {
                         let mut row =
-                            Matrix::<f64, Const<1>, Dyn, VecStorage<f64, Const<1>, Dyn>>::zeros(
-                                1, n,
-                            );
+                            Matrix::<f64, Const<1>, Dyn, VecStorage<f64, Const<1>, Dyn>>::zeros(n);
                         row[(0, i)] = 1.0;
                         a_rows.push(row);
                         l_vec.push(-f64::INFINITY);
