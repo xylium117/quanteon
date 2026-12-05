@@ -178,7 +178,12 @@ impl Solver for OSQPSolver {
 
         // Objective quadratic term
         let p_data = objective.quadratic_term(covariance)?;
-        let p = CscMatrix::from_column_iter(n, n, p_data.iter().cloned())
+        // osqp CscMatrix::from_row_iter_dense expects row-major data
+        // nalgebra DMatrix is column-major, so we transpose by iterating rows
+        let p_data_row_major: Vec<f64> = (0..n)
+            .flat_map(|i| (0..n).map(move |j| p_data[(i, j)]))
+            .collect();
+        let p = CscMatrix::from_row_iter_dense(n, n, p_data_row_major.into_iter())
             .ok_or(SolverError::MatrixConstructionFailed)?;
 
         // Objective linear term
@@ -362,8 +367,11 @@ impl OSQPSolver {
             }
         }
 
-        // Convert to CSC
-        let a_csc = CscMatrix::from_dense(&a_dense);
+        // Convert to CSC - osqp CscMatrix::from_row_iter_dense expects row-major data
+        let a_dense_row_major: Vec<f64> = (0..m)
+            .flat_map(|i| (0..n).map(move |j| a_dense[(i, j)]))
+            .collect();
+        let a_csc = CscMatrix::from_row_iter_dense(m, n, a_dense_row_major.into_iter());
 
         Ok((a_csc, l, u))
     }
@@ -635,16 +643,14 @@ impl ADMMSolver {
             if let Some(bc) = &c.box_constraints {
                 for i in 0..n {
                     if bc.lower[i] > -f64::INFINITY {
-                        let mut row =
-                            Matrix::<f64, Const<1>, Dyn, VecStorage<f64, Const<1>, Dyn>>::zeros(n);
+                        let mut row = Matrix::<f64, Const<1>, Dyn, _>::zeros(n);
                         row[(0, i)] = 1.0;
                         a_rows.push(row);
                         l_vec.push(bc.lower[i]);
                         u_vec.push(f64::INFINITY);
                     }
                     if bc.upper[i] < f64::INFINITY {
-                        let mut row =
-                            Matrix::<f64, Const<1>, Dyn, VecStorage<f64, Const<1>, Dyn>>::zeros(n);
+                        let mut row = Matrix::<f64, Const<1>, Dyn, _>::zeros(n);
                         row[(0, i)] = 1.0;
                         a_rows.push(row);
                         l_vec.push(-f64::INFINITY);
@@ -658,8 +664,9 @@ impl ADMMSolver {
             return Ok((DMatrix::zeros(0, n), DVector::zeros(0), DVector::zeros(0)));
         }
 
-        // DMatrix::from_rows expects &[Matrix<_, Const<1>, Dyn, _>]
-        let a = DMatrix::from_rows(&a_rows);
+        // DMatrix::from_rows expects &[Matrix<_, Const<1>, Dyn, _>] - use iter() to get references
+        let a_rows_ref: Vec<_> = a_rows.iter().collect();
+        let a = DMatrix::from_rows(&a_rows_ref);
         let l = DVector::from_vec(l_vec);
         let u = DVector::from_vec(u_vec);
 
