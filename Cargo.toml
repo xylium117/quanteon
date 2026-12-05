@@ -62,6 +62,7 @@ zeroize = "1.8"
 idna_adapter = "1.1"
 home = "0.5.11"
 chacha20 = "0.9"
+time = "0.3.54"
 
 [workspace.lints]
 rust.unused_crate_dependencies = "warn"
