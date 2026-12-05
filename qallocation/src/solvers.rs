@@ -366,21 +366,21 @@ impl OSQPSolver {
         let n = mat.nrows();
         // osqp expects upper triangular P matrix in CSC format
         // Collect non-zero elements from upper triangle
-        let mut col_ptr = vec![0; n + 1];
+        let mut col_ptr = vec![0i32; n + 1];
         let mut row_idx = Vec::new();
         let mut values = Vec::new();
 
         for j in 0..n {
-            col_ptr[j] = row_idx.len();
+            col_ptr[j] = row_idx.len() as i32;
             for i in 0..=j {
                 let val = mat[(i, j)];
                 if val.abs() > 1e-12 {
-                    row_idx.push(i);
+                    row_idx.push(i as i32);
                     values.push(val);
                 }
             }
         }
-        col_ptr[n] = row_idx.len();
+        col_ptr[n] = row_idx.len() as i32;
 
         CscMatrix::new(n, n, values, row_idx, col_ptr).ok_or(SolverError::MatrixConstructionFailed)
     }
@@ -389,21 +389,21 @@ impl OSQPSolver {
     fn dmatrix_to_csc_general(mat: &DMatrix<f64>) -> Result<CscMatrix, SolverError> {
         let m = mat.nrows();
         let n = mat.ncols();
-        let mut col_ptr = vec![0; n + 1];
+        let mut col_ptr = vec![0i32; n + 1];
         let mut row_idx = Vec::new();
         let mut values = Vec::new();
 
         for j in 0..n {
-            col_ptr[j] = row_idx.len();
+            col_ptr[j] = row_idx.len() as i32;
             for i in 0..m {
                 let val = mat[(i, j)];
                 if val.abs() > 1e-12 {
-                    row_idx.push(i);
+                    row_idx.push(i as i32);
                     values.push(val);
                 }
             }
         }
-        col_ptr[n] = row_idx.len();
+        col_ptr[n] = row_idx.len() as i32;
 
         CscMatrix::new(m, n, values, row_idx, col_ptr).ok_or(SolverError::MatrixConstructionFailed)
     }

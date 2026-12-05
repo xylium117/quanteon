@@ -4,6 +4,7 @@
 //! and quantile (inverse CDF) functions.
 
 use crate::stats::errors::{StatisticalError, StatsResult};
+use statrs::function::erf::erfc_inv;
 use std::f64::consts::{PI, SQRT_2};
 
 /// Standard normal distribution functions.
@@ -21,7 +22,7 @@ impl Normal {
     }
 
     /// Quantile function (inverse CDF) of standard normal.
-    /// Uses the Beasley-Springer-Moro algorithm for high accuracy.
+    /// Uses statrs' erfc_inv for high accuracy: Φ⁻¹(p) = -√2 * erfc_inv(2p)
     pub fn quantile(p: f64) -> StatsResult<f64> {
         if !(0.0..=1.0).contains(&p) {
             return Err(StatisticalError::invalid_probability(p));
@@ -35,58 +36,10 @@ impl Normal {
             return Ok(f64::INFINITY);
         }
 
-        // Beasley-Springer-Moro algorithm
-        // Coefficients for the rational approximation
-        const A: [f64; 4] = [
-            2.50662823884,
-            -18.61500062529,
-            41.39119773534,
-            -25.44106049637,
-        ];
-        const B: [f64; 4] = [
-            -8.47351093090,
-            23.08336743743,
-            -21.06224101826,
-            3.13082909833,
-        ];
-        const C: [f64; 9] = [
-            0.3374754822726147,
-            0.9761690190917186,
-            0.1607979714918209,
-            0.0276438810333863,
-            0.0038405729373609,
-            0.0003951896511919,
-            0.0000321767881768,
-            0.0000002888167364,
-            0.0000000039603151,
-        ];
-
-        let q = p - 0.5;
-        let r = q.abs();
-
-        let result = if r <= 0.425 {
-            // Region 1: |q| <= 0.425
-            let r2 = r * r;
-            let num = (((A[3] * r2 + A[2]) * r2 + A[1]) * r2 + A[0]) * q;
-            let den = (((B[3] * r2 + B[2]) * r2 + B[1]) * r2 + B[0]) * r2 + 1.0;
-            num / den
-        } else {
-            // Region 2: 0.425 < |q| <= 0.5
-            let r = (-(1.0 - p.max(1.0 - p)).ln()).sqrt();
-            let num = (((((((C[8] * r + C[7]) * r + C[6]) * r + C[5]) * r + C[4]) * r + C[3]) * r
-                + C[2])
-                * r
-                + C[1])
-                * r
-                + C[0];
-            if q < 0.0 {
-                -num
-            } else {
-                num
-            }
-        };
-
-        Ok(result)
+        // Use statrs' erfc_inv: Φ⁻¹(p) = -√2 * erfc_inv(2p)
+        // erfc_inv is the inverse complementary error function
+        // For p in (0, 1), 2p is in (0, 2), and erfc_inv(2p) gives the correct quantile
+        Ok(-SQRT_2 * erfc_inv(2.0 * p))
     }
 }
 
@@ -165,13 +118,16 @@ mod tests {
 
         // Common quantiles
         let q95 = Normal::quantile(0.95).unwrap();
+        eprintln!("q95 = {}", q95);
         assert!((q95 - 1.6448536269514722).abs() < 1e-6);
 
         let q975 = Normal::quantile(0.975).unwrap();
+        eprintln!("q975 = {}", q975);
         assert!((q975 - 1.959963984540054).abs() < 1e-6);
 
         // Symmetry
         let q025 = Normal::quantile(0.025).unwrap();
+        eprintln!("q025 = {}", q025);
         assert!((q025 + q975).abs() < 1e-10);
     }
 

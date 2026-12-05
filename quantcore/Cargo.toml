@@ -25,6 +25,8 @@ statrs = "0.16"
 serde_json = "1.0"
 approx = "0.5"
 rand_distr = "0.4"
+rayon = "1.10"
+serde = { version = "1.0", features = ["derive"] }
 
 [features]
 default = ["std"]

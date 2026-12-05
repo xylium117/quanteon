@@ -2,6 +2,8 @@
 //!
 //! QData provides a unified, async interface for accessing market data from multiple
 //! providers with built-in validation, storage, and caching.
+
+#![allow(unused_crate_dependencies)]
 //!
 //! ## Features
 //!
