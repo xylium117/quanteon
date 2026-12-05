@@ -608,7 +608,11 @@ impl ADMMSolver {
         constraints: &[Constraint],
         n: usize,
     ) -> Result<(DMatrix<f64>, DVector<f64>, DVector<f64>), SolverError> {
-        let mut a_rows = Vec::new();
+        use nalgebra::{Const, Dyn, Matrix, VecStorage};
+
+        // Collect rows as row vectors (Matrix<f64, Const<1>, Dyn, _>)
+        let mut a_rows: Vec<Matrix<f64, Const<1>, Dyn, VecStorage<f64, Const<1>, Dyn>>> =
+            Vec::new();
         let mut l_vec = Vec::new();
         let mut u_vec = Vec::new();
 
@@ -635,14 +639,20 @@ impl ADMMSolver {
             if let Some(bc) = &c.box_constraints {
                 for i in 0..n {
                     if bc.lower[i] > -f64::INFINITY {
-                        let mut row = DMatrix::zeros(1, n);
+                        let mut row =
+                            Matrix::<f64, Const<1>, Dyn, VecStorage<f64, Const<1>, Dyn>>::zeros(
+                                1, n,
+                            );
                         row[(0, i)] = 1.0;
                         a_rows.push(row);
                         l_vec.push(bc.lower[i]);
                         u_vec.push(f64::INFINITY);
                     }
                     if bc.upper[i] < f64::INFINITY {
-                        let mut row = DMatrix::zeros(1, n);
+                        let mut row =
+                            Matrix::<f64, Const<1>, Dyn, VecStorage<f64, Const<1>, Dyn>>::zeros(
+                                1, n,
+                            );
                         row[(0, i)] = 1.0;
                         a_rows.push(row);
                         l_vec.push(-f64::INFINITY);
@@ -656,14 +666,8 @@ impl ADMMSolver {
             return Ok((DMatrix::zeros(0, n), DVector::zeros(0), DVector::zeros(0)));
         }
 
-        // Convert row vectors to owned matrices with consistent type
-        let mut owned_rows: Vec<DMatrix<f64>> = Vec::with_capacity(a_rows.len());
-        for row in a_rows {
-            // row is Matrix<f64, Const<1>, Dyn, _>, convert to DMatrix
-            owned_rows.push(DMatrix::from_row_slice(1, n, row.as_slice()));
-        }
-
-        let a = DMatrix::from_rows(&owned_rows);
+        // DMatrix::from_rows expects &[Matrix<_, Const<1>, Dyn, _>]
+        let a = DMatrix::from_rows(&a_rows);
         let l = DVector::from_vec(l_vec);
         let u = DVector::from_vec(u_vec);
 
