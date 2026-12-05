@@ -151,7 +151,8 @@ impl PolygonProvider {
         let price = data["p"].as_f64().unwrap_or(0.0);
         let size = data["s"].as_f64().unwrap_or(0.0);
         let timestamp_ns = data["t"].as_i64().unwrap_or(0);
-        let conditions = data["c"].as_array().unwrap_or(&vec![]);
+        let empty_vec = vec![];
+        let conditions = data["c"].as_array().unwrap_or(&empty_vec);
 
         // Determine direction from conditions or use unknown
         let direction = if conditions.iter().any(|c| c.as_str() == Some("B")) {
@@ -536,7 +537,8 @@ impl PolygonProvider {
         let price = data["p"].as_f64().unwrap_or(0.0);
         let size = data["s"].as_f64().unwrap_or(0.0);
         let timestamp_ns = data["t"].as_i64().unwrap_or(0);
-        let conditions = data["c"].as_array().unwrap_or(&vec![]);
+        let empty_vec = vec![];
+        let conditions = data["c"].as_array().unwrap_or(&empty_vec);
 
         let direction = if conditions.iter().any(|c| c.as_str() == Some("B")) {
             TradeDirection::Buy

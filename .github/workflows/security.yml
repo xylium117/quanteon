@@ -7,7 +7,7 @@ on:
     branches: [main, develop]
   workflow_dispatch:
   schedule:
-    - cron: '0 3 * * *'  # Daily at 3 AM
+    - cron: "0 3 * * *" # Daily at 3 AM
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -87,16 +87,16 @@ jobs:
         run: cargo install cargo-deny --locked
 
       - name: Check licenses
-        run: cargo deny check licenses --workspace --format json > deny-licenses.json || true
+        run: cargo deny check licenses --format json > deny-licenses.json || true
 
       - name: Check advisories
-        run: cargo deny check advisories --workspace --format json > deny-advisories.json || true
+        run: cargo deny check advisories --format json > deny-advisories.json || true
 
       - name: Check bans
-        run: cargo deny check bans --workspace --format json > deny-bans.json || true
+        run: cargo deny check bans --format json > deny-bans.json || true
 
       - name: Check sources
-        run: cargo deny check sources --workspace --format json > deny-sources.json || true
+        run: cargo deny check sources --format json > deny-sources.json || true
 
       - name: Upload deny results
         uses: actions/upload-artifact@v4
@@ -133,17 +133,17 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const alerts = await github.rest.dependabot.getDependabotAlerts({
+            const alerts = await github.paginate(github.rest.dependabot.getAlertsForRepo, {
               owner: context.repo.owner,
               repo: context.repo.repo,
               state: 'open',
               per_page: 100
             });
 
-            const critical = alerts.data.filter(a => a.security_advisory.severity === 'critical');
-            const high = alerts.data.filter(a => a.security_advisory.severity === 'high');
-            const medium = alerts.data.filter(a => a.security_advisory.severity === 'medium');
-            const low = alerts.data.filter(a => a.security_advisory.severity === 'low');
+            const critical = alerts.filter(a => a.security_advisory.severity === 'critical');
+            const high = alerts.filter(a => a.security_advisory.severity === 'high');
+            const medium = alerts.filter(a => a.security_advisory.severity === 'medium');
+            const low = alerts.filter(a => a.security_advisory.severity === 'low');
 
             console.log(`Critical: ${critical.length}`);
             console.log(`High: ${high.length}`);
@@ -170,9 +170,7 @@ jobs:
         uses: trufflesecurity/trufflehog@main
         with:
           path: ./
-          base: main
-          head: HEAD
-          extra_args: --fail --json
+          extra_args: --fail --json --no-update
 
   # Check for supply chain issues
   supply-chain:
@@ -200,11 +198,11 @@ jobs:
         run: cargo install cargo-deny --locked
 
       - name: Generate advisory database
-        run: cargo deny fetch --workspace
+        run: cargo deny fetch
 
       - name: Check for yanked crates
         run: |
-          cargo deny check yanked --workspace --format json > deny-yanked.json || true
+          cargo deny check yanked --format json > deny-yanked.json || true
 
           if [ -f deny-yanked.json ]; then
             YANKED=$(jq '.results[].violations | length // 0' deny-yanked.json 2>/dev/null || echo 0)
