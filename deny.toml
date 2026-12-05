@@ -35,32 +35,30 @@ allow-expression = [
 ]
 
 # Require all licenses to be explicitly allowed (no unknown licenses)
-# We set this to false to allow the allow-expression to handle complex cases
 unlicensed = "deny"
 confidence-threshold = 0.8
 
 [advisories]
 # Vulnerability database to use (default: RustSec)
-db = "rustsec"
-db-path = ""
+# db = "rustsec"  # Not needed, default is rustsec
 
 # Advisory exceptions - these are known issues that can't be easily fixed
-# Each exception requires a note explaining why it's acceptable
+# Each exception requires a reason explaining why it's acceptable
 ignore = [
     # idna 0.3.0 - RUSTSEC-2024-0421
     # Used by garde 0.6.1 which has strict version requirements
     # Upgrading garde would require significant API changes
-    { id = "RUSTSEC-2024-0421", note = "idna 0.3.0 via garde 0.6.1 - garde upgrade requires API migration" },
+    { id = "RUSTSEC-2024-0421", reason = "idna 0.3.0 via garde 0.6.1 - garde upgrade requires API migration" },
 
     # bincode 1.3.3 - RUSTSEC-2025-0141 (unmaintained)
     # bincode team has ceased development, but 1.3.3 is considered complete
     # Used by qexec for serialization; migration to postcard/rkyv is planned
-    { id = "RUSTSEC-2025-0141", note = "bincode 1.3.3 is considered complete by maintainers; migration planned" },
+    { id = "RUSTSEC-2025-0141", reason = "bincode 1.3.3 is considered complete by maintainers; migration planned" },
 
     # rustls-webpki 0.102.8 - RUSTSEC-2026-0049
     # Used by rustls 0.22.4 which has strict version requirements
     # Upgrading rustls would require significant API changes
-    { id = "RUSTSEC-2026-0049", note = "rustls-webpki 0.102.8 via rustls 0.22.4 - rustls upgrade requires API migration" },
+    { id = "RUSTSEC-2026-0049", reason = "rustls-webpki 0.102.8 via rustls 0.22.4 - rustls upgrade requires API migration" },
 
     # Additional advisories that may appear
     # heapless - RUSTSEC-2025-0091 (already in cargo-audit.toml)
@@ -75,83 +73,76 @@ severity = "medium"
 allow = []
 
 [bans]
-# Deny multiple versions of the same crate (default: true)
-multiple-versions = true
+# Deny multiple versions of the same crate (default: deny)
+multiple-versions = "deny"
 
 # Crates to allow multiple versions for
-allow-multiple-versions = [
-    "rand",
-    "rand_chacha",
-    "syn",
-    "quote",
-    "proc-macro2",
-    "unicode-ident",
-    "smallvec",
-    "bitflags",
-    "cfg-if",
-    "once_cell",
-    "serde",
-    "serde_json",
-    "tokio",
-    "tower",
-    "tower-service",
-    "tower-layer",
-    "http",
-    "http-body",
-    "bytes",
-    "futures-core",
-    "futures-util",
-    "pin-project-lite",
-    "pin-utils",
-    "mio",
-    "slab",
-    "parking_lot",
-    "parking_lot_core",
-    "lock_api",
-    "scopeguard",
-    "crossbeam-utils",
-    "crossbeam-channel",
-    "crossbeam-deque",
-    "crossbeam-epoch",
-    "hashbrown",
-    "indexmap",
-    "equivalent",
-    "ahash",
-    "ryu",
-    "itoa",
-    "memchr",
-    "simd-json",
-    "uuid",
-    "chrono",
-    "time",
-    "url",
-    "idna",
-    "percent-encoding",
-    "form_urlencoded",
-    "data-encoding",
-    "base64",
-    "hex",
-    "sha2",
-    "hmac",
-    "digest",
-    "generic-array",
-    "typenum",
-    "subtle",
-    "zeroize",
-    "aes",
-    "aes-gcm",
-    "cipher",
-    "block-buffer",
-    "crypto-common",
-    "ctr",
-    "ctr0",
-    "ctr1",
-    "ctr2",
-    "ctr3",
-    "ctr4",
-    "ctr5",
-    "ctr6",
-    "ctr7",
+# This goes under the 'allow' key with 'multiple-versions' capability
+allow = [
+    { name = "rand", multiple-versions = true },
+    { name = "rand_chacha", multiple-versions = true },
+    { name = "syn", multiple-versions = true },
+    { name = "quote", multiple-versions = true },
+    { name = "proc-macro2", multiple-versions = true },
+    { name = "unicode-ident", multiple-versions = true },
+    { name = "smallvec", multiple-versions = true },
+    { name = "bitflags", multiple-versions = true },
+    { name = "cfg-if", multiple-versions = true },
+    { name = "once_cell", multiple-versions = true },
+    { name = "serde", multiple-versions = true },
+    { name = "serde_json", multiple-versions = true },
+    { name = "tokio", multiple-versions = true },
+    { name = "tower", multiple-versions = true },
+    { name = "tower-service", multiple-versions = true },
+    { name = "tower-layer", multiple-versions = true },
+    { name = "http", multiple-versions = true },
+    { name = "http-body", multiple-versions = true },
+    { name = "bytes", multiple-versions = true },
+    { name = "futures-core", multiple-versions = true },
+    { name = "futures-util", multiple-versions = true },
+    { name = "pin-project-lite", multiple-versions = true },
+    { name = "pin-utils", multiple-versions = true },
+    { name = "mio", multiple-versions = true },
+    { name = "slab", multiple-versions = true },
+    { name = "parking_lot", multiple-versions = true },
+    { name = "parking_lot_core", multiple-versions = true },
+    { name = "lock_api", multiple-versions = true },
+    { name = "scopeguard", multiple-versions = true },
+    { name = "crossbeam-utils", multiple-versions = true },
+    { name = "crossbeam-channel", multiple-versions = true },
+    { name = "crossbeam-deque", multiple-versions = true },
+    { name = "crossbeam-epoch", multiple-versions = true },
+    { name = "hashbrown", multiple-versions = true },
+    { name = "indexmap", multiple-versions = true },
+    { name = "equivalent", multiple-versions = true },
+    { name = "ahash", multiple-versions = true },
+    { name = "ryu", multiple-versions = true },
+    { name = "itoa", multiple-versions = true },
+    { name = "memchr", multiple-versions = true },
+    { name = "simd-json", multiple-versions = true },
+    { name = "uuid", multiple-versions = true },
+    { name = "chrono", multiple-versions = true },
+    { name = "time", multiple-versions = true },
+    { name = "url", multiple-versions = true },
+    { name = "idna", multiple-versions = true },
+    { name = "percent-encoding", multiple-versions = true },
+    { name = "form_urlencoded", multiple-versions = true },
+    { name = "data-encoding", multiple-versions = true },
+    { name = "base64", multiple-versions = true },
+    { name = "hex", multiple-versions = true },
+    { name = "sha2", multiple-versions = true },
+    { name = "hmac", multiple-versions = true },
+    { name = "digest", multiple-versions = true },
+    { name = "generic-array", multiple-versions = true },
+    { name = "typenum", multiple-versions = true },
+    { name = "subtle", multiple-versions = true },
+    { name = "zeroize", multiple-versions = true },
+    { name = "aes", multiple-versions = true },
+    { name = "aes-gcm", multiple-versions = true },
+    { name = "cipher", multiple-versions = true },
+    { name = "block-buffer", multiple-versions = true },
+    { name = "crypto-common", multiple-versions = true },
+    { name = "ctr", multiple-versions = true },
 ]
 
 # Crates to deny entirely (replace with alternatives)
@@ -161,11 +152,7 @@ deny = [
 
 [sources]
 # Allow crates.io and git sources
-allow-unknown-registries = false
-allow-unknown-git = false
-
-# Specific registries to allow
-allow-registries = ["crates.io"]
-
-# Specific git sources to allow
+allow-registry = ["crates.io"]
 allow-git = []
+# Allow specific orgs on crates.io
+allow-org = []

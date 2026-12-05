@@ -247,13 +247,21 @@ impl TimeSeriesStorage for DuckDBStorage {
             .unwrap_or(None)
             .flatten();
 
-        let earliest_timestamp = earliest
-            .and_then(|ts| DateTime::parse_from_rfc3339(&ts).map(|dt| dt.with_timezone(&Utc)).ok());
+        let earliest_timestamp = earliest.and_then(|ts| {
+            DateTime::parse_from_rfc3339(&ts)
+                .map(|dt| dt.with_timezone(&Utc))
+                .ok()
+        });
 
-        let latest_timestamp = latest
-            .and_then(|ts| DateTime::parse_from_rfc3339(&ts).map(|dt| dt.with_timezone(&Utc)).ok());
+        let latest_timestamp = latest.and_then(|ts| {
+            DateTime::parse_from_rfc3339(&ts)
+                .map(|dt| dt.with_timezone(&Utc))
+                .ok()
+        });
 
-        let size_bytes = std::fs::metadata(&self.db_path).map(|m| m.len()).unwrap_or(0);
+        let size_bytes = std::fs::metadata(&self.db_path)
+            .map(|m| m.len())
+            .unwrap_or(0);
 
         Ok(StorageStats {
             total_bars,
