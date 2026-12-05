@@ -42,7 +42,7 @@ jobs:
         run: cargo install cargo-audit --locked
 
       - name: Run security audit
-        run: cargo audit --workspace --json > audit-results.json || true
+        run: cargo audit --json > audit-results.json || true
 
       - name: Upload audit results
         uses: actions/upload-artifact@v4
@@ -87,16 +87,16 @@ jobs:
         run: cargo install cargo-deny --locked
 
       - name: Check licenses
-        run: cargo deny check licenses --format json > deny-licenses.json || true
+        run: cargo deny check licenses > deny-licenses.json || true
 
       - name: Check advisories
-        run: cargo deny check advisories --format json > deny-advisories.json || true
+        run: cargo deny check advisories > deny-advisories.json || true
 
       - name: Check bans
-        run: cargo deny check bans --format json > deny-bans.json || true
+        run: cargo deny check bans > deny-bans.json || true
 
       - name: Check sources
-        run: cargo deny check sources --format json > deny-sources.json || true
+        run: cargo deny check sources > deny-sources.json || true
 
       - name: Upload deny results
         uses: actions/upload-artifact@v4
@@ -140,10 +140,13 @@ jobs:
               per_page: 100
             });
 
-            const critical = alerts.filter(a => a.security_advisory.severity === 'critical');
-            const high = alerts.filter(a => a.security_advisory.severity === 'high');
-            const medium = alerts.filter(a => a.security_advisory.severity === 'medium');
-            const low = alerts.filter(a => a.security_advisory.severity === 'low');
+            // Filter alerts that have security_advisory
+            const alertsWithAdvisory = alerts.filter(a => a.security_advisory);
+
+            const critical = alertsWithAdvisory.filter(a => a.security_advisory.severity === 'critical');
+            const high = alertsWithAdvisory.filter(a => a.security_advisory.severity === 'high');
+            const medium = alertsWithAdvisory.filter(a => a.security_advisory.severity === 'medium');
+            const low = alertsWithAdvisory.filter(a => a.security_advisory.severity === 'low');
 
             console.log(`Critical: ${critical.length}`);
             console.log(`High: ${high.length}`);
@@ -202,7 +205,7 @@ jobs:
 
       - name: Check for yanked crates
         run: |
-          cargo deny check yanked --format json > deny-yanked.json || true
+          cargo deny check yanked > deny-yanked.json || true
 
           if [ -f deny-yanked.json ]; then
             YANKED=$(jq '.results[].violations | length // 0' deny-yanked.json 2>/dev/null || echo 0)

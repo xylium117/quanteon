@@ -281,7 +281,7 @@ impl DataProvider for AlphaVantageProvider {
             .query(&params)
             .send()
             .await
-            .map_err(|e| DataError::from(e))?;
+            .map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
@@ -291,7 +291,7 @@ impl DataProvider for AlphaVantageProvider {
             ));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
 
         // Check for error messages
         if let Some(error) = data["Error Message"].as_str() {
@@ -326,7 +326,7 @@ impl DataProvider for AlphaVantageProvider {
             .query(&params)
             .send()
             .await
-            .map_err(|e| DataError::from(e))?;
+            .map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
@@ -336,7 +336,7 @@ impl DataProvider for AlphaVantageProvider {
             ));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
 
         if let Some(error) = data["Error Message"].as_str() {
             return Err(DataError::provider("alpha_vantage", error));
@@ -371,7 +371,7 @@ impl DataProvider for AlphaVantageProvider {
             .query(&params)
             .send()
             .await
-            .map_err(|e| DataError::from(e))?;
+            .map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
@@ -381,7 +381,7 @@ impl DataProvider for AlphaVantageProvider {
             ));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
 
         let matches = data["bestMatches"]
             .as_array()

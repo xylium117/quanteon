@@ -249,7 +249,7 @@ impl DataProvider for TwelveDataProvider {
             .query(&params)
             .send()
             .await
-            .map_err(|e| DataError::from(e))?;
+            .map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
@@ -260,7 +260,7 @@ impl DataProvider for TwelveDataProvider {
             ));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
 
         // Check for error messages
         if let Some(code) = data["code"].as_u64() {
@@ -296,7 +296,7 @@ impl DataProvider for TwelveDataProvider {
             .query(&params)
             .send()
             .await
-            .map_err(|e| DataError::from(e))?;
+            .map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
@@ -306,7 +306,7 @@ impl DataProvider for TwelveDataProvider {
             ));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
 
         if let Some(code) = data["code"].as_u64() {
             if code != 200 {
@@ -338,7 +338,7 @@ impl DataProvider for TwelveDataProvider {
             .query(&params)
             .send()
             .await
-            .map_err(|e| DataError::from(e))?;
+            .map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
@@ -348,7 +348,7 @@ impl DataProvider for TwelveDataProvider {
             ));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
 
         let matches = data["data"]
             .as_array()

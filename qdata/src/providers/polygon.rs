@@ -5,7 +5,7 @@ use std::pin::Pin;
 use std::time::Duration;
 
 use async_trait::async_trait;
-use chrono::{DateTime, TimeZone, Utc};
+use chrono::{DateTime, Utc};
 use futures::{Stream, StreamExt};
 use reqwest::{
     header::{HeaderMap, HeaderValue, USER_AGENT},
@@ -176,6 +176,7 @@ impl PolygonProvider {
     }
 
     /// Parse Polygon order book.
+    #[allow(dead_code)]
     fn parse_order_book(&self, symbol: &str, data: &Value) -> Result<OrderBook> {
         let bids = data["bids"]
             .as_array()
@@ -289,7 +290,7 @@ impl DataProvider for PolygonProvider {
             .query(&params)
             .send()
             .await
-            .map_err(|e| DataError::from(e))?;
+            .map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
@@ -300,7 +301,7 @@ impl DataProvider for PolygonProvider {
             ));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
 
         if let Some(error) = data["error"].as_str() {
             return Err(DataError::provider("polygon", error));
@@ -329,7 +330,7 @@ impl DataProvider for PolygonProvider {
             .get(&url)
             .send()
             .await
-            .map_err(|e| DataError::from(e))?;
+            .map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
@@ -339,7 +340,7 @@ impl DataProvider for PolygonProvider {
             ));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
 
         if let Some(error) = data["error"].as_str() {
             return Err(DataError::provider("polygon", error));
@@ -362,7 +363,7 @@ impl DataProvider for PolygonProvider {
             .query(&params)
             .send()
             .await
-            .map_err(|e| DataError::from(e))?;
+            .map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
@@ -372,7 +373,7 @@ impl DataProvider for PolygonProvider {
             ));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
 
         if let Some(error) = data["error"].as_str() {
             return Err(DataError::provider("polygon", error));
@@ -409,7 +410,7 @@ impl DataProvider for PolygonProvider {
             .query(&params)
             .send()
             .await
-            .map_err(|e| DataError::from(e))?;
+            .map_err(DataError::from)?;
         let status = response.status();
 
         if !status.is_success() {
@@ -419,7 +420,7 @@ impl DataProvider for PolygonProvider {
             ));
         }
 
-        let data: Value = response.json().await.map_err(|e| DataError::from(e))?;
+        let data: Value = response.json().await.map_err(DataError::from)?;
 
         if let Some(error) = data["error"].as_str() {
             return Err(DataError::provider("polygon", error));

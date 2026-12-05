@@ -16,7 +16,7 @@ use arrow::record_batch::RecordBatch;
 #[cfg(feature = "storage-parquet")]
 use async_trait::async_trait;
 #[cfg(feature = "storage-parquet")]
-use chrono::{DateTime, TimeZone, Utc};
+use chrono::{DateTime, Utc};
 #[cfg(feature = "storage-parquet")]
 use object_store::{local::LocalFileSystem, ObjectStore};
 #[cfg(feature = "storage-parquet")]
@@ -42,8 +42,10 @@ use crate::types::{Bar, OrderBook, Quote, SymbolInfo, Tick, TimeRange, Timeframe
 #[cfg(feature = "storage-parquet")]
 /// Parquet file storage implementation.
 pub struct ParquetStorage {
+    #[allow(dead_code)]
     config: StorageConfig,
     base_path: PathBuf,
+    #[allow(dead_code)]
     store: Arc<dyn ObjectStore>,
     schema: Arc<Schema>,
 }
@@ -200,7 +202,7 @@ impl ParquetStorage {
 
         let props = WriterProperties::builder()
             .set_compression(compression)
-            .set_max_row_group_bytes(Some(self.config.max_rows_per_partition as usize))
+            .set_max_row_group_bytes(Some(self.config.max_rows_per_partition))
             .build();
 
         // Convert tokio file to std file for ArrowWriter (needs std::io::Write)
@@ -646,7 +648,7 @@ impl ParquetStorage {
 mod tests {
     use super::*;
     use crate::types::{Bar, Price, Timeframe, Volume};
-    use chrono::{Duration, TimeZone, Utc};
+    use chrono::{Duration, Utc};
     use tempfile::tempdir;
 
     fn create_test_bar(symbol: &str, timestamp: DateTime<Utc>, close: f64) -> Bar {

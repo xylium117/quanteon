@@ -29,6 +29,7 @@ use crate::types::{Bar, OrderBook, Quote, SymbolInfo, Tick, TimeRange, Timeframe
 #[cfg(feature = "storage-duckdb")]
 /// DuckDB storage implementation.
 pub struct DuckDBStorage {
+    #[allow(dead_code)]
     config: StorageConfig,
     db_path: PathBuf,
     conn: Arc<Mutex<Connection>>,
