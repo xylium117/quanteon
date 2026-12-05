@@ -39,9 +39,6 @@ unlicensed = "deny"
 confidence-threshold = 0.8
 
 [advisories]
-# Vulnerability database to use (default: RustSec)
-# db = "rustsec"  # Not needed, default is rustsec
-
 # Advisory exceptions - these are known issues that can't be easily fixed
 # Each exception requires a reason explaining why it's acceptable
 ignore = [
@@ -59,10 +56,6 @@ ignore = [
     # Used by rustls 0.22.4 which has strict version requirements
     # Upgrading rustls would require significant API changes
     { id = "RUSTSEC-2026-0049", reason = "rustls-webpki 0.102.8 via rustls 0.22.4 - rustls upgrade requires API migration" },
-
-    # Additional advisories that may appear
-    # heapless - RUSTSEC-2025-0091 (already in cargo-audit.toml)
-    # pin-project-lite - RUSTSEC-2026-0011 (already in cargo-audit.toml)
 ]
 
 # Severity levels to deny (warn will just warn, deny will fail)
@@ -77,72 +70,72 @@ allow = []
 multiple-versions = "deny"
 
 # Crates to allow multiple versions for
-# This goes under the 'allow' key with 'multiple-versions' capability
+# Each entry requires a name and reason when using table format
 allow = [
-    { name = "rand", multiple-versions = true },
-    { name = "rand_chacha", multiple-versions = true },
-    { name = "syn", multiple-versions = true },
-    { name = "quote", multiple-versions = true },
-    { name = "proc-macro2", multiple-versions = true },
-    { name = "unicode-ident", multiple-versions = true },
-    { name = "smallvec", multiple-versions = true },
-    { name = "bitflags", multiple-versions = true },
-    { name = "cfg-if", multiple-versions = true },
-    { name = "once_cell", multiple-versions = true },
-    { name = "serde", multiple-versions = true },
-    { name = "serde_json", multiple-versions = true },
-    { name = "tokio", multiple-versions = true },
-    { name = "tower", multiple-versions = true },
-    { name = "tower-service", multiple-versions = true },
-    { name = "tower-layer", multiple-versions = true },
-    { name = "http", multiple-versions = true },
-    { name = "http-body", multiple-versions = true },
-    { name = "bytes", multiple-versions = true },
-    { name = "futures-core", multiple-versions = true },
-    { name = "futures-util", multiple-versions = true },
-    { name = "pin-project-lite", multiple-versions = true },
-    { name = "pin-utils", multiple-versions = true },
-    { name = "mio", multiple-versions = true },
-    { name = "slab", multiple-versions = true },
-    { name = "parking_lot", multiple-versions = true },
-    { name = "parking_lot_core", multiple-versions = true },
-    { name = "lock_api", multiple-versions = true },
-    { name = "scopeguard", multiple-versions = true },
-    { name = "crossbeam-utils", multiple-versions = true },
-    { name = "crossbeam-channel", multiple-versions = true },
-    { name = "crossbeam-deque", multiple-versions = true },
-    { name = "crossbeam-epoch", multiple-versions = true },
-    { name = "hashbrown", multiple-versions = true },
-    { name = "indexmap", multiple-versions = true },
-    { name = "equivalent", multiple-versions = true },
-    { name = "ahash", multiple-versions = true },
-    { name = "ryu", multiple-versions = true },
-    { name = "itoa", multiple-versions = true },
-    { name = "memchr", multiple-versions = true },
-    { name = "simd-json", multiple-versions = true },
-    { name = "uuid", multiple-versions = true },
-    { name = "chrono", multiple-versions = true },
-    { name = "time", multiple-versions = true },
-    { name = "url", multiple-versions = true },
-    { name = "idna", multiple-versions = true },
-    { name = "percent-encoding", multiple-versions = true },
-    { name = "form_urlencoded", multiple-versions = true },
-    { name = "data-encoding", multiple-versions = true },
-    { name = "base64", multiple-versions = true },
-    { name = "hex", multiple-versions = true },
-    { name = "sha2", multiple-versions = true },
-    { name = "hmac", multiple-versions = true },
-    { name = "digest", multiple-versions = true },
-    { name = "generic-array", multiple-versions = true },
-    { name = "typenum", multiple-versions = true },
-    { name = "subtle", multiple-versions = true },
-    { name = "zeroize", multiple-versions = true },
-    { name = "aes", multiple-versions = true },
-    { name = "aes-gcm", multiple-versions = true },
-    { name = "cipher", multiple-versions = true },
-    { name = "block-buffer", multiple-versions = true },
-    { name = "crypto-common", multiple-versions = true },
-    { name = "ctr", multiple-versions = true },
+    { name = "rand", reason = "Common transitive dependency" },
+    { name = "rand_chacha", reason = "Common transitive dependency" },
+    { name = "syn", reason = "Common transitive dependency" },
+    { name = "quote", reason = "Common transitive dependency" },
+    { name = "proc-macro2", reason = "Common transitive dependency" },
+    { name = "unicode-ident", reason = "Common transitive dependency" },
+    { name = "smallvec", reason = "Common transitive dependency" },
+    { name = "bitflags", reason = "Common transitive dependency" },
+    { name = "cfg-if", reason = "Common transitive dependency" },
+    { name = "once_cell", reason = "Common transitive dependency" },
+    { name = "serde", reason = "Common transitive dependency" },
+    { name = "serde_json", reason = "Common transitive dependency" },
+    { name = "tokio", reason = "Common transitive dependency" },
+    { name = "tower", reason = "Common transitive dependency" },
+    { name = "tower-service", reason = "Common transitive dependency" },
+    { name = "tower-layer", reason = "Common transitive dependency" },
+    { name = "http", reason = "Common transitive dependency" },
+    { name = "http-body", reason = "Common transitive dependency" },
+    { name = "bytes", reason = "Common transitive dependency" },
+    { name = "futures-core", reason = "Common transitive dependency" },
+    { name = "futures-util", reason = "Common transitive dependency" },
+    { name = "pin-project-lite", reason = "Common transitive dependency" },
+    { name = "pin-utils", reason = "Common transitive dependency" },
+    { name = "mio", reason = "Common transitive dependency" },
+    { name = "slab", reason = "Common transitive dependency" },
+    { name = "parking_lot", reason = "Common transitive dependency" },
+    { name = "parking_lot_core", reason = "Common transitive dependency" },
+    { name = "lock_api", reason = "Common transitive dependency" },
+    { name = "scopeguard", reason = "Common transitive dependency" },
+    { name = "crossbeam-utils", reason = "Common transitive dependency" },
+    { name = "crossbeam-channel", reason = "Common transitive dependency" },
+    { name = "crossbeam-deque", reason = "Common transitive dependency" },
+    { name = "crossbeam-epoch", reason = "Common transitive dependency" },
+    { name = "hashbrown", reason = "Common transitive dependency" },
+    { name = "indexmap", reason = "Common transitive dependency" },
+    { name = "equivalent", reason = "Common transitive dependency" },
+    { name = "ahash", reason = "Common transitive dependency" },
+    { name = "ryu", reason = "Common transitive dependency" },
+    { name = "itoa", reason = "Common transitive dependency" },
+    { name = "memchr", reason = "Common transitive dependency" },
+    { name = "simd-json", reason = "Common transitive dependency" },
+    { name = "uuid", reason = "Common transitive dependency" },
+    { name = "chrono", reason = "Common transitive dependency" },
+    { name = "time", reason = "Common transitive dependency" },
+    { name = "url", reason = "Common transitive dependency" },
+    { name = "idna", reason = "Common transitive dependency" },
+    { name = "percent-encoding", reason = "Common transitive dependency" },
+    { name = "form_urlencoded", reason = "Common transitive dependency" },
+    { name = "data-encoding", reason = "Common transitive dependency" },
+    { name = "base64", reason = "Common transitive dependency" },
+    { name = "hex", reason = "Common transitive dependency" },
+    { name = "sha2", reason = "Common transitive dependency" },
+    { name = "hmac", reason = "Common transitive dependency" },
+    { name = "digest", reason = "Common transitive dependency" },
+    { name = "generic-array", reason = "Common transitive dependency" },
+    { name = "typenum", reason = "Common transitive dependency" },
+    { name = "subtle", reason = "Common transitive dependency" },
+    { name = "zeroize", reason = "Common transitive dependency" },
+    { name = "aes", reason = "Common transitive dependency" },
+    { name = "aes-gcm", reason = "Common transitive dependency" },
+    { name = "cipher", reason = "Common transitive dependency" },
+    { name = "block-buffer", reason = "Common transitive dependency" },
+    { name = "crypto-common", reason = "Common transitive dependency" },
+    { name = "ctr", reason = "Common transitive dependency" },
 ]
 
 # Crates to deny entirely (replace with alternatives)
@@ -151,8 +144,11 @@ deny = [
 ]
 
 [sources]
-# Allow crates.io and git sources
+# Allow crates.io registry
 allow-registry = ["crates.io"]
+
+# Allow specific git sources (empty for now)
 allow-git = []
-# Allow specific orgs on crates.io
+
+# Allow specific orgs on crates.io (empty for now)
 allow-org = []
