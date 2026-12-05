@@ -16,7 +16,7 @@ use arrow::record_batch::RecordBatch;
 #[cfg(feature = "storage-parquet")]
 use async_trait::async_trait;
 #[cfg(feature = "storage-parquet")]
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeZone, Utc};
 #[cfg(feature = "storage-parquet")]
 use object_store::{local::LocalFileSystem, ObjectStore};
 #[cfg(feature = "storage-parquet")]
