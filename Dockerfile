@@ -1,6 +1,6 @@
 # Multi-stage Dockerfile for Quanteon API
 # Build stage
-FROM rust:1.86-slim-bookworm AS builder
+FROM rust:1.89-slim-bookworm AS builder
 
 # Install build dependencies (including LAPACK/BLAS for nalgebra/lax used by qvizz)
 RUN apt-get update && apt-get install -y \
