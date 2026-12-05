@@ -162,9 +162,7 @@ impl PolygonProvider {
             TradeDirection::Unknown
         };
 
-        let timestamp = Utc
-            .timestamp_nanos_opt(timestamp_ns)
-            .unwrap_or_else(|| Utc::now());
+        let timestamp = Utc.timestamp_nanos(timestamp_ns);
 
         Ok(Tick::new(
             symbol.to_string(),
@@ -548,9 +546,7 @@ impl PolygonProvider {
             TradeDirection::Unknown
         };
 
-        let timestamp = Utc
-            .timestamp_nanos_opt(timestamp_ns)
-            .unwrap_or_else(|| Utc::now());
+        let timestamp = Utc.timestamp_nanos(timestamp_ns);
 
         Ok(Tick::new(
             symbol.to_string(),

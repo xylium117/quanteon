@@ -307,10 +307,7 @@ impl ParquetStorage {
 
             for i in 0..batch.num_rows() {
                 let timestamp_ns = timestamps.value(i);
-                let timestamp = match Utc.timestamp_nanos_opt(timestamp_ns).single() {
-                    Some(ts) => ts,
-                    None => continue, // Skip invalid timestamps
-                };
+                let timestamp = Utc.timestamp_nanos(timestamp_ns);
 
                 // Filter by time range
                 if let Some(r) = range {
