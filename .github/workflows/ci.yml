@@ -55,7 +55,10 @@ jobs:
 
       - name: Install cmake (Windows)
         if: runner.os == 'Windows'
-        run: choco install cmake --no-progress -y
+        run: |
+          choco install cmake --no-progress -y
+          echo "CMAKE_GENERATOR=Visual Studio 17 2022" >> $GITHUB_ENV
+          echo "CMAKE_GENERATOR_PLATFORM=x64" >> $GITHUB_ENV
 
       - name: Setup sccache
         uses: mozilla-actions/sccache-action@v0.0.5

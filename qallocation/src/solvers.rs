@@ -141,14 +141,15 @@ pub struct OSQPSolver {
 #[cfg(feature = "osqp")]
 impl OSQPSolver {
     pub fn new() -> Self {
-        let mut settings = Settings::default();
-        settings.set_verbose(false);
-        settings.set_eps_abs(1e-6);
-        settings.set_eps_rel(1e-6);
-        settings.set_max_iter(4000);
-        settings.set_polish(true);
-        settings.set_polish_refine_iter(3);
-        settings.set_adaptive_rho(true);
+        // osqp 1.0 Settings uses builder pattern
+        let settings = Settings::default()
+            .verbose(false)
+            .eps_abs(1e-6)
+            .eps_rel(1e-6)
+            .max_iter(4000)
+            .polishing(true)
+            .polish_refine_iter(3)
+            .adaptive_rho(true);
         Self { settings }
     }
 }
@@ -187,15 +188,18 @@ impl Solver for OSQPSolver {
         let (a, l, u) = self.build_constraints(constraints, n)?;
 
         // Create problem (osqp 1.0 expects 6 args: P, q, A, l, u, settings)
+        // P must be upper triangular, A is general
         let mut prob = Problem::new(p, q, a, l, u, &self.settings)
             .map_err(|e| SolverError::ProblemConstructionFailed(e.to_string()))?;
 
-        // Update settings for this solve
-        let mut settings = self.settings.clone();
-        settings.set_verbose(config.verbose);
-        settings.set_max_iter(config.max_iter as i32);
-        settings.set_eps_abs(config.tolerance);
-        settings.set_eps_rel(config.tolerance);
+        // Update settings for this solve using builder pattern
+        let settings = self
+            .settings
+            .clone()
+            .verbose(config.verbose)
+            .max_iter(config.max_iter as u32)
+            .eps_abs(config.tolerance)
+            .eps_rel(config.tolerance);
 
         // Warm start
         if config.warm_start {
@@ -205,23 +209,16 @@ impl Solver for OSQPSolver {
         }
 
         // Solve
-        let result = prob.solve(&settings);
+        let result = prob.solve();
         let solve_time = start_time.elapsed().as_secs_f64() * 1000.0;
 
         // Extract solution
         match result {
-            Ok(solution) => {
-                let x = solution.x();
+            osqp::Status::Solved(solution) => {
+                let x = solution
+                    .x()
+                    .ok_or(SolverError::SolveFailed("no solution".into()))?;
                 let weights = DVector::from_vec(x.to_vec());
-
-                let status = match solution.info().status() {
-                    osqp::Status::Solved(_) => SolverStatus::Optimal,
-                    osqp::Status::SolvedInaccurate(_) => SolverStatus::Suboptimal,
-                    osqp::Status::PrimalInfeasible(_) => SolverStatus::Infeasible,
-                    osqp::Status::DualInfeasible(_) => SolverStatus::Unbounded,
-                    osqp::Status::MaxIterationsReached(_) => SolverStatus::MaxIterations,
-                    _ => SolverStatus::NumericalError,
-                };
 
                 let obj_val = 0.5 * weights.dot(&(covariance * &weights)) + q.dot(&weights);
 
@@ -232,18 +229,102 @@ impl Solver for OSQPSolver {
                     problem_id: uuid::Uuid::new_v4().to_string(),
                     weights,
                     objective_value: obj_val,
-                    status,
-                    iterations: solution.info().iter() as usize,
+                    status: SolverStatus::Optimal,
+                    iterations: result.iter() as usize,
                     solve_time_ms: solve_time,
                     constraint_violations: violations,
                     lagrange_multipliers_equality: None,
                     lagrange_multipliers_inequality: None,
                     diagnostics: None,
-                    is_optimal: status == SolverStatus::Optimal,
+                    is_optimal: true,
                     optimality_gap: None,
                 })
             }
-            Err(e) => Err(SolverError::SolveFailed(e.to_string())),
+            osqp::Status::SolvedInaccurate(solution) => {
+                let x = solution
+                    .x()
+                    .ok_or(SolverError::SolveFailed("no solution".into()))?;
+                let weights = DVector::from_vec(x.to_vec());
+                let obj_val = 0.5 * weights.dot(&(covariance * &weights)) + q.dot(&weights);
+                let violations = self.compute_violations(&weights, constraints);
+
+                Ok(OptimizationSolution {
+                    problem_id: uuid::Uuid::new_v4().to_string(),
+                    weights,
+                    objective_value: obj_val,
+                    status: SolverStatus::Suboptimal,
+                    iterations: result.iter() as usize,
+                    solve_time_ms: solve_time,
+                    constraint_violations: violations,
+                    lagrange_multipliers_equality: None,
+                    lagrange_multipliers_inequality: None,
+                    diagnostics: None,
+                    is_optimal: false,
+                    optimality_gap: None,
+                })
+            }
+            osqp::Status::MaxIterationsReached(solution) => {
+                let x = solution
+                    .x()
+                    .ok_or(SolverError::SolveFailed("no solution".into()))?;
+                let weights = DVector::from_vec(x.to_vec());
+                let obj_val = 0.5 * weights.dot(&(covariance * &weights)) + q.dot(&weights);
+                let violations = self.compute_violations(&weights, constraints);
+
+                Ok(OptimizationSolution {
+                    problem_id: uuid::Uuid::new_v4().to_string(),
+                    weights,
+                    objective_value: obj_val,
+                    status: SolverStatus::MaxIterations,
+                    iterations: result.iter() as usize,
+                    solve_time_ms: solve_time,
+                    constraint_violations: violations,
+                    lagrange_multipliers_equality: None,
+                    lagrange_multipliers_inequality: None,
+                    diagnostics: None,
+                    is_optimal: false,
+                    optimality_gap: None,
+                })
+            }
+            osqp::Status::PrimalInfeasible(_) => {
+                Err(SolverError::SolveFailed("Primal infeasible".into()))
+            }
+            osqp::Status::PrimalInfeasibleInaccurate(_) => Err(SolverError::SolveFailed(
+                "Primal infeasible (inaccurate)".into(),
+            )),
+            osqp::Status::DualInfeasible(_) => {
+                Err(SolverError::SolveFailed("Dual infeasible".into()))
+            }
+            osqp::Status::DualInfeasibleInaccurate(_) => Err(SolverError::SolveFailed(
+                "Dual infeasible (inaccurate)".into(),
+            )),
+            osqp::Status::NonConvex(_) => {
+                Err(SolverError::SolveFailed("Non-convex problem".into()))
+            }
+            osqp::Status::TimeLimitReached(solution) => {
+                let x = solution
+                    .x()
+                    .ok_or(SolverError::SolveFailed("no solution".into()))?;
+                let weights = DVector::from_vec(x.to_vec());
+                let obj_val = 0.5 * weights.dot(&(covariance * &weights)) + q.dot(&weights);
+                let violations = self.compute_violations(&weights, constraints);
+
+                Ok(OptimizationSolution {
+                    problem_id: uuid::Uuid::new_v4().to_string(),
+                    weights,
+                    objective_value: obj_val,
+                    status: SolverStatus::MaxIterations,
+                    iterations: result.iter() as usize,
+                    solve_time_ms: solve_time,
+                    constraint_violations: violations,
+                    lagrange_multipliers_equality: None,
+                    lagrange_multipliers_inequality: None,
+                    diagnostics: None,
+                    is_optimal: false,
+                    optimality_gap: None,
+                })
+            }
+            _ => Err(SolverError::SolveFailed("Unknown solver status".into())),
         }
     }
 
