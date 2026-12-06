@@ -188,9 +188,16 @@ impl Solver for OSQPSolver {
         let (a, l, u) = self.build_constraints(constraints, n)?;
 
         // Create problem (osqp 1.0 expects 6 args: P, q, A, l, u, settings)
-        // P must be upper triangular, A is general
-        let mut prob = Problem::new(p, q, a, l, u, &self.settings)
-            .map_err(|e| SolverError::ProblemConstructionFailed(e.to_string()))?;
+        // P must be upper triangular, A is general. l and u must be &[f64] slices
+        let mut prob = Problem::new(
+            p,
+            q.as_slice(),
+            a,
+            l.as_slice(),
+            u.as_slice(),
+            &self.settings,
+        )
+        .map_err(|e| SolverError::ProblemConstructionFailed(e.to_string()))?;
 
         // Update settings for this solve using builder pattern
         let settings = self
@@ -215,9 +222,7 @@ impl Solver for OSQPSolver {
         // Extract solution
         match result {
             osqp::Status::Solved(solution) => {
-                let x = solution
-                    .x()
-                    .ok_or(SolverError::SolveFailed("no solution".into()))?;
+                let x = solution.x();
                 let weights = DVector::from_vec(x.to_vec());
 
                 let obj_val = 0.5 * weights.dot(&(covariance * &weights)) + q.dot(&weights);
@@ -241,9 +246,7 @@ impl Solver for OSQPSolver {
                 })
             }
             osqp::Status::SolvedInaccurate(solution) => {
-                let x = solution
-                    .x()
-                    .ok_or(SolverError::SolveFailed("no solution".into()))?;
+                let x = solution.x();
                 let weights = DVector::from_vec(x.to_vec());
                 let obj_val = 0.5 * weights.dot(&(covariance * &weights)) + q.dot(&weights);
                 let violations = self.compute_violations(&weights, constraints);
@@ -264,9 +267,7 @@ impl Solver for OSQPSolver {
                 })
             }
             osqp::Status::MaxIterationsReached(solution) => {
-                let x = solution
-                    .x()
-                    .ok_or(SolverError::SolveFailed("no solution".into()))?;
+                let x = solution.x();
                 let weights = DVector::from_vec(x.to_vec());
                 let obj_val = 0.5 * weights.dot(&(covariance * &weights)) + q.dot(&weights);
                 let violations = self.compute_violations(&weights, constraints);
@@ -302,9 +303,7 @@ impl Solver for OSQPSolver {
                 Err(SolverError::SolveFailed("Non-convex problem".into()))
             }
             osqp::Status::TimeLimitReached(solution) => {
-                let x = solution
-                    .x()
-                    .ok_or(SolverError::SolveFailed("no solution".into()))?;
+                let x = solution.x();
                 let weights = DVector::from_vec(x.to_vec());
                 let obj_val = 0.5 * weights.dot(&(covariance * &weights)) + q.dot(&weights);
                 let violations = self.compute_violations(&weights, constraints);
@@ -391,8 +390,11 @@ impl OSQPSolver {
                 dense_values[j * n + i] = values[idx as usize];
             }
         }
-        CscMatrix::from_column_iter_dense(n, n, dense_values.into_iter())
-            .ok_or(SolverError::MatrixConstructionFailed)
+        Ok(CscMatrix::from_column_iter_dense(
+            n,
+            n,
+            dense_values.into_iter(),
+        ))
     }
 
     /// Convert general nalgebra DMatrix to osqp CscMatrix (full matrix for constraints A)
@@ -410,8 +412,11 @@ impl OSQPSolver {
                 }
             }
         }
-        CscMatrix::from_column_iter_dense(m, n, dense_values.into_iter())
-            .ok_or(SolverError::MatrixConstructionFailed)
+        Ok(CscMatrix::from_column_iter_dense(
+            m,
+            n,
+            dense_values.into_iter(),
+        ))
     }
 
     fn build_constraints(
@@ -446,8 +451,7 @@ impl OSQPSolver {
         let m = n_eq + n_ineq;
         if m == 0 {
             // No constraints - return empty (use from_column_iter_dense for osqp 1.0.1)
-            let empty_csc = CscMatrix::from_column_iter_dense(0, n, std::iter::empty::<f64>())
-                .ok_or(SolverError::MatrixConstructionFailed)?;
+            let empty_csc = CscMatrix::from_column_iter_dense(0, n, std::iter::empty::<f64>());
             return Ok((empty_csc, DVector::zeros(0), DVector::zeros(0)));
         }
 
