@@ -68,7 +68,7 @@ time = "0.3.54"
 rand_core = "0.9"
 # BLAS/LAPACK - use openblas-src with system feature (vcpkg on Windows, system packages on Linux/macOS)
 # This provides pre-built binaries and avoids compilation issues
-openblas-src = { version = "0.13", features = ["system"] }
+openblas-src = { version = "0.10", features = ["system"] }
 lapack-src = { version = "0.13", features = ["openblas"] }
 
 [workspace.lints]
