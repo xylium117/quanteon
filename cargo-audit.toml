@@ -6,7 +6,7 @@
 # Not applicable as we target 64-bit only
 advisory = "RUSTSEC-2024-0420"
 
-# RUSTSEC-20240357: tokio potential data race
+# RUSTSEC-2024-0357: tokio potential data race
 # Fixed in newer versions, but transitive deps may still have it
 advisory = "RUSTSEC-2024-0357"
 
@@ -14,8 +14,17 @@ advisory = "RUSTSEC-2024-0357"
 # Fixed in newer versions
 advisory = "RUSTSEC-2023-0071"
 
-# RUSTSEC-2023-0071: Other advisories that are fixed in newer transitive deps
-# We'll add more as needed based on audit output
+# RUSTSEC-2026-0574 through RUSTSEC-2026-0582: heapless 0.7.17 unsoundness issues
+# Transitive dependency, upgrade blocked by other crates
+advisory = "RUSTSEC-2026-0574"
+advisory = "RUSTSEC-2026-0575"
+advisory = "RUSTSEC-2026-0576"
+advisory = "RUSTSEC-2026-0577"
+advisory = "RUSTSEC-2026-0578"
+advisory = "RUSTSEC-2026-0579"
+advisory = "RUSTSEC-2026-0580"
+advisory = "RUSTSEC-2026-0581"
+advisory = "RUSTSEC-2026-0582"
 
 [output]
 # Output format (json, text, github)
