@@ -52,7 +52,7 @@ fn main() {
 
     fs::create_dir_all(build_dir).expect("failed to create OSQP build directory in `OUT_DIR`");
 
-    let mut cfg = Config::new(&src_dir)
+    let mut binding = Config::new(&src_dir)
         .define("OSQP_ENABLE_INTERRUPT", "OFF")
         .define("OSQP_USE_FLOAT", "OFF")
         .define("OSQP_USE_LONG", dlong_enabled)
@@ -66,6 +66,8 @@ fn main() {
         .define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY_MINSIZEREL", &build_dir)
         .define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELWITHDEBINFO", &build_dir)
         .build_target("osqpstatic");
+
+    let mut cfg = binding;
 
     // Fix for Visual Studio 2026 detection bug in cmake 0.1.28
     // Explicitly set generator to Visual Studio 17 2022 for MSVC targets
