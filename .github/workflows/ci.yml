@@ -58,15 +58,15 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake libopenblas-dev liblapack-dev
-          # Enable C++ exception handling and C++17 for libduckdb-sys (fmt library requires C++17)
-          echo "CXXFLAGS=/EHsc /std:c++17" >> $GITHUB_ENV
-          echo "CFLAGS=/EHsc" >> $GITHUB_ENV
+          # Enable C++17 for libduckdb-sys (fmt library requires C++17)
+          echo "CXXFLAGS=-std=c++17" >> $GITHUB_ENV
+          echo "CFLAGS=" >> $GITHUB_ENV
 
       - name: Install dependencies (macOS)
         if: runner.os == 'macOS'
         run: |
           brew install cmake openblas lapack gcc
-          # Enable C++ exception handling and C++17 for libduckdb-sys (fmt library requires C++17)
+          # Enable C++17 for libduckdb-sys (fmt library requires C++17)
           echo "CXXFLAGS=-std=c++17" >> $GITHUB_ENV
           echo "CFLAGS=" >> $GITHUB_ENV
 
