@@ -74,12 +74,11 @@ chacha20 = "0.9"
 time = "0.3.54"
 rand_core = "0.9"
 # Pin proc-macro-crate to 3.4.0 for Rust 1.75 MSRV compatibility (3.5.0+ requires Rust 1.82+ and pulls toml_edit 0.25+)
-proc_macro_crate = "=3.4"
-# Pin ar_archive_writer to 0.5.4 for Rust 1.75 MSRV compatibility (0.5.5+ requires edition2024)
-ar_archive_writer = "=0.5.4"
+proc-macro-crate = "=3.4"
 # Pin toml_edit to 0.22 for Rust 1.75 MSRV compatibility (0.25+ requires edition2024)
 toml_edit = "=0.22"
 # Pin psm to 0.1.31 for Rust 1.75 MSRV compatibility (0.1.32+ pulls ar_archive_writer 0.5.5+)
+# ar_archive_writer is patched via [patch.crates-io] to use edition 2021 (0.5.4 was yanked with edition 2024)
 psm = "=0.1.31"
 # BLAS/LAPACK - use openblas-src with system feature (vcpkg on Windows, system packages on Linux/macOS)
 # This provides pre-built binaries and avoids compilation issues
@@ -193,6 +192,13 @@ lapack-src = { workspace = true }
 futures = "0.3"
 bytes = "1.5"
 
+# Force pinned transitive dependencies for Rust 1.75 MSRV compatibility
+# These are not directly used but are pulled by other deps (e.g., proc-macro-crate -> ar_archive_writer, toml_edit)
+toml_edit = "=0.22"
+proc-macro-crate = "=3.4"
+psm = "=0.1.31"
+object = "=0.39"
+
 # Testing
 #[dev-dependencies]
 # tokio-test = "0.4"
@@ -215,4 +221,5 @@ workspace = true
 
 [patch.crates-io]
 osqp-sys = { path = "patches/osqp-sys-1.0.1" }
+ar_archive_writer = { path = "patches/ar_archive_writer-0.5.4" }
 

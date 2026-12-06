@@ -365,19 +365,19 @@ impl OSQPSolver {
     /// Convert nalgebra DMatrix to osqp CscMatrix (upper triangular only for symmetric P)
     fn dmatrix_to_csc_upper_tri(mat: &DMatrix<f64>) -> Result<CscMatrix<'static>, SolverError> {
         let n = mat.nrows();
-        // osqp expects upper triangular P matrix in CSC format
-        // from_column_iter takes an iterator yielding elements in column-major order
-        // We only include upper triangle elements (i <= j) for symmetric P
-        let mut elements = Vec::new();
+        // osqp expects upper triangular P matrix in CSC format.
+        // Use from_column_iter_dense with a dense column-major array where lower triangle is zero.
+        // nalgebra is column-major, so we can copy directly and zero out lower triangle.
+        let mut dense_values = vec![0.0; n * n];
         for j in 0..n {
             for i in 0..=j {
                 let val = mat[(i, j)];
                 if val.abs() > 1e-12 {
-                    elements.push(val);
+                    dense_values[j * n + i] = val;
                 }
             }
         }
-        Ok(CscMatrix::from_column_iter(n, n, elements))
+        Ok(CscMatrix::from_column_iter_dense(n, n, dense_values))
     }
 
     /// Convert general nalgebra DMatrix to osqp CscMatrix (full matrix for constraints A)
