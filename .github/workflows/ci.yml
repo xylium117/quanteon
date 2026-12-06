@@ -53,22 +53,11 @@ jobs:
           toolchain: ${{ matrix.rust }}
           components: rustfmt, clippy
 
-      - name: Install cmake and OpenBLAS via vcpkg (Windows)
+      - name: Install cmake (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           choco install cmake --no-progress -y
-          # Use pre-installed vcpkg to install OpenBLAS
-          $vcpkgRoot = "C:/vcpkg"
-          if (-not (Test-Path "$vcpkgRoot/vcpkg.exe")) {
-            git clone https://github.com/microsoft/vcpkg.git $vcpkgRoot
-            & "$vcpkgRoot/bootstrap-vcpkg.bat"
-          }
-          & "$vcpkgRoot/vcpkg" install openblas:x64-windows
-          $openblasDir = "$vcpkgRoot/installed/x64-windows"
-          "VCPKG_ROOT=$vcpkgRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          "OPENBLAS_DIR=$openblasDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          "LIB=$env:LIB;$openblasDir/lib" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "CMAKE_GENERATOR=Visual Studio 17 2022" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "CMAKE_GENERATOR_PLATFORM=x64" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           # Enable C++ exception handling and C++17 for libduckdb-sys (fmt library requires C++17)
@@ -108,10 +97,6 @@ jobs:
         shell: pwsh
         run: |
           if ("${{ runner.os }}" -eq "Windows") {
-            $env:OPENBLAS_DIR = "C:/OpenBLAS"
-            $extractedDir = Get-ChildItem -Path $env:OPENBLAS_DIR -Directory | Select-Object -First 1
-            if ($extractedDir) { $env:OPENBLAS_DIR = $extractedDir.FullName }
-            $env:LIB = "$env:LIB;$env:OPENBLAS_DIR/lib"
             $env:CMAKE_GENERATOR = "Visual Studio 17 2022"
             $env:CMAKE_GENERATOR_PLATFORM = "x64"
             $env:CXXFLAGS = "/EHsc /std:c++17"
