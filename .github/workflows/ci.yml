@@ -92,6 +92,10 @@ jobs:
           # Enable C++ exception handling and C++17 for libduckdb-sys (fmt library requires C++17)
           "CXXFLAGS=/EHsc /std:c++17" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "CFLAGS=/EHsc" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          # Link against vcpkg OpenBLAS and LAPACK for statrs/lax BLAS/LAPACK symbols
+          $libPath = "$openblasDir/lib"
+          $rustflags = "-L native=$libPath -l openblas -l lapack"
+          "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS=$rustflags" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Setup sccache
         uses: mozilla-actions/sccache-action@v0.0.5
@@ -112,15 +116,15 @@ jobs:
 
       - name: Configure features
         id: features
-        shell: pwsh
+        shell: bash
         run: |
-          if ("${{ matrix.features }}" -eq "default") {
-            "features=" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-          } elseif ("${{ matrix.features }}" -eq "full") {
-            "features=--all-features" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-          } else {
-            "features=--no-default-features" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
-          }
+          if [ "${{ matrix.features }}" = "default" ]; then
+            echo "features=" >> $GITHUB_OUTPUT
+          elif [ "${{ matrix.features }}" = "full" ]; then
+            echo "features=--all-features" >> $GITHUB_OUTPUT
+          else
+            echo "features=--no-default-features" >> $GITHUB_OUTPUT
+          fi
 
       - name: Build workspace
         shell: pwsh
@@ -174,7 +178,7 @@ jobs:
 
       - name: Check for broken links
         run: |
-          cargo install cargo-deadlinks --locked --version 0.7.0
+          cargo install cargo-deadlinks --locked --version 0.8.1
           cargo deadlinks
 
       - name: Upload documentation artifact
@@ -210,7 +214,7 @@ jobs:
         run: cargo install cargo-audit --locked
 
       - name: Run security audit
-        run: cargo audit
+        run: cargo audit --config cargo-audit.toml
 
       - name: Install cargo-deny
         run: cargo install cargo-deny --locked

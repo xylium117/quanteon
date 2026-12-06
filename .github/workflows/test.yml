@@ -109,6 +109,10 @@ jobs:
           # Enable C++ exception handling and C++17 for libduckdb-sys (fmt library requires C++17)
           "CXXFLAGS=/EHsc /std:c++17" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "CFLAGS=/EHsc" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          # Link against vcpkg OpenBLAS and LAPACK for statrs/lax BLAS/LAPACK symbols
+          $libPath = "$openblasDir/lib"
+          $rustflags = "-L native=$libPath -l openblas -l lapack"
+          "CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS=$rustflags" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Configure features
         id: features
