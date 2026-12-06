@@ -73,8 +73,9 @@ time = "0.3.54"
 rand_core = "0.9"
 # BLAS/LAPACK - use openblas-src with system feature (vcpkg on Windows, system packages on Linux/macOS)
 # This provides pre-built binaries and avoids compilation issues
-openblas-src = { version = "0.10", features = ["system"] }
-lapack-src = { version = "0.13", features = ["openblas"] }
+# Pin to exact versions for compatibility with "system" feature on Windows
+openblas-src = { version = "=0.10.0", features = ["system"] }
+lapack-src = { version = "=0.13.0", features = ["openblas"] }
 
 [workspace.lints]
 rust.unused_crate_dependencies = "warn"
