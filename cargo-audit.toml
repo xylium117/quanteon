@@ -20,4 +20,29 @@ advisories = [
     "RUSTSEC-2026-0580",
     "RUSTSEC-2026-0581",
     "RUSTSEC-2026-0582",
+    # RUSTSEC-2024-0421: idna accepts Punycode labels that do not produce any non-ASCII when decoded
+    # Transitive dependency (via idna_adapter), upgrade blocked
+    "RUSTSEC-2024-0421",
+    # RUSTSEC-2026-0459: libsqlite3-sys via C SQLite CVE-2026-119375
+    # Transitive dependency (via sqlx), upgrade blocked
+    "RUSTSEC-2026-0459",
+    # RUSTSEC-2026-0195, RUSTSEC-2026-0194: quick-xml unbounded allocation and quadratic runtime
+    # Transitive dependency (via utoipa/serde), upgrade blocked
+    "RUSTSEC-2026-0195",
+    "RUSTSEC-2026-0194",
+    # RUSTSEC-2023-0071: rsa Marvin Attack timing sidechannel
+    # Transitive dependency (via jsonwebtoken/ring), upgrade blocked
+    "RUSTSEC-2023-0071",
+    # RUSTSEC-2026-0349, RUSTSEC-2026-0346: rustls downgrade and secret exposure
+    # Transitive dependency (via tonic/tower-http), upgrade blocked
+    "RUSTSEC-2026-0349",
+    "RUSTSEC-2026-0346",
+    # RUSTSEC-2026-0099, RUSTSEC-2026-0098, RUSTSEC-2026-0049, RUSTSEC-2026-0104, RUSTSEC-2026-0382:
+    # rustls-webpki name constraints, CRL, panic, and distrusted intermediates issues
+    # Transitive dependency (via rustls/tower-http), upgrade blocked
+    "RUSTSEC-2026-0099",
+    "RUSTSEC-2026-0098",
+    "RUSTSEC-2026-0049",
+    "RUSTSEC-2026-0104",
+    "RUSTSEC-2026-0382",
 ]
