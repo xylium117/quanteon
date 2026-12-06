@@ -392,11 +392,7 @@ impl OSQPSolver {
                 dense_values[j * n + i] = values[idx as usize];
             }
         }
-        Ok(CscMatrix::from_column_iter_dense(
-            n,
-            n,
-            dense_values.into_iter(),
-        ))
+        Ok(CscMatrix::from_column_iter_dense(n, n, dense_values))
     }
 
     /// Convert general nalgebra DMatrix to osqp CscMatrix (full matrix for constraints A)
@@ -414,11 +410,7 @@ impl OSQPSolver {
                 }
             }
         }
-        Ok(CscMatrix::from_column_iter_dense(
-            m,
-            n,
-            dense_values.into_iter(),
-        ))
+        Ok(CscMatrix::from_column_iter_dense(m, n, dense_values))
     }
 
     fn build_constraints(
@@ -740,6 +732,7 @@ impl Solver for ADMMSolver {
 
 #[cfg(feature = "osqp")]
 impl ADMMSolver {
+    #[allow(clippy::type_complexity)]
     fn build_standard_constraints(
         &self,
         constraints: &[Constraint],
