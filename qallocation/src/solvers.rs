@@ -366,26 +366,18 @@ impl OSQPSolver {
     fn dmatrix_to_csc_upper_tri(mat: &DMatrix<f64>) -> Result<CscMatrix<'static>, SolverError> {
         let n = mat.nrows();
         // osqp expects upper triangular P matrix in CSC format
-        // Collect non-zero elements from upper triangle
-        let mut col_ptr = vec![0i32; n + 1];
-        let mut row_idx = Vec::new();
-        let mut values = Vec::new();
-
+        // from_column_iter takes an iterator yielding elements in column-major order
+        // We only include upper triangle elements (i <= j) for symmetric P
+        let mut elements = Vec::new();
         for j in 0..n {
-            col_ptr[j] = row_idx.len() as i32;
             for i in 0..=j {
                 let val = mat[(i, j)];
                 if val.abs() > 1e-12 {
-                    row_idx.push(i as i32);
-                    values.push(val);
+                    elements.push(val);
                 }
             }
         }
-        col_ptr[n] = row_idx.len() as i32;
-
-        // Use CscMatrix::new directly with CSC format data to ensure correct upper triangular structure
-        // from_column_iter_dense may not preserve the exact sparsity pattern
-        Ok(CscMatrix::new(n, n, col_ptr, row_idx, values))
+        Ok(CscMatrix::from_column_iter(n, n, elements))
     }
 
     /// Convert general nalgebra DMatrix to osqp CscMatrix (full matrix for constraints A)
