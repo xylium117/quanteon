@@ -163,7 +163,7 @@ impl PolygonProvider {
             TradeDirection::Unknown
         };
 
-        let timestamp = Utc.timestamp_nanos(timestamp_ns);
+        let timestamp = DateTime::from_timestamp_nanos(timestamp_ns);
 
         Ok(Tick::new(
             symbol.to_string(),
@@ -549,7 +549,7 @@ impl PolygonProvider {
             TradeDirection::Unknown
         };
 
-        let timestamp = Utc.timestamp_nanos(timestamp_ns);
+        let timestamp = DateTime::from_timestamp_nanos(timestamp_ns);
 
         Ok(Tick::new(
             symbol.to_string(),

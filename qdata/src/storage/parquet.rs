@@ -309,7 +309,7 @@ impl ParquetStorage {
 
             for i in 0..batch.num_rows() {
                 let timestamp_ns = timestamps.value(i);
-                let timestamp = Utc.timestamp_nanos(timestamp_ns);
+                let timestamp = DateTime::from_timestamp_nanos(timestamp_ns);
 
                 // Filter by time range
                 if let Some(r) = range {
