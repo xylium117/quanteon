@@ -74,7 +74,8 @@ rand_core = "0.9"
 # BLAS/LAPACK - use openblas-src with system feature (vcpkg on Windows, system packages on Linux/macOS)
 # This provides pre-built binaries and avoids compilation issues
 # Pin to exact versions for compatibility with "system" feature on Windows
-openblas-src = { version = "=0.10.0", features = ["system"] }
+# Note: openblas-src 0.10.0 is yanked, use 0.10.16
+openblas-src = { version = "=0.10.16", features = ["system"] }
 lapack-src = { version = "=0.13.0", features = ["openblas"] }
 
 [workspace.lints]
