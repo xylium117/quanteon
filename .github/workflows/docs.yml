@@ -51,7 +51,7 @@ jobs:
 
       - name: Check for broken links
         run: |
-          cargo install cargo-deadlinks --locked --version 0.7.0
+          cargo install cargo-deadlinks --locked --version 0.8.1
           cargo deadlinks
 
       - name: Generate README from docs
