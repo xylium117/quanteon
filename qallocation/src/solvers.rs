@@ -15,6 +15,8 @@ use osqp::{CscMatrix, Problem, Settings};
 use thiserror::Error;
 
 // Helper function to build standard constraint matrices (dense)
+// Used when "osqp" feature is disabled
+#[allow(dead_code)]
 #[allow(clippy::type_complexity)]
 fn build_constraint_matrices(
     constraints: &[Constraint],
