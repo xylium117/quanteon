@@ -49,6 +49,8 @@ indexmap = { version = "2.2", features = ["serde"] }
 chrono = { version = "0.4", features = ["serde"] }
 tracing = "0.1"
 rayon = "1.10"
+# Pin icu_provider for Rust 1.82 compatibility (2.4.0+ requires edition2024)
+icu_provider = "=2.3"
 arrow = { version = "60.0", default-features = false }
 parquet = { version = "60.0", default-features = false }
 lru = { version = "0.18" }
@@ -64,9 +66,9 @@ home = "0.5.11"
 chacha20 = "0.9"
 time = "0.3.54"
 rand_core = "0.9"
-# BLAS/LAPACK for Windows (provides bundled OpenBLAS)
-blas-src = { version = "0.13", features = ["openblas"] }
-lapack-src = { version = "0.13", features = ["openblas"] }
+# BLAS/LAPACK for Windows (provides bundled OpenBLAS via vcpkg)
+blas-src = { version = "0.13", features = ["openblas-system"] }
+lapack-src = { version = "0.13", features = ["openblas-system"] }
 
 [workspace.lints]
 rust.unused_crate_dependencies = "warn"

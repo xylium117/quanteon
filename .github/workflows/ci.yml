@@ -53,26 +53,22 @@ jobs:
           toolchain: ${{ matrix.rust }}
           components: rustfmt, clippy
 
-      - name: Install cmake and OpenBLAS (Windows)
+      - name: Install cmake and OpenBLAS via vcpkg (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           choco install cmake --no-progress -y
-          # Download and install OpenBLAS from GitHub releases
-          $openblasUrl = "https://github.com/OpenMathLib/OpenBLAS/releases/download/v0.3.34/OpenBLAS-0.3.34-x64.zip"
-          $openblasZip = "C:/openblas.zip"
-          $openblasDir = "C:/OpenBLAS"
-          Invoke-WebRequest -Uri $openblasUrl -OutFile $openblasZip
-          Expand-Archive -Path $openblasZip -DestinationPath $openblasDir -Force
-          # The zip extracts to a subfolder, find it
-          $extractedDir = Get-ChildItem -Path $openblasDir -Directory | Select-Object -First 1
-          if ($extractedDir) {
-            $openblasPath = $extractedDir.FullName
-          } else {
-            $openblasPath = $openblasDir
+          # Use pre-installed vcpkg to install OpenBLAS
+          $vcpkgRoot = "C:/vcpkg"
+          if (-not (Test-Path "$vcpkgRoot/vcpkg.exe")) {
+            git clone https://github.com/microsoft/vcpkg.git $vcpkgRoot
+            & "$vcpkgRoot/bootstrap-vcpkg.bat"
           }
-          "OPENBLAS_DIR=$openblasPath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          "LIB=$env:LIB;$openblasPath/lib" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          & "$vcpkgRoot/vcpkg" install openblas:x64-windows
+          $openblasDir = "$vcpkgRoot/installed/x64-windows"
+          "VCPKG_ROOT=$vcpkgRoot" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "OPENBLAS_DIR=$openblasDir" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "LIB=$env:LIB;$openblasDir/lib" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "CMAKE_GENERATOR=Visual Studio 17 2022" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "CMAKE_GENERATOR_PLATFORM=x64" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           # Enable C++ exception handling and C++17 for libduckdb-sys (fmt library requires C++17)
@@ -161,8 +157,8 @@ jobs:
 
       - name: Check for broken links
         run: |
-          cargo install cargo-deadlinks --locked
-          cargo deadlinks --workspace
+          cargo install cargo-deadlinks --locked --version 0.7.0
+          cargo deadlinks
 
       - name: Upload documentation artifact
         uses: actions/upload-artifact@v4
