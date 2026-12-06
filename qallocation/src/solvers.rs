@@ -383,16 +383,9 @@ impl OSQPSolver {
         }
         col_ptr[n] = row_idx.len() as i32;
 
-        // osqp 1.0.1: use from_column_iter_dense with column-major data
-        // We need to convert from CSC format to column-major dense
-        let mut dense_values = vec![0.0; n * n];
-        for j in 0..n {
-            for idx in col_ptr[j]..col_ptr[j + 1] {
-                let i = row_idx[idx as usize] as usize;
-                dense_values[j * n + i] = values[idx as usize];
-            }
-        }
-        Ok(CscMatrix::from_column_iter_dense(n, n, dense_values))
+        // Use CscMatrix::new directly with CSC format data to ensure correct upper triangular structure
+        // from_column_iter_dense may not preserve the exact sparsity pattern
+        Ok(CscMatrix::new(n, n, col_ptr, row_idx, values))
     }
 
     /// Convert general nalgebra DMatrix to osqp CscMatrix (full matrix for constraints A)

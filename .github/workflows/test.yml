@@ -72,6 +72,7 @@ jobs:
 
       - name: Configure features
         id: features
+        shell: bash
         run: |
           if [ "${{ matrix.features }}" = "default" ]; then
             echo "features=" >> $GITHUB_OUTPUT
@@ -82,7 +83,12 @@ jobs:
           fi
 
       - name: Install cargo-nextest
-        run: cargo install cargo-nextest --locked
+        run: |
+          if [ "${{ matrix.rust }}" = "1.75" ]; then
+            cargo install cargo-nextest --locked --version 0.9.85
+          else
+            cargo install cargo-nextest --locked
+          fi
 
       - name: Run unit tests
         run: cargo nextest run --workspace ${{ steps.features.outputs.features }} --lib --bins
@@ -248,7 +254,7 @@ jobs:
             ${{ runner.os }}-cargo-msrv-
 
       - name: Install cargo-nextest
-        run: cargo install cargo-nextest --locked
+        run: cargo install cargo-nextest --locked --version 0.9.85
 
       - name: Run tests with MSRV
         run: cargo nextest run --workspace --all-features
