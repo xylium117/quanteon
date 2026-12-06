@@ -59,6 +59,10 @@ object = "0.41"
 proptest = "1.0"
 criterion = "0.5"
 clap = { version = "4.5", features = ["derive", "env", "wrap_help", "color"] }
+# Pin clap sub-crates for Rust 1.75 MSRV compatibility (clap_lex 1.1+ requires edition2024)
+clap_lex = "=0.7"
+clap_derive = "=4.5"
+clap_builder = "=4.5"
 csv = "1.3"
 zeroize = "1.8"
 idna_adapter = "1.1"
