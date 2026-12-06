@@ -200,7 +200,7 @@ impl Solver for OSQPSolver {
         .map_err(|e| SolverError::ProblemConstructionFailed(e.to_string()))?;
 
         // Update settings for this solve using builder pattern
-        let settings = self
+        let _settings = self
             .settings
             .clone()
             .verbose(config.verbose)
@@ -221,7 +221,7 @@ impl Solver for OSQPSolver {
 
         // Extract solution
         match result {
-            osqp::Status::Solved(solution) => {
+            osqp::Status::Solved(ref solution) => {
                 let x = solution.x();
                 let weights = DVector::from_vec(x.to_vec());
 
@@ -245,7 +245,7 @@ impl Solver for OSQPSolver {
                     optimality_gap: None,
                 })
             }
-            osqp::Status::SolvedInaccurate(solution) => {
+            osqp::Status::SolvedInaccurate(ref solution) => {
                 let x = solution.x();
                 let weights = DVector::from_vec(x.to_vec());
                 let obj_val = 0.5 * weights.dot(&(covariance * &weights)) + q.dot(&weights);
@@ -266,7 +266,7 @@ impl Solver for OSQPSolver {
                     optimality_gap: None,
                 })
             }
-            osqp::Status::MaxIterationsReached(solution) => {
+            osqp::Status::MaxIterationsReached(ref solution) => {
                 let x = solution.x();
                 let weights = DVector::from_vec(x.to_vec());
                 let obj_val = 0.5 * weights.dot(&(covariance * &weights)) + q.dot(&weights);
@@ -302,7 +302,7 @@ impl Solver for OSQPSolver {
             osqp::Status::NonConvex(_) => {
                 Err(SolverError::SolveFailed("Non-convex problem".into()))
             }
-            osqp::Status::TimeLimitReached(solution) => {
+            osqp::Status::TimeLimitReached(ref solution) => {
                 let x = solution.x();
                 let weights = DVector::from_vec(x.to_vec());
                 let obj_val = 0.5 * weights.dot(&(covariance * &weights)) + q.dot(&weights);
@@ -361,7 +361,7 @@ impl Solver for OSQPSolver {
 #[cfg(feature = "osqp")]
 impl OSQPSolver {
     /// Convert nalgebra DMatrix to osqp CscMatrix (upper triangular only for symmetric P)
-    fn dmatrix_to_csc_upper_tri(mat: &DMatrix<f64>) -> Result<CscMatrix, SolverError> {
+    fn dmatrix_to_csc_upper_tri(mat: &DMatrix<f64>) -> Result<CscMatrix<'static>, SolverError> {
         let n = mat.nrows();
         // osqp expects upper triangular P matrix in CSC format
         // Collect non-zero elements from upper triangle
@@ -398,7 +398,7 @@ impl OSQPSolver {
     }
 
     /// Convert general nalgebra DMatrix to osqp CscMatrix (full matrix for constraints A)
-    fn dmatrix_to_csc_general(mat: &DMatrix<f64>) -> Result<CscMatrix, SolverError> {
+    fn dmatrix_to_csc_general(mat: &DMatrix<f64>) -> Result<CscMatrix<'static>, SolverError> {
         let m = mat.nrows();
         let n = mat.ncols();
         // osqp 1.0.1: use from_column_iter_dense with column-major data
@@ -423,7 +423,7 @@ impl OSQPSolver {
         &self,
         constraints: &[Constraint],
         n: usize,
-    ) -> Result<(CscMatrix, DVector<f64>, DVector<f64>), SolverError> {
+    ) -> Result<(CscMatrix<'static>, DVector<f64>, DVector<f64>), SolverError> {
         // Count constraints
         let mut n_eq = 0;
         let mut n_ineq = 0;
