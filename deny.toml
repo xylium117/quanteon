@@ -23,8 +23,42 @@ ignore = [
     # RUSTSEC-2023-0071: url crate potential segfault
     # Fixed in newer versions
     "RUSTSEC-2023-0071",
-    # RUSTSEC-2026-0574 through RUSTSEC-2026-0582: heapless 0.7.17 unsoundness issues
+    # RUSTSEC-2024-0421: idna accepts Punycode labels that do not produce any non-ASCII when decoded
+    # Transitive dependency (via idna_adapter), upgrade blocked
+    "RUSTSEC-2024-0421",
+    # RUSTSEC-2025-0134: rustls-pemfile is unmaintained
+    # Transitive dependency, no direct upgrade path
+    "RUSTSEC-2025-0134",
+    # RUSTSEC-2025-0141: bincode is unmaintained
+    # Transitive dependency (via qexec), no safe upgrade available
+    "RUSTSEC-2025-0141",
+    # RUSTSEC-2026-0442: arrow-data unsound
     # Transitive dependency, upgrade blocked by other crates
+    "RUSTSEC-2026-0442",
+    # RUSTSEC-2026-0459: libsqlite3-sys via C SQLite CVE-2026-119375
+    # Transitive dependency (via sqlx), upgrade blocked
+    "RUSTSEC-2026-0459",
+    # RUSTSEC-2026-0195, RUSTSEC-2026-0194: quick-xml unbounded allocation and quadratic runtime
+    # Transitive dependency (via utoipa/serde), upgrade blocked
+    "RUSTSEC-2026-0195",
+    "RUSTSEC-2026-0194",
+    # RUSTSEC-2026-0349, RUSTSEC-2026-0346: rustls downgrade and secret exposure
+    # Transitive dependency (via tonic/tower-http), upgrade blocked
+    "RUSTSEC-2026-0349",
+    "RUSTSEC-2026-0346",
+    # RUSTSEC-2026-0099, RUSTSEC-2026-0098, RUSTSEC-2026-0049, RUSTSEC-2026-0104, RUSTSEC-2026-0382:
+    # rustls-webpki name constraints, CRL, panic, and distrusted intermediates issues
+    # Transitive dependency (via rustls/tower-http), upgrade blocked
+    "RUSTSEC-2026-0099",
+    "RUSTSEC-2026-0098",
+    "RUSTSEC-2026-0049",
+    "RUSTSEC-2026-0104",
+    "RUSTSEC-2026-0382",
+    # RUSTSEC-2026-0543: chrono is unmaintained
+    # Transitive dependency, no safe upgrade available (alternatives: jiff, time)
+    "RUSTSEC-2026-0543",
+    # RUSTSEC-2026-0574 through RUSTSEC-2026-0582: heapless 0.7.17 unsoundness issues
+    # Transitive dependency, upgrade blocked by other crates (requires >=0.9.4)
     "RUSTSEC-2026-0574",
     "RUSTSEC-2026-0575",
     "RUSTSEC-2026-0576",

@@ -58,7 +58,8 @@ object_store = { version = "0.11", features = ["aws", "azure", "gcp", "http"] }
 object = "0.41"
 proptest = "1.0"
 criterion = "0.5"
-clap = { version = "4.5", features = ["derive", "env", "wrap_help", "color"] }
+# Pin clap to 4.5.x for Rust 1.82 compatibility (clap 4.6+ requires edition2024)
+clap = { version = "=4.5", features = ["derive", "env", "wrap_help", "color"] }
 # Pin clap sub-crates for Rust 1.75 MSRV compatibility (clap_lex 1.1+ requires edition2024)
 clap_lex = "=0.7"
 clap_derive = "=4.5"
@@ -167,6 +168,10 @@ figment = { version = "0.10", features = ["toml"] }
 # Compression
 async-compression = { version = "0.4", features = ["tokio", "gzip", "brotli", "zstd"] }
 flate2 = "1.0"
+
+# CLI - use workspace pinned version for Rust 1.82 compatibility
+clap = { workspace = true }
+clap_lex = { workspace = true }
 
 # BLAS/LAPACK - use openblas-src (system) and lapack-src (openblas) from workspace
 openblas-src = { workspace = true }
