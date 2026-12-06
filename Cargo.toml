@@ -198,6 +198,7 @@ toml_edit = "=0.22"
 proc-macro-crate = "=3.4"
 psm = "=0.1.31"
 object = "=0.39"
+home = "=0.5.11"
 
 # Testing
 #[dev-dependencies]
