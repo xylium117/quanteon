@@ -18,9 +18,6 @@ yanked = "warn"
 # Lint level for crates with security notices (deny, warn, allow)
 notice = "warn"
 
-# Lint level for unsound crates (deny, warn, allow)
-unsound = "warn"
-
 # Ignore specific advisories by ID
 ignore = [
     # RUSTSEC-2024-0420: time crate potential segfault on 32-bit

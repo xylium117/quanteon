@@ -181,4 +181,6 @@ debug = true
 [lints]
 workspace = true
 
+[patch.crates-io]
+osqp-sys = { path = "patches/osqp-sys-1.0.1" }
 
