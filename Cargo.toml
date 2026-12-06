@@ -63,6 +63,10 @@ idna_adapter = "1.1"
 home = "0.5.11"
 chacha20 = "0.9"
 time = "0.3.54"
+rand_core = "0.9"
+# BLAS/LAPACK for Windows (provides bundled OpenBLAS)
+blas-src = { version = "0.13", features = ["openblas"] }
+lapack-src = { version = "0.13", features = ["openblas"] }
 
 [workspace.lints]
 rust.unused_crate_dependencies = "warn"
@@ -156,6 +160,10 @@ figment = { version = "0.10", features = ["toml"] }
 # Compression
 async-compression = { version = "0.4", features = ["tokio", "gzip", "brotli", "zstd"] }
 flate2 = "1.0"
+
+# BLAS/LAPACK for Windows (provides bundled OpenBLAS)
+blas-src = { workspace = true, features = ["openblas"] }
+lapack-src = { workspace = true, features = ["openblas"] }
 
 # Streaming
 futures = "0.3"
