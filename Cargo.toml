@@ -114,8 +114,8 @@ sha2 = "0.10"
 hex = "0.4"
 reqwest = { version = "0.13", features = ["json", "rustls", "native-tls"] }
 
-# Validation
-validator = { version = "0.20", features = ["derive"] }
+# Validation - pin to 0.19 for Rust 1.82 compatibility (0.20+ requires edition2024)
+validator = { version = "0.19", features = ["derive"] }
 garde = "0.6"
 
 # OpenAPI

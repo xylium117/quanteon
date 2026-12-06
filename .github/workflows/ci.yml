@@ -126,21 +126,24 @@ jobs:
             echo "features=--no-default-features" >> $GITHUB_OUTPUT
           fi
 
-      - name: Build workspace
+      - name: Build workspace (Linux/macOS)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          cargo build --workspace ${{ steps.features.outputs.features }}
+
+      - name: Build workspace (Windows)
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          if ("${{ runner.os }}" -eq "Windows") {
-            $env:CMAKE_GENERATOR = "Visual Studio 17 2022"
-            $env:CMAKE_GENERATOR_PLATFORM = "x64"
-            $env:OPENBLAS_DIR = $env:OPENBLAS_DIR
-            $env:LAPACK_DIR = $env:LAPACK_DIR
-            $env:LIB = $env:LIB
-            $env:CXXFLAGS = "/EHsc /std:c++17"
-            $env:CFLAGS = "/EHsc"
-            cargo build --workspace ${{ steps.features.outputs.features }} --exclude qvizz-cli
-          } else {
-            cargo build --workspace ${{ steps.features.outputs.features }}
-          }
+          $env:CMAKE_GENERATOR = "Visual Studio 17 2022"
+          $env:CMAKE_GENERATOR_PLATFORM = "x64"
+          $env:OPENBLAS_DIR = $env:OPENBLAS_DIR
+          $env:LAPACK_DIR = $env:LAPACK_DIR
+          $env:LIB = $env:LIB
+          $env:CXXFLAGS = "/EHsc /std:c++17"
+          $env:CFLAGS = "/EHsc"
+          cargo build --workspace ${{ steps.features.outputs.features }} --exclude qvizz-cli
 
       - name: Check formatting
         run: cargo fmt --all -- --check

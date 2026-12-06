@@ -10,5 +10,5 @@ pub mod observability;
 
 pub use cache::{CacheBackend, CacheService};
 pub use config::{EnvironmentProfile, ServerConfig};
-pub use jobs::{JobEvent, JobId, JobInfo, JobManager, JobStatus};
+pub use jobs::{JobContext, JobEvent, JobId, JobInfo, JobManager, JobStatus};
 pub use observability::Observability;
