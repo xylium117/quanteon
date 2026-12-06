@@ -197,7 +197,7 @@ impl Solver for OSQPSolver {
             .settings
             .clone()
             .verbose(config.verbose)
-            .max_iter(config.max_iter as u32)
+            .max_iter(config.max_iterations as u32)
             .eps_abs(config.tolerance)
             .eps_rel(config.tolerance);
 
@@ -785,8 +785,10 @@ impl ADMMSolver {
             return Ok((DMatrix::zeros(0, n), DVector::zeros(0), DVector::zeros(0)));
         }
 
-        // DMatrix::from_rows expects &[Matrix<_, Const<1>, Dyn, _>] - pass slice directly
-        let a = DMatrix::from_rows(&a_rows[..]);
+        // DMatrix::from_rows expects &[&Matrix<_, Const<1>, Dyn, _>] - need to collect refs
+        let a_row_refs: Vec<&Matrix<f64, Const<1>, Dyn, VecStorage<f64, Const<1>, Dyn>>> =
+            a_rows.iter().collect();
+        let a = DMatrix::from_rows(&a_row_refs);
         let l = DVector::from_vec(l_vec);
         let u = DVector::from_vec(u_vec);
 

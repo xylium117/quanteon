@@ -58,11 +58,18 @@ jobs:
         shell: pwsh
         run: |
           choco install cmake openblas --no-progress -y || choco install cmake openblas64 --no-progress -y
+          # Find OpenBLAS install path
+          $openblasPath = "C:/Program Files/OpenBLAS"
+          if (-not (Test-Path $openblasPath)) {
+            $openblasPath = "C:/Program Files/OpenBLAS64"
+          }
+          if (-not (Test-Path $openblasPath)) {
+            $openblasPath = "C:/tools/openblas"
+          }
+          "OPENBLAS_DIR=$openblasPath" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "LIB=$env:LIB;$openblasPath/lib" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "CMAKE_GENERATOR=Visual Studio 17 2022" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "CMAKE_GENERATOR_PLATFORM=x64" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          # Set OpenBLAS library path for linking
-          "OPENBLAS_DIR=C:/Program Files/OpenBLAS" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
-          "LIB=$env:LIB;C:/Program Files/OpenBLAS/lib" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           # Enable C++ exception handling for libduckdb-sys (fmt library)
           "CXXFLAGS=/EHsc" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
           "CFLAGS=/EHsc" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
@@ -100,6 +107,14 @@ jobs:
         shell: pwsh
         run: |
           if ("${{ runner.os }}" -eq "Windows") {
+            $env:OPENBLAS_DIR = "C:/Program Files/OpenBLAS"
+            if (-not (Test-Path $env:OPENBLAS_DIR)) { $env:OPENBLAS_DIR = "C:/Program Files/OpenBLAS64" }
+            if (-not (Test-Path $env:OPENBLAS_DIR)) { $env:OPENBLAS_DIR = "C:/tools/openblas" }
+            $env:LIB = "$env:LIB;$env:OPENBLAS_DIR/lib"
+            $env:CMAKE_GENERATOR = "Visual Studio 17 2022"
+            $env:CMAKE_GENERATOR_PLATFORM = "x64"
+            $env:CXXFLAGS = "/EHsc"
+            $env:CFLAGS = "/EHsc"
             cargo build --workspace ${{ steps.features.outputs.features }} --exclude qvizz-cli
           } else {
             cargo build --workspace ${{ steps.features.outputs.features }}
