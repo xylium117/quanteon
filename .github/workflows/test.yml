@@ -139,6 +139,7 @@ jobs:
           fi
 
       - name: Install cargo-nextest
+        shell: bash
         run: |
           if [ "${{ matrix.rust }}" = "1.75" ]; then
             cargo install cargo-nextest --locked --version 0.9.85
