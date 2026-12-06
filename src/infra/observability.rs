@@ -3,6 +3,13 @@
 use metrics_exporter_prometheus::{PrometheusBuilder, PrometheusHandle};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 
+/// Re-export for documentation: `std::task::Context` used by tower::Service trait.
+pub use std::task::Context;
+
+/// Re-export for documentation: `tower::dispatch::Dispatcher` used by tower middleware.
+#[allow(unused_imports)]
+pub use tower::dispatch::Dispatcher as _dispatcher;
+
 #[derive(Clone)]
 pub struct Observability {
     prometheus: PrometheusHandle,
