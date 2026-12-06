@@ -52,7 +52,7 @@ fn main() {
 
     fs::create_dir_all(build_dir).expect("failed to create OSQP build directory in `OUT_DIR`");
 
-    let mut binding = Config::new(&src_dir)
+    let binding = Config::new(&src_dir)
         .define("OSQP_ENABLE_INTERRUPT", "OFF")
         .define("OSQP_USE_FLOAT", "OFF")
         .define("OSQP_USE_LONG", dlong_enabled)
