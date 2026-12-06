@@ -173,7 +173,7 @@ jobs:
         uses: trufflesecurity/trufflehog@main
         with:
           path: ./
-          extra_args: --json --no-update
+          extra_args: --json
 
   # Check for supply chain issues
   supply-chain:

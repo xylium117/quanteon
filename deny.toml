@@ -6,17 +6,11 @@
 # db = "https://github.com/rustsec/advisory-db"
 # db-path = "path/to/local/db"
 
-# Lint level for vulnerabilities (deny, warn, allow)
-vulnerability = "deny"
-
 # Lint level for unmaintained crates (all, workspace, transitive, none)
 unmaintained = "workspace"
 
 # Lint level for yanked crates (deny, warn, allow)
 yanked = "warn"
-
-# Lint level for crates with security notices (deny, warn, allow)
-notice = "warn"
 
 # Ignore specific advisories by ID
 ignore = [
@@ -61,19 +55,6 @@ allow = [
     "0BSD",
 ]
 
-# Deny these licenses
-deny = [
-    "GPL-2.0",
-    "GPL-3.0",
-    "LGPL-2.0",
-    "LGPL-3.0",
-    "AGPL-3.0",
-    "SSPL-1.0",
-]
-
-# Allow licenses for specific crates (crate:license)
-# allow-by-crate = []
-
 # Confidence threshold for license detection (0.0 to 1.0)
 confidence-threshold = 0.8
 
@@ -106,14 +87,14 @@ multiple-versions = "warn"
 # allow-multiple = []
 
 [sources]
-# Allow these source registries
+# Allow these source registries (must be full URLs)
 allow-registry = [
-    "crates.io",
+    "https://github.com/rust-lang/crates.io-index",
 ]
 
-# Allow these git sources
+# Allow these git sources (must be full URLs)
 allow-git = [
-    "github.com",
+    "https://github.com",
 ]
 
 # Deny crates from these sources
