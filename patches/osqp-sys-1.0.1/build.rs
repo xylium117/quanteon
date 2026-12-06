@@ -52,22 +52,20 @@ fn main() {
 
     fs::create_dir_all(build_dir).expect("failed to create OSQP build directory in `OUT_DIR`");
 
-    let binding = Config::new(&src_dir)
-        .define("OSQP_ENABLE_INTERRUPT", "OFF")
-        .define("OSQP_USE_FLOAT", "OFF")
-        .define("OSQP_USE_LONG", dlong_enabled)
-        .define("OSQP_ENABLE_PRINTING", "ON")
-        .define("OSQP_ENABLE_PROFILING", "ON")
-        .define("OSQP_BUILD_UNITTESTS", "OFF")
-        // Ensure build outputs are always in `build_dir` whichever generator CMake uses
-        .define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY", &build_dir)
-        .define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY_DEBUG", &build_dir)
-        .define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE", &build_dir)
-        .define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY_MINSIZEREL", &build_dir)
-        .define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELWITHDEBINFO", &build_dir)
-        .build_target("osqpstatic");
-
-    let mut cfg = binding;
+    let mut cfg = Config::new(&src_dir);
+    cfg.define("OSQP_ENABLE_INTERRUPT", "OFF");
+    cfg.define("OSQP_USE_FLOAT", "OFF");
+    cfg.define("OSQP_USE_LONG", dlong_enabled);
+    cfg.define("OSQP_ENABLE_PRINTING", "ON");
+    cfg.define("OSQP_ENABLE_PROFILING", "ON");
+    cfg.define("OSQP_BUILD_UNITTESTS", "OFF");
+    // Ensure build outputs are always in `build_dir` whichever generator CMake uses
+    cfg.define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY", &build_dir);
+    cfg.define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY_DEBUG", &build_dir);
+    cfg.define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE", &build_dir);
+    cfg.define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY_MINSIZEREL", &build_dir);
+    cfg.define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELWITHDEBINFO", &build_dir);
+    cfg.build_target("osqpstatic");
 
     // Fix for Visual Studio 2026 detection bug in cmake 0.1.28
     // Explicitly set generator to Visual Studio 17 2022 for MSVC targets
