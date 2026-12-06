@@ -15,7 +15,8 @@ RUN apt-get update && apt-get install -y \
 WORKDIR /app
 
 # Copy workspace files
-COPY Cargo.toml cargo-workspace.toml ./
+COPY Cargo.toml ./
+COPY patches/ ./patches/
 COPY quantcore/ ./quantcore/
 COPY qdata/ ./qdata/
 COPY qallocation/ ./qallocation/
