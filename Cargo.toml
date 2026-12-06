@@ -66,10 +66,10 @@ home = "0.5.11"
 chacha20 = "0.9"
 time = "0.3.54"
 rand_core = "0.9"
-# BLAS/LAPACK - use netlib (pure Rust) for cross-platform CI compatibility
-# For production, consider openblas with vcpkg on Windows
-blas-src = { version = "0.13", features = ["netlib"] }
-lapack-src = { version = "0.13", features = ["netlib"] }
+# BLAS/LAPACK - use openblas-src with system feature (vcpkg on Windows, system packages on Linux/macOS)
+# This provides pre-built binaries and avoids compilation issues
+openblas-src = { version = "0.13", features = ["system"] }
+lapack-src = { version = "0.13", features = ["openblas"] }
 
 [workspace.lints]
 rust.unused_crate_dependencies = "warn"
@@ -164,8 +164,8 @@ figment = { version = "0.10", features = ["toml"] }
 async-compression = { version = "0.4", features = ["tokio", "gzip", "brotli", "zstd"] }
 flate2 = "1.0"
 
-# BLAS/LAPACK - inherit netlib from workspace for cross-platform compatibility
-blas-src = { workspace = true }
+# BLAS/LAPACK - use openblas-src (system) and lapack-src (openblas) from workspace
+openblas-src = { workspace = true }
 lapack-src = { workspace = true }
 
 # Streaming
