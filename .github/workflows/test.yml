@@ -159,7 +159,7 @@ jobs:
         run: cargo install cargo-nextest --locked
 
       - name: Run property tests
-        run: cargo nextest run --workspace --all-features -- --test-threads=4
+        run: cargo nextest run --workspace --all-features --test-threads=4
 
       - name: Upload test results (JUnit)
         uses: actions/upload-artifact@v4

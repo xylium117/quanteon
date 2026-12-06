@@ -71,7 +71,7 @@ fn main() {
     // Explicitly set generator to Visual Studio 17 2022 for MSVC targets
     let target = env::var("TARGET").unwrap_or_default();
     if target.contains("pc-windows-msvc") {
-        cfg = cfg.generator("Visual Studio 17 2022");
+        cfg.generator("Visual Studio 17 2022");
     }
 
     cfg.build();
