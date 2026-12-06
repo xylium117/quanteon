@@ -382,30 +382,36 @@ impl OSQPSolver {
         }
         col_ptr[n] = row_idx.len() as i32;
 
-        CscMatrix::new(n, n, values, row_idx, col_ptr).ok_or(SolverError::MatrixConstructionFailed)
+        // osqp 1.0.1: use from_column_iter_dense with column-major data
+        // We need to convert from CSC format to column-major dense
+        let mut dense_values = vec![0.0; n * n];
+        for j in 0..n {
+            for idx in col_ptr[j]..col_ptr[j + 1] {
+                let i = row_idx[idx as usize] as usize;
+                dense_values[j * n + i] = values[idx as usize];
+            }
+        }
+        CscMatrix::from_column_iter_dense(n, n, dense_values.into_iter())
+            .ok_or(SolverError::MatrixConstructionFailed)
     }
 
     /// Convert general nalgebra DMatrix to osqp CscMatrix (full matrix for constraints A)
     fn dmatrix_to_csc_general(mat: &DMatrix<f64>) -> Result<CscMatrix, SolverError> {
         let m = mat.nrows();
         let n = mat.ncols();
-        let mut col_ptr = vec![0i32; n + 1];
-        let mut row_idx = Vec::new();
-        let mut values = Vec::new();
-
+        // osqp 1.0.1: use from_column_iter_dense with column-major data
+        // nalgebra is column-major, so we can iterate directly
+        let mut dense_values = vec![0.0; m * n];
         for j in 0..n {
-            col_ptr[j] = row_idx.len() as i32;
             for i in 0..m {
                 let val = mat[(i, j)];
                 if val.abs() > 1e-12 {
-                    row_idx.push(i as i32);
-                    values.push(val);
+                    dense_values[j * m + i] = val;
                 }
             }
         }
-        col_ptr[n] = row_idx.len() as i32;
-
-        CscMatrix::new(m, n, values, row_idx, col_ptr).ok_or(SolverError::MatrixConstructionFailed)
+        CscMatrix::from_column_iter_dense(m, n, dense_values.into_iter())
+            .ok_or(SolverError::MatrixConstructionFailed)
     }
 
     fn build_constraints(
@@ -439,8 +445,8 @@ impl OSQPSolver {
 
         let m = n_eq + n_ineq;
         if m == 0 {
-            // No constraints - return empty
-            let empty_csc = CscMatrix::new(0, n, vec![], vec![], vec![0])
+            // No constraints - return empty (use from_column_iter_dense for osqp 1.0.1)
+            let empty_csc = CscMatrix::from_column_iter_dense(0, n, std::iter::empty::<f64>())
                 .ok_or(SolverError::MatrixConstructionFailed)?;
             return Ok((empty_csc, DVector::zeros(0), DVector::zeros(0)));
         }
@@ -785,10 +791,8 @@ impl ADMMSolver {
             return Ok((DMatrix::zeros(0, n), DVector::zeros(0), DVector::zeros(0)));
         }
 
-        // DMatrix::from_rows expects &[&Matrix<_, Const<1>, Dyn, _>] - need to collect refs
-        let a_row_refs: Vec<&Matrix<f64, Const<1>, Dyn, VecStorage<f64, Const<1>, Dyn>>> =
-            a_rows.iter().collect();
-        let a = DMatrix::from_rows(&a_row_refs);
+        // DMatrix::from_rows expects &[Matrix<_, Const<1>, Dyn, _>] - pass slice of owned matrices
+        let a = DMatrix::from_rows(&a_rows[..]);
         let l = DVector::from_vec(l_vec);
         let u = DVector::from_vec(u_vec);
 
