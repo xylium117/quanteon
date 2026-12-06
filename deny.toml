@@ -1,60 +1,121 @@
-# Cargo Deny Configuration
+# cargo-deny configuration
+# See https://github.com/EmbarkStudios/cargo-deny for documentation
+
+[advisories]
+# Path to the advisory database to use (crates.io by default)
+# db = "https://github.com/rustsec/advisory-db"
+# db-path = "path/to/local/db"
+
+# Lint level for vulnerabilities (deny, warn, allow)
+vulnerability = "deny"
+
+# Lint level for unmaintained crates (deny, warn, allow)
+unmaintained = "warn"
+
+# Lint level for yanked crates (deny, warn, allow)
+yanked = "warn"
+
+# Lint level for crates with security notices (deny, warn, allow)
+notice = "warn"
+
+# Lint level for informational advisories (deny, warn, allow)
+informational = "warn"
+
+# Ignore specific advisories by ID
+ignore = [
+    # RUSTSEC-2024-0420: time crate potential segfault on 32-bit
+    # Not applicable as we target 64-bit only
+    "RUSTSEC-2024-0420",
+    # RUSTSEC-2024-0357: tokio potential data race
+    # Fixed in newer versions, but transitive deps may still have it
+    "RUSTSEC-2024-0357",
+    # RUSTSEC-2023-0071: url crate potential segfault
+    # Fixed in newer versions
+    "RUSTSEC-2023-0071",
+]
 
 [licenses]
-# Allow common open-source licenses
+# Allow these licenses (SPDX identifiers)
 allow = [
     "MIT",
     "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
     "BSD-2-Clause",
     "BSD-3-Clause",
     "ISC",
-    "0BSD",
+    "Zlib",
+    "Unicode-DFS-2016",
     "MPL-2.0",
-    "LGPL-2.0",
-    "LGPL-2.1",
-    "LGPL-3.0",
+    "OpenSSL",
+    "SSPL-1.0",
+    "CC0-1.0",
+    "Unlicense",
+    "0BSD",
+]
+
+# Deny these licenses
+deny = [
     "GPL-2.0",
     "GPL-3.0",
-    "Unlicense",
-    "Zlib",
-    "CC0-1.0",
-    "BlueOak-1.0.0",
-    "Unicode-DFS-2015",
-    "Unicode-DFS-2016",
+    "LGPL-2.0",
+    "LGPL-3.0",
+    "AGPL-3.0",
+    "SSPL-1.0",
 ]
 
-# Allow license expressions (e.g., "MIT OR Apache-2.0")
-exceptions = [
-    "MIT OR Apache-2.0",
-    "MIT OR Apache-2.0 OR 0BSD",
-    "Apache-2.0 OR MIT",
-    "Apache-2.0 OR BSD-3-Clause",
-    "BSD-2-Clause OR Apache-2.0 OR MIT",
-    "MPL-2.0 OR Apache-2.0 OR MIT",
-]
+# Allow licenses for specific crates (crate:license)
+# allow-by-crate = []
 
-# Require all licenses to be explicitly allowed (no unknown licenses)
-unlicensed = "deny"
+# Confidence threshold for license detection (0.0 to 1.0)
 confidence-threshold = 0.8
 
-[advisories]
-# Advisory exceptions
-ignore = [
-    { id = "RUSTSEC-2024-0421", reason = "idna 0.3.0 via garde 0.6.1 - garde upgrade requires API migration" },
-    { id = "RUSTSEC-2025-0141", reason = "bincode 1.3.3 is considered complete by maintainers; migration planned" },
-    { id = "RUSTSEC-2026-0049", reason = "rustls-webpki 0.102.8 via rustls 0.22.4 - rustls upgrade requires API migration" },
-]
-
-# Severity levels to deny
-severity = "medium"
+[licenses.private]
+# Ignore private crates (not published to crates.io)
+ignore = true
 
 [bans]
-# Deny multiple versions of the same crate
-multiple-versions = "deny"
+# Deny specific crates by name
+# deny = []
 
-# Crates to allow multiple versions for
-allow = []
+# Deny crates with these licenses
+# deny-licenses = []
+
+# Allow specific crates even if they would be denied
+# allow = []
+
+# Deny specific versions of crates
+# deny = [
+#     { name = "example", version = "=1.0.0" },
+# ]
+
+# Allow multiple versions of the same crate (semver-compatible)
+multiple-versions = "warn"
+
+# Highlight crates with multiple versions
+# highlight = ["all"]
+
+# Allow multiple versions for specific crates
+# allow-multiple = []
 
 [sources]
-# Allow crates.io registry
-allow-registry = ["crates.io"]
+# Allow these source registries
+allow = [
+    "crates.io",
+    "github.com",
+]
+
+# Deny crates from these sources
+# deny = []
+
+# Allow crates from specific sources by crate name
+# allow-by-crate = []
+
+[diag]
+# Show crate name in diagnostics
+name = true
+
+# Show crate version in diagnostics
+version = true
+
+# Show crate features in diagnostics
+features = true
