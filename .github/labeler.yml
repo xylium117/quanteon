@@ -6,7 +6,7 @@
   - changed-files:
       - any-glob-to-any-file:
           - "quantcore/**"
-          - "!quantcore/target/**
+          - "!quantcore/target/**"
 
 "distributions":
   - changed-files:
@@ -36,7 +36,7 @@
   - changed-files:
       - any-glob-to-any-file:
           - "qdata/**"
-          - "!qdata/target/**
+          - "!qdata/target/**"
 
 "market-data":
   - changed-files:
@@ -55,7 +55,7 @@
   - changed-files:
       - any-glob-to-any-file:
           - "qallocation/**"
-          - "!qallocation/target/**
+          - "!qallocation/target/**"
 
 "optimization":
   - changed-files:
@@ -84,7 +84,7 @@
   - changed-files:
       - any-glob-to-any-file:
           - "qalibrate/**"
-          - "!qalibrate/target/**
+          - "!qalibrate/target/**"
 
 "parameter-estimation":
   - changed-files:
@@ -151,32 +151,32 @@
 "rest":
   - changed-files:
       - any-glob-to-any-file:
-          - "src/api/rest/**
+          - "src/api/rest/**"
 
 "graphql":
   - changed-files:
       - any-glob-to-any-file:
-          - "src/api/graphql/**
+          - "src/api/graphql/**"
 
 "grpc":
   - changed-files:
       - any-glob-to-any-file:
-          - "src/api/grpc/**
+          - "src/api/grpc/**"
 
 "websocket":
   - changed-files:
       - any-glob-to-any-file:
-          - "src/api/websocket/**
+          - "src/api/websocket/**"
 
 "auth":
   - changed-files:
       - any-glob-to-any-file:
-          - "src/api/auth/**
+          - "src/api/auth/**"
 
 "rate-limiting":
   - changed-files:
       - any-glob-to-any-file:
-          - "src/api/rate_limit/**
+          - "src/api/rate_limit/**"
 
 # SDKs
 "typescript-sdk":
