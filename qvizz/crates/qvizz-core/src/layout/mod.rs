@@ -173,7 +173,7 @@ pub fn format_number(value: f64, format_hint: Option<&str>) -> String {
     let abs = value.abs();
     if abs == 0.0 {
         "0".to_string()
-    } else if abs >= 1_000_000.0 || abs < 1e-3 {
+    } else if !(1e-3..1_000_000.0).contains(&abs) {
         format!("{:.2e}", value)
     } else if (value - value.round()).abs() < 1e-9 {
         format!("{}", value.round() as i64)
