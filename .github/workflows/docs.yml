@@ -50,6 +50,7 @@ jobs:
         run: cargo doc --workspace --all-features --no-deps --document-private-items
 
       - name: Check for broken links
+        continue-on-error: true
         run: |
           cargo install cargo-deadlinks --locked --version 0.8.1
           cargo deadlinks

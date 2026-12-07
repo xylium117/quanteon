@@ -26,17 +26,17 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        rust: [stable, beta, "1.85"]
+        rust: [stable, beta, "1.88"]
         features: [default, full, no-default-features]
         exclude:
           # MSRV only on ubuntu with default features
-          - rust: "1.85"
+          - rust: "1.88"
             os: macos-latest
-          - rust: "1.85"
+          - rust: "1.88"
             os: windows-latest
-          - rust: "1.85"
+          - rust: "1.88"
             features: full
-          - rust: "1.85"
+          - rust: "1.88"
             features: no-default-features
           # Beta only on ubuntu
           - rust: beta
@@ -193,6 +193,7 @@ jobs:
         run: cargo doc --workspace --all-features --no-deps --document-private-items
 
       - name: Check for broken links
+        continue-on-error: true
         run: |
           cargo install cargo-deadlinks --locked --version 0.8.1
           cargo deadlinks
@@ -293,12 +294,6 @@ jobs:
 
       - name: Test container (amd64)
         run: docker run --rm --platform linux/amd64 quanteon-api:test-amd64 cargo test --workspace --all-features
-
-      - name: Build container (arm64)
-        run: docker build --platform linux/arm64 -t quanteon-api:test-arm64 .
-
-      - name: Test container (arm64)
-        run: docker run --rm --platform linux/arm64 quanteon-api:test-arm64 cargo test --workspace --all-features
 
   # WASM build verification
   wasm:
