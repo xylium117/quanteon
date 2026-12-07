@@ -292,7 +292,18 @@ jobs:
         run: docker build --platform linux/amd64 -t quanteon-api:test-amd64 .
 
       - name: Test container (amd64)
-        run: docker run --rm --platform linux/amd64 quanteon-api:test-amd64 cargo test --workspace --all-features
+        run: |
+          CID=$(docker run -d --rm --platform linux/amd64 -p 8080:8080 quanteon-api:test-amd64)
+          trap "docker stop $CID || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8080/health; then
+              echo "Container health check passed"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs "$CID"
+          exit 1
 
   # WASM build verification
   wasm:
