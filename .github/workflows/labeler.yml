@@ -85,12 +85,12 @@ jobs:
         run: |
           gh pr comment ${{ github.event.pull_request.number }} --body "## 📏 PR Size: ${{ steps.size.outputs.sizeLabel }}
 
-This PR has **${{ steps.size.outputs.totalChanges }}** total changes (${{ steps.size.outputs.additions }} additions, ${{ steps.size.outputs.deletions }} deletions).
+          This PR has **${{ steps.size.outputs.totalChanges }}** total changes (${{ steps.size.outputs.additions }} additions, ${{ steps.size.outputs.deletions }} deletions).
 
-**Review Recommendations:**
-- **${{ steps.size.outputs.sizeLabel == 'size/L' && 'L' || 'XL' }}** PRs should be reviewed by **2+ reviewers**
-- Consider breaking into smaller PRs if possible
-- Ensure adequate test coverage
-- Allow extra time for thorough review"
+          **Review Recommendations:**
+          - **${{ steps.size.outputs.sizeLabel == 'size/L' && 'L' || 'XL' }}** PRs should be reviewed by **2+ reviewers**
+          - Consider breaking into smaller PRs if possible
+          - Ensure adequate test coverage
+          - Allow extra time for thorough review"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
