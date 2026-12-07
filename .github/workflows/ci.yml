@@ -43,6 +43,10 @@ jobs:
             os: macos-latest
           - rust: beta
             os: windows-2022
+          # Windows full features requires osqp which needs VS+CMake
+          - rust: stable
+            os: windows-2022
+            features: full
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
