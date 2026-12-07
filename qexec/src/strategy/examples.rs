@@ -785,7 +785,7 @@ mod tests {
         strategy.on_start(&config, &portfolio);
 
         // Simulate bars with mean reversion pattern
-        let prices = vec![
+        let prices = [
             100.0, 101.0, 102.0, 103.0, 104.0, 105.0, 106.0, 107.0, 108.0, 109.0, 95.0,
         ]; // Drop at end
 

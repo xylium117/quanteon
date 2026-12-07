@@ -241,7 +241,7 @@ mod tests {
         };
 
         // Generate sample history
-        let history_data = vec![
+        let history_data = [
             0.01, 0.02, 0.015, 0.02, 0.01, 0.01, -0.01, 0.03, 0.02, 0.015, 0.01, 0.005, 0.02,
             -0.01, 0.01,
         ];
