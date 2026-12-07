@@ -3,200 +3,294 @@
 
 # Core modules
 "core":
-  - "quanteon-core/**"
-  - "!quanteon-core/target/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "quantcore/**"
+          - "!quantcore/target/**
 
 "distributions":
-  - "quanteon-core/src/distributions/**"
-  - "quanteon-core/src/rng/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "quantcore/src/distributions/**"
+          - "quantcore/src/rng/**"
 
 "rng":
-  - "quanteon-core/src/rng/**"
-  - "!quanteon-core/src/distributions/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "quantcore/src/rng/**"
+          - "!quantcore/src/distributions/**"
 
 "statistics":
-  - "quanteon-core/src/statistics/**"
-  - "quanteon-core/src/compute/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "quantcore/src/statistics/**"
+          - "quantcore/src/compute/**"
 
 "compute":
-  - "quanteon-core/src/compute/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "quantcore/src/compute/**"
 
 # Data ingestion
 "data":
-  - "quanteon-data/**"
-  - "!quanteon-data/target/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "qdata/**"
+          - "!qdata/target/**
 
 "market-data":
-  - "quanteon-data/src/providers/**"
-  - "quanteon-data/src/validation/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "qdata/src/providers/**"
+          - "qdata/src/validation/**"
 
 "time-series":
-  - "quanteon-data/src/storage/**"
-  - "quanteon-data/src/timeseries/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "qdata/src/storage/**"
+          - "qdata/src/timeseries/**"
 
 # Portfolio optimization
 "portfolio":
-  - "quanteon-portfolio/**"
-  - "!quanteon-portfolio/target/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "qallocation/**"
+          - "!qallocation/target/**
 
 "optimization":
-  - "quanteon-portfolio/src/optimization/**"
-  - "quanteon-portfolio/src/risk/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "qallocation/src/optimization/**"
+          - "qallocation/src/risk/**"
 
 "risk":
-  - "quanteon-portfolio/src/risk/**"
-  - "quanteon-portfolio/src/risk-parity/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "qallocation/src/risk/**"
+          - "qallocation/src/risk-parity/**"
 
 "black-litterman":
-  - "quanteon-portfolio/src/black-litterman/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "qallocation/src/black-litterman/**"
 
 "hrp":
-  - "quanteon-portfolio/src/hrp/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "qallocation/src/hrp/**"
 
 # Model calibration
 "calibration":
-  - "quanteon-calibration/**"
-  - "!quanteon-calibration/target/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "qalibrate/**"
+          - "!qalibrate/target/**
 
 "parameter-estimation":
-  - "quanteon-calibration/src/estimation/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "qalibrate/src/estimation/**"
 
 "bayesian":
-  - "quanteon-calibration/src/bayesian/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "qalibrate/src/bayesian/**"
 
 "mcmc":
-  - "quanteon-calibration/src/mcmc/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "qalibrate/src/mcmc/**"
 
 # Visualization
 "viz":
-  - "qvizz/**"
-  - "!qvizz/target/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "qvizz/**"
+          - "!qvizz/target/**"
 
 "charts":
-  - "qvizz/crates/qvizz-charts/**"
-  - "qvizz/crates/qvizz-wasm/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "qvizz/crates/qvizz-charts/**"
+          - "qvizz/crates/qvizz-wasm/**"
 
 "distribution-plots":
-  - "qvizz/crates/qvizz-charts/src/statistical/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "qvizz/crates/qvizz-charts/src/statistical/**"
 
 "payoff-diagrams":
-  - "qvizz/crates/qvizz-charts/src/financial/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "qvizz/crates/qvizz-charts/src/financial/**"
 
 "greeks":
-  - "qvizz/crates/qvizz-charts/src/financial/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "qvizz/crates/qvizz-charts/src/financial/**"
 
 # CLI
 "cli":
-  - "quanteon-cli/**"
-  - "!quanteon-cli/target/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "quanteon-cli/**"
+          - "!quanteon-cli/target/**"
 
 "cli-commands":
-  - "quanteon-cli/src/commands/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "quanteon-cli/src/commands/**"
 
 # API layer
 "api":
-  - "quanteon-api/**"
-  - "!quanteon-api/target/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/**"
+          - "!quanteon-api/target/**"
 
 "rest":
-  - "quanteon-api/src/rest/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/api/rest/**
 
 "graphql":
-  - "quanteon-api/src/graphql/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/api/graphql/**
 
 "grpc":
-  - "quanteon-api/src/grpc/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/api/grpc/**
 
 "websocket":
-  - "quanteon-api/src/websocket/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/api/websocket/**
 
 "auth":
-  - "quanteon-api/src/auth/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/api/auth/**
 
 "rate-limiting":
-  - "quanteon-api/src/rate_limit/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "src/api/rate_limit/**
 
 # SDKs
 "typescript-sdk":
-  - "packages/quanteon-sdk/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "packages/quanteon-sdk/**"
 
 "python-sdk":
-  - "packages/quanteon-python/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "packages/quanteon-python/**"
 
 # Infrastructure
 "docker":
-  - "Dockerfile*"
-  - "docker/**"
-  - ".docker/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "Dockerfile*"
+          - "docker/**"
+          - ".docker/**"
 
 "k8s":
-  - "k8s/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "k8s/**"
 
 "github-actions":
-  - ".github/workflows/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/workflows/**"
 
 "ci":
-  - ".github/workflows/ci.yml"
-  - ".github/workflows/test.yml"
-  - ".github/workflows/lint.yml"
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/workflows/ci.yml"
+          - ".github/workflows/test.yml"
+          - ".github/workflows/lint.yml"
 
 # Documentation
 "documentation":
-  - "*.md"
-  - "docs/**"
-  - "book/**"
-  - "!CHANGELOG*"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "*.md"
+          - "docs/**"
+          - "book/**"
+          - "!CHANGELOG*"
 
 "readme":
-  - "README.md"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "README.md"
 
 "changelog":
-  - "CHANGELOG*.md"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "CHANGELOG*.md"
 
 # Scripts and tools
 "scripts":
-  - "scripts/**"
-  - "!scripts/target/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "scripts/**"
+          - "!scripts/target/**"
 
 "changelog-tool":
-  - "scripts/src/**"
-  - "scripts/Cargo.toml"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "scripts/src/**"
+          - "scripts/Cargo.toml"
 
 # Configuration
 "config":
-  - "Cargo.toml"
-  - "Cargo.lock"
-  - "rust-toolchain.toml"
-  - ".rustfmt.toml"
-  - "clippy.toml"
-  - "cargo-deny.toml"
-  - "renovate.json"
-  - "dependabot.yml"
-  - ".github/labeler.yml"
-  - ".github/CODEOWNERS"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "Cargo.toml"
+          - "Cargo.lock"
+          - "rust-toolchain.toml"
+          - ".rustfmt.toml"
+          - "clippy.toml"
+          - "cargo-deny.toml"
+          - "renovate.json"
+          - "dependabot.yml"
+          - ".github/labeler.yml"
+          - ".github/CODEOWNERS"
 
 # Testing
 "tests":
-  - "**/tests/**"
-  - "**/*test*.rs"
-  - "**/*_test.rs"
-  - "**/benches/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/tests/**"
+          - "**/*test*.rs"
+          - "**/*_test.rs"
+          - "**/benches/**"
 
 "integration-tests":
-  - "tests/integration/**"
-  - "quanteon-*/tests/**"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "tests/integration/**"
+          - "quanteon-*/tests/**"
 
 # Release and publishing
 "release":
-  - ".github/workflows/release.yml"
-  - ".github/workflows/publish-*.yml"
-  - ".github/workflows/version.yml"
-  - "RELEASE*.md"
+  - changed-files:
+      - any-glob-to-any-file:
+          - ".github/workflows/release.yml"
+          - ".github/workflows/publish-*.yml"
+          - ".github/workflows/version.yml"
+          - "RELEASE*.md"
 
 # Dependencies
 "dependencies":
-  - "Cargo.lock"
-  - "package.json"
-  - "package-lock.json"
-  - "pnpm-lock.yaml"
-  - "yarn.lock"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "Cargo.lock"
+          - "package.json"
+          - "package-lock.json"
+          - "pnpm-lock.yaml"
+          - "yarn.lock"

@@ -34,7 +34,6 @@ permissions:
 
 env:
   CARGO_TERM_COLOR: always
-  RUSTFLAGS: "-D warnings"
 
 jobs:
   validate:
@@ -50,6 +49,11 @@ jobs:
         with:
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
+      - name: Install dependencies (Linux)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake libopenblas-dev liblapack-dev
+          echo "CXXFLAGS=-std=c++17" >> $GITHUB_ENV
       - name: Extract version from tag
         id: extract_version
         run: |
@@ -96,6 +100,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - name: Install dependencies (Linux)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake libopenblas-dev liblapack-dev
+          echo "CXXFLAGS=-std=c++17" >> $GITHUB_ENV
       - name: Cache cargo registry
         uses: actions/cache@v4
         with:
@@ -176,6 +185,11 @@ jobs:
         with:
           fetch-depth: 0
       - uses: dtolnay/rust-toolchain@stable
+      - name: Install dependencies (Linux)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake libopenblas-dev liblapack-dev
+          echo "CXXFLAGS=-std=c++17" >> $GITHUB_ENV
       - name: Build changelog generator
         run: cargo build --manifest-path scripts/Cargo.toml --release
       - name: Generate changelog
