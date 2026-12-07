@@ -12,6 +12,9 @@ categories = ["finance", "mathematics", "science"]
 [lints]
 workspace = true
 
+[lib]
+bench = false
+
 [dependencies]
 quantcore = { path = "../quantcore", version = "0.2.5", features = ["serde", "stats", "rayon"] }
 nalgebra = { version = "0.32", features = ["serde"] }
