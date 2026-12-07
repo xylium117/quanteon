@@ -5,6 +5,8 @@
 # Build artifacts
 target/
 Cargo.lock
+dist/
+build/
 
 # Node.js
 node_modules/
