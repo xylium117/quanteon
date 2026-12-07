@@ -32,15 +32,8 @@ ignore = [
     # RUSTSEC-2025-0141: bincode is unmaintained
     # Transitive dependency (via qexec), no safe upgrade available
     "RUSTSEC-2025-0141",
-    # RUSTSEC-2026-0442: arrow-data unsound
-    # Transitive dependency, upgrade blocked by other crates
-    "RUSTSEC-2026-0442",
-    # RUSTSEC-2026-0459: libsqlite3-sys via C SQLite CVE-2026-119375
-    # Transitive dependency (via sqlx), upgrade blocked
-    "RUSTSEC-2026-0459",
-    # RUSTSEC-2026-0195, RUSTSEC-2026-0194: quick-xml unbounded allocation and quadratic runtime
+    # RUSTSEC-2026-0194: quick-xml quadratic runtime
     # Transitive dependency (via utoipa/serde), upgrade blocked
-    "RUSTSEC-2026-0195",
     "RUSTSEC-2026-0194",
     # RUSTSEC-2026-0349, RUSTSEC-2026-0346: rustls downgrade and secret exposure
     # Transitive dependency (via tonic/tower-http), upgrade blocked
@@ -57,10 +50,6 @@ ignore = [
     # RUSTSEC-2026-0543: chrono is unmaintained
     # Transitive dependency, no safe upgrade available (alternatives: jiff, time)
     "RUSTSEC-2026-0543",
-    # RUSTSEC-2026-0574 through RUSTSEC-2026-0575: heapless 0.7.17 unsoundness issues
-    # Transitive dependency, upgrade blocked by other crates (requires >=0.9.4)
-    "RUSTSEC-2026-0574",
-    "RUSTSEC-2026-0575",
 ]
 
 [licenses]
