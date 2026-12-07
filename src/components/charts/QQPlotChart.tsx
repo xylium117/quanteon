@@ -3,7 +3,13 @@
  * Features: animations, keyboard navigation, ARIA accessibility, export, dark theme
  */
 
-import React, { useMemo, useRef, useCallback, useState, useEffect } from 'react';
+import React, {
+  useMemo,
+  useRef,
+  useCallback,
+  useState,
+  useEffect,
+} from "react";
 import {
   ResponsiveContainer,
   ScatterChart,
@@ -13,9 +19,9 @@ import {
   CartesianGrid,
   Tooltip,
   ReferenceLine,
-} from 'recharts';
-import { motion, AnimatePresence } from 'framer-motion';
-import { normalQuantile } from '../../distributions/mathUtils';
+} from "recharts";
+import { motion, AnimatePresence } from "framer-motion";
+import { normalQuantile } from "../../distributions/mathUtils";
 import {
   QUANTEON_COLORS,
   createValueFormatter,
@@ -28,15 +34,16 @@ import {
   BaseChartProps,
   exportChartAsSVG,
   exportChartAsPNG,
-} from './chartUtils';
-import { ExportButton } from './ExportButton';
-import clsx from 'clsx';
+  easeOutCubic,
+} from "./chartUtils";
+import { ExportButton } from "./ExportButton";
+import clsx from "clsx";
 
 interface QQPlotChartProps extends BaseChartProps {
   samples: number[];
   variableName?: string;
   height?: number;
-  distribution?: 'normal' | 'uniform' | 'exponential';
+  distribution?: "normal" | "uniform" | "exponential";
 }
 
 const valueFormatter = createValueFormatter({ decimals: 3 });
@@ -44,17 +51,17 @@ const quantileFormatter = createValueFormatter({ decimals: 4 });
 
 export const QQPlotChart: React.FC<QQPlotChartProps> = ({
   samples,
-  variableName = 'Variable',
+  variableName = "Variable",
   height = 400,
   width,
   margin,
   showGrid = true,
   animationDuration = 600,
   className,
-  'aria-label': ariaLabel = 'Q-Q plot',
-  'aria-describedby': ariaDescribedBy,
+  "aria-label": ariaLabel = "Q-Q plot",
+  "aria-describedby": ariaDescribedBy,
   onExport,
-  distribution = 'normal',
+  distribution = "normal",
 }) => {
   const config = mergeChartConfig({ width, height, margin, animationDuration });
   const containerRef = useRef<HTMLDivElement>(null);
@@ -74,10 +81,16 @@ export const QQPlotChart: React.FC<QQPlotChartProps> = ({
 
     // Standardize samples to z-scores: (x - mean) / std
     const mean = sorted.reduce((sum, v) => sum + v, 0) / n;
-    const variance = sorted.reduce((sum, v) => sum + (v - mean) ** 2, 0) / (n - 1);
+    const variance =
+      sorted.reduce((sum, v) => sum + (v - mean) ** 2, 0) / (n - 1);
     const std = Math.sqrt(variance) || 1;
 
-    const points: Array<{ theoretical: number; sample: number; rawSample: number; index: number }> = [];
+    const points: Array<{
+      theoretical: number;
+      sample: number;
+      rawSample: number;
+      index: number;
+    }> = [];
 
     for (let i = 0; i < numPoints; i++) {
       const idx = Math.min(n - 1, Math.floor(i * step));
@@ -85,9 +98,9 @@ export const QQPlotChart: React.FC<QQPlotChartProps> = ({
       const p = (idx + 1 - 0.375) / (n + 0.25);
       let theoreticalZ: number;
 
-      if (distribution === 'normal') {
+      if (distribution === "normal") {
         theoreticalZ = normalQuantile(p);
-      } else if (distribution === 'uniform') {
+      } else if (distribution === "uniform") {
         theoreticalZ = p * 2 - 1; // Uniform on [-1, 1]
       } else {
         // Exponential
@@ -127,22 +140,34 @@ export const QQPlotChart: React.FC<QQPlotChartProps> = ({
   });
 
   const handleExport = useCallback(
-    (format: 'png' | 'svg') => {
+    (format: "png" | "svg") => {
       if (svgRef.current) {
-        if (format === 'svg') {
-          exportChartAsSVG(svgRef.current, { filename: 'qq_plot.svg' });
+        if (format === "svg") {
+          exportChartAsSVG(svgRef.current, {
+            filename: "qq_plot.svg",
+            format: "svg",
+          });
         } else {
-          exportChartAsPNG(svgRef.current, { filename: 'qq_plot.png' });
+          exportChartAsPNG(svgRef.current, {
+            filename: "qq_plot.png",
+            format: "png",
+          });
         }
         onExport?.(format);
       }
     },
-    [onExport]
+    [onExport],
   );
 
   // Custom tooltip
   const CustomTooltip = useCallback(
-    ({ active, payload }: { active?: boolean; payload?: Array<{ payload: typeof qqData[0] }> }) => {
+    ({
+      active,
+      payload,
+    }: {
+      active?: boolean;
+      payload?: Array<{ payload: (typeof qqData)[0] }>;
+    }) => {
       if (!active || !payload || !payload[0]) return null;
 
       const item = payload[0].payload;
@@ -153,29 +178,43 @@ export const QQPlotChart: React.FC<QQPlotChartProps> = ({
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           className={clsx(
-            'bg-quanteon-bg-elevated border border-quanteon-border rounded-lg p-3 shadow-lg',
-            'min-w-[220px]'
+            "bg-quanteon-bg-elevated border border-quanteon-border rounded-lg p-3 shadow-lg",
+            "min-w-[220px]",
           )}
         >
-          <p className="text-quanteon-text-primary font-medium mb-2">Q-Q Point</p>
+          <p className="text-quanteon-text-primary font-medium mb-2">
+            Q-Q Point
+          </p>
           <div className="flex flex-col gap-1 text-sm">
             <span className="text-quanteon-text-secondary">
-              Theoretical Z: <span className="text-quanteon-text-primary font-mono">{quantileFormatter(item.theoretical)}</span>
+              Theoretical Z:{" "}
+              <span className="text-quanteon-text-primary font-mono">
+                {quantileFormatter(item.theoretical)}
+              </span>
             </span>
             <span className="text-quanteon-text-secondary">
-              Sample Z: <span className="text-quanteon-text-primary font-mono">{quantileFormatter(item.sample)}</span>
+              Sample Z:{" "}
+              <span className="text-quanteon-text-primary font-mono">
+                {quantileFormatter(item.sample)}
+              </span>
             </span>
             <span className="text-quanteon-text-secondary">
-              Raw Value: <span className="text-quanteon-text-primary font-mono">{valueFormatter(item.rawSample)}</span>
+              Raw Value:{" "}
+              <span className="text-quanteon-text-primary font-mono">
+                {valueFormatter(item.rawSample)}
+              </span>
             </span>
             <span className="text-quanteon-text-secondary text-xs">
-              Deviation: <span className="text-quanteon-warning font-mono">{quantileFormatter(item.sample - item.theoretical)}</span>
+              Deviation:{" "}
+              <span className="text-quanteon-warning font-mono">
+                {quantileFormatter(item.sample - item.theoretical)}
+              </span>
             </span>
           </div>
         </motion.div>
       );
     },
-    []
+    [],
   );
 
   // Compute statistics for description
@@ -185,7 +224,9 @@ export const QQPlotChart: React.FC<QQPlotChartProps> = ({
     const sample = qqData.map((d) => d.sample);
     const meanT = theoretical.reduce((a, b) => a + b, 0) / theoretical.length;
     const meanS = sample.reduce((a, b) => a + b, 0) / sample.length;
-    let num = 0, denT = 0, denS = 0;
+    let num = 0,
+      denT = 0,
+      denS = 0;
     let maxDev = 0;
     for (let i = 0; i < theoretical.length; i++) {
       const dt = theoretical[i] - meanT;
@@ -203,19 +244,22 @@ export const QQPlotChart: React.FC<QQPlotChartProps> = ({
   const description = useMemo(
     () =>
       createChartDescription(
-        'Q-Q Plot',
+        "Q-Q Plot",
         qqData.length,
         `Quantile-Quantile plot for ${variableName} vs ${distribution} distribution. ${qqData.length} quantile points. ` +
           `Max deviation: ${quantileFormatter(stats.maxDev)}. R²: ${valueFormatter(stats.rSquared)}. ` +
-          `Points near diagonal indicate good distributional fit.`
+          `Points near diagonal indicate good distributional fit.`,
       ),
-    [qqData.length, variableName, distribution, stats.maxDev, stats.rSquared]
+    [qqData.length, variableName, distribution, stats.maxDev, stats.rSquared],
   );
 
   const chartWidth = width ?? containerWidth ?? config.width;
 
   // Compute domain
-  const allValues = useMemo(() => [...qqData.map((d) => d.theoretical), ...qqData.map((d) => d.sample)], [qqData]);
+  const allValues = useMemo(
+    () => [...qqData.map((d) => d.theoretical), ...qqData.map((d) => d.sample)],
+    [qqData],
+  );
   const minVal = Math.min(...allValues) - 0.5;
   const maxVal = Math.max(...allValues) + 0.5;
   const domain: [number, number] = [minVal, maxVal];
@@ -225,22 +269,28 @@ export const QQPlotChart: React.FC<QQPlotChartProps> = ({
       ref={containerRef}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className={clsx('w-full', className)}
+      className={clsx("w-full", className)}
       onKeyDown={onKeyDown}
       tabIndex={0}
-      {...createChartAriaProps(ariaLabel, description, 'qq-plot-chart')}
+      {...createChartAriaProps(ariaLabel, description, "qq-plot-chart")}
     >
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-4">
-          <h3 className="text-quanteon-text-primary font-semibold">Quantile-Quantile (Q-Q) Plot</h3>
+          <h3 className="text-quanteon-text-primary font-semibold">
+            Quantile-Quantile (Q-Q) Plot
+          </h3>
           <p className="text-xs text-quanteon-text-secondary">
-            Compares sample quantiles against {distribution} theoretical quantiles to detect fat tails and skewness
+            Compares sample quantiles against {distribution} theoretical
+            quantiles to detect fat tails and skewness
           </p>
         </div>
         <ExportButton chartRef={svgRef} filename="qq_plot" />
       </div>
 
-      <div className="relative" style={{ width: chartWidth, height: config.height }}>
+      <div
+        className="relative"
+        style={{ width: chartWidth, height: config.height }}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <svg ref={svgRef} aria-hidden="true">
             <ScatterChart margin={config.margin}>
@@ -256,12 +306,16 @@ export const QQPlotChart: React.FC<QQPlotChartProps> = ({
                 name="Theoretical Quantile"
                 domain={domain}
                 tickFormatter={quantileFormatter}
-                tick={{ fill: QUANTEON_COLORS.textSecondary, fontSize: 11, fontFamily: 'var(--font-mono)' }}
+                tick={{
+                  fill: QUANTEON_COLORS.textSecondary,
+                  fontSize: 11,
+                  fontFamily: "var(--font-mono)",
+                }}
                 axisLine={{ stroke: QUANTEON_COLORS.border }}
                 tickLine={{ stroke: QUANTEON_COLORS.border }}
                 label={{
                   value: `Theoretical ${distribution.charAt(0).toUpperCase() + distribution.slice(1)} Quantiles`,
-                  position: 'insideBottom',
+                  position: "insideBottom",
                   offset: -35,
                   fill: QUANTEON_COLORS.textSecondary,
                   fontSize: 12,
@@ -273,19 +327,26 @@ export const QQPlotChart: React.FC<QQPlotChartProps> = ({
                 name="Sample Quantile"
                 domain={domain}
                 tickFormatter={quantileFormatter}
-                tick={{ fill: QUANTEON_COLORS.textSecondary, fontSize: 11, fontFamily: 'var(--font-mono)' }}
+                tick={{
+                  fill: QUANTEON_COLORS.textSecondary,
+                  fontSize: 11,
+                  fontFamily: "var(--font-mono)",
+                }}
                 axisLine={{ stroke: QUANTEON_COLORS.border }}
                 tickLine={{ stroke: QUANTEON_COLORS.border }}
                 label={{
-                  value: 'Standardized Sample Quantiles',
+                  value: "Standardized Sample Quantiles",
                   angle: -90,
-                  position: 'insideLeft',
+                  position: "insideLeft",
                   offset: 35,
                   fill: QUANTEON_COLORS.textSecondary,
                   fontSize: 12,
                 }}
               />
-              <Tooltip content={<CustomTooltip />} wrapperStyle={{ pointerEvents: 'none' }} />
+              <Tooltip
+                content={<CustomTooltip />}
+                wrapperStyle={{ pointerEvents: "none" }}
+              />
 
               {/* Reference diagonal 45-degree line */}
               <ReferenceLine
@@ -297,12 +358,16 @@ export const QQPlotChart: React.FC<QQPlotChartProps> = ({
                 strokeDasharray="5 5"
                 strokeWidth={2}
                 label={{
-                  value: 'Perfect Fit',
-                  position: 'top',
+                  value: "Perfect Fit",
+                  position: "top",
                   fill: QUANTEON_COLORS.warning,
                   fontSize: 11,
-                  fontFamily: 'var(--font-mono)',
-                  background: { fill: QUANTEON_COLORS.bgElevated, padding: 2, radius: 2 },
+                  fontFamily: "var(--font-mono)",
+                  background: {
+                    fill: QUANTEON_COLORS.bgElevated,
+                    padding: 2,
+                    radius: 2,
+                  },
                 }}
               />
 
@@ -315,7 +380,7 @@ export const QQPlotChart: React.FC<QQPlotChartProps> = ({
                 strokeWidth={1}
                 isAnimationActive={true}
                 animationDuration={animationDuration}
-                animationEasing="easeOutCubic"
+                animationEasing={easeOutCubic}
               >
                 {qqData.map((point, i) => (
                   <motion.circle
@@ -323,11 +388,22 @@ export const QQPlotChart: React.FC<QQPlotChartProps> = ({
                     cx={point.theoretical}
                     cy={point.sample}
                     r={focusedPoint === i ? 6 : 4}
-                    fill={focusedPoint === i ? QUANTEON_COLORS.highlight : QUANTEON_COLORS.primary}
-                    stroke={focusedPoint === i ? QUANTEON_COLORS.highlightLight : QUANTEON_COLORS.primaryLight}
+                    fill={
+                      focusedPoint === i
+                        ? QUANTEON_COLORS.highlight
+                        : QUANTEON_COLORS.primary
+                    }
+                    stroke={
+                      focusedPoint === i
+                        ? QUANTEON_COLORS.highlightLight
+                        : QUANTEON_COLORS.primaryLight
+                    }
                     strokeWidth={focusedPoint === i ? 2 : 1}
                     initial={{ opacity: 0, r: 0 }}
-                    animate={{ opacity: mountProgress, r: focusedPoint === i ? 6 : 4 }}
+                    animate={{
+                      opacity: mountProgress,
+                      r: focusedPoint === i ? 6 : 4,
+                    }}
                     transition={{ duration: animationDuration / 1000 }}
                     onMouseEnter={() => setFocusedPoint(i)}
                     onMouseLeave={() => setFocusedPoint(null)}
@@ -361,20 +437,36 @@ export const QQPlotChart: React.FC<QQPlotChartProps> = ({
       {/* Fit Statistics */}
       <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
         <div className="bg-quanteon-bg-elevated border border-quanteon-border/50 rounded-lg p-3">
-          <p className="text-quanteon-text-secondary text-xs mb-1">Sample Size</p>
-          <p className="text-quanteon-primary font-mono font-semibold">{samples.length.toLocaleString()}</p>
+          <p className="text-quanteon-text-secondary text-xs mb-1">
+            Sample Size
+          </p>
+          <p className="text-quanteon-primary font-mono font-semibold">
+            {samples.length.toLocaleString()}
+          </p>
         </div>
         <div className="bg-quanteon-bg-elevated border border-quanteon-border/50 rounded-lg p-3">
-          <p className="text-quanteon-text-secondary text-xs mb-1">Max Deviation</p>
-          <p className="text-quanteon-warning font-mono font-semibold">{quantileFormatter(stats.maxDev)}</p>
+          <p className="text-quanteon-text-secondary text-xs mb-1">
+            Max Deviation
+          </p>
+          <p className="text-quanteon-warning font-mono font-semibold">
+            {quantileFormatter(stats.maxDev)}
+          </p>
         </div>
         <div className="bg-quanteon-bg-elevated border border-quanteon-border/50 rounded-lg p-3">
-          <p className="text-quanteon-text-secondary text-xs mb-1">R² (Linearity)</p>
-          <p className="text-quanteon-secondary font-mono font-semibold">{valueFormatter(stats.rSquared)}</p>
+          <p className="text-quanteon-text-secondary text-xs mb-1">
+            R² (Linearity)
+          </p>
+          <p className="text-quanteon-secondary font-mono font-semibold">
+            {valueFormatter(stats.rSquared)}
+          </p>
         </div>
         <div className="bg-quanteon-bg-elevated border border-quanteon-border/50 rounded-lg p-3">
-          <p className="text-quanteon-text-secondary text-xs mb-1">Distribution</p>
-          <p className="text-quanteon-text-primary font-mono font-semibold capitalize">{distribution}</p>
+          <p className="text-quanteon-text-secondary text-xs mb-1">
+            Distribution
+          </p>
+          <p className="text-quanteon-text-primary font-mono font-semibold capitalize">
+            {distribution}
+          </p>
         </div>
       </div>
     </motion.div>

@@ -13,7 +13,7 @@ import { cn } from '@/utils/cn';
 export type TabsOrientation = 'horizontal' | 'vertical';
 export type TabsVariant = 'line' | 'enclosed' | 'soft' | 'pills';
 
-interface TabItem {
+export interface TabItem {
   value: string;
   label: ReactNode;
   disabled?: boolean;
@@ -21,7 +21,7 @@ interface TabItem {
   badge?: string | number;
 }
 
-interface TabsProps extends HTMLAttributes<HTMLDivElement> {
+export interface TabsProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
   tabs: TabItem[];
   value: string;
   onChange: (value: string) => void;
@@ -320,7 +320,10 @@ const TabsTrigger = forwardRef<HTMLButtonElement, TabsTriggerPropsInternal>(
 
 TabsTrigger.displayName = 'TabsTrigger';
 
-interface TabsContentPropsInternal extends HTMLAttributes<HTMLDivElement> {
+interface TabsContentPropsInternal extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'onAnimationStart' | 'onDrag' | 'onDragEnd' | 'onDragStart'
+> {
   value: string;
   selectedValue: string;
   forceMount?: boolean;

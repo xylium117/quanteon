@@ -20,27 +20,21 @@ import type { StoredExperiment } from '@/types';
 import {
   Button,
   Input,
+  Select,
   Badge,
   Dropdown,
-  DropdownTrigger,
-  DropdownMenu,
-  DropdownItem,
+  type DropdownItem,
   Tooltip,
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
   Card,
   CardHeader,
   CardContent,
   Tabs,
-  TabsList,
   TabsTrigger,
   TabsContent,
-  Checkbox,
-  ScrollArea,
+  Toggle,
 } from '@/components/ui';
 
-interface TagManagerProps {
+export interface TagManagerProps {
   experiments: StoredExperiment[];
   selectedTags?: string[];
   onTagsChange?: (tags: string[]) => void;
@@ -151,7 +145,7 @@ export const TagManager = forwardRef<HTMLDivElement, TagManagerProps>(
     }, [allTags, searchTerm, sortBy, sortOrder]);
 
     const isSelected = (tagName: string) => selectedTags.includes(tagName);
-    const isTagLimitReached = maxTags && selectedTags.length >= maxTags;
+    const isTagLimitReached = Boolean(maxTags && selectedTags.length >= maxTags);
 
     const handleTagClick = useCallback((tagName: string) => {
       if (mode === 'filter') {
@@ -217,28 +211,28 @@ export const TagManager = forwardRef<HTMLDivElement, TagManagerProps>(
       }
     }, [editingTag, showCreatePopover, handleEditSave, handleEditCancel, handleCreateTag]);
 
-    const dropdownItems = (tagName: string) => [
+    const dropdownItems = (tagName: string): DropdownItem[] => [
       {
         label: 'Rename',
-        icon: Edit2,
+        icon: <Edit2 className="h-3.5 w-3.5" />,
         onClick: () => handleEditStart(tagName),
       },
       {
         label: 'Copy name',
-        icon: Copy,
+        icon: <Copy className="h-3.5 w-3.5" />,
         onClick: () => navigator.clipboard.writeText(tagName),
       },
-      { type: 'divider' },
+      { label: '', divider: true },
       {
         label: 'Filter experiments',
-        icon: Filter,
+        icon: <Filter className="h-3.5 w-3.5" />,
         onClick: () => onFilterChange?.([tagName]),
       },
-      { type: 'divider' },
+      { label: '', divider: true },
       {
         label: 'Delete tag',
-        icon: Trash2,
-        variant: 'danger',
+        icon: <Trash2 className="h-3.5 w-3.5" />,
+        danger: true,
         onClick: () => handleDeleteTag(tagName),
       },
     ];
@@ -246,41 +240,42 @@ export const TagManager = forwardRef<HTMLDivElement, TagManagerProps>(
     const renderManageMode = () => (
       <div className="space-y-4">
         {/* Tag Input */}
-        <Popover open={showCreatePopover} onOpenChange={setShowCreatePopover}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              leftIcon={<Plus className="h-3.5 w-3.5" />}
-              className="w-full sm:w-auto"
-            >
-              Add Tag
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-72 p-0" side="bottom" align="start">
-            <div className="p-3 space-y-3">
-              <div>
-                <label className="block text-xs font-medium text-quanteon-text-secondary mb-1">New Tag Name</label>
-                <Input
-                  value={newTagValue}
-                  onChange={(e) => setNewTagValue(e.target.value)}
-                  onKeyDown={(e) => handleKeyDown(e)}
-                  placeholder="Enter tag name..."
-                  autoFocus
-                  className="w-full"
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2 border-t border-quanteon-border/50">
-                <Button variant="ghost" size="sm" onClick={() => setShowCreatePopover(false)}>
-                  Cancel
-                </Button>
-                <Button size="sm" onClick={handleCreateTag} disabled={!newTagValue.trim()}>
-                  Create
-                </Button>
+        <div className="relative inline-block">
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<Plus className="h-3.5 w-3.5" />}
+            className="w-full sm:w-auto"
+            onClick={() => setShowCreatePopover(!showCreatePopover)}
+          >
+            Add Tag
+          </Button>
+          {showCreatePopover && (
+            <div className="absolute left-0 top-full mt-2 z-50 w-72 rounded-lg border border-quanteon-border bg-quanteon-bg-elevated shadow-lg">
+              <div className="p-3 space-y-3">
+                <div>
+                  <label className="block text-xs font-medium text-quanteon-text-secondary mb-1">New Tag Name</label>
+                  <Input
+                    value={newTagValue}
+                    onChange={(e) => setNewTagValue(e.target.value)}
+                    onKeyDown={(e) => handleKeyDown(e)}
+                    placeholder="Enter tag name..."
+                    autoFocus
+                    className="w-full"
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2 border-t border-quanteon-border/50">
+                  <Button variant="ghost" size="sm" onClick={() => setShowCreatePopover(false)}>
+                    Cancel
+                  </Button>
+                  <Button size="sm" onClick={handleCreateTag} disabled={!newTagValue.trim()}>
+                    Create
+                  </Button>
+                </div>
               </div>
             </div>
-          </PopoverContent>
-        </Popover>
+          )}
+        </div>
 
         {/* Search & Sort */}
         {showSearch && (
@@ -297,7 +292,7 @@ export const TagManager = forwardRef<HTMLDivElement, TagManagerProps>(
             <div className="flex items-center gap-2">
               <Select
                 value={sortBy}
-                onChange={(v) => setSortBy(v as any)}
+                onChange={(v: string | string[] | null) => setSortBy(v as any)}
                 options={[
                   { value: 'count', label: 'By Count' },
                   { value: 'name', label: 'By Name' },
@@ -369,11 +364,17 @@ export const TagManager = forwardRef<HTMLDivElement, TagManagerProps>(
                         </span>
                       )}
                       {showActions && (
-                        <Dropdown items={dropdownItems(tag.name)}>
-                          <DropdownTrigger className="p-1 rounded hover:bg-quanteon-bg-secondary/50 text-quanteon-text-secondary/50 hover:text-quanteon-text-primary">
-                            <MoreHorizontal className="h-3.5 w-3.5" />
-                          </DropdownTrigger>
-                        </Dropdown>
+                        <Dropdown
+                          items={dropdownItems(tag.name)}
+                          trigger={
+                            <button
+                              type="button"
+                              className="p-1 rounded hover:bg-quanteon-bg-secondary/50 text-quanteon-text-secondary/50 hover:text-quanteon-text-primary"
+                            >
+                              <MoreHorizontal className="h-3.5 w-3.5" />
+                            </button>
+                          }
+                        />
                       )}
                     </Badge>
                   )}
@@ -440,7 +441,8 @@ export const TagManager = forwardRef<HTMLDivElement, TagManagerProps>(
                   key={tag.name}
                   className="flex items-center gap-3 p-2 rounded-lg hover:bg-quanteon-bg-secondary/50 cursor-pointer transition-colors"
                 >
-                  <Checkbox
+                  <Toggle
+                    variant="checkbox"
                     checked={isSelected(tag.name)}
                     onChange={() => handleTagClick(tag.name)}
                     className="flex-shrink-0"
@@ -476,42 +478,43 @@ export const TagManager = forwardRef<HTMLDivElement, TagManagerProps>(
 
     const renderSelectMode = () => (
       <div className="space-y-3">
-        <Popover open={showCreatePopover} onOpenChange={setShowCreatePopover}>
-          <PopoverTrigger asChild>
-            <Button
-              variant="outline"
-              size="sm"
-              leftIcon={<Plus className="h-3.5 w-3.5" />}
-              className="w-full"
-              disabled={isTagLimitReached}
-            >
-              {isTagLimitReached ? `Max ${maxTags} tags` : 'Add Tag'}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-full p-0" side="bottom" align="start">
-            <div className="p-3 space-y-3">
-              <div>
-                <label className="block text-xs font-medium text-quanteon-text-secondary mb-1">New Tag Name</label>
-                <Input
-                  value={newTagValue}
-                  onChange={(e) => setNewTagValue(e.target.value)}
-                  onKeyDown={(e) => handleKeyDown(e)}
-                  placeholder={placeholder}
-                  autoFocus
-                  className="w-full"
-                />
-              </div>
-              <div className="flex justify-end gap-2 pt-2 border-t border-quanteon-border/50">
-                <Button variant="ghost" size="sm" onClick={() => setShowCreatePopover(false)}>
-                  Cancel
-                </Button>
-                <Button size="sm" onClick={handleCreateTag} disabled={!newTagValue.trim() || isTagLimitReached}>
-                  Add
-                </Button>
+        <div className="relative">
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<Plus className="h-3.5 w-3.5" />}
+            className="w-full"
+            disabled={isTagLimitReached}
+            onClick={() => setShowCreatePopover(!showCreatePopover)}
+          >
+            {isTagLimitReached ? `Max ${maxTags} tags` : 'Add Tag'}
+          </Button>
+          {showCreatePopover && (
+            <div className="absolute left-0 top-full mt-2 z-50 w-full rounded-lg border border-quanteon-border bg-quanteon-bg-elevated shadow-lg">
+              <div className="p-3 space-y-3">
+                <div>
+                  <label className="block text-xs font-medium text-quanteon-text-secondary mb-1">New Tag Name</label>
+                  <Input
+                    value={newTagValue}
+                    onChange={(e) => setNewTagValue(e.target.value)}
+                    onKeyDown={(e) => handleKeyDown(e)}
+                    placeholder={placeholder}
+                    autoFocus
+                    className="w-full"
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2 border-t border-quanteon-border/50">
+                  <Button variant="ghost" size="sm" onClick={() => setShowCreatePopover(false)}>
+                    Cancel
+                  </Button>
+                  <Button size="sm" onClick={handleCreateTag} disabled={!newTagValue.trim() || isTagLimitReached}>
+                    Add
+                  </Button>
+                </div>
               </div>
             </div>
-          </PopoverContent>
-        </Popover>
+          )}
+        </div>
 
         <div className="max-h-64 overflow-y-auto">
           {filteredTags.length === 0 && searchTerm ? (
@@ -526,27 +529,36 @@ export const TagManager = forwardRef<HTMLDivElement, TagManagerProps>(
             <p className="text-center py-8 text-quanteon-text-secondary">No tags available. Create one above.</p>
           ) : (
             <div className="flex flex-wrap gap-2">
-              {filteredTags.map((tag) => (
-                <Badge
-                  key={tag.name}
-                  variant={isSelected(tag.name) ? 'primary' : 'outline'}
-                  size="sm"
-                  className={cn('cursor-pointer gap-1.5', tag.color, isSelected(tag.name) && 'ring-2 ring-quanteon-primary')}
-                  onClick={() => handleTagClick(tag.name)}
-                  disabled={!isSelected(tag.name) && isTagLimitReached}
-                >
-                  <Tag className="h-3 w-3" />
-                  {tag.name}
-                  {showCounts && (
-                    <span className={cn(
-                      'px-1.5 py-0.5 rounded text-[10px] font-mono',
-                      isSelected(tag.name) ? 'bg-current/20' : 'bg-quanteon-bg-secondary/50'
-                    )}>
-                      {tag.count}
-                    </span>
-                  )}
-                </Badge>
-              ))}
+              {filteredTags.map((tag) => {
+                const tagDisabled = !isSelected(tag.name) && isTagLimitReached;
+                return (
+                  <Badge
+                    key={tag.name}
+                    variant={isSelected(tag.name) ? 'primary' : 'outline'}
+                    size="sm"
+                    className={cn(
+                      'cursor-pointer gap-1.5',
+                      tag.color,
+                      isSelected(tag.name) && 'ring-2 ring-quanteon-primary',
+                      tagDisabled && 'opacity-50 pointer-events-none',
+                    )}
+                    onClick={() => {
+                      if (!tagDisabled) handleTagClick(tag.name);
+                    }}
+                  >
+                    <Tag className="h-3 w-3" />
+                    {tag.name}
+                    {showCounts && (
+                      <span className={cn(
+                        'px-1.5 py-0.5 rounded text-[10px] font-mono',
+                        isSelected(tag.name) ? 'bg-current/20' : 'bg-quanteon-bg-secondary/50'
+                      )}>
+                        {tag.count}
+                      </span>
+                    )}
+                  </Badge>
+                );
+              })}
             </div>
           )}
         </div>

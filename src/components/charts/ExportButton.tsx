@@ -13,6 +13,7 @@ interface ExportButtonProps {
   containerRef?: React.RefObject<HTMLDivElement | null>;
   filename?: string;
   className?: string;
+  onCustomExport?: (format: 'png' | 'svg') => void;
   'aria-label'?: string;
 }
 

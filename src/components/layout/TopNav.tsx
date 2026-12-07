@@ -17,7 +17,7 @@ import {
   RefreshCw,
   Play,
   Pause,
-  Stop,
+  Square as Stop,
   SkipForward,
   Settings,
   Download,

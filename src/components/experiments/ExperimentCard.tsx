@@ -1,6 +1,6 @@
-import React, { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
-import { motion } from 'framer-motion';
-import { cn } from '@/utils/cn';
+import React, { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import { motion } from "framer-motion";
+import { cn } from "@/utils/cn";
 import {
   Play,
   Copy,
@@ -15,16 +15,29 @@ import {
   Clock,
   Database,
   Zap,
-} from 'lucide-react';
-import { Card, CardContent, CardHeader, type CardProps } from '@/components/ui/Card';
-import { Badge, StatusBadge, type BadgeVariant } from '@/components/ui/Badge';
-import { Button, type ButtonProps } from '@/components/ui/Button';
-import { Dropdown, DropdownTrigger, DropdownMenu, DropdownItem, type DropdownProps } from '@/components/ui/Dropdown';
-import type { StoredExperiment, ExperimentModel } from '@/types';
+} from "lucide-react";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  type CardProps,
+} from "@/components/ui/Card";
+import { Badge, StatusBadge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import {
+  Dropdown,
+  DropdownTrigger,
+  type DropdownProps,
+  type DropdownItem,
+} from "@/components/ui/Dropdown";
+import type { StoredExperiment, ExperimentModel } from "@/types";
 
-export interface ExperimentCardProps extends Omit<CardProps, 'children' | 'header' | 'footer'> {
+export interface ExperimentCardProps extends Omit<
+  CardProps,
+  "children" | "header" | "footer" | "variant"
+> {
   experiment: StoredExperiment;
-  variant?: 'default' | 'compact' | 'detailed';
+  variant?: "default" | "compact" | "detailed";
   showActions?: boolean;
   showTags?: boolean;
   showFavorite?: boolean;
@@ -52,12 +65,14 @@ const formatTimestamp = (timestamp: number): string => {
 
   if (diffDays > 0) {
     return `${diffDays}d ago`;
-  } if (diffHours > 0) {
+  }
+  if (diffHours > 0) {
     return `${diffHours}h ago`;
-  } if (diffMinutes > 0) {
+  }
+  if (diffMinutes > 0) {
     return `${diffMinutes}m ago`;
   }
-  return 'Just now';
+  return "Just now";
 };
 
 const formatNumber = (num: number): string => {
@@ -66,12 +81,18 @@ const formatNumber = (num: number): string => {
   return num.toString();
 };
 
-const getExperimentStatus = (experiment: StoredExperiment): 'idle' | 'running' | 'success' | 'error' => {
-  if (!experiment.results) return 'idle';
-  return 'success';
+const getExperimentStatus = (
+  experiment: StoredExperiment,
+): "idle" | "running" | "success" | "error" => {
+  if (!experiment.results) return "idle";
+  return "success";
 };
 
-function VariableChips({ variables }: { variables: ExperimentModel['variables'] }) {
+function VariableChips({
+  variables,
+}: {
+  variables: ExperimentModel["variables"];
+}) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {variables.slice(0, 4).map((v) => (
@@ -94,10 +115,22 @@ function VariableChips({ variables }: { variables: ExperimentModel['variables'] 
   );
 }
 
-function MetricRow({ label, value, icon }: { label: string; value: string; icon?: ReactNode }) {
+function MetricRow({
+  label,
+  value,
+  icon,
+}: {
+  label: string;
+  value: string;
+  icon?: ReactNode;
+}) {
   return (
     <div className="flex items-center gap-2 text-xs text-quanteon-text-secondary">
-      {icon && <span className="h-3.5 w-3.5 text-quanteon-text-secondary/50">{icon}</span>}
+      {icon && (
+        <span className="h-3.5 w-3.5 text-quanteon-text-secondary/50">
+          {icon}
+        </span>
+      )}
       <span className="font-medium text-quanteon-text-primary">{label}</span>
       <span className="font-mono text-quanteon-text-secondary">{value}</span>
     </div>
@@ -108,7 +141,7 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
   (
     {
       experiment,
-      variant = 'default',
+      variant = "default",
       showActions = true,
       showTags = true,
       showFavorite = true,
@@ -124,7 +157,6 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
       onOpenDetail,
       customActions,
       className,
-      children,
       ...props
     },
     ref,
@@ -133,54 +165,57 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
     const hasResults = !!results;
     const status = getExperimentStatus(experiment);
 
-    const dropdownItems: DropdownProps['items'] = [
+    const dropdownItems: DropdownProps["items"] = [
       {
-        label: 'Open in Studio',
-        icon: Play,
+        label: "Open in Studio",
+        icon: <Play className="h-4 w-4" />,
         onClick: () => onRun?.(experiment),
         disabled: !showActions,
       },
-      { type: 'divider' },
+      { label: "", divider: true },
       {
-        label: 'Duplicate',
-        icon: Copy,
+        label: "Duplicate",
+        icon: <Copy className="h-4 w-4" />,
         onClick: () => onDuplicate?.(experiment.id),
       },
-      { type: 'divider' },
+      { label: "", divider: true },
       {
-        label: 'Export JSON',
-        icon: FileJson,
+        label: "Export JSON",
+        icon: <FileJson className="h-4 w-4" />,
         onClick: () => onExportJson?.(experiment),
       },
       {
-        label: 'Export CSV',
-        icon: FileSpreadsheet,
+        label: "Export CSV",
+        icon: <FileSpreadsheet className="h-4 w-4" />,
         onClick: () => onExportCsv?.(experiment),
         disabled: !hasResults,
       },
       {
-        label: 'Generate Report',
-        icon: FileText,
+        label: "Generate Report",
+        icon: <FileText className="h-4 w-4" />,
         onClick: () => onExportReport?.(experiment),
         disabled: !hasResults,
       },
-      { type: 'divider' },
+      { label: "", divider: true },
       {
-        label: isFavorite ? 'Remove from Favorites' : 'Add to Favorites',
-        icon: isFavorite ? Star : null,
+        label: isFavorite ? "Remove from Favorites" : "Add to Favorites",
+        icon: isFavorite ? <Star className="h-4 w-4" /> : null,
         onClick: () => onToggleFavorite?.(experiment.id, !isFavorite),
       },
       {
-        label: 'Delete',
-        icon: Trash2,
-        variant: 'danger',
+        label: "Delete",
+        icon: <Trash2 className="h-4 w-4" />,
+        danger: true,
         onClick: () => onDelete?.(experiment.id),
       },
     ];
 
     const renderCompact = () => (
       <div className="flex items-center gap-4 p-3">
-        <div className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer" onClick={() => onOpenDetail?.(experiment)}>
+        <div
+          className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
+          onClick={() => onOpenDetail?.(experiment)}
+        >
           <div className="flex items-center gap-2">
             {showFavorite && (
               <button
@@ -190,22 +225,33 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
                   onToggleFavorite?.(experiment.id, !isFavorite);
                 }}
                 className="p-1 rounded text-quanteon-text-secondary hover:text-quanteon-warning transition-colors"
-                aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                aria-label={
+                  isFavorite ? "Remove from favorites" : "Add to favorites"
+                }
               >
-                <Star className={cn('h-4 w-4', isFavorite ? 'fill-current text-quanteon-warning' : '')} />
+                <Star
+                  className={cn(
+                    "h-4 w-4",
+                    isFavorite ? "fill-current text-quanteon-warning" : "",
+                  )}
+                />
               </button>
             )}
             <StatusBadge status={status} size="sm" />
             <div className="flex-1 min-w-0">
-              <h4 className="font-semibold text-quanteon-text-primary truncate">{model.name}</h4>
-              <p className="text-xs text-quanteon-text-secondary truncate">{model.description}</p>
+              <h4 className="font-semibold text-quanteon-text-primary truncate">
+                {model.name}
+              </h4>
+              <p className="text-xs text-quanteon-text-secondary truncate">
+                {model.description}
+              </p>
             </div>
           </div>
         </div>
 
         {showTags && tags.length > 0 && (
           <div className="flex items-center gap-1 flex-wrap">
-            {tags.slice(0, 3).map((tag) => (
+            {tags.slice(0, 3).map((tag: string) => (
               <Badge
                 key={tag}
                 variant="outline"
@@ -219,7 +265,12 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
               </Badge>
             ))}
             {tags.length > 3 && (
-              <Badge variant="subtle" size="sm" shape="pill" className="text-[10px]">
+              <Badge
+                variant="subtle"
+                size="sm"
+                shape="pill"
+                className="text-[10px]"
+              >
                 +{tags.length - 3}
               </Badge>
             )}
@@ -227,7 +278,12 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
         )}
 
         <div className="flex items-center gap-1.5 text-xs text-quanteon-text-secondary font-mono">
-          <MetricRow label="Iterations" value={formatNumber(results?.iterationsCompleted || model.variables.length * 1000)} />
+          <MetricRow
+            label="Iterations"
+            value={formatNumber(
+              results?.iterationsCompleted || model.variables.length * 1000,
+            )}
+          />
           {hasResults && results?.outputs[0] && (
             <MetricRow
               label="Mean"
@@ -237,11 +293,14 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
         </div>
 
         {showActions && (
-          <Dropdown items={dropdownItems}>
-            <DropdownTrigger className="p-1.5 rounded text-quanteon-text-secondary hover:text-quanteon-text-primary hover:bg-quanteon-bg-secondary transition-colors">
-              <MoreVertical className="h-4 w-4" />
-            </DropdownTrigger>
-          </Dropdown>
+          <Dropdown
+            items={dropdownItems}
+            trigger={
+              <DropdownTrigger className="p-1.5 rounded text-quanteon-text-secondary hover:text-quanteon-text-primary hover:bg-quanteon-bg-secondary transition-colors">
+                <MoreVertical className="h-4 w-4" />
+              </DropdownTrigger>
+            }
+          />
         )}
       </div>
     );
@@ -261,17 +320,27 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
                     onToggleFavorite?.(experiment.id, !isFavorite);
                   }}
                   className="p-1.5 rounded text-quanteon-text-secondary hover:text-quanteon-warning transition-colors"
-                  aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                  aria-label={
+                    isFavorite ? "Remove from favorites" : "Add to favorites"
+                  }
                 >
-                  <Star className={cn('h-4 w-4', isFavorite ? 'fill-current text-quanteon-warning' : '')} />
+                  <Star
+                    className={cn(
+                      "h-4 w-4",
+                      isFavorite ? "fill-current text-quanteon-warning" : "",
+                    )}
+                  />
                 </button>
               )}
               {showActions && (
-                <Dropdown items={dropdownItems}>
-                  <DropdownTrigger className="p-1.5 rounded text-quanteon-text-secondary hover:text-quanteon-text-primary hover:bg-quanteon-bg-secondary transition-colors">
-                    <MoreVertical className="h-4 w-4" />
-                  </DropdownTrigger>
-                </Dropdown>
+                <Dropdown
+                  items={dropdownItems}
+                  trigger={
+                    <DropdownTrigger className="p-1.5 rounded text-quanteon-text-secondary hover:text-quanteon-text-primary hover:bg-quanteon-bg-secondary transition-colors">
+                      <MoreVertical className="h-4 w-4" />
+                    </DropdownTrigger>
+                  }
+                />
               )}
             </div>
           }
@@ -280,7 +349,7 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
         <CardContent className="space-y-4">
           {showTags && tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {tags.map((tag) => (
+              {tags.map((tag: string) => (
                 <Badge
                   key={tag}
                   variant="outline"
@@ -314,7 +383,9 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
             />
             <MetricRow
               label="Iterations"
-              value={formatNumber(results?.iterationsCompleted || config.iterations)}
+              value={formatNumber(
+                results?.iterationsCompleted || config.iterations,
+              )}
               icon={<Clock className="h-3.5 w-3.5" />}
             />
           </div>
@@ -342,7 +413,15 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
                 <div>
                   <span className="text-quanteon-text-secondary">95% CI</span>
                   <p className="font-mono text-quanteon-highlight text-[10px]">
-                    [{results.outputs[0].statistics.confidenceInterval.lower.toFixed(3)}, {results.outputs[0].statistics.confidenceInterval.upper.toFixed(3)}]
+                    [
+                    {results.outputs[0].statistics.confidenceInterval.lower.toFixed(
+                      3,
+                    )}
+                    ,{" "}
+                    {results.outputs[0].statistics.confidenceInterval.upper.toFixed(
+                      3,
+                    )}
+                    ]
                   </p>
                 </div>
                 <div>
@@ -385,17 +464,27 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
                     onToggleFavorite?.(experiment.id, !isFavorite);
                   }}
                   className="p-1.5 rounded text-quanteon-text-secondary hover:text-quanteon-warning transition-colors"
-                  aria-label={isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                  aria-label={
+                    isFavorite ? "Remove from favorites" : "Add to favorites"
+                  }
                 >
-                  <Star className={cn('h-4 w-4', isFavorite ? 'fill-current text-quanteon-warning' : '')} />
+                  <Star
+                    className={cn(
+                      "h-4 w-4",
+                      isFavorite ? "fill-current text-quanteon-warning" : "",
+                    )}
+                  />
                 </button>
               )}
               {showActions && (
-                <Dropdown items={dropdownItems}>
-                  <DropdownTrigger className="p-1.5 rounded text-quanteon-text-secondary hover:text-quanteon-text-primary hover:bg-quanteon-bg-secondary transition-colors">
-                    <MoreVertical className="h-4 w-4" />
-                  </DropdownTrigger>
-                </Dropdown>
+                <Dropdown
+                  items={dropdownItems}
+                  trigger={
+                    <DropdownTrigger className="p-1.5 rounded text-quanteon-text-secondary hover:text-quanteon-text-primary hover:bg-quanteon-bg-secondary transition-colors">
+                      <MoreVertical className="h-4 w-4" />
+                    </DropdownTrigger>
+                  }
+                />
               )}
             </div>
           }
@@ -404,7 +493,7 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
         <CardContent className="space-y-4">
           {showTags && tags.length > 0 && (
             <div className="flex flex-wrap gap-1.5">
-              {tags.map((tag) => (
+              {tags.map((tag: string) => (
                 <Badge
                   key={tag}
                   variant="outline"
@@ -438,7 +527,7 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
             />
             <MetricRow
               label="Constraints"
-              value={model.constraints?.length.toString() || '0'}
+              value={model.constraints?.length.toString() || "0"}
               icon={<Clock className="h-3.5 w-3.5" />}
             />
             <MetricRow
@@ -448,7 +537,9 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
             />
             <MetricRow
               label="Iterations"
-              value={formatNumber(results?.iterationsCompleted || config.iterations)}
+              value={formatNumber(
+                results?.iterationsCompleted || config.iterations,
+              )}
               icon={<Clock className="h-3.5 w-3.5" />}
             />
             <MetricRow
@@ -468,19 +559,29 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
               Random Variables
             </h5>
             <div className="space-y-1.5 max-h-48 overflow-y-auto">
-              {model.variables.map((v) => (
+              {model.variables.map((v: (typeof model.variables)[0]) => (
                 <div
                   key={v.id}
                   className="flex items-center justify-between gap-3 p-2 bg-quanteon-bg-secondary/50 rounded-lg text-xs"
                 >
                   <div className="flex items-center gap-2 flex-1 min-w-0">
-                    <Badge variant="subtle" size="sm" className="font-mono text-[10px]">
+                    <Badge
+                      variant="subtle"
+                      size="sm"
+                      className="font-mono text-[10px]"
+                    >
                       {v.symbol}
                     </Badge>
                     <div className="min-w-0">
-                      <p className="font-medium text-quanteon-text-primary truncate">{v.name}</p>
+                      <p className="font-medium text-quanteon-text-primary truncate">
+                        {v.name}
+                      </p>
                       <p className="text-quanteon-text-secondary truncate">
-                        {v.distribution}({Object.entries(v.parameters).map(([k, val]) => `${k}=${val}`).join(', ')})
+                        {v.distribution}(
+                        {Object.entries(v.parameters)
+                          .map(([k, val]) => `${k}=${val}`)
+                          .join(", ")}
+                        )
                       </p>
                     </div>
                   </div>
@@ -500,7 +601,7 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
                 Expressions
               </h5>
               <div className="space-y-1.5">
-                {model.expressions.map((e) => (
+                {model.expressions.map((e: (typeof model.expressions)[0]) => (
                   <div
                     key={e.id}
                     className="flex items-center gap-3 p-2 bg-quanteon-bg-secondary/50 rounded-lg text-xs font-mono"
@@ -508,7 +609,9 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
                     <Badge variant="subtle" size="sm" className="text-[10px]">
                       {e.symbol}
                     </Badge>
-                    <code className="text-quanteon-text-primary flex-1 truncate">{e.formula}</code>
+                    <code className="text-quanteon-text-primary flex-1 truncate">
+                      {e.formula}
+                    </code>
                     {e.description && (
                       <span className="text-quanteon-text-secondary/60 text-[10px] max-w-[200px] truncate">
                         {e.description}
@@ -526,15 +629,23 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
                 Results Summary
               </h5>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {results.outputs.map((out) => (
-                  <div key={out.variableId} className="space-y-1 p-3 bg-quanteon-bg-secondary/50 rounded-lg">
-                    <p className="font-mono text-xs text-quanteon-text-secondary">{out.variableSymbol}</p>
-                    <p className="font-bold text-quanteon-text-primary">{out.statistics.mean.toFixed(4)}</p>
+                {results.outputs.map((out: (typeof results.outputs)[0]) => (
+                  <div
+                    key={out.variableId}
+                    className="space-y-1 p-3 bg-quanteon-bg-secondary/50 rounded-lg"
+                  >
+                    <p className="font-mono text-xs text-quanteon-text-secondary">
+                      {out.variableSymbol}
+                    </p>
+                    <p className="font-bold text-quanteon-text-primary">
+                      {out.statistics.mean.toFixed(4)}
+                    </p>
                     <p className="text-[10px] text-quanteon-text-secondary">
                       σ {out.statistics.standardDeviation.toFixed(4)}
                     </p>
                     <p className="text-[10px] text-quanteon-highlight">
-                      [{out.statistics.confidenceInterval.lower.toFixed(3)}, {out.statistics.confidenceInterval.upper.toFixed(3)}]
+                      [{out.statistics.confidenceInterval.lower.toFixed(3)},{" "}
+                      {out.statistics.confidenceInterval.upper.toFixed(3)}]
                     </p>
                   </div>
                 ))}
@@ -549,7 +660,9 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
             {results && (
               <span className="flex items-center gap-1">
                 <StatusBadge status="success" size="sm" />
-                <span>Computed {formatTimestamp(results.metadata.timestamp)}</span>
+                <span>
+                  Computed {formatTimestamp(results.metadata.timestamp)}
+                </span>
               </span>
             )}
           </div>
@@ -563,18 +676,27 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
       </div>
     );
 
-    const content = variant === 'compact' ? renderCompact() : variant === 'detailed' ? renderDetailed() : renderDefault();
+    const content =
+      variant === "compact"
+        ? renderCompact()
+        : variant === "detailed"
+          ? renderDetailed()
+          : renderDefault();
 
     return (
       <motion.div
         ref={ref}
-        className={cn('group', className)}
+        className={cn("group", className)}
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2 }}
-        {...props}
       >
-        <Card variant="elevated" padding="none" hoverable={variant !== 'compact'} {...props}>
+        <Card
+          variant="elevated"
+          padding="none"
+          hoverable={variant !== "compact"}
+          {...props}
+        >
           {content}
         </Card>
       </motion.div>
@@ -582,11 +704,11 @@ export const ExperimentCard = forwardRef<HTMLDivElement, ExperimentCardProps>(
   },
 );
 
-ExperimentCard.displayName = 'ExperimentCard';
+ExperimentCard.displayName = "ExperimentCard";
 
 export interface ExperimentCardListProps {
   experiments: StoredExperiment[];
-  variant?: 'default' | 'compact' | 'detailed';
+  variant?: "default" | "compact" | "detailed";
   showActions?: boolean;
   showTags?: boolean;
   showFavorite?: boolean;
@@ -606,7 +728,7 @@ export interface ExperimentCardListProps {
 
 export function ExperimentCardList({
   experiments,
-  variant = 'default',
+  variant = "default",
   showActions = true,
   showTags = true,
   showFavorite = true,
@@ -620,12 +742,17 @@ export function ExperimentCardList({
   onToggleFavorite,
   onTagClick,
   onOpenDetail,
-  emptyMessage = 'No experiments found',
+  emptyMessage = "No experiments found",
   className,
 }: ExperimentCardListProps) {
   if (experiments.length === 0) {
     return (
-      <div className={cn('flex flex-col items-center justify-center py-12 text-center', className)}>
+      <div
+        className={cn(
+          "flex flex-col items-center justify-center py-12 text-center",
+          className,
+        )}
+      >
         <Database className="h-12 w-12 text-quanteon-text-secondary/50 mb-4" />
         <p className="text-quanteon-text-secondary">{emptyMessage}</p>
       </div>
@@ -635,8 +762,10 @@ export function ExperimentCardList({
   return (
     <div
       className={cn(
-        'grid gap-4',
-        variant === 'compact' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4',
+        "grid gap-4",
+        variant === "compact"
+          ? "grid-cols-1"
+          : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
         className,
       )}
     >
@@ -664,5 +793,5 @@ export function ExperimentCardList({
   );
 }
 
-import { DEFAULT_SIMULATION_CONFIG } from '@/types';
+import { DEFAULT_SIMULATION_CONFIG } from "@/types";
 const config = DEFAULT_SIMULATION_CONFIG;

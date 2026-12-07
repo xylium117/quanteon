@@ -4,13 +4,14 @@ import React, {
   useMemo,
   useCallback,
   useEffect,
+  useRef,
   type HTMLAttributes,
   type ReactNode,
   type ChangeEvent,
   type KeyboardEvent,
-} from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { cn } from '@/utils/cn';
+} from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/utils/cn";
 import {
   Search,
   ChevronUp,
@@ -32,17 +33,29 @@ import {
   ArrowUpDown,
   Minus,
   Plus,
-} from 'lucide-react';
-import { Table, type TableProps, type Column, type SortDirection } from '@/components/ui/Table';
-import { Button, type ButtonProps } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
-import { Select, type SelectOption } from '@/components/ui/Select';
-import { Badge, StatusBadge, type BadgeVariant } from '@/components/ui/Badge';
-import { Dropdown, DropdownTrigger, DropdownMenu, DropdownItem, type DropdownProps } from '@/components/ui/Dropdown';
-import { Modal, type ModalProps } from '@/components/ui/Modal';
-import type { StoredExperiment, ExperimentModel, SamplingMethod } from '@/types';
+} from "lucide-react";
+import { Table, type Column, type SortDirection } from "@/components/ui/Table";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { Select, type SelectOption } from "@/components/ui/Select";
+import { Badge, StatusBadge, type BadgeVariant } from "@/components/ui/Badge";
+import {
+  Dropdown,
+  DropdownTrigger,
+  type DropdownProps,
+  type DropdownItem,
+} from "@/components/ui/Dropdown";
+import { Modal } from "@/components/ui/Modal";
+import type {
+  StoredExperiment,
+  ExperimentModel,
+  SamplingMethod,
+} from "@/types";
 
-export interface ExperimentListProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> {
+export interface ExperimentListProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  "onChange"
+> {
   experiments: StoredExperiment[];
   height?: number;
   virtualized?: boolean;
@@ -85,14 +98,14 @@ export interface ExperimentListState {
 
 const ALL_COLUMNS: Column<StoredExperiment>[] = [
   {
-    key: 'select',
-    header: '',
+    key: "select",
+    header: "",
     width: 48,
     cell: () => null,
   },
   {
-    key: 'favorite',
-    header: '',
+    key: "favorite",
+    header: "",
     width: 40,
     cell: (row) => (
       <button
@@ -101,74 +114,88 @@ const ALL_COLUMNS: Column<StoredExperiment>[] = [
           e.stopPropagation();
         }}
         className="p-1 rounded text-quanteon-text-secondary hover:text-quanteon-warning transition-colors"
-        aria-label={row.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+        aria-label={
+          row.isFavorite ? "Remove from favorites" : "Add to favorites"
+        }
       >
-        <Star className={cn('h-4 w-4', row.isFavorite ? 'fill-current text-quanteon-warning' : '')} />
+        <Star
+          className={cn(
+            "h-4 w-4",
+            row.isFavorite ? "fill-current text-quanteon-warning" : "",
+          )}
+        />
       </button>
     ),
   },
   {
-    key: 'status',
-    header: 'Status',
+    key: "status",
+    header: "Status",
     width: 100,
     cell: (row) => {
       const hasResults = !!row.results;
       return (
         <StatusBadge
-          status={hasResults ? 'success' : 'idle'}
+          status={hasResults ? "success" : "idle"}
           size="sm"
-          label={hasResults ? 'Computed' : 'Saved'}
+          label={hasResults ? "Computed" : "Saved"}
         />
       );
     },
   },
   {
-    key: 'name',
-    header: 'Experiment',
+    key: "name",
+    header: "Experiment",
     minWidth: 200,
     accessor: (row) => (
       <div className="flex flex-col min-w-0">
-        <span className="font-semibold text-quanteon-text-primary truncate">{row.model.name}</span>
-        <span className="text-xs text-quanteon-text-secondary truncate">{row.model.description}</span>
+        <span className="font-semibold text-quanteon-text-primary truncate">
+          {row.model.name}
+        </span>
+        <span className="text-xs text-quanteon-text-secondary truncate">
+          {row.model.description}
+        </span>
       </div>
     ),
     sortable: true,
   },
   {
-    key: 'variables',
-    header: 'Variables',
+    key: "variables",
+    header: "Variables",
     width: 160,
     accessor: (row) => (
       <span className="font-mono text-xs text-quanteon-text-secondary">
-        {row.model.variables.map((v) => v.symbol).join(', ')}
+        {row.model.variables.map((v) => v.symbol).join(", ")}
       </span>
     ),
     sortable: true,
   },
   {
-    key: 'parameters',
-    header: 'Parameters',
+    key: "parameters",
+    header: "Parameters",
     width: 100,
     accessor: (row) => row.model.parameters.length,
     sortable: true,
   },
   {
-    key: 'expressions',
-    header: 'Expressions',
+    key: "expressions",
+    header: "Expressions",
     width: 100,
     accessor: (row) => row.model.expressions.length,
     sortable: true,
   },
   {
-    key: 'sampling',
-    header: 'Sampling',
+    key: "sampling",
+    header: "Sampling",
     width: 140,
-    accessor: (row) => row.results?.metadata.samplingMethod || row.model.variables[0]?.distribution || 'monte-carlo',
+    accessor: (row) =>
+      row.results?.metadata.samplingMethod ||
+      row.model.variables[0]?.distribution ||
+      "monte-carlo",
     sortable: true,
   },
   {
-    key: 'iterations',
-    header: 'Iterations',
+    key: "iterations",
+    header: "Iterations",
     width: 120,
     accessor: (row) => {
       const count = row.results?.iterationsCompleted || 10000;
@@ -178,58 +205,75 @@ const ALL_COLUMNS: Column<StoredExperiment>[] = [
           ? `${(count / 1000).toFixed(1)}K`
           : count.toString();
     },
-    align: 'right',
+    align: "right",
     sortable: true,
   },
   {
-    key: 'mean',
-    header: 'Mean',
+    key: "mean",
+    header: "Mean",
     width: 120,
-    accessor: (row) => row.results?.outputs[0] ? row.results.outputs[0].statistics.mean.toFixed(4) : '—',
-    align: 'right',
+    accessor: (row) =>
+      row.results?.outputs[0]
+        ? row.results.outputs[0].statistics.mean.toFixed(4)
+        : "—",
+    align: "right",
     sortable: true,
   },
   {
-    key: 'stdDev',
-    header: 'Std Dev',
+    key: "stdDev",
+    header: "Std Dev",
     width: 120,
-    accessor: (row) => row.results?.outputs[0] ? row.results.outputs[0].statistics.standardDeviation.toFixed(4) : '—',
-    align: 'right',
+    accessor: (row) =>
+      row.results?.outputs[0]
+        ? row.results.outputs[0].statistics.standardDeviation.toFixed(4)
+        : "—",
+    align: "right",
     sortable: true,
   },
   {
-    key: 'ci',
-    header: '95% CI',
+    key: "ci",
+    header: "95% CI",
     width: 180,
     accessor: (row) => {
-      if (!row.results?.outputs[0]) return '—';
+      if (!row.results?.outputs[0]) return "—";
       const ci = row.results.outputs[0].statistics.confidenceInterval;
       return `[${ci.lower.toFixed(3)}, ${ci.upper.toFixed(3)}]`;
     },
-    align: 'right',
+    align: "right",
   },
   {
-    key: 'runtime',
-    header: 'Runtime',
+    key: "runtime",
+    header: "Runtime",
     width: 100,
-    accessor: (row) => row.results ? `${row.results.executionTimeMs}ms` : '—',
-    align: 'right',
+    accessor: (row) => (row.results ? `${row.results.executionTimeMs}ms` : "—"),
+    align: "right",
     sortable: true,
   },
   {
-    key: 'tags',
-    header: 'Tags',
+    key: "tags",
+    header: "Tags",
     width: 200,
     cell: (row) => (
       <div className="flex flex-wrap gap-1">
         {row.tags.slice(0, 3).map((tag) => (
-          <Badge key={tag} variant="outline" size="sm" shape="pill" className="text-[10px] cursor-pointer hover:bg-quanteon-primary/10 hover:text-quanteon-primary">
+          <Badge
+            key={tag}
+            variant="outline"
+            size="sm"
+            shape="pill"
+            className="text-[10px] cursor-pointer hover:bg-quanteon-primary/10 hover:text-quanteon-primary"
+          >
             <Tag className="h-2.5 w-2.5 mr-1" />
             {tag}
           </Badge>
         ))}
         {row.tags.length > 3 && (
-          <Badge variant="subtle" size="sm" shape="pill" className="text-[10px]">
+          <Badge
+            variant="subtle"
+            size="sm"
+            shape="pill"
+            className="text-[10px]"
+          >
             +{row.tags.length - 3}
           </Badge>
         )}
@@ -237,30 +281,30 @@ const ALL_COLUMNS: Column<StoredExperiment>[] = [
     ),
   },
   {
-    key: 'created',
-    header: 'Created',
+    key: "created",
+    header: "Created",
     width: 140,
     accessor: (row) => new Date(row.model.createdAt).toLocaleDateString(),
     sortable: true,
   },
   {
-    key: 'updated',
-    header: 'Updated',
+    key: "updated",
+    header: "Updated",
     width: 140,
     accessor: (row) => new Date(row.model.updatedAt).toLocaleDateString(),
     sortable: true,
   },
   {
-    key: 'version',
-    header: 'Version',
+    key: "version",
+    header: "Version",
     width: 80,
     accessor: (row) => `v${row.model.version}`,
-    align: 'center',
+    align: "center",
     sortable: true,
   },
   {
-    key: 'actions',
-    header: 'Actions',
+    key: "actions",
+    header: "Actions",
     width: 160,
     cell: (row) => (
       <div className="flex items-center justify-end gap-1">
@@ -314,34 +358,34 @@ const ALL_COLUMNS: Column<StoredExperiment>[] = [
 ];
 
 const DEFAULT_VISIBLE_COLUMNS = [
-  'select',
-  'favorite',
-  'status',
-  'name',
-  'variables',
-  'sampling',
-  'iterations',
-  'mean',
-  'stdDev',
-  'runtime',
-  'tags',
-  'updated',
-  'actions',
+  "select",
+  "favorite",
+  "status",
+  "name",
+  "variables",
+  "sampling",
+  "iterations",
+  "mean",
+  "stdDev",
+  "runtime",
+  "tags",
+  "updated",
+  "actions",
 ];
 
 const STATUS_OPTIONS: SelectOption[] = [
-  { value: 'all', label: 'All Statuses' },
-  { value: 'computed', label: 'Computed' },
-  { value: 'saved', label: 'Saved Only' },
+  { value: "all", label: "All Statuses" },
+  { value: "computed", label: "Computed" },
+  { value: "saved", label: "Saved Only" },
 ];
 
 const SAMPLING_OPTIONS: SelectOption[] = [
-  { value: 'all', label: 'All Methods' },
-  { value: 'monte-carlo', label: 'Monte Carlo' },
-  { value: 'stratified', label: 'Stratified' },
-  { value: 'latin-hypercube', label: 'Latin Hypercube' },
-  { value: 'antithetic', label: 'Antithetic' },
-  { value: 'importance', label: 'Importance' },
+  { value: "all", label: "All Methods" },
+  { value: "monte-carlo", label: "Monte Carlo" },
+  { value: "stratified", label: "Stratified" },
+  { value: "latin-hypercube", label: "Latin Hypercube" },
+  { value: "antithetic", label: "Antithetic" },
+  { value: "importance", label: "Importance" },
 ];
 
 function ColumnSelector({
@@ -359,15 +403,18 @@ function ColumnSelector({
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (triggerRef.current && !triggerRef.current.contains(e.target as Node)) {
+      if (
+        triggerRef.current &&
+        !triggerRef.current.contains(e.target as Node)
+      ) {
         if (listRef.current && !listRef.current.contains(e.target as Node)) {
           setIsOpen(false);
         }
       }
     };
 
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   const toggleColumn = (key: string) => {
@@ -377,7 +424,9 @@ function ColumnSelector({
     onChange(newColumns);
   };
 
-  const movableColumns = columns.filter((c) => c.key !== 'select' && c.key !== 'actions');
+  const movableColumns = columns.filter(
+    (c) => c.key !== "select" && c.key !== "actions",
+  );
 
   return (
     <div className="relative">
@@ -426,7 +475,9 @@ function ColumnSelector({
                   onChange={() => toggleColumn(col.key)}
                   className="w-4 h-4 rounded border-quanteon-border text-quanteon-primary focus:ring-quanteon-primary/40"
                 />
-                <span className="text-sm text-quanteon-text-primary capitalize">{String(col.header)}</span>
+                <span className="text-sm text-quanteon-text-primary capitalize">
+                  {String(col.header)}
+                </span>
               </label>
             ))}
           </div>
@@ -462,23 +513,25 @@ export const ExperimentList = forwardRef<HTMLDivElement, ExperimentListProps>(
       onTagClick,
       onOpenDetail,
       onColumnVisibilityChange,
-      defaultSortColumn = 'updated',
-      defaultSortDirection = 'desc',
-      emptyMessage = 'No experiments found',
+      defaultSortColumn = "updated",
+      defaultSortDirection = "desc",
+      emptyMessage = "No experiments found",
       loading = false,
       className,
     },
     ref,
   ) => {
-    const [searchTerm, setSearchTerm] = useState('');
+    const [searchTerm, setSearchTerm] = useState("");
     const [selectedTags, setSelectedTags] = useState<string[]>([]);
-    const [selectedStatuses, setSelectedStatuses] = useState<string[]>(['all']);
-    const [selectedSampling, setSelectedSampling] = useState<string>('all');
+    const [selectedStatuses, setSelectedStatuses] = useState<string[]>(["all"]);
+    const [selectedSampling, setSelectedSampling] = useState<string>("all");
     const [sortColumn, setSortColumn] = useState<string>(defaultSortColumn);
-    const [sortDirection, setSortDirection] = useState<SortDirection>(defaultSortDirection);
-    const [visibleColumns, setVisibleColumns] = useState<string[]>(DEFAULT_VISIBLE_COLUMNS);
+    const [sortDirection, setSortDirection] =
+      useState<SortDirection>(defaultSortDirection);
+    const [visibleColumns, setVisibleColumns] = useState<string[]>(
+      DEFAULT_VISIBLE_COLUMNS,
+    );
     const [selectedRows, setSelectedRows] = useState<Set<string>>(new Set());
-    const [showColumnSelector, setShowColumnSelector] = useState(false);
 
     const allTags = useMemo(() => {
       const tags = new Set<string>();
@@ -486,19 +539,28 @@ export const ExperimentList = forwardRef<HTMLDivElement, ExperimentListProps>(
       return Array.from(tags).sort();
     }, [experiments]);
 
-    const handleSort = useCallback((column: string, direction: SortDirection) => {
-      setSortColumn(column);
-      setSortDirection(direction);
-    }, []);
+    const handleSort = useCallback(
+      (column: string, direction: SortDirection) => {
+        setSortColumn(column);
+        setSortDirection(direction);
+      },
+      [],
+    );
 
-    const handleSelectionChange = useCallback((keys: Set<string>) => {
-      setSelectedRows(keys);
-      onSelectionChange?.(Array.from(keys));
-    }, [onSelectionChange]);
+    const handleSelectionChange = useCallback(
+      (keys: Set<string>) => {
+        setSelectedRows(keys);
+        onSelectionChange?.(Array.from(keys));
+      },
+      [onSelectionChange],
+    );
 
-    const handleRowClick = useCallback((row: StoredExperiment) => {
-      onOpenDetail?.(row);
-    }, [onOpenDetail]);
+    const handleRowClick = useCallback(
+      (row: StoredExperiment) => {
+        onOpenDetail?.(row);
+      },
+      [onOpenDetail],
+    );
 
     const filteredExperiments = useMemo(() => {
       let result = experiments;
@@ -506,136 +568,188 @@ export const ExperimentList = forwardRef<HTMLDivElement, ExperimentListProps>(
       // Search filter
       if (searchTerm) {
         const term = searchTerm.toLowerCase();
-        result = result.filter((exp) =>
-          exp.model.name.toLowerCase().includes(term) ||
-          exp.model.description.toLowerCase().includes(term) ||
-          exp.tags.some((t) => t.toLowerCase().includes(term)) ||
-          exp.model.variables.some((v) => v.name.toLowerCase().includes(term)) ||
-          exp.model.expressions.some((e) => e.formula.toLowerCase().includes(term))
+        result = result.filter(
+          (exp) =>
+            exp.model.name.toLowerCase().includes(term) ||
+            exp.model.description.toLowerCase().includes(term) ||
+            exp.tags.some((t) => t.toLowerCase().includes(term)) ||
+            exp.model.variables.some((v) =>
+              v.name.toLowerCase().includes(term),
+            ) ||
+            exp.model.expressions.some((e) =>
+              e.formula.toLowerCase().includes(term),
+            ),
         );
       }
 
       // Tag filter
       if (selectedTags.length > 0) {
-        result = result.filter((exp) => selectedTags.some((t) => exp.tags.includes(t)));
+        result = result.filter((exp) =>
+          selectedTags.some((t) => exp.tags.includes(t)),
+        );
       }
 
       // Status filter
-      if (selectedStatuses.length > 0 && !selectedStatuses.includes('all')) {
+      if (selectedStatuses.length > 0 && !selectedStatuses.includes("all")) {
         result = result.filter((exp) => {
           const hasResults = !!exp.results;
-          if (selectedStatuses.includes('computed') && hasResults) return true;
-          if (selectedStatuses.includes('saved') && !hasResults) return true;
+          if (selectedStatuses.includes("computed") && hasResults) return true;
+          if (selectedStatuses.includes("saved") && !hasResults) return true;
           return false;
         });
       }
 
       // Sampling filter
-      if (selectedSampling !== 'all') {
-        result = result.filter((exp) => exp.results?.metadata.samplingMethod === selectedSampling);
+      if (selectedSampling !== "all") {
+        result = result.filter(
+          (exp) => exp.results?.metadata.samplingMethod === selectedSampling,
+        );
       }
 
       // Sort
       const sortCol = ALL_COLUMNS.find((c) => c.key === sortColumn);
       if (sortCol && sortCol.sortable && sortDirection) {
         result = [...result].sort((a, b) => {
-          const aVal = sortCol.accessor ? sortCol.accessor(a) : (a as any)[sortColumn];
-          const bVal = sortCol.accessor ? sortCol.accessor(b) : (b as any)[sortColumn];
+          const getValue = (row: StoredExperiment) => {
+            if (typeof sortCol.accessor === "function") {
+              return sortCol.accessor(row);
+            }
+            return (row as any)[sortColumn];
+          };
+          const aVal = getValue(a);
+          const bVal = getValue(b);
 
           if (aVal === null || aVal === undefined) return 1;
           if (bVal === null || bVal === undefined) return -1;
 
           const comparison = aVal < bVal ? -1 : aVal > bVal ? 1 : 0;
-          return sortDirection === 'asc' ? comparison : -comparison;
+          return sortDirection === "asc" ? comparison : -comparison;
         });
       }
 
       return result;
-    }, [experiments, searchTerm, selectedTags, selectedStatuses, selectedSampling, sortColumn, sortDirection]);
+    }, [
+      experiments,
+      searchTerm,
+      selectedTags,
+      selectedStatuses,
+      selectedSampling,
+      sortColumn,
+      sortDirection,
+    ]);
 
     const columns = useMemo(() => {
-      return ALL_COLUMNS.filter((col) => visibleColumns.includes(col.key)).map((col) => ({
-        ...col,
-        header: (
-          <div className="flex items-center gap-1.5">
-            {col.header}
-            {col.sortable && (
-              <button
-                type="button"
-                onClick={() => {
-                  const newDirection = sortColumn === col.key
-                    ? sortDirection === 'asc'
-                      ? 'desc'
-                      : 'asc'
-                    : 'asc';
-                  handleSort(col.key, newDirection);
-                }}
-                className={cn(
-                  'p-0.5 rounded transition-colors',
-                  'hover:bg-quanteon-primary/10',
-                  sortColumn === col.key && 'text-quanteon-primary',
-                )}
-                aria-label={`Sort by ${col.header}`}
-                aria-sort={sortColumn === col.key ? (sortDirection === 'asc' ? 'ascending' : 'descending') : 'none'}
-              >
-                {sortColumn === col.key ? (
-                  sortDirection === 'asc' ? (
-                    <ChevronUp className="h-4 w-4" />
+      return ALL_COLUMNS.filter((col) => visibleColumns.includes(col.key)).map(
+        (col) => ({
+          ...col,
+          header: (
+            <div className="flex items-center gap-1.5">
+              {col.header}
+              {col.sortable && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const newDirection =
+                      sortColumn === col.key
+                        ? sortDirection === "asc"
+                          ? "desc"
+                          : "asc"
+                        : "asc";
+                    handleSort(col.key, newDirection);
+                  }}
+                  className={cn(
+                    "p-0.5 rounded transition-colors",
+                    "hover:bg-quanteon-primary/10",
+                    sortColumn === col.key && "text-quanteon-primary",
+                  )}
+                  aria-label={`Sort by ${col.header}`}
+                  aria-sort={
+                    sortColumn === col.key
+                      ? sortDirection === "asc"
+                        ? "ascending"
+                        : "descending"
+                      : "none"
+                  }
+                >
+                  {sortColumn === col.key ? (
+                    sortDirection === "asc" ? (
+                      <ChevronUp className="h-4 w-4" />
+                    ) : (
+                      <ChevronDown className="h-4 w-4" />
+                    )
                   ) : (
-                    <ChevronDown className="h-4 w-4" />
-                  )
-                ) : (
-                  <ChevronsUpDown className="h-4 w-4" />
-                )}
-              </button>
-            )}
-          </div>
-        ),
-      }));
+                    <ChevronsUpDown className="h-4 w-4" />
+                  )}
+                </button>
+              )}
+            </div>
+          ),
+        }),
+      );
     }, [visibleColumns, sortColumn, sortDirection, handleSort]);
 
-    const handleActionClick = useCallback((action: string, experiment: StoredExperiment) => {
-      switch (action) {
-        case 'run':
-          onRun?.(experiment);
-          break;
-        case 'duplicate':
-          onDuplicate?.(experiment.id);
-          break;
-        case 'delete':
-          onDelete?.(experiment.id);
-          break;
-        case 'export-json':
-          onExportJson?.(experiment);
-          break;
-        case 'export-csv':
-          onExportCsv?.(experiment);
-          break;
-        case 'export-report':
-          onExportReport?.(experiment);
-          break;
-        case 'toggle-favorite':
-          onToggleFavorite?.(experiment.id, !experiment.isFavorite);
-          break;
-      }
-    }, [onRun, onDuplicate, onDelete, onExportJson, onExportCsv, onExportReport, onToggleFavorite]);
+    const handleActionClick = useCallback(
+      (action: string, experiment: StoredExperiment) => {
+        switch (action) {
+          case "run":
+            onRun?.(experiment);
+            break;
+          case "duplicate":
+            onDuplicate?.(experiment.id);
+            break;
+          case "delete":
+            onDelete?.(experiment.id);
+            break;
+          case "export-json":
+            onExportJson?.(experiment);
+            break;
+          case "export-csv":
+            onExportCsv?.(experiment);
+            break;
+          case "export-report":
+            onExportReport?.(experiment);
+            break;
+          case "toggle-favorite":
+            onToggleFavorite?.(experiment.id, !experiment.isFavorite);
+            break;
+        }
+      },
+      [
+        onRun,
+        onDuplicate,
+        onDelete,
+        onExportJson,
+        onExportCsv,
+        onExportReport,
+        onToggleFavorite,
+      ],
+    );
 
-    const handleTagClick = useCallback((tag: string) => {
-      setSelectedTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
-      onTagClick?.(tag);
-    }, [onTagClick]);
+    const handleTagClick = useCallback(
+      (tag: string) => {
+        setSelectedTags((prev) =>
+          prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
+        );
+        onTagClick?.(tag);
+      },
+      [onTagClick],
+    );
 
     const clearFilters = useCallback(() => {
-      setSearchTerm('');
+      setSearchTerm("");
       setSelectedTags([]);
-      setSelectedStatuses(['all']);
-      setSelectedSampling('all');
+      setSelectedStatuses(["all"]);
+      setSelectedSampling("all");
     }, []);
 
-    const hasActiveFilters = searchTerm || selectedTags.length > 0 || selectedStatuses.length > 0 && !selectedStatuses.includes('all') || selectedSampling !== 'all';
+    const hasActiveFilters =
+      searchTerm ||
+      selectedTags.length > 0 ||
+      (selectedStatuses.length > 0 && !selectedStatuses.includes("all")) ||
+      selectedSampling !== "all";
 
     return (
-      <div ref={ref} className={cn('flex flex-col gap-4', className)}>
+      <div ref={ref} className={cn("flex flex-col gap-4", className)}>
         {/* Toolbar */}
         <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between">
           <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center flex-1 min-w-0">
@@ -645,7 +759,9 @@ export const ExperimentList = forwardRef<HTMLDivElement, ExperimentListProps>(
                 <input
                   type="text"
                   value={searchTerm}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => setSearchTerm(e.target.value)}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                    setSearchTerm(e.target.value)
+                  }
                   placeholder="Search experiments..."
                   className="w-full rounded-xl bg-quanteon-bg-elevated pl-9 pr-4 py-2 text-sm text-quanteon-text-primary border border-quanteon-border focus:border-quanteon-primary"
                 />
@@ -657,8 +773,10 @@ export const ExperimentList = forwardRef<HTMLDivElement, ExperimentListProps>(
                 <Select
                   placeholder="Status"
                   options={STATUS_OPTIONS}
-                  value={selectedStatuses[0] || 'all'}
-                  onChange={(value) => setSelectedStatuses(value ? [value as string] : ['all'])}
+                  value={selectedStatuses[0] || "all"}
+                  onChange={(value: string | string[] | null) =>
+                    setSelectedStatuses(value ? [value as string] : ["all"])
+                  }
                   size="sm"
                   className="w-40"
                 />
@@ -666,7 +784,7 @@ export const ExperimentList = forwardRef<HTMLDivElement, ExperimentListProps>(
                   placeholder="Sampling"
                   options={SAMPLING_OPTIONS}
                   value={selectedSampling}
-                  onChange={(value) => setSelectedSampling(value as string)}
+                  onChange={(value: string | string[] | null) => setSelectedSampling(value as string)}
                   size="sm"
                   className="w-44"
                 />
@@ -674,7 +792,7 @@ export const ExperimentList = forwardRef<HTMLDivElement, ExperimentListProps>(
                   placeholder="Tags"
                   options={allTags.map((t) => ({ value: t, label: t }))}
                   value={selectedTags}
-                  onChange={(value) => setSelectedTags(value as string[])}
+                  onChange={(value: string | string[] | null) => setSelectedTags(value as string[])}
                   multiple
                   searchable
                   size="sm"
@@ -698,7 +816,12 @@ export const ExperimentList = forwardRef<HTMLDivElement, ExperimentListProps>(
             )}
 
             {hasActiveFilters && (
-              <Button variant="ghost" size="sm" onClick={clearFilters} className="gap-1.5">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={clearFilters}
+                className="gap-1.5"
+              >
                 <X className="h-3.5 w-3.5" />
                 <span>Clear</span>
               </Button>
@@ -718,7 +841,9 @@ export const ExperimentList = forwardRef<HTMLDivElement, ExperimentListProps>(
         </div>
 
         {/* Active filters chips */}
-        {(selectedTags.length > 0 || (selectedStatuses.length > 0 && !selectedStatuses.includes('all')) || selectedSampling !== 'all') && (
+        {(selectedTags.length > 0 ||
+          (selectedStatuses.length > 0 && !selectedStatuses.includes("all")) ||
+          selectedSampling !== "all") && (
           <div className="flex flex-wrap gap-2">
             {selectedTags.map((tag) => (
               <Badge
@@ -726,30 +851,34 @@ export const ExperimentList = forwardRef<HTMLDivElement, ExperimentListProps>(
                 variant="primary"
                 size="sm"
                 removable
-                onRemove={() => setSelectedTags((prev) => prev.filter((t) => t !== tag))}
+                onRemove={() =>
+                  setSelectedTags((prev) => prev.filter((t) => t !== tag))
+                }
                 className="gap-1"
               >
                 <Tag className="h-3 w-3" />
                 {tag}
               </Badge>
             ))}
-            {selectedStatuses.filter((s) => s !== 'all').map((status) => (
-              <Badge
-                key={status}
-                variant="secondary"
-                size="sm"
-                removable
-                onRemove={() => setSelectedStatuses(['all'])}
-              >
-                {status === 'computed' ? 'Computed' : 'Saved Only'}
-              </Badge>
-            ))}
-            {selectedSampling !== 'all' && (
+            {selectedStatuses
+              .filter((s) => s !== "all")
+              .map((status) => (
+                <Badge
+                  key={status}
+                  variant="secondary"
+                  size="sm"
+                  removable
+                  onRemove={() => setSelectedStatuses(["all"])}
+                >
+                  {status === "computed" ? "Computed" : "Saved Only"}
+                </Badge>
+              ))}
+            {selectedSampling !== "all" && (
               <Badge
                 variant="info"
                 size="sm"
                 removable
-                onRemove={() => setSelectedSampling('all')}
+                onRemove={() => setSelectedSampling("all")}
               >
                 {selectedSampling}
               </Badge>
@@ -764,12 +893,16 @@ export const ExperimentList = forwardRef<HTMLDivElement, ExperimentListProps>(
             columns={columns}
             data={filteredExperiments}
             rowKey="id"
-            selection={showSelection ? {
-              mode: 'multiple',
-              selectedKeys: selectedRows,
-              onSelectionChange: handleSelectionChange,
-              getRowKey: (row) => row.id,
-            } : undefined}
+            selection={
+              showSelection
+                ? {
+                    mode: "multiple",
+                    selectedKeys: selectedRows,
+                    onSelectionChange: handleSelectionChange,
+                    getRowKey: (row) => row.id,
+                  }
+                : undefined
+            }
             sortColumn={sortColumn}
             sortDirection={sortDirection}
             onSort={handleSort}
@@ -790,7 +923,8 @@ export const ExperimentList = forwardRef<HTMLDivElement, ExperimentListProps>(
         {/* Footer stats */}
         <div className="flex items-center justify-between text-xs text-quanteon-text-secondary px-2">
           <span>
-            Showing {filteredExperiments.length} of {experiments.length} experiments
+            Showing {filteredExperiments.length} of {experiments.length}{" "}
+            experiments
           </span>
           {showSelection && selectedRows.size > 0 && (
             <span className="text-quanteon-primary">
@@ -803,6 +937,4 @@ export const ExperimentList = forwardRef<HTMLDivElement, ExperimentListProps>(
   },
 );
 
-ExperimentList.displayName = 'ExperimentList';
-
-import { useState, useRef } from 'react';
+ExperimentList.displayName = "ExperimentList";

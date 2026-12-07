@@ -3,13 +3,13 @@ import { motion } from 'framer-motion';
 import * as LucideIcons from 'lucide-react';
 import { cn } from '@/utils/cn';
 
-export type IconName = keyof typeof LucideIcons;
+export type IconName = keyof typeof LucideIcons | (string & {});
 
 export type IconSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl' | number;
 
 export type IconWeight = 'thin' | 'light' | 'normal' | 'bold';
 
-interface IconProps extends Omit<SVGAttributes<SVGSVGElement>, 'ref'> {
+export interface IconProps extends Omit<SVGAttributes<SVGSVGElement>, 'ref'> {
   name: IconName;
   size?: IconSize;
   weight?: IconWeight;
@@ -37,7 +37,21 @@ const weightMap: Record<IconWeight, number> = {
   bold: 2.5,
 };
 
-const Icon = forwardRef<SVGSVGElement, IconProps>(
+type LucideComponent = React.ForwardRefExoticComponent<
+  LucideIcons.LucideProps & React.RefAttributes<SVGSVGElement>
+>;
+
+function resolveLucideIcon(name: IconName): LucideComponent | undefined {
+  const map = LucideIcons as unknown as Record<string, LucideComponent | undefined>;
+  if (map[name]) return map[name];
+  const pascal = name
+    .split('-')
+    .map((part) => (part ? part.charAt(0).toUpperCase() + part.slice(1) : ''))
+    .join('');
+  return map[pascal];
+}
+
+export const Icon = forwardRef<SVGSVGElement, IconProps>(
   (
     {
       name,
@@ -53,7 +67,7 @@ const Icon = forwardRef<SVGSVGElement, IconProps>(
     },
     ref,
   ) => {
-    const LucideIcon = LucideIcons[name as IconName] as ComponentType<SVGAttributes<SVGSVGElement>> | undefined;
+    const LucideIcon = resolveLucideIcon(name);
 
     if (!LucideIcon) {
       console.warn(`Icon "${name}" not found in lucide-react`);
@@ -122,7 +136,7 @@ const roundedStyles = {
   full: 'rounded-full',
 };
 
-const sizeStyles = {
+const sizeStyles: Record<string, string> = {
   xs: 'p-1.5',
   sm: 'p-2',
   md: 'p-2.5',
@@ -131,7 +145,7 @@ const sizeStyles = {
   '2xl': 'p-5',
 };
 
-const iconSizeMap = {
+const iconSizeMap: Record<string, string> = {
   xs: 'h-3.5 w-3.5',
   sm: 'h-4 w-4',
   md: 'h-5 w-5',
@@ -158,7 +172,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
     },
     ref,
   ) => {
-    const LucideIcon = LucideIcons[icon as IconName] as ComponentType<SVGAttributes<SVGSVGElement>> | undefined;
+    const LucideIcon = resolveLucideIcon(icon);
 
     if (!LucideIcon) {
       console.warn(`Icon "${icon}" not found in lucide-react`);
@@ -166,6 +180,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
     }
 
     const isDisabled = disabled || loading;
+    const sizeKey = typeof size === 'number' ? 'md' : size;
 
     return (
       <button
@@ -182,7 +197,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
           'active:scale-[0.95]',
           variantStyles[variant],
           roundedStyles[rounded],
-          sizeStyles[size],
+          sizeStyles[sizeKey] || sizeStyles.md,
           className,
         )}
         {...props}
@@ -211,7 +226,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
           </motion.svg>
         ) : (
           <LucideIcon
-            className={cn(iconSizeMap[size])}
+            className={cn(iconSizeMap[sizeKey] || iconSizeMap.md)}
             strokeWidth={weightMap[weight]}
             stroke={color || 'currentColor'}
             aria-hidden="true"

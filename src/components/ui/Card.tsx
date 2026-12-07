@@ -1,21 +1,24 @@
-import React, { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
-import { motion } from 'framer-motion';
-import { cn } from '@/utils/cn';
+import React, { forwardRef, type HTMLAttributes, type ReactNode } from "react";
+import { motion } from "framer-motion";
+import { cn } from "@/utils/cn";
 
-export type CardVariant = 'elevated' | 'bordered' | 'flat';
-export type CardPadding = 'none' | 'sm' | 'md' | 'lg';
+export type CardVariant = "elevated" | "bordered" | "flat";
+export type CardPadding = "none" | "sm" | "md" | "lg";
 
-interface CardHeaderProps extends HTMLAttributes<HTMLDivElement> {
-  title?: string;
-  subtitle?: string;
+export interface CardHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
+  title?: ReactNode;
+  subtitle?: ReactNode;
   action?: ReactNode;
 }
 
-interface CardContentProps extends HTMLAttributes<HTMLDivElement> {}
+export interface CardContentProps extends HTMLAttributes<HTMLDivElement> {}
 
-interface CardFooterProps extends HTMLAttributes<HTMLDivElement> {}
+export interface CardFooterProps extends HTMLAttributes<HTMLDivElement> {}
 
-interface CardProps extends HTMLAttributes<HTMLDivElement> {
+export interface CardProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  'onAnimationStart' | 'onDrag' | 'onDragEnd' | 'onDragStart'
+> {
   variant?: CardVariant;
   padding?: CardPadding;
   hoverable?: boolean;
@@ -25,16 +28,17 @@ interface CardProps extends HTMLAttributes<HTMLDivElement> {
 }
 
 const variantStyles: Record<CardVariant, string> = {
-  elevated: 'bg-quanteon-bg-elevated shadow-lg border border-quanteon-border/50',
-  bordered: 'bg-quanteon-bg-secondary border border-quanteon-border',
-  flat: 'bg-transparent border-none',
+  elevated:
+    "bg-quanteon-bg-elevated shadow-lg border border-quanteon-border/50",
+  bordered: "bg-quanteon-bg-secondary border border-quanteon-border",
+  flat: "bg-transparent border-none",
 };
 
 const paddingStyles: Record<CardPadding, string> = {
-  none: '',
-  sm: 'p-4',
-  md: 'p-6',
-  lg: 'p-8',
+  none: "",
+  sm: "p-4",
+  md: "p-6",
+  lg: "p-8",
 };
 
 export const CardHeader = forwardRef<HTMLDivElement, CardHeaderProps>(
@@ -43,7 +47,10 @@ export const CardHeader = forwardRef<HTMLDivElement, CardHeaderProps>(
       return (
         <div
           ref={ref}
-          className={cn('flex items-start justify-between gap-4 mb-4', className)}
+          className={cn(
+            "flex items-start justify-between gap-4 mb-4",
+            className,
+          )}
           {...props}
         >
           {children}
@@ -54,32 +61,34 @@ export const CardHeader = forwardRef<HTMLDivElement, CardHeaderProps>(
     return (
       <div
         ref={ref}
-        className={cn('flex items-start justify-between gap-4 mb-4', className)}
+        className={cn("flex items-start justify-between gap-4 mb-4", className)}
         {...props}
       >
         <div className="flex-1 min-w-0">
           {title && (
-            <h3 className="text-quanteon-text-primary font-semibold truncate">{title}</h3>
+            <h3 className="text-quanteon-text-primary font-semibold truncate">
+              {title}
+            </h3>
           )}
           {subtitle && (
-            <p className="text-quanteon-text-secondary text-sm mt-1">{subtitle}</p>
+            <p className="text-quanteon-text-secondary text-sm mt-1">
+              {subtitle}
+            </p>
           )}
         </div>
-        {action && (
-          <div className="flex-shrink-0 ml-4">{action}</div>
-        )}
+        {action && <div className="flex-shrink-0 ml-4">{action}</div>}
       </div>
     );
   },
 );
 
-CardHeader.displayName = 'CardHeader';
+CardHeader.displayName = "CardHeader";
 
 export const CardContent = forwardRef<HTMLDivElement, CardContentProps>(
   ({ className, children, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn('text-quanteon-text-primary', className)}
+      className={cn("text-quanteon-text-primary", className)}
       {...props}
     >
       {children}
@@ -87,14 +96,14 @@ export const CardContent = forwardRef<HTMLDivElement, CardContentProps>(
   ),
 );
 
-CardContent.displayName = 'CardContent';
+CardContent.displayName = "CardContent";
 
 export const CardFooter = forwardRef<HTMLDivElement, CardFooterProps>(
   ({ className, children, ...props }, ref) => (
     <div
       ref={ref}
       className={cn(
-        'flex items-center justify-end gap-2 mt-4 pt-4 border-t border-quanteon-border/50',
+        "flex items-center justify-end gap-2 mt-4 pt-4 border-t border-quanteon-border/50",
         className,
       )}
       {...props}
@@ -104,13 +113,13 @@ export const CardFooter = forwardRef<HTMLDivElement, CardFooterProps>(
   ),
 );
 
-CardFooter.displayName = 'CardFooter';
+CardFooter.displayName = "CardFooter";
 
-export const Card = forwardRef<HTMLDivElement, CardProps>(
+const CardBase = forwardRef<HTMLDivElement, CardProps>(
   (
     {
-      variant = 'elevated',
-      padding = 'md',
+      variant = "elevated",
+      padding = "md",
       hoverable = false,
       header,
       footer,
@@ -120,8 +129,10 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
     },
     ref,
   ) => {
-    const hasHeader = React.isValidElement(header) || (header && typeof header === 'object');
-    const hasFooter = React.isValidElement(footer) || (footer && typeof footer === 'object');
+    const hasHeader =
+      React.isValidElement(header) || (header && typeof header === "object");
+    const hasFooter =
+      React.isValidElement(footer) || (footer && typeof footer === "object");
 
     const headerElement = hasHeader ? (
       header
@@ -143,22 +154,25 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
       </>
     );
 
-    const paddedContent = padding === 'none' ? content : (
-      <div className={paddingStyles[padding]}>{content}</div>
-    );
+    const paddedContent =
+      padding === "none" ? (
+        content
+      ) : (
+        <div className={paddingStyles[padding]}>{content}</div>
+      );
 
     if (hoverable) {
       return (
         <motion.div
           ref={ref}
           className={cn(
-            'rounded-xl transition-all duration-300 cursor-pointer',
-            'hover:shadow-xl hover:-translate-y-1',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-quanteon-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-quanteon-bg',
+            "rounded-xl transition-all duration-300 cursor-pointer",
+            "hover:shadow-xl hover:-translate-y-1",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-quanteon-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-quanteon-bg",
             variantStyles[variant],
             className,
           )}
-          whileHover={{ y: -4, boxShadow: '0 20px 40px -10px rgba(0,0,0,0.4)' }}
+          whileHover={{ y: -4, boxShadow: "0 20px 40px -10px rgba(0,0,0,0.4)" }}
           whileTap={{ scale: 0.98 }}
           {...props}
         >
@@ -170,11 +184,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
     return (
       <div
         ref={ref}
-        className={cn(
-          'rounded-xl',
-          variantStyles[variant],
-          className,
-        )}
+        className={cn("rounded-xl", variantStyles[variant], className)}
         {...props}
       >
         {paddedContent}
@@ -183,8 +193,10 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
   },
 );
 
-Card.displayName = 'Card';
+CardBase.displayName = "Card";
 
-Card.Header = CardHeader;
-Card.Content = CardContent;
-Card.Footer = CardFooter;
+export const Card = Object.assign(CardBase, {
+  Header: CardHeader,
+  Content: CardContent,
+  Footer: CardFooter,
+});

@@ -37,7 +37,7 @@ export interface TableRowSelection {
   getRowKey: (row: any) => string;
 }
 
-interface TableProps<T = any> extends HTMLAttributes<HTMLDivElement> {
+export interface TableProps<T = any> extends HTMLAttributes<HTMLDivElement> {
   columns: Column<T>[];
   data: T[];
   rowKey: string | ((row: T) => string);
@@ -145,7 +145,7 @@ export const Table = forwardRef<HTMLDivElement, TableProps>(
     const containerRef = useRef<HTMLDivElement>(null);
 
     const getRowKey = useCallback(
-      (row: T) => (typeof rowKey === 'function' ? rowKey(row) : (row as any)[rowKey]),
+      (row: any) => (typeof rowKey === 'function' ? rowKey(row) : (row as any)[rowKey]),
       [rowKey],
     );
 
@@ -303,7 +303,6 @@ const TableHeader = forwardRef<HTMLTableSectionElement, TableHeaderProps>(
               minWidth: column.minWidth,
               maxWidth: column.maxWidth,
             } as CSSProperties}
-            {...props}
           >
             <div className="flex items-center gap-2">
               {column.renderHeader ? column.renderHeader(column) : column.header}
@@ -371,27 +370,29 @@ const TableBody = forwardRef<HTMLTableSectionElement, TableBodyProps>(
           </td>
         </tr>
       ) : (
-        data.map((row, index) => (
-          <TableRow
-            key={rowKey(row)}
-            row={row}
-            index={index}
-            columns={columns}
-            rowKey={rowKey}
-            selected={selection?.selectedKeys.has(rowKey(row))}
-            onClick={onRowClick ? () => onRowClick(row, index) : undefined}
-            onSelectionChange={selection ? (selected) => {
-              const newKeys = new Set(selection.selectedKeys);
-              const key = rowKey(row);
-              if (selected) newKeys.add(key);
-              else newKeys.delete(key);
-              selection.onSelectionChange(newKeys);
-            } : undefined}
-            striped={striped}
-            hoverable={hoverable}
-            compact={compact}
-          />
-        ))
+        data.map((row, index) => {
+          const resolvedKey = typeof rowKey === 'function' ? rowKey(row) : String((row as any)[rowKey]);
+          return (
+            <TableRow
+              key={resolvedKey}
+              row={row}
+              index={index}
+              columns={columns}
+              rowKey={rowKey}
+              selected={selection?.selectedKeys.has(resolvedKey)}
+              onClick={onRowClick ? () => onRowClick(row, index) : undefined}
+              onSelectionChange={selection ? (selected) => {
+                const newKeys = new Set(selection.selectedKeys);
+                if (selected) newKeys.add(resolvedKey);
+                else newKeys.delete(resolvedKey);
+                selection.onSelectionChange(newKeys);
+              } : undefined}
+              striped={striped}
+              hoverable={hoverable}
+              compact={compact}
+            />
+          );
+        })
       )}
     </tbody>
   ),
@@ -421,7 +422,7 @@ const TableRow = forwardRef<HTMLTableRowElement, TableRowProps>(
       {onSelectionChange && (
         <td className={cn('px-4 py-3', compact && 'py-2')}>
           <Checkbox
-            checked={selected}
+            checked={Boolean(selected)}
             onChange={onSelectionChange}
             aria-label="Select row"
           />
@@ -520,7 +521,7 @@ const VirtualizedTable = forwardRef<HTMLDivElement, VirtualizedTableProps>(
       emptyMessage,
       height,
       itemHeight,
-      overscan,
+      overscan = 5,
       className,
       ...props
     },

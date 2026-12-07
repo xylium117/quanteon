@@ -301,8 +301,10 @@ export const ParameterPerturbation: React.FC<ParameterPerturbationProps> = ({
               <th className="w-10 px-3 py-3 text-center">
                 <input
                   type="checkbox"
+                  ref={(el) => {
+                    if (el) el.indeterminate = expandedParams.size > 0 && expandedParams.size < initializedParams.length;
+                  }}
                   checked={expandedParams.size === initializedParams.length && initializedParams.length > 0}
-                  indeterminate={expandedParams.size > 0 && expandedParams.size < initializedParams.length}
                   onChange={() => {
                     if (expandedParams.size === initializedParams.length) {
                       setExpandedParams(new Set());

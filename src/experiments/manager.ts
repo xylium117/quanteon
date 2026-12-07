@@ -38,7 +38,7 @@ export class ExperimentManager {
   // Event emitter methods
   on<K extends keyof ExperimentManagerEvents>(event: K, callback: EventCallback<K>): () => void {
     if (!this.listeners[event]) {
-      this.listeners[event] = new Set();
+      this.listeners[event] = new Set() as EventMap[K];
     }
     this.listeners[event]!.add(callback);
     return () => this.off(event, callback);
@@ -51,7 +51,7 @@ export class ExperimentManager {
   private emit<K extends keyof ExperimentManagerEvents>(event: K, ...args: Parameters<EventCallback<K>>): void {
     this.listeners[event]?.forEach((callback) => {
       try {
-        callback(...args);
+        (callback as (...a: Parameters<EventCallback<K>>) => void)(...args);
       } catch (e) {
         console.error(`Error in ${event} listener:`, e);
       }

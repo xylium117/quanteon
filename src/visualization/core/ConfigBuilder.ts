@@ -15,7 +15,7 @@ import {
   ExportConfig
 } from '../types/chart';
 
-export abstract class ChartConfigBuilder<T extends ChartConfig> {
+export abstract class ChartConfigBuilder<T extends Omit<ChartConfig, 'xAxis' | 'yAxis'> & { xAxis?: any; yAxis?: any }> {
   protected config: Partial<T> = {};
 
   // Dimensions
@@ -43,7 +43,7 @@ export abstract class ChartConfigBuilder<T extends ChartConfig> {
     return this;
   }
   legendPosition(pos: LegendConfig['position']): this {
-    this.config.legend = { ...this.config.legend, position: pos };
+    this.config.legend = { ...this.config.legend, position: pos } as T['legend'];
     return this;
   }
 
@@ -56,13 +56,13 @@ export abstract class ChartConfigBuilder<T extends ChartConfig> {
   }
   crosshair(cfg: CrosshairConfig): this { this.config.crosshair = cfg; return this; }
   enableCrosshair(enabled: boolean): this {
-    this.config.crosshair = { ...this.config.crosshair, enabled };
+    this.config.crosshair = { ...this.config.crosshair, enabled } as T['crosshair'];
     return this;
   }
 
   // Export
   export(cfg: ExportConfig): this { this.config.export = cfg; return this; }
-  exportFormats(formats: ChartConfig['export']['formats']): this {
+  exportFormats(formats: NonNullable<ChartConfig['export']>['formats']): this {
     this.config.export = { ...this.config.export, formats };
     return this;
   }
@@ -94,7 +94,7 @@ export abstract class ChartConfigBuilder<T extends ChartConfig> {
   }
 
   static fromTOML<T extends ChartConfig>(toml: string): Partial<T> {
-    return this.parseTOML(toml);
+    return this.parseTOML(toml) as Partial<T>;
   }
 
   protected objectToTOML(obj: Record<string, any>, prefix = ''): string {

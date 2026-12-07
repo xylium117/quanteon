@@ -125,7 +125,7 @@ export class SensitivityAnalyzer {
       // For random variables, use distribution mean as base
       baseParams[v.symbol] = v.parameters['mean'] ?? v.parameters['mu'] ?? 0;
       // Use distribution bounds if available, otherwise ±2 std
-      const std = Math.sqrt(v.parameters['variance'] ?? v.parameters['sigma'] ** 2 ?? 1);
+      const std = Math.sqrt(v.parameters['variance'] ?? (v.parameters['sigma'] !== undefined ? v.parameters['sigma'] ** 2 : 1));
       paramRanges[v.symbol] = {
         min: baseParams[v.symbol] - 2 * std,
         max: baseParams[v.symbol] + 2 * std,
@@ -133,7 +133,7 @@ export class SensitivityAnalyzer {
     }
 
     // Create model function that runs simulation
-    const modelFn: ModelFunction = async (params: Record<string, number>) => {
+    const modelFn = async (params: Record<string, number>): Promise<number> => {
       // Update model with new parameter values
       const updatedModel = this.updateModelParameters(model, params);
       const simConfig = {
@@ -316,7 +316,7 @@ export class SensitivityAnalyzer {
           // Random variable - use inverse transform sampling approximation
           // This is a simplified version; real implementation would use actual quantile functions
           const mean = p.parameters['mean'] ?? p.parameters['mu'] ?? 0;
-          const std = Math.sqrt(p.parameters['variance'] ?? p.parameters['sigma'] ** 2 ?? 1);
+          const std = Math.sqrt(p.parameters['variance'] ?? (p.parameters['sigma'] !== undefined ? p.parameters['sigma'] ** 2 : 1));
           // Box-Muller for normal approximation
           return mean + std * Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * u);
         }
@@ -398,7 +398,7 @@ export class SensitivityAnalyzer {
     // Simple random sampling based on distribution type
     const rng = Math.sin(seed * 10000) * 10000 % 1;
     const mean = variable.parameters['mean'] ?? variable.parameters['mu'] ?? 0;
-    const std = Math.sqrt(variable.parameters['variance'] ?? variable.parameters['sigma'] ** 2 ?? 1);
+    const std = Math.sqrt(variable.parameters['variance'] ?? (variable.parameters['sigma'] !== undefined ? variable.parameters['sigma'] ** 2 : 1));
 
     // Box-Muller transform for normal approximation
     const u1 = rng;
@@ -436,6 +436,45 @@ export class SensitivityAnalyzer {
 }
 
 /**
+ * Run sensitivity analysis on an ExperimentModel and return per-parameter SensitivityResult[].
+ */
+export async function runSensitivityAnalysis(
+  model: ExperimentModel,
+  targetOutputSymbol?: string,
+  perturbationFactor: number = 0.2
+): Promise<import('../types').SensitivityResult[]> {
+  const analyzer = new SensitivityAnalyzer({
+    targetOutputSymbol: targetOutputSymbol || '',
+    perturbationFactor,
+  });
+  const analysis = await analyzer.analyze(model);
+  const totalImpact = analysis.oatResults.reduce((sum, r) => sum + Math.abs(r.highValue - r.lowValue), 0) || 1;
+  const tornadoPoints: import('../types').TornadoPoint[] = analysis.oatResults.map((r) => ({
+    parameter: r.parameter,
+    lowValue: r.lowValue,
+    highValue: r.highValue,
+    baseValue: r.baseValue,
+    impact: Math.abs(r.highValue - r.lowValue),
+  }));
+
+  return analysis.oatResults.map((r, idx) => {
+    const pearson = analysis.pearsonMatrix[idx]?.[idx] ?? 0;
+    const spearman = analysis.spearmanMatrix[idx]?.[idx] ?? 0;
+    const sobol = analysis.sobolIndices.find((s) => s.parameter === r.parameter);
+    const impact = Math.abs(r.highValue - r.lowValue);
+    return {
+      variableId: r.parameter,
+      variableName: r.parameter,
+      correlation: pearson,
+      rankCorrelation: spearman,
+      varianceContribution: (impact / totalImpact) * 100,
+      sobolIndex: sobol?.firstOrder,
+      tornadoData: tornadoPoints,
+    };
+  });
+}
+
+/**
  * Convenience functions for direct use
  */
 export {
@@ -462,6 +501,4 @@ export type {
   SobolResult,
   SobolAnalysisResult,
   SobolConfig,
-  SensitivityConfig,
-  SensitivityAnalysisResult,
 };

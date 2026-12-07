@@ -13,7 +13,7 @@ interface ExperimentDBSchema extends DBSchema {
   experiments: {
     key: string;
     value: StoredExperiment;
-    indexes: { 'by-name': string; 'by-updated': number; 'by-tag': string; 'by-favorite': boolean };
+    indexes: { 'by-name': string; 'by-updated': number; 'by-tag': string; 'by-favorite': number };
   };
   comparisons: {
     key: string;
@@ -93,7 +93,7 @@ export class ExperimentDB {
     const now = Date.now();
 
     // Normalize to StoredExperiment
-    const toSave: StoredExperiment = 'tags' in experiment
+    const toSave: StoredExperiment = 'model' in experiment
       ? {
           ...experiment,
           model: {
@@ -122,7 +122,7 @@ export class ExperimentDB {
 
   async loadExperiment(id: string): Promise<StoredExperiment | null> {
     const db = await this.ensureDB();
-    return db.get('experiments', id) || null;
+    return (await db.get('experiments', id)) ?? null;
   }
 
   async listExperiments(filter?: {
@@ -139,7 +139,7 @@ export class ExperimentDB {
     let results: StoredExperiment[];
 
     if (filter?.isFavorite) {
-      results = await db.getAllFromIndex('experiments', 'by-favorite', true);
+      results = await db.getAllFromIndex('experiments', 'by-favorite', true as unknown as number);
     } else if (filter?.tags && filter.tags.length > 0) {
       // Get experiments matching any of the tags
       const allResults: StoredExperiment[] = [];
@@ -331,7 +331,7 @@ export class ExperimentDB {
 
   async loadComparison(id: string): Promise<ExperimentComparison | null> {
     const db = await this.ensureDB();
-    return db.get('comparisons', id) || null;
+    return (await db.get('comparisons', id)) ?? null;
   }
 
   async listComparisons(): Promise<ExperimentComparison[]> {
@@ -465,7 +465,7 @@ export class ExperimentDB {
         });
         imported++;
       } catch (e) {
-        errors.push(`Failed to import comparison ${comp.id}: ${e}`);
+        errors.push(`Failed to import comparison ${(comp as { id?: string }).id ?? comp.experimentIds.join(',')}: ${e}`);
       }
     }
 

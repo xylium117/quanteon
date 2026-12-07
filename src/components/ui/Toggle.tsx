@@ -5,7 +5,7 @@ import { cn } from '@/utils/cn';
 export type ToggleVariant = 'switch' | 'checkbox';
 export type ToggleSize = 'sm' | 'md' | 'lg';
 
-interface ToggleProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> {
+export interface ToggleProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> {
   label?: string;
   description?: string;
   error?: string;

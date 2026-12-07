@@ -103,10 +103,10 @@ export function compareExperimentsByObjects(
   };
 }
 
-function createComparisonMetric(
+function createComparisonMetric<T extends { experimentId?: string; variableId?: string }>(
   name: string,
-  outputs: Array<{ experimentId?: string; variableId?: string } & Record<string, unknown>>,
-  extractor: (output: Record<string, unknown>) => number
+  outputs: T[],
+  extractor: (output: T) => number
 ): ComparisonMetric {
   const values: Record<string, number> = {};
   for (const output of outputs) {
@@ -484,10 +484,10 @@ function studentTQuantile(p: number, df: number): number {
   const z3 = z2 * z;
   const z4 = z3 * z;
 
+  const z5 = z4 * z;
   const d1 = (z3 + z) / 4;
   const d2 = (5 * z4 + 16 * z2 + 3) / 96;
   const d3 = (3 * z5 + 19 * z3 + 17 * z) / 384;
-  const z5 = z4 * z;
 
   return z + d1 / df + d2 / (df * df) + d3 / (df * df * df);
 }
@@ -650,7 +650,13 @@ function compareVariables(experiments: StoredExperiment[]): VariableComparison {
     }
   }
 
-  return { shared, unique, allVariables: Object.fromEntries(allVariables) };
+  return {
+    shared,
+    unique,
+    allVariables: Object.fromEntries(
+      Array.from(allVariables.entries(), ([k, v]) => [k, Object.fromEntries(v)])
+    ),
+  };
 }
 
 function compareParameters(experiments: StoredExperiment[]): ParameterComparison {

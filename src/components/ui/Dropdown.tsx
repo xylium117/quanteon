@@ -8,20 +8,20 @@ import React, {
   type ReactNode,
   type KeyboardEvent,
   type MouseEvent,
-} from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { cn } from '@/utils/cn';
-import { ChevronDown, Check, X } from 'lucide-react';
+} from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/utils/cn";
+import { ChevronDown, Check, X } from "lucide-react";
 
 export type DropdownPosition =
-  | 'bottom'
-  | 'top'
-  | 'left'
-  | 'right'
-  | 'bottom-start'
-  | 'bottom-end'
-  | 'top-start'
-  | 'top-end';
+  | "bottom"
+  | "top"
+  | "left"
+  | "right"
+  | "bottom-start"
+  | "bottom-end"
+  | "top-start"
+  | "top-end";
 
 export interface DropdownItem {
   label: ReactNode;
@@ -36,19 +36,19 @@ export interface DropdownItem {
   subMenu?: DropdownItem[];
 }
 
-interface DropdownProps extends HTMLAttributes<HTMLDivElement> {
+export interface DropdownProps extends HTMLAttributes<HTMLDivElement> {
   trigger: ReactNode;
   items: DropdownItem[];
   position?: DropdownPosition;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  align?: 'start' | 'center' | 'end';
+  align?: "start" | "center" | "end";
   offset?: number;
   closeOnSelect?: boolean;
   closeOnOutsideClick?: boolean;
 }
 
-interface DropdownMenuProps extends HTMLAttributes<HTMLDivElement> {
+interface DropdownMenuProps extends Omit<HTMLAttributes<HTMLDivElement>, "onSelect"> {
   items: DropdownItem[];
   onSelect?: (item: DropdownItem) => void;
   closeOnSelect?: boolean;
@@ -57,28 +57,31 @@ interface DropdownMenuProps extends HTMLAttributes<HTMLDivElement> {
 
 interface DropdownTriggerProps extends HTMLAttributes<HTMLButtonElement> {
   children: ReactNode;
-  'aria-haspopup'?: 'menu' | 'listbox' | 'tree' | 'grid' | 'dialog';
+  "aria-haspopup"?: "menu" | "listbox" | "tree" | "grid" | "dialog";
 }
 
 const positionStyles: Record<DropdownPosition, string> = {
-  bottom: 'top-full left-1/2 -translate-x-1/2 mt-1.5',
-  top: 'bottom-full left-1/2 -translate-x-1/2 mb-1.5',
-  left: 'right-full top-1/2 -translate-y-1/2 mr-1.5',
-  right: 'left-full top-1/2 -translate-y-1/2 ml-1.5',
-  'bottom-start': 'top-full left-0 mt-1.5',
-  'bottom-end': 'top-full right-0 mt-1.5',
-  'top-start': 'bottom-full left-0 mb-1.5',
-  'top-end': 'bottom-full right-0 mb-1.5',
+  bottom: "top-full left-1/2 -translate-x-1/2 mt-1.5",
+  top: "bottom-full left-1/2 -translate-x-1/2 mb-1.5",
+  left: "right-full top-1/2 -translate-y-1/2 mr-1.5",
+  right: "left-full top-1/2 -translate-y-1/2 ml-1.5",
+  "bottom-start": "top-full left-0 mt-1.5",
+  "bottom-end": "top-full right-0 mt-1.5",
+  "top-start": "bottom-full left-0 mb-1.5",
+  "top-end": "bottom-full right-0 mb-1.5",
 };
 
-const alignStyles: Record<'start' | 'center' | 'end', string> = {
-  start: '',
-  center: 'left-1/2 -translate-x-1/2',
-  end: 'right-0',
+const alignStyles: Record<"start" | "center" | "end", string> = {
+  start: "",
+  center: "left-1/2 -translate-x-1/2",
+  end: "right-0",
 };
 
-function flattenItems(items: DropdownItem[]): { item: DropdownItem; index: number; parentIndex: number }[] {
-  const result: { item: DropdownItem; index: number; parentIndex: number }[] = [];
+function flattenItems(
+  items: DropdownItem[],
+): { item: DropdownItem; index: number; parentIndex: number }[] {
+  const result: { item: DropdownItem; index: number; parentIndex: number }[] =
+    [];
   items.forEach((item, parentIndex) => {
     if (!item.divider) {
       result.push({ item, index: result.length, parentIndex });
@@ -99,10 +102,10 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
     {
       trigger,
       items,
-      position = 'bottom-start',
+      position = "bottom-start",
       open: controlledOpen,
       onOpenChange,
-      align = 'start',
+      align = "start",
       offset = 4,
       closeOnSelect = true,
       closeOnOutsideClick = true,
@@ -134,7 +137,7 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
       const maxIndex = enabledItems.length - 1;
 
       switch (e.key) {
-        case 'ArrowDown':
+        case "ArrowDown":
           e.preventDefault();
           if (!currentOpen) {
             handleOpenChange(true);
@@ -142,20 +145,20 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
             setHighlightedIndex((prev) => Math.min(prev + 1, maxIndex));
           }
           break;
-        case 'ArrowUp':
+        case "ArrowUp":
           e.preventDefault();
           if (currentOpen) {
             setHighlightedIndex((prev) => Math.max(prev - 1, 0));
           }
           break;
-        case 'ArrowRight':
+        case "ArrowRight":
           e.preventDefault();
           break;
-        case 'ArrowLeft':
+        case "ArrowLeft":
           e.preventDefault();
           break;
-        case 'Enter':
-        case ' ':
+        case "Enter":
+        case " ":
           e.preventDefault();
           if (highlightedIndex >= 0 && enabledItems[highlightedIndex]) {
             const item = enabledItems[highlightedIndex].item;
@@ -165,18 +168,18 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
             }
           }
           break;
-        case 'Escape':
+        case "Escape":
           handleOpenChange(false);
           triggerRef.current?.focus();
           break;
-        case 'Tab':
+        case "Tab":
           handleOpenChange(false);
           break;
-        case 'Home':
+        case "Home":
           e.preventDefault();
           setHighlightedIndex(0);
           break;
-        case 'End':
+        case "End":
           e.preventDefault();
           setHighlightedIndex(maxIndex);
           break;
@@ -190,22 +193,27 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
     }, [currentOpen]);
 
     useEffect(() => {
-      const handleClickOutside = (e: MouseEvent) => {
+      const handleClickOutside = (e: globalThis.MouseEvent) => {
         if (!closeOnOutsideClick) return;
-        if (triggerRef.current && triggerRef.current.contains(e.target as Node)) return;
-        if (menuRef.current && menuRef.current.contains(e.target as Node)) return;
+        if (triggerRef.current && triggerRef.current.contains(e.target as Node))
+          return;
+        if (menuRef.current && menuRef.current.contains(e.target as Node))
+          return;
         handleOpenChange(false);
       };
 
-      document.addEventListener('mousedown', handleClickOutside);
-      return () => document.removeEventListener('mousedown', handleClickOutside);
+      document.addEventListener("mousedown", handleClickOutside);
+      return () =>
+        document.removeEventListener("mousedown", handleClickOutside);
     }, [closeOnOutsideClick]);
 
     useEffect(() => {
       if (highlightedIndex >= 0 && menuRef.current) {
-        const itemElements = menuRef.current.querySelectorAll('[role="menuitem"]:not([disabled])');
+        const itemElements = menuRef.current.querySelectorAll(
+          '[role="menuitem"]:not([disabled])',
+        );
         const target = itemElements[highlightedIndex] as HTMLElement;
-        target?.scrollIntoView({ block: 'nearest' });
+        target?.scrollIntoView({ block: "nearest" });
       }
     }, [highlightedIndex]);
 
@@ -213,21 +221,21 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
     const triggerId = id || `dropdown-${generatedId}`;
     const menuId = `${triggerId}-menu`;
 
-    const triggerElement = React.Children.only(trigger);
+    const triggerElement = React.Children.only(trigger) as React.ReactElement<any>;
     const triggerProps = triggerElement.props as any;
 
     return (
       <div
         ref={ref}
-        className={cn('relative inline-flex', className)}
+        className={cn("relative inline-flex", className)}
         {...props}
       >
         {React.cloneElement(triggerElement, {
           ref: triggerRef,
           id: triggerId,
-          'aria-haspopup': 'menu',
-          'aria-expanded': currentOpen,
-          'aria-controls': menuId,
+          "aria-haspopup": "menu",
+          "aria-expanded": currentOpen,
+          "aria-controls": menuId,
           onClick: (e: React.MouseEvent) => {
             e.stopPropagation();
             triggerProps.onClick?.(e);
@@ -246,21 +254,31 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
               ref={menuRef}
               id={menuId}
               role="menu"
-              initial={{ opacity: 0, scale: 0.95, y: position.startsWith('top') ? 4 : -4 }}
+              initial={{
+                opacity: 0,
+                scale: 0.95,
+                y: position.startsWith("top") ? 4 : -4,
+              }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: position.startsWith('top') ? 4 : -4 }}
+              exit={{
+                opacity: 0,
+                scale: 0.95,
+                y: position.startsWith("top") ? 4 : -4,
+              }}
               transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
               className={cn(
-                'fixed z-50 min-w-[180px] max-w-[320px]',
-                'bg-quanteon-bg-elevated border border-quanteon-border/50 rounded-lg shadow-lg',
-                'overflow-hidden',
-                'py-1',
+                "fixed z-50 min-w-[180px] max-w-[320px]",
+                "bg-quanteon-bg-elevated border border-quanteon-border/50 rounded-lg shadow-lg",
+                "overflow-hidden",
+                "py-1",
                 positionStyles[position],
                 alignStyles[align],
               )}
-              style={{
-                '--dropdown-offset': `${offset}px`,
-              } as React.CSSProperties}
+              style={
+                {
+                  "--dropdown-offset": `${offset}px`,
+                } as React.CSSProperties
+              }
             >
               <DropdownMenu
                 items={items}
@@ -280,9 +298,9 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
   },
 );
 
-Dropdown.displayName = 'Dropdown';
+Dropdown.displayName = "Dropdown";
 
-interface DropdownMenuPropsInternal extends HTMLAttributes<HTMLDivElement> {
+interface DropdownMenuPropsInternal extends Omit<HTMLAttributes<HTMLDivElement>, "onSelect"> {
   items: DropdownItem[];
   onSelect?: (item: DropdownItem) => void;
   closeOnSelect?: boolean;
@@ -291,7 +309,7 @@ interface DropdownMenuPropsInternal extends HTMLAttributes<HTMLDivElement> {
   level?: number;
 }
 
-const DropdownMenu = forwardRef<HTMLDivElement, DropdownMenuPropsInternal>(
+export const DropdownMenu = forwardRef<HTMLDivElement, DropdownMenuPropsInternal>(
   (
     {
       items,
@@ -326,19 +344,23 @@ const DropdownMenu = forwardRef<HTMLDivElement, DropdownMenuPropsInternal>(
       onSelect?.(item);
     };
 
-    const handleKeyDown = (e: KeyboardEvent, item: DropdownItem, index: number) => {
-      if (e.key === 'Enter' || e.key === ' ') {
+    const handleKeyDown = (
+      e: KeyboardEvent,
+      item: DropdownItem,
+      index: number,
+    ) => {
+      if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         handleItemClick(item);
-      } else if (e.key === 'ArrowRight' && item.subMenu) {
+      } else if (e.key === "ArrowRight" && item.subMenu) {
         e.preventDefault();
-      } else if (e.key === 'ArrowLeft' && level > 0) {
+      } else if (e.key === "ArrowLeft" && level > 0) {
         e.preventDefault();
       }
     };
 
     return (
-      <div ref={ref} className={cn('flex flex-col', className)} {...props}>
+      <div ref={ref} className={cn("flex flex-col", className)} {...props}>
         {menuItems.map((item, index) =>
           item.divider ? (
             <div
@@ -357,7 +379,7 @@ const DropdownMenu = forwardRef<HTMLDivElement, DropdownMenuPropsInternal>(
               onSelect={handleItemClick}
               level={level}
             />
-          )
+          ),
         )}
       </div>
     );
@@ -397,10 +419,10 @@ const DropdownMenuItem = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' || e.key === ' ') {
+    if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       handleClick();
-    } else if (e.key === 'ArrowRight' && hasSubMenu) {
+    } else if (e.key === "ArrowRight" && hasSubMenu) {
       e.preventDefault();
     }
   };
@@ -420,17 +442,23 @@ const DropdownMenuItem = ({
       onMouseLeave={handleMouseLeave}
       onKeyDown={handleKeyDown}
       className={cn(
-        'flex items-center gap-3 px-3 py-2 text-left w-full',
-        'transition-colors duration-150',
-        'focus:outline-none focus:bg-quanteon-primary/10',
+        "flex items-center gap-3 px-3 py-2 text-left w-full",
+        "transition-colors duration-150",
+        "focus:outline-none focus:bg-quanteon-primary/10",
         item.disabled
-          ? 'opacity-40 cursor-not-allowed text-quanteon-text-secondary'
-          : 'text-quanteon-text-primary hover:bg-quanteon-primary/10',
-        item.danger && 'text-quanteon-error hover:bg-quanteon-error/10',
-        isHighlighted && !item.disabled && 'bg-quanteon-primary/10 text-quanteon-primary',
+          ? "opacity-40 cursor-not-allowed text-quanteon-text-secondary"
+          : "text-quanteon-text-primary hover:bg-quanteon-primary/10",
+        item.danger && "text-quanteon-error hover:bg-quanteon-error/10",
+        isHighlighted &&
+          !item.disabled &&
+          "bg-quanteon-primary/10 text-quanteon-primary",
       )}
     >
-      {item.icon && <span className="flex-shrink-0 w-5 h-5" aria-hidden="true">{item.icon}</span>}
+      {item.icon && (
+        <span className="flex-shrink-0 w-5 h-5" aria-hidden="true">
+          {item.icon}
+        </span>
+      )}
       <span className="flex-1 truncate">{item.label}</span>
       {item.shortcut && (
         <span className="flex-shrink-0 text-xs text-quanteon-text-secondary font-mono">
@@ -438,38 +466,65 @@ const DropdownMenuItem = ({
         </span>
       )}
       {item.checked && !hasSubMenu && (
-        <Check className="flex-shrink-0 h-4 w-4 text-quanteon-primary" aria-hidden="true" />
+        <Check
+          className="flex-shrink-0 h-4 w-4 text-quanteon-primary"
+          aria-hidden="true"
+        />
       )}
       {hasSubMenu && (
-        <ChevronDown className="flex-shrink-0 h-4 w-4 text-quanteon-text-secondary" aria-hidden="true" />
+        <ChevronDown
+          className="flex-shrink-0 h-4 w-4 text-quanteon-text-secondary"
+          aria-hidden="true"
+        />
       )}
     </button>
   );
 };
 
-export const DropdownTrigger = forwardRef<HTMLButtonElement, DropdownTriggerProps>(
-  ({ children, className, 'aria-haspopup': ariaHasPopup = 'menu', ...props }, ref) => (
+export const DropdownTrigger = forwardRef<
+  HTMLButtonElement,
+  DropdownTriggerProps
+>(
+  (
+    { children, className, "aria-haspopup": ariaHasPopup = "menu", ...props },
+    ref,
+  ) => (
     <button
       ref={ref}
       type="button"
       aria-haspopup={ariaHasPopup}
-      className={cn('inline-flex items-center gap-2', className)}
+      className={cn("inline-flex items-center gap-2", className)}
       {...props}
     >
       {children}
-      <ChevronDown className="h-4 w-4 flex-shrink-0 transition-transform duration-200" aria-hidden="true" />
+      <ChevronDown
+        className="h-4 w-4 flex-shrink-0 transition-transform duration-200"
+        aria-hidden="true"
+      />
     </button>
   ),
 );
 
-DropdownTrigger.displayName = 'DropdownTrigger';
+DropdownTrigger.displayName = "DropdownTrigger";
 
 export const DropdownDivider = () => (
-  <div className="h-px bg-quanteon-border my-1 mx-2" role="separator" aria-orientation="horizontal" />
+  <div
+    className="h-px bg-quanteon-border my-1 mx-2"
+    role="separator"
+    aria-orientation="horizontal"
+  />
 );
 
-export const DropdownItemComponent = ({ children, ...props }: HTMLAttributes<HTMLButtonElement>) => (
-  <button type="button" role="menuitem" className="flex items-center gap-2 px-3 py-2 w-full text-left" {...props}>
+export const DropdownItemComponent = ({
+  children,
+  ...props
+}: HTMLAttributes<HTMLButtonElement>) => (
+  <button
+    type="button"
+    role="menuitem"
+    className="flex items-center gap-2 px-3 py-2 w-full text-left"
+    {...props}
+  >
     {children}
   </button>
 );

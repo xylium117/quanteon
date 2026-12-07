@@ -119,7 +119,7 @@ function calculateViolinData(
 
   const density = kernelDensityEstimate(data, bw);
   const maxDensity = Math.max(...density.y);
-  const normalizedDensity = density.y.map(d => d / maxDensity);
+  const normalizedDensity = density.y.map((d: number) => d / maxDensity);
 
   return {
     x: density.x,
@@ -192,7 +192,7 @@ export class SimulationAdapter {
 
       const density = kernelDensityEstimate(samples, this.estimateBandwidth(samples));
       const maxDensity = Math.max(...density.y);
-      const normalizedDensity = density.y.map(d => d / maxDensity);
+      const normalizedDensity = density.y.map((d: number) => d / maxDensity);
 
       return {
         variable: v,

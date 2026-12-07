@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { ResizablePanel, ResizablePanelProps } from './ResizablePanel';
 import { clsx } from 'clsx';
 

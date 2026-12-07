@@ -1,5 +1,5 @@
-import React, { forwardRef, useState, useRef, useEffect, type InputHTMLAttributes } from 'react';
-import { motion } from 'framer-motion';
+import React, { forwardRef, useState, useRef, useEffect, useMemo, type InputHTMLAttributes } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/utils/cn';
 
 export type SliderType = 'continuous' | 'discrete' | 'range';
@@ -9,7 +9,7 @@ export interface SliderMark {
   label?: string;
 }
 
-interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'onChange'> {
+export interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'onChange' | 'value' | 'size'> {
   label?: string;
   error?: string;
   helperText?: string;
@@ -143,7 +143,13 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
       }
 
       onChange?.(newValue);
-      setTooltipValue(type === 'range' ? (isDragging === 'min' ? newValue[0] : newValue[1]) : newValue as number);
+      setTooltipValue(
+        type === 'range'
+          ? isDragging === 'min'
+            ? (newValue as [number, number])[0]
+            : (newValue as [number, number])[1]
+          : (newValue as number),
+      );
     };
 
     const handleMouseUp = () => {
@@ -254,7 +260,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
           </label>
         )}
 
-        <div className="relative" onKeyDown={handleKeyDown}>
+        <div className="relative" onKeyDown={(e) => handleKeyDown(e, 0)}>
           <div
             ref={trackRef}
             className={cn(
@@ -267,7 +273,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
             aria-label={label}
             aria-valuemin={min}
             aria-valuemax={max}
-            aria-valuenow={type === 'range' ? undefined : values}
+            aria-valuenow={type === 'range' ? undefined : (values as number)}
             aria-orientation="horizontal"
             tabIndex={disabled ? -1 : 0}
             onKeyDown={(e) => handleKeyDown(e, 0)}
@@ -317,7 +323,8 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
 
             {(type === 'continuous' || type === 'discrete') && (
               <Thumb
-                ref={(el) => (thumbRefs.current[0] = el)}
+                ref={(el) => { thumbRefs.current[0] = el; }}
+                type={type}
                 index={0}
                 value={values as number}
                 min={min}
@@ -338,7 +345,8 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
             {type === 'range' && [
               <Thumb
                 key="min"
-                ref={(el) => (thumbRefs.current[0] = el)}
+                ref={(el) => { thumbRefs.current[0] = el; }}
+                type={type}
                 index={0}
                 value={(values as [number, number])[0]}
                 min={min}
@@ -356,7 +364,8 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
               />,
               <Thumb
                 key="max"
-                ref={(el) => (thumbRefs.current[1] = el)}
+                ref={(el) => { thumbRefs.current[1] = el; }}
+                type={type}
                 index={1}
                 value={(values as [number, number])[1]}
                 min={min}
@@ -422,6 +431,7 @@ interface ThumbProps {
   showTooltip: boolean;
   tooltipFormatter?: (value: number) => string;
   onMouseDown: (e: React.MouseEvent) => void;
+  type?: SliderType;
   onTouchStart: (e: React.TouchEvent) => void;
   onKeyDown: (e: React.KeyboardEvent) => void;
 }
@@ -440,6 +450,7 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
       tooltipValue,
       showTooltip,
       tooltipFormatter,
+      type,
       onMouseDown,
       onTouchStart,
       onKeyDown,
@@ -511,7 +522,5 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
     );
   },
 );
-
-import { useMemo, AnimatePresence } from 'react';
 
 Slider.displayName = 'Slider';

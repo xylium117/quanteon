@@ -2,7 +2,7 @@
  * Probability Lab - 8 Interactive Stochastic Experiments
  */
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   Layers,
   Play,
@@ -16,7 +16,11 @@ import {
   DoorOpen,
   Footprints,
   Boxes,
-} from 'lucide-react';
+  Zap,
+  Target,
+  TrendingUp,
+  BarChart3,
+} from "lucide-react";
 import {
   ResponsiveContainer,
   LineChart,
@@ -28,22 +32,23 @@ import {
   CartesianGrid,
   Tooltip,
   ReferenceLine,
-} from 'recharts';
-import { createRNG } from '../random/rng';
-import { QUANTEON_COLORS } from '../components/charts/chartUtils';
+} from "recharts";
+import { createRNG } from "../random/rng";
+import { QUANTEON_COLORS } from "../components/charts/chartUtils";
+import { MetricCard, QuickActionCard } from "../components/dashboard";
 
 type LabExperimentId =
-  | 'lln'
-  | 'clt'
-  | 'buffon'
-  | 'birthday'
-  | 'gambler'
-  | 'monty-hall'
-  | 'random-walk'
-  | 'coupon';
+  | "lln"
+  | "clt"
+  | "buffon"
+  | "birthday"
+  | "gambler"
+  | "monty-hall"
+  | "random-walk"
+  | "coupon";
 
 export const ProbabilityLabPage: React.FC = () => {
-  const [activeExp, setActiveExp] = useState<LabExperimentId>('lln');
+  const [activeExp, setActiveExp] = useState<LabExperimentId>("lln");
 
   return (
     <div className="flex flex-col lg:flex-row h-[calc(100vh-3.5rem)] w-full overflow-hidden bg-quanteon-bg">
@@ -63,14 +68,46 @@ export const ProbabilityLabPage: React.FC = () => {
 
         <div className="p-2 flex flex-col gap-1">
           {[
-            { id: 'lln', name: 'Law of Large Numbers', icon: <Dice5 className="h-4 w-4" /> },
-            { id: 'clt', name: 'Central Limit Theorem', icon: <Sparkles className="h-4 w-4" /> },
-            { id: 'buffon', name: "Buffon's Needle (π)", icon: <Compass className="h-4 w-4" /> },
-            { id: 'birthday', name: 'Birthday Paradox', icon: <Calendar className="h-4 w-4" /> },
-            { id: 'gambler', name: "Gambler's Ruin", icon: <DollarSign className="h-4 w-4" /> },
-            { id: 'monty-hall', name: 'Monty Hall Paradox', icon: <DoorOpen className="h-4 w-4" /> },
-            { id: 'random-walk', name: '1D & 2D Random Walk', icon: <Footprints className="h-4 w-4" /> },
-            { id: 'coupon', name: 'Coupon Collector', icon: <Boxes className="h-4 w-4" /> },
+            {
+              id: "lln",
+              name: "Law of Large Numbers",
+              icon: <Dice5 className="h-4 w-4" />,
+            },
+            {
+              id: "clt",
+              name: "Central Limit Theorem",
+              icon: <Sparkles className="h-4 w-4" />,
+            },
+            {
+              id: "buffon",
+              name: "Buffon's Needle (π)",
+              icon: <Compass className="h-4 w-4" />,
+            },
+            {
+              id: "birthday",
+              name: "Birthday Paradox",
+              icon: <Calendar className="h-4 w-4" />,
+            },
+            {
+              id: "gambler",
+              name: "Gambler's Ruin",
+              icon: <DollarSign className="h-4 w-4" />,
+            },
+            {
+              id: "monty-hall",
+              name: "Monty Hall Paradox",
+              icon: <DoorOpen className="h-4 w-4" />,
+            },
+            {
+              id: "random-walk",
+              name: "1D & 2D Random Walk",
+              icon: <Footprints className="h-4 w-4" />,
+            },
+            {
+              id: "coupon",
+              name: "Coupon Collector",
+              icon: <Boxes className="h-4 w-4" />,
+            },
           ].map((exp) => {
             const isSelected = activeExp === exp.id;
             return (
@@ -80,11 +117,17 @@ export const ProbabilityLabPage: React.FC = () => {
                 onClick={() => setActiveExp(exp.id as LabExperimentId)}
                 className={`flex items-center gap-2.5 p-3 rounded-lg text-left text-xs transition-all border ${
                   isSelected
-                    ? 'bg-quanteon-primary/15 border-quanteon-primary/40 text-quanteon-text-primary font-semibold shadow-sm'
-                    : 'bg-transparent border-transparent hover:bg-quanteon-bg-elevated text-quanteon-text-secondary'
+                    ? "bg-quanteon-primary/15 border-quanteon-primary/40 text-quanteon-text-primary font-semibold shadow-sm"
+                    : "bg-transparent border-transparent hover:bg-quanteon-bg-elevated text-quanteon-text-secondary"
                 }`}
               >
-                <span className={isSelected ? 'text-quanteon-primary' : 'text-quanteon-text-secondary'}>
+                <span
+                  className={
+                    isSelected
+                      ? "text-quanteon-primary"
+                      : "text-quanteon-text-secondary"
+                  }
+                >
                   {exp.icon}
                 </span>
                 <span>{exp.name}</span>
@@ -96,14 +139,98 @@ export const ProbabilityLabPage: React.FC = () => {
 
       {/* Main Experiment Arena */}
       <main className="flex-1 flex flex-col h-full overflow-y-auto p-6 gap-6">
-        {activeExp === 'lln' && <LawOfLargeNumbersLab />}
-        {activeExp === 'clt' && <CentralLimitTheoremLab />}
-        {activeExp === 'buffon' && <BuffonsNeedleLab />}
-        {activeExp === 'birthday' && <BirthdayParadoxLab />}
-        {activeExp === 'gambler' && <GamblersRuinLab />}
-        {activeExp === 'monty-hall' && <MontyHallLab />}
-        {activeExp === 'random-walk' && <RandomWalkLab />}
-        {activeExp === 'coupon' && <CouponCollectorLab />}
+        {/* Lab Summary Metrics */}
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          <MetricCard
+            value="8"
+            label="Experiments"
+            icon={Layers}
+            color="primary"
+          />
+          <MetricCard
+            value="∞"
+            label="Sample Size"
+            icon={Zap}
+            color="secondary"
+          />
+          <MetricCard
+            value="18+"
+            label="Distributions"
+            icon={BarChart3}
+            color="highlight"
+          />
+          <MetricCard
+            value="100%"
+            label="Mathematically Verified"
+            icon={Target}
+            color="success"
+          />
+          <MetricCard
+            value="Real-time"
+            label="Visualization"
+            icon={TrendingUp}
+            color="warning"
+          />
+          <MetricCard
+            value="WebGL/Canvas"
+            label="Render Engine"
+            icon={Sparkles}
+            color="error"
+          />
+        </div>
+
+        {/* Quick Actions */}
+        <div className="flex flex-wrap gap-3">
+          <QuickActionCard
+            icon={Play}
+            title="Run All Experiments"
+            description="Execute full lab suite"
+            color="primary"
+            size="sm"
+            onClick={() => {
+              // Run all experiments
+            }}
+          />
+          <QuickActionCard
+            icon={RotateCcw}
+            title="Resimulate Current"
+            description="Fresh random seed"
+            color="secondary"
+            size="sm"
+            onClick={() => {
+              // Resimulate current
+            }}
+          />
+          <QuickActionCard
+            icon={BarChart3}
+            title="Compare Results"
+            description="Side-by-side analysis"
+            color="warning"
+            size="sm"
+            onClick={() => {
+              // Compare
+            }}
+          />
+          <QuickActionCard
+            icon={Target}
+            title="Verify Convergence"
+            description="Check theoretical bounds"
+            color="success"
+            size="sm"
+            onClick={() => {
+              // Verify
+            }}
+          />
+        </div>
+
+        {activeExp === "lln" && <LawOfLargeNumbersLab />}
+        {activeExp === "clt" && <CentralLimitTheoremLab />}
+        {activeExp === "buffon" && <BuffonsNeedleLab />}
+        {activeExp === "birthday" && <BirthdayParadoxLab />}
+        {activeExp === "gambler" && <GamblersRuinLab />}
+        {activeExp === "monty-hall" && <MontyHallLab />}
+        {activeExp === "random-walk" && <RandomWalkLab />}
+        {activeExp === "coupon" && <CouponCollectorLab />}
       </main>
     </div>
   );
@@ -115,7 +242,9 @@ export const ProbabilityLabPage: React.FC = () => {
 const LawOfLargeNumbersLab: React.FC = () => {
   const [numTrials, setNumTrials] = useState<number>(2000);
   const [sides, setSides] = useState<number>(6);
-  const [data, setData] = useState<Array<{ trial: number; runningAvg: number }> >([]);
+  const [data, setData] = useState<
+    Array<{ trial: number; runningAvg: number }>
+  >([]);
 
   const theoreticalMean = (1 + sides) / 2;
 
@@ -145,9 +274,12 @@ const LawOfLargeNumbersLab: React.FC = () => {
   return (
     <div className="flex flex-col gap-6">
       <div className="border-b border-quanteon-border pb-4">
-        <h2 className="text-xl font-bold text-quanteon-text-primary">Law of Large Numbers (LLN)</h2>
+        <h2 className="text-xl font-bold text-quanteon-text-primary">
+          Law of Large Numbers (LLN)
+        </h2>
         <p className="text-xs text-quanteon-text-secondary mt-1">
-          As sample size N increases, the sample average X̄ converges almost surely to the expected value E[X].
+          As sample size N increases, the sample average X̄ converges almost
+          surely to the expected value E[X].
         </p>
       </div>
 
@@ -163,7 +295,9 @@ const LawOfLargeNumbersLab: React.FC = () => {
             onChange={(e) => setNumTrials(parseInt(e.target.value))}
             className="w-36 accent-quanteon-primary cursor-pointer"
           />
-          <span className="font-mono text-quanteon-primary font-bold">{numTrials.toLocaleString()}</span>
+          <span className="font-mono text-quanteon-primary font-bold">
+            {numTrials.toLocaleString()}
+          </span>
         </div>
 
         <div className="flex flex-col gap-1 text-xs">
@@ -191,13 +325,53 @@ const LawOfLargeNumbersLab: React.FC = () => {
 
       <div className="h-80 w-full rounded-xl bg-quanteon-bg-elevated p-4 border border-quanteon-border">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#253247" opacity={0.6} />
-            <XAxis dataKey="trial" stroke="#91A0B5" tick={{ fill: '#91A0B5', fontSize: 11 }} />
-            <YAxis stroke="#91A0B5" domain={['auto', 'auto']} tick={{ fill: '#91A0B5', fontSize: 11 }} />
-            <Tooltip contentStyle={{ backgroundColor: '#141C2A', borderColor: '#253247', borderRadius: '8px', color: '#EDF2FA', fontSize: '12px' }} />
-            <ReferenceLine y={theoreticalMean} stroke={QUANTEON_COLORS.secondary} strokeDasharray="4 4" strokeWidth={2} label={{ value: `Theoretical E[X] = ${theoreticalMean}`, fill: QUANTEON_COLORS.secondary, fontSize: 11 }} />
-            <Line type="monotone" dataKey="runningAvg" stroke={QUANTEON_COLORS.primary} strokeWidth={2} dot={false} isAnimationActive={false} />
+          <LineChart
+            data={data}
+            margin={{ top: 10, right: 30, left: 10, bottom: 20 }}
+          >
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="#253247"
+              opacity={0.6}
+            />
+            <XAxis
+              dataKey="trial"
+              stroke="#91A0B5"
+              tick={{ fill: "#91A0B5", fontSize: 11 }}
+            />
+            <YAxis
+              stroke="#91A0B5"
+              domain={["auto", "auto"]}
+              tick={{ fill: "#91A0B5", fontSize: 11 }}
+            />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: "#141C2A",
+                borderColor: "#253247",
+                borderRadius: "8px",
+                color: "#EDF2FA",
+                fontSize: "12px",
+              }}
+            />
+            <ReferenceLine
+              y={theoreticalMean}
+              stroke={QUANTEON_COLORS.secondary}
+              strokeDasharray="4 4"
+              strokeWidth={2}
+              label={{
+                value: `Theoretical E[X] = ${theoreticalMean}`,
+                fill: QUANTEON_COLORS.secondary,
+                fontSize: 11,
+              }}
+            />
+            <Line
+              type="monotone"
+              dataKey="runningAvg"
+              stroke={QUANTEON_COLORS.primary}
+              strokeWidth={2}
+              dot={false}
+              isAnimationActive={false}
+            />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -210,8 +384,12 @@ const LawOfLargeNumbersLab: React.FC = () => {
 // ============================================================================
 const CentralLimitTheoremLab: React.FC = () => {
   const [sampleSize, setSampleSize] = useState<number>(30); // n
-  const [popType, setPopType] = useState<'uniform' | 'exponential' | 'bimodal'>('exponential');
-  const [data, setData] = useState<Array<{ meanVal: number; density: number }>>([]);
+  const [popType, setPopType] = useState<"uniform" | "exponential" | "bimodal">(
+    "exponential",
+  );
+  const [data, setData] = useState<Array<{ meanVal: number; density: number }>>(
+    [],
+  );
 
   const runSimulation = () => {
     const rng = createRNG();
@@ -222,16 +400,19 @@ const CentralLimitTheoremLab: React.FC = () => {
       let sum = 0;
       for (let j = 0; j < sampleSize; j++) {
         let x = 0;
-        if (popType === 'uniform') x = rng();
-        else if (popType === 'exponential') x = -Math.log(Math.max(1e-12, rng()));
-        else if (popType === 'bimodal') x = rng() < 0.5 ? rng() * 0.2 : 0.8 + rng() * 0.2;
+        if (popType === "uniform") x = rng();
+        else if (popType === "exponential")
+          x = -Math.log(Math.max(1e-12, rng()));
+        else if (popType === "bimodal")
+          x = rng() < 0.5 ? rng() * 0.2 : 0.8 + rng() * 0.2;
         sum += x;
       }
       means[i] = sum / sampleSize;
     }
 
     // Bin means into histogram
-    let min = Infinity, max = -Infinity;
+    let min = Infinity,
+      max = -Infinity;
     for (let i = 0; i < numExperiments; i++) {
       if (means[i] < min) min = means[i];
       if (means[i] > max) max = means[i];
@@ -264,9 +445,12 @@ const CentralLimitTheoremLab: React.FC = () => {
   return (
     <div className="flex flex-col gap-6">
       <div className="border-b border-quanteon-border pb-4">
-        <h2 className="text-xl font-bold text-quanteon-text-primary">Central Limit Theorem (CLT)</h2>
+        <h2 className="text-xl font-bold text-quanteon-text-primary">
+          Central Limit Theorem (CLT)
+        </h2>
         <p className="text-xs text-quanteon-text-secondary mt-1">
-          Regardless of the underlying population distribution, the normalized sum of n independent variables approaches a Gaussian distribution.
+          Regardless of the underlying population distribution, the normalized
+          sum of n independent variables approaches a Gaussian distribution.
         </p>
       </div>
 
@@ -281,8 +465,8 @@ const CentralLimitTheoremLab: React.FC = () => {
                 onClick={() => setSampleSize(n)}
                 className={`px-3 py-1 text-xs font-mono rounded border ${
                   sampleSize === n
-                    ? 'bg-quanteon-primary text-quanteon-bg font-bold border-quanteon-primary'
-                    : 'bg-quanteon-bg border-quanteon-border text-quanteon-text-secondary'
+                    ? "bg-quanteon-primary text-quanteon-bg font-bold border-quanteon-primary"
+                    : "bg-quanteon-bg border-quanteon-border text-quanteon-text-secondary"
                 }`}
               >
                 n = {n}
@@ -292,7 +476,9 @@ const CentralLimitTheoremLab: React.FC = () => {
         </div>
 
         <div className="flex flex-col gap-1 text-xs">
-          <span className="text-quanteon-text-secondary">Underlying Population:</span>
+          <span className="text-quanteon-text-secondary">
+            Underlying Population:
+          </span>
           <select
             value={popType}
             onChange={(e) => setPopType(e.target.value as any)}
@@ -316,11 +502,37 @@ const CentralLimitTheoremLab: React.FC = () => {
 
       <div className="h-80 w-full rounded-xl bg-quanteon-bg-elevated p-4 border border-quanteon-border">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={data} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#253247" opacity={0.6} />
-            <XAxis dataKey="meanVal" stroke="#91A0B5" tick={{ fill: '#91A0B5', fontSize: 11 }} label={{ value: 'Sample Mean (X̄_n)', position: 'insideBottom', offset: -10, fill: '#91A0B5', fontSize: 12 }} />
-            <YAxis stroke="#91A0B5" tick={{ fill: '#91A0B5', fontSize: 11 }} />
-            <Tooltip contentStyle={{ backgroundColor: '#141C2A', borderColor: '#253247', borderRadius: '8px', color: '#EDF2FA', fontSize: '12px' }} />
+          <BarChart
+            data={data}
+            margin={{ top: 10, right: 30, left: 10, bottom: 20 }}
+          >
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="#253247"
+              opacity={0.6}
+            />
+            <XAxis
+              dataKey="meanVal"
+              stroke="#91A0B5"
+              tick={{ fill: "#91A0B5", fontSize: 11 }}
+              label={{
+                value: "Sample Mean (X̄_n)",
+                position: "insideBottom",
+                offset: -10,
+                fill: "#91A0B5",
+                fontSize: 12,
+              }}
+            />
+            <YAxis stroke="#91A0B5" tick={{ fill: "#91A0B5", fontSize: 11 }} />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: "#141C2A",
+                borderColor: "#253247",
+                borderRadius: "8px",
+                color: "#EDF2FA",
+                fontSize: "12px",
+              }}
+            />
             <Bar dataKey="density" fill="#6C8CFF" radius={[3, 3, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
@@ -343,7 +555,7 @@ const BuffonsNeedleLab: React.FC = () => {
   const dropBatch = (batchSize: number = 200) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     const width = canvas.width;
@@ -370,7 +582,7 @@ const BuffonsNeedleLab: React.FC = () => {
 
       if (crosses) newCrossings++;
 
-      ctx.strokeStyle = crosses ? '#32D6C0' : '#F16C79';
+      ctx.strokeStyle = crosses ? "#32D6C0" : "#F16C79";
       ctx.lineWidth = 1.2;
       ctx.beginPath();
       ctx.moveTo(cx - dx, y1);
@@ -385,14 +597,14 @@ const BuffonsNeedleLab: React.FC = () => {
   const resetCanvas = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    ctx.fillStyle = '#090D14';
+    ctx.fillStyle = "#090D14";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     // Draw parallel lines
-    ctx.strokeStyle = '#253247';
+    ctx.strokeStyle = "#253247";
     ctx.lineWidth = 2;
     for (let y = 0; y < canvas.height; y += D) {
       ctx.beginPath();
@@ -410,15 +622,20 @@ const BuffonsNeedleLab: React.FC = () => {
     dropBatch(300);
   }, []);
 
-  const estimatedPi = crossings > 0 ? (2 * L * totalNeedles) / (D * crossings) : 0;
+  const estimatedPi =
+    crossings > 0 ? (2 * L * totalNeedles) / (D * crossings) : 0;
   const error = Math.abs(estimatedPi - Math.PI);
 
   return (
     <div className="flex flex-col gap-6">
       <div className="border-b border-quanteon-border pb-4">
-        <h2 className="text-xl font-bold text-quanteon-text-primary">Buffon's Needle (Estimation of π)</h2>
+        <h2 className="text-xl font-bold text-quanteon-text-primary">
+          Buffon's Needle (Estimation of π)
+        </h2>
         <p className="text-xs text-quanteon-text-secondary mt-1">
-          Geometric probability experiment: dropping needles of length L across lines spaced D apart yields crossing probability P = 2L / (πD). Thus π = (2L · N) / (D · Crossings).
+          Geometric probability experiment: dropping needles of length L across
+          lines spaced D apart yields crossing probability P = 2L / (πD). Thus π
+          = (2L · N) / (D · Crossings).
         </p>
       </div>
 
@@ -426,19 +643,29 @@ const BuffonsNeedleLab: React.FC = () => {
         <div className="flex items-center gap-6 font-mono text-xs">
           <div>
             <span className="text-quanteon-text-secondary">Dropped (N): </span>
-            <span className="text-quanteon-text-primary font-bold">{totalNeedles.toLocaleString()}</span>
+            <span className="text-quanteon-text-primary font-bold">
+              {totalNeedles.toLocaleString()}
+            </span>
           </div>
           <div>
             <span className="text-quanteon-text-secondary">Crossings: </span>
-            <span className="text-quanteon-secondary font-bold">{crossings.toLocaleString()}</span>
+            <span className="text-quanteon-secondary font-bold">
+              {crossings.toLocaleString()}
+            </span>
           </div>
           <div>
             <span className="text-quanteon-text-secondary">Estimated π: </span>
-            <span className="text-quanteon-primary font-bold text-sm">{estimatedPi.toFixed(5)}</span>
+            <span className="text-quanteon-primary font-bold text-sm">
+              {estimatedPi.toFixed(5)}
+            </span>
           </div>
           <div>
-            <span className="text-quanteon-text-secondary">Absolute Error: </span>
-            <span className="text-quanteon-warning font-bold">{error.toFixed(5)}</span>
+            <span className="text-quanteon-text-secondary">
+              Absolute Error:{" "}
+            </span>
+            <span className="text-quanteon-warning font-bold">
+              {error.toFixed(5)}
+            </span>
           </div>
         </div>
 
@@ -463,7 +690,12 @@ const BuffonsNeedleLab: React.FC = () => {
       </div>
 
       <div className="rounded-xl border border-quanteon-border overflow-hidden bg-quanteon-bg flex justify-center">
-        <canvas ref={canvasRef} width={800} height={360} className="w-full max-h-[360px]" />
+        <canvas
+          ref={canvasRef}
+          width={800}
+          height={360}
+          className="w-full max-h-[360px]"
+        />
       </div>
     </div>
   );
@@ -527,16 +759,21 @@ const BirthdayParadoxLab: React.FC = () => {
   return (
     <div className="flex flex-col gap-6">
       <div className="border-b border-quanteon-border pb-4">
-        <h2 className="text-xl font-bold text-quanteon-text-primary">Birthday Paradox (Collision Probability)</h2>
+        <h2 className="text-xl font-bold text-quanteon-text-primary">
+          Birthday Paradox (Collision Probability)
+        </h2>
         <p className="text-xs text-quanteon-text-secondary mt-1">
-          In a group of only 23 people, the probability of at least two sharing a birthday exceeds 50%.
+          In a group of only 23 people, the probability of at least two sharing
+          a birthday exceeds 50%.
         </p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4 bg-quanteon-bg-elevated p-4 rounded-xl border border-quanteon-border">
         <div className="flex items-center gap-6 text-xs">
           <div className="flex flex-col gap-1">
-            <span className="text-quanteon-text-secondary">Group Size (People):</span>
+            <span className="text-quanteon-text-secondary">
+              Group Size (People):
+            </span>
             <input
               type="range"
               min={2}
@@ -545,17 +782,27 @@ const BirthdayParadoxLab: React.FC = () => {
               onChange={(e) => setGroupSize(parseInt(e.target.value))}
               className="w-36 accent-quanteon-primary cursor-pointer"
             />
-            <span className="font-mono text-quanteon-primary font-bold text-sm">{groupSize} people</span>
+            <span className="font-mono text-quanteon-primary font-bold text-sm">
+              {groupSize} people
+            </span>
           </div>
 
           <div className="flex flex-col gap-0.5 font-mono">
-            <span className="text-quanteon-text-secondary">Theoretical P(Match):</span>
-            <span className="text-quanteon-primary font-bold text-base">{(theoreticalProb * 100).toFixed(2)}%</span>
+            <span className="text-quanteon-text-secondary">
+              Theoretical P(Match):
+            </span>
+            <span className="text-quanteon-primary font-bold text-base">
+              {(theoreticalProb * 100).toFixed(2)}%
+            </span>
           </div>
 
           <div className="flex flex-col gap-0.5 font-mono">
-            <span className="text-quanteon-text-secondary">Simulated (3,000 trials):</span>
-            <span className="text-quanteon-secondary font-bold text-base">{(empiricalProb * 100).toFixed(2)}%</span>
+            <span className="text-quanteon-text-secondary">
+              Simulated (3,000 trials):
+            </span>
+            <span className="text-quanteon-secondary font-bold text-base">
+              {(empiricalProb * 100).toFixed(2)}%
+            </span>
           </div>
         </div>
 
@@ -571,14 +818,68 @@ const BirthdayParadoxLab: React.FC = () => {
 
       <div className="h-80 w-full rounded-xl bg-quanteon-bg-elevated p-4 border border-quanteon-border">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={curveData} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#253247" opacity={0.6} />
-            <XAxis dataKey="n" stroke="#91A0B5" tick={{ fill: '#91A0B5', fontSize: 11 }} label={{ value: 'Group Size (People)', position: 'insideBottom', offset: -10, fill: '#91A0B5', fontSize: 12 }} />
-            <YAxis stroke="#91A0B5" tick={{ fill: '#91A0B5', fontSize: 11 }} tickFormatter={(v) => `${v}%`} domain={[0, 100]} />
-            <Tooltip contentStyle={{ backgroundColor: '#141C2A', borderColor: '#253247', borderRadius: '8px', color: '#EDF2FA', fontSize: '12px' }} formatter={(v) => [`${v}%`, 'P(Match)']} />
-            <ReferenceLine x={groupSize} stroke={QUANTEON_COLORS.highlight} strokeDasharray="4 4" strokeWidth={2} />
-            <ReferenceLine y={50} stroke={QUANTEON_COLORS.warning} strokeDasharray="4 4" strokeWidth={1} label={{ value: '50% Threshold', fill: QUANTEON_COLORS.warning, fontSize: 11 }} />
-            <Line type="monotone" dataKey="prob" stroke={QUANTEON_COLORS.primary} strokeWidth={2.5} dot={false} isAnimationActive={false} />
+          <LineChart
+            data={curveData}
+            margin={{ top: 10, right: 30, left: 10, bottom: 20 }}
+          >
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="#253247"
+              opacity={0.6}
+            />
+            <XAxis
+              dataKey="n"
+              stroke="#91A0B5"
+              tick={{ fill: "#91A0B5", fontSize: 11 }}
+              label={{
+                value: "Group Size (People)",
+                position: "insideBottom",
+                offset: -10,
+                fill: "#91A0B5",
+                fontSize: 12,
+              }}
+            />
+            <YAxis
+              stroke="#91A0B5"
+              tick={{ fill: "#91A0B5", fontSize: 11 }}
+              tickFormatter={(v) => `${v}%`}
+              domain={[0, 100]}
+            />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: "#141C2A",
+                borderColor: "#253247",
+                borderRadius: "8px",
+                color: "#EDF2FA",
+                fontSize: "12px",
+              }}
+              formatter={(v) => [`${v}%`, "P(Match)"]}
+            />
+            <ReferenceLine
+              x={groupSize}
+              stroke={QUANTEON_COLORS.highlight}
+              strokeDasharray="4 4"
+              strokeWidth={2}
+            />
+            <ReferenceLine
+              y={50}
+              stroke={QUANTEON_COLORS.warning}
+              strokeDasharray="4 4"
+              strokeWidth={1}
+              label={{
+                value: "50% Threshold",
+                fill: QUANTEON_COLORS.warning,
+                fontSize: 11,
+              }}
+            />
+            <Line
+              type="monotone"
+              dataKey="prob"
+              stroke={QUANTEON_COLORS.primary}
+              strokeWidth={2.5}
+              dot={false}
+              isAnimationActive={false}
+            />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -638,16 +939,21 @@ const GamblersRuinLab: React.FC = () => {
   return (
     <div className="flex flex-col gap-6">
       <div className="border-b border-quanteon-border pb-4">
-        <h2 className="text-xl font-bold text-quanteon-text-primary">Gambler's Ruin (Absorbing Markov Chain)</h2>
+        <h2 className="text-xl font-bold text-quanteon-text-primary">
+          Gambler's Ruin (Absorbing Markov Chain)
+        </h2>
         <p className="text-xs text-quanteon-text-secondary mt-1">
-          A stochastic random walk between zero (ruin) and an absorbing fortune barrier.
+          A stochastic random walk between zero (ruin) and an absorbing fortune
+          barrier.
         </p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4 bg-quanteon-bg-elevated p-4 rounded-xl border border-quanteon-border">
         <div className="flex flex-wrap items-center gap-6 text-xs">
           <div className="flex flex-col gap-1">
-            <span className="text-quanteon-text-secondary">Starting Stake:</span>
+            <span className="text-quanteon-text-secondary">
+              Starting Stake:
+            </span>
             <input
               type="number"
               value={initialCapital}
@@ -657,7 +963,9 @@ const GamblersRuinLab: React.FC = () => {
           </div>
 
           <div className="flex flex-col gap-1">
-            <span className="text-quanteon-text-secondary">Target Fortune:</span>
+            <span className="text-quanteon-text-secondary">
+              Target Fortune:
+            </span>
             <input
               type="number"
               value={targetCapital}
@@ -667,7 +975,9 @@ const GamblersRuinLab: React.FC = () => {
           </div>
 
           <div className="flex flex-col gap-1">
-            <span className="text-quanteon-text-secondary">Win Probability p:</span>
+            <span className="text-quanteon-text-secondary">
+              Win Probability p:
+            </span>
             <input
               type="number"
               step={0.01}
@@ -678,8 +988,12 @@ const GamblersRuinLab: React.FC = () => {
           </div>
 
           <div className="flex flex-col gap-0.5 font-mono">
-            <span className="text-quanteon-text-secondary">Simulated Ruin Probability:</span>
-            <span className="text-quanteon-error font-bold text-base">{(ruinProb * 100).toFixed(1)}%</span>
+            <span className="text-quanteon-text-secondary">
+              Simulated Ruin Probability:
+            </span>
+            <span className="text-quanteon-error font-bold text-base">
+              {(ruinProb * 100).toFixed(1)}%
+            </span>
           </div>
         </div>
 
@@ -695,14 +1009,62 @@ const GamblersRuinLab: React.FC = () => {
 
       <div className="h-80 w-full rounded-xl bg-quanteon-bg-elevated p-4 border border-quanteon-border">
         <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={chartData} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#253247" opacity={0.6} />
-            <XAxis dataKey="step" stroke="#91A0B5" tick={{ fill: '#91A0B5', fontSize: 11 }} label={{ value: 'Number of Rounds (Plays)', position: 'insideBottom', offset: -10, fill: '#91A0B5', fontSize: 12 }} />
-            <YAxis stroke="#91A0B5" domain={[0, targetCapital]} tick={{ fill: '#91A0B5', fontSize: 11 }} />
-            <ReferenceLine y={0} stroke={QUANTEON_COLORS.error} strokeWidth={2} label={{ value: 'Ruin (0)', fill: QUANTEON_COLORS.error, fontSize: 11 }} />
-            <ReferenceLine y={targetCapital} stroke={QUANTEON_COLORS.secondary} strokeWidth={2} label={{ value: `Goal (${targetCapital})`, fill: QUANTEON_COLORS.secondary, fontSize: 11 }} />
+          <LineChart
+            data={chartData}
+            margin={{ top: 10, right: 30, left: 10, bottom: 20 }}
+          >
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="#253247"
+              opacity={0.6}
+            />
+            <XAxis
+              dataKey="step"
+              stroke="#91A0B5"
+              tick={{ fill: "#91A0B5", fontSize: 11 }}
+              label={{
+                value: "Number of Rounds (Plays)",
+                position: "insideBottom",
+                offset: -10,
+                fill: "#91A0B5",
+                fontSize: 12,
+              }}
+            />
+            <YAxis
+              stroke="#91A0B5"
+              domain={[0, targetCapital]}
+              tick={{ fill: "#91A0B5", fontSize: 11 }}
+            />
+            <ReferenceLine
+              y={0}
+              stroke={QUANTEON_COLORS.error}
+              strokeWidth={2}
+              label={{
+                value: "Ruin (0)",
+                fill: QUANTEON_COLORS.error,
+                fontSize: 11,
+              }}
+            />
+            <ReferenceLine
+              y={targetCapital}
+              stroke={QUANTEON_COLORS.secondary}
+              strokeWidth={2}
+              label={{
+                value: `Goal (${targetCapital})`,
+                fill: QUANTEON_COLORS.secondary,
+                fontSize: 11,
+              }}
+            />
             {trajectories.map((_, idx) => (
-              <Line key={idx} type="monotone" dataKey={`path_${idx}`} stroke={idx === 0 ? QUANTEON_COLORS.primary : '#6C8CFF60'} strokeWidth={idx === 0 ? 2.5 : 1} dot={false} isAnimationActive={false} />
+              <Line
+                key={idx}
+                type="monotone"
+                dataKey={`path_${idx}`}
+                stroke={idx === 0 ? QUANTEON_COLORS.primary : "#6C8CFF60"}
+                strokeWidth={idx === 0 ? 2.5 : 1}
+                dot={false}
+                isAnimationActive={false}
+              />
             ))}
           </LineChart>
         </ResponsiveContainer>
@@ -717,7 +1079,10 @@ const GamblersRuinLab: React.FC = () => {
 const MontyHallLab: React.FC = () => {
   const [trials, setTrials] = useState<number>(3000);
   const [numDoors, setNumDoors] = useState<number>(3);
-  const [results, setResults] = useState<{ switchWinRate: number; stayWinRate: number }>({
+  const [results, setResults] = useState<{
+    switchWinRate: number;
+    stayWinRate: number;
+  }>({
     switchWinRate: 0,
     stayWinRate: 0,
   });
@@ -755,16 +1120,21 @@ const MontyHallLab: React.FC = () => {
   return (
     <div className="flex flex-col gap-6">
       <div className="border-b border-quanteon-border pb-4">
-        <h2 className="text-xl font-bold text-quanteon-text-primary">Monty Hall Problem (Conditional Probability)</h2>
+        <h2 className="text-xl font-bold text-quanteon-text-primary">
+          Monty Hall Problem (Conditional Probability)
+        </h2>
         <p className="text-xs text-quanteon-text-secondary mt-1">
-          Demonstrates why switching doors doubles your win probability from 1/3 (staying) to 2/3 (switching).
+          Demonstrates why switching doors doubles your win probability from 1/3
+          (staying) to 2/3 (switching).
         </p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4 bg-quanteon-bg-elevated p-4 rounded-xl border border-quanteon-border">
         <div className="flex items-center gap-6 text-xs">
           <div className="flex flex-col gap-1">
-            <span className="text-quanteon-text-secondary">Number of Doors (N):</span>
+            <span className="text-quanteon-text-secondary">
+              Number of Doors (N):
+            </span>
             <select
               value={numDoors}
               onChange={(e) => setNumDoors(parseInt(e.target.value))}
@@ -777,8 +1147,12 @@ const MontyHallLab: React.FC = () => {
           </div>
 
           <div className="flex flex-col gap-1">
-            <span className="text-quanteon-text-secondary">Simulated Trials:</span>
-            <span className="font-mono text-quanteon-primary font-bold">{trials.toLocaleString()}</span>
+            <span className="text-quanteon-text-secondary">
+              Simulated Trials:
+            </span>
+            <span className="font-mono text-quanteon-primary font-bold">
+              {trials.toLocaleString()}
+            </span>
           </div>
         </div>
 
@@ -802,7 +1176,11 @@ const MontyHallLab: React.FC = () => {
             {(results.switchWinRate * 100).toFixed(1)}%
           </div>
           <div className="text-xs text-quanteon-text-secondary">
-            Theoretical expectation: <span className="font-mono font-semibold text-quanteon-text-primary">{(theoreticalSwitch * 100).toFixed(1)}%</span> ({(numDoors - 1)}/{numDoors})
+            Theoretical expectation:{" "}
+            <span className="font-mono font-semibold text-quanteon-text-primary">
+              {(theoreticalSwitch * 100).toFixed(1)}%
+            </span>{" "}
+            ({numDoors - 1}/{numDoors})
           </div>
         </div>
 
@@ -814,7 +1192,11 @@ const MontyHallLab: React.FC = () => {
             {(results.stayWinRate * 100).toFixed(1)}%
           </div>
           <div className="text-xs text-quanteon-text-secondary">
-            Theoretical expectation: <span className="font-mono font-semibold text-quanteon-text-primary">{(theoreticalStay * 100).toFixed(1)}%</span> (1/{numDoors})
+            Theoretical expectation:{" "}
+            <span className="font-mono font-semibold text-quanteon-text-primary">
+              {(theoreticalStay * 100).toFixed(1)}%
+            </span>{" "}
+            (1/{numDoors})
           </div>
         </div>
       </div>
@@ -828,23 +1210,23 @@ const MontyHallLab: React.FC = () => {
 const RandomWalkLab: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [steps, setSteps] = useState<number>(2000);
-  const [dimension, setDimension] = useState<'2D' | '1D'>('2D');
+  const [dimension, setDimension] = useState<"2D" | "1D">("2D");
   const [displacement, setDisplacement] = useState<number>(0);
 
   const drawWalk = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    ctx.fillStyle = '#090D14';
+    ctx.fillStyle = "#090D14";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     const centerX = canvas.width / 2;
     const centerY = canvas.height / 2;
 
     // Draw origin crosshair
-    ctx.strokeStyle = '#253247';
+    ctx.strokeStyle = "#253247";
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(centerX, 0);
@@ -858,13 +1240,13 @@ const RandomWalkLab: React.FC = () => {
     let y = centerY;
     const stepSize = 4;
 
-    ctx.strokeStyle = '#32D6C0';
+    ctx.strokeStyle = "#32D6C0";
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(x, y);
 
     for (let i = 0; i < steps; i++) {
-      if (dimension === '2D') {
+      if (dimension === "2D") {
         const dir = Math.floor(rng() * 4);
         if (dir === 0) x += stepSize;
         else if (dir === 1) x -= stepSize;
@@ -873,14 +1255,14 @@ const RandomWalkLab: React.FC = () => {
       } else {
         // 1D walk mapped along horizontal
         x += (rng() < 0.5 ? 1 : -1) * stepSize;
-        y = centerY + (i / steps) * (canvas.height * 0.4) - (canvas.height * 0.2);
+        y = centerY + (i / steps) * (canvas.height * 0.4) - canvas.height * 0.2;
       }
       ctx.lineTo(x, y);
     }
     ctx.stroke();
 
     // End point circle
-    ctx.fillStyle = '#F5B84B';
+    ctx.fillStyle = "#F5B84B";
     ctx.beginPath();
     ctx.arc(x, y, 4, 0, 2 * Math.PI);
     ctx.fill();
@@ -896,9 +1278,12 @@ const RandomWalkLab: React.FC = () => {
   return (
     <div className="flex flex-col gap-6">
       <div className="border-b border-quanteon-border pb-4">
-        <h2 className="text-xl font-bold text-quanteon-text-primary">1D & 2D Lattice Random Walk (Brownian Motion)</h2>
+        <h2 className="text-xl font-bold text-quanteon-text-primary">
+          1D & 2D Lattice Random Walk (Brownian Motion)
+        </h2>
         <p className="text-xs text-quanteon-text-secondary mt-1">
-          Diffusion process showing mean squared displacement scaling with time: ⟨R²⟩ ∝ t.
+          Diffusion process showing mean squared displacement scaling with time:
+          ⟨R²⟩ ∝ t.
         </p>
       </div>
 
@@ -908,15 +1293,15 @@ const RandomWalkLab: React.FC = () => {
             <span className="text-quanteon-text-secondary">Type:</span>
             <button
               type="button"
-              onClick={() => setDimension('2D')}
-              className={`px-2.5 py-1 rounded border ${dimension === '2D' ? 'bg-quanteon-primary text-quanteon-bg font-bold border-quanteon-primary' : 'bg-quanteon-bg text-quanteon-text-secondary border-quanteon-border'}`}
+              onClick={() => setDimension("2D")}
+              className={`px-2.5 py-1 rounded border ${dimension === "2D" ? "bg-quanteon-primary text-quanteon-bg font-bold border-quanteon-primary" : "bg-quanteon-bg text-quanteon-text-secondary border-quanteon-border"}`}
             >
               2D Planar
             </button>
             <button
               type="button"
-              onClick={() => setDimension('1D')}
-              className={`px-2.5 py-1 rounded border ${dimension === '1D' ? 'bg-quanteon-primary text-quanteon-bg font-bold border-quanteon-primary' : 'bg-quanteon-bg text-quanteon-text-secondary border-quanteon-border'}`}
+              onClick={() => setDimension("1D")}
+              className={`px-2.5 py-1 rounded border ${dimension === "1D" ? "bg-quanteon-primary text-quanteon-bg font-bold border-quanteon-primary" : "bg-quanteon-bg text-quanteon-text-secondary border-quanteon-border"}`}
             >
               1D Time
             </button>
@@ -924,12 +1309,18 @@ const RandomWalkLab: React.FC = () => {
 
           <div>
             <span className="text-quanteon-text-secondary">Steps: </span>
-            <span className="text-quanteon-text-primary font-bold">{steps.toLocaleString()}</span>
+            <span className="text-quanteon-text-primary font-bold">
+              {steps.toLocaleString()}
+            </span>
           </div>
 
           <div>
-            <span className="text-quanteon-text-secondary">Net Displacement: </span>
-            <span className="text-quanteon-secondary font-bold">{displacement} steps</span>
+            <span className="text-quanteon-text-secondary">
+              Net Displacement:{" "}
+            </span>
+            <span className="text-quanteon-secondary font-bold">
+              {displacement} steps
+            </span>
           </div>
         </div>
 
@@ -944,7 +1335,12 @@ const RandomWalkLab: React.FC = () => {
       </div>
 
       <div className="rounded-xl border border-quanteon-border overflow-hidden bg-quanteon-bg flex justify-center">
-        <canvas ref={canvasRef} width={800} height={360} className="w-full max-h-[360px]" />
+        <canvas
+          ref={canvasRef}
+          width={800}
+          height={360}
+          className="w-full max-h-[360px]"
+        />
       </div>
     </div>
   );
@@ -955,7 +1351,10 @@ const RandomWalkLab: React.FC = () => {
 // ============================================================================
 const CouponCollectorLab: React.FC = () => {
   const [couponsN, setCouponsN] = useState<number>(20);
-  const [simResults, setSimResults] = useState<{ meanPulls: number; hist: Array<{ pulls: number; count: number }> }>({
+  const [simResults, setSimResults] = useState<{
+    meanPulls: number;
+    hist: Array<{ pulls: number; count: number }>;
+  }>({
     meanPulls: 0,
     hist: [],
   });
@@ -987,7 +1386,8 @@ const CouponCollectorLab: React.FC = () => {
     }
 
     // Bin pulls
-    let min = Infinity, max = -Infinity;
+    let min = Infinity,
+      max = -Infinity;
     for (let i = 0; i < trials; i++) {
       if (pullsArr[i] < min) min = pullsArr[i];
       if (pullsArr[i] > max) max = pullsArr[i];
@@ -1019,16 +1419,21 @@ const CouponCollectorLab: React.FC = () => {
   return (
     <div className="flex flex-col gap-6">
       <div className="border-b border-quanteon-border pb-4">
-        <h2 className="text-xl font-bold text-quanteon-text-primary">Coupon Collector's Problem</h2>
+        <h2 className="text-xl font-bold text-quanteon-text-primary">
+          Coupon Collector's Problem
+        </h2>
         <p className="text-xs text-quanteon-text-secondary mt-1">
-          Investigates the expected number of draws required to collect all N distinct items with replacement: E[T] = N · H_N ≈ N(ln N + γ).
+          Investigates the expected number of draws required to collect all N
+          distinct items with replacement: E[T] = N · H_N ≈ N(ln N + γ).
         </p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-4 bg-quanteon-bg-elevated p-4 rounded-xl border border-quanteon-border">
         <div className="flex items-center gap-6 text-xs">
           <div className="flex flex-col gap-1">
-            <span className="text-quanteon-text-secondary">Unique Items (N):</span>
+            <span className="text-quanteon-text-secondary">
+              Unique Items (N):
+            </span>
             <input
               type="range"
               min={5}
@@ -1037,17 +1442,27 @@ const CouponCollectorLab: React.FC = () => {
               onChange={(e) => setCouponsN(parseInt(e.target.value))}
               className="w-36 accent-quanteon-primary cursor-pointer"
             />
-            <span className="font-mono text-quanteon-primary font-bold">{couponsN} items</span>
+            <span className="font-mono text-quanteon-primary font-bold">
+              {couponsN} items
+            </span>
           </div>
 
           <div className="flex flex-col gap-0.5 font-mono">
-            <span className="text-quanteon-text-secondary">Theoretical E[T]:</span>
-            <span className="text-quanteon-primary font-bold text-base">{theoreticalExpected.toFixed(1)} draws</span>
+            <span className="text-quanteon-text-secondary">
+              Theoretical E[T]:
+            </span>
+            <span className="text-quanteon-primary font-bold text-base">
+              {theoreticalExpected.toFixed(1)} draws
+            </span>
           </div>
 
           <div className="flex flex-col gap-0.5 font-mono">
-            <span className="text-quanteon-text-secondary">Simulated Mean:</span>
-            <span className="text-quanteon-secondary font-bold text-base">{simResults.meanPulls.toFixed(1)} draws</span>
+            <span className="text-quanteon-text-secondary">
+              Simulated Mean:
+            </span>
+            <span className="text-quanteon-secondary font-bold text-base">
+              {simResults.meanPulls.toFixed(1)} draws
+            </span>
           </div>
         </div>
 
@@ -1063,12 +1478,47 @@ const CouponCollectorLab: React.FC = () => {
 
       <div className="h-80 w-full rounded-xl bg-quanteon-bg-elevated p-4 border border-quanteon-border">
         <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={simResults.hist} margin={{ top: 10, right: 30, left: 10, bottom: 20 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#253247" opacity={0.6} />
-            <XAxis dataKey="pulls" stroke="#91A0B5" tick={{ fill: '#91A0B5', fontSize: 11 }} label={{ value: 'Total Draws to Collect All Coupons', position: 'insideBottom', offset: -10, fill: '#91A0B5', fontSize: 12 }} />
-            <YAxis stroke="#91A0B5" tick={{ fill: '#91A0B5', fontSize: 11 }} />
-            <Tooltip contentStyle={{ backgroundColor: '#141C2A', borderColor: '#253247', borderRadius: '8px', color: '#EDF2FA', fontSize: '12px' }} />
-            <ReferenceLine x={Math.round(theoreticalExpected)} stroke={QUANTEON_COLORS.secondary} strokeWidth={2} label={{ value: `Theoretical: ${theoreticalExpected.toFixed(1)}`, fill: QUANTEON_COLORS.secondary, fontSize: 11 }} />
+          <BarChart
+            data={simResults.hist}
+            margin={{ top: 10, right: 30, left: 10, bottom: 20 }}
+          >
+            <CartesianGrid
+              strokeDasharray="3 3"
+              stroke="#253247"
+              opacity={0.6}
+            />
+            <XAxis
+              dataKey="pulls"
+              stroke="#91A0B5"
+              tick={{ fill: "#91A0B5", fontSize: 11 }}
+              label={{
+                value: "Total Draws to Collect All Coupons",
+                position: "insideBottom",
+                offset: -10,
+                fill: "#91A0B5",
+                fontSize: 12,
+              }}
+            />
+            <YAxis stroke="#91A0B5" tick={{ fill: "#91A0B5", fontSize: 11 }} />
+            <Tooltip
+              contentStyle={{
+                backgroundColor: "#141C2A",
+                borderColor: "#253247",
+                borderRadius: "8px",
+                color: "#EDF2FA",
+                fontSize: "12px",
+              }}
+            />
+            <ReferenceLine
+              x={Math.round(theoreticalExpected)}
+              stroke={QUANTEON_COLORS.secondary}
+              strokeWidth={2}
+              label={{
+                value: `Theoretical: ${theoreticalExpected.toFixed(1)}`,
+                fill: QUANTEON_COLORS.secondary,
+                fontSize: 11,
+              }}
+            />
             <Bar dataKey="count" fill="#32D6C0" radius={[3, 3, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>

@@ -33,7 +33,7 @@ export interface CorrelationMatrix {
   variableLabels?: Record<string, string>;
 }
 
-interface CorrelationHeatmapProps extends BaseChartProps {
+export interface CorrelationHeatmapProps extends BaseChartProps {
   data: CorrelationMatrix;
   showValues?: boolean;
   cluster?: boolean;

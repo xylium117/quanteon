@@ -30,7 +30,7 @@ import {
 import { ExportButton } from '../charts/ExportButton';
 import clsx from 'clsx';
 
-interface TornadoChartProps extends BaseChartProps {
+export interface TornadoChartProps extends BaseChartProps {
   data: TornadoPoint[];
   baseValue?: number;
   maxBars?: number;
@@ -275,7 +275,6 @@ export const TornadoChart: React.FC<TornadoChartProps> = ({
             <YAxis
               type="category"
               dataKey="parameter"
-              data={chartData}
               width={140}
               tick={{ fill: QUANTEON_COLORS.textPrimary, fontSize: 11, fontFamily: 'var(--font-mono)' }}
               axisLine={false}
@@ -311,11 +310,10 @@ export const TornadoChart: React.FC<TornadoChartProps> = ({
             <Bar
               dataKey="lowDiff"
               data={chartData}
-              layout="horizontal"
               barSize={barHeight}
               radius={[0, 3, 3, 0]}
               animationDuration={animationDuration}
-              animationEasing="easeOutCubic"
+              animationEasing="ease-out"
             >
               {chartData.map((entry, index) => (
                 <Cell
@@ -337,11 +335,10 @@ export const TornadoChart: React.FC<TornadoChartProps> = ({
             <Bar
               dataKey="highDiff"
               data={chartData}
-              layout="horizontal"
               barSize={barHeight}
               radius={[3, 0, 0, 3]}
               animationDuration={animationDuration}
-              animationEasing="easeOutCubic"
+              animationEasing="ease-out"
             >
               {chartData.map((entry, index) => (
                 <Cell

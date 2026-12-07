@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight, ChevronUp, ChevronDown, GripVertical } from 'lucide-react';
 import { clsx } from 'clsx';
 
-interface ResizablePanelProps {
+export interface ResizablePanelProps {
   /** Initial size in pixels or percentage */
   defaultSize: number;
   /** Minimum size in pixels */

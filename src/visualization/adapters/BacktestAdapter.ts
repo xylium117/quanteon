@@ -56,8 +56,9 @@ export class BacktestAdapter {
       const value = equity[i].value;
       if (value > peak) peak = value;
       const dd = peak > 0 ? (value - peak) / peak : 0;
+      const ts = equity[i].timestamp;
       drawdowns.push({
-        timestamp: equity[i].timestamp,
+        timestamp: ts instanceof Date ? ts.getTime() : ts,
         drawdown: dd,
         peak
       });
@@ -99,7 +100,8 @@ export class BacktestAdapter {
     for (let i = 1; i < n; i++) {
       const ret = (equity[i].value - equity[i - 1].value) / equity[i - 1].value;
       returns.push(ret);
-      timestamps.push(equity[i].timestamp);
+      const ts = equity[i].timestamp;
+      timestamps.push(ts instanceof Date ? ts.getTime() : ts);
     }
 
     const rollingSharpe: number[] = [];
@@ -217,7 +219,7 @@ export class BacktestAdapter {
    * Convert backtest result to monthly returns heatmap data
    */
   toMonthlyReturns(backtest: BacktestResult): MonthlyReturnsData {
-    const monthlyReturns = backtest.monthlyReturns;
+    const monthlyReturns = backtest.monthlyReturns.flat();
 
     if (!monthlyReturns || monthlyReturns.length === 0) {
       return { years: [], months: [], returns: [] };

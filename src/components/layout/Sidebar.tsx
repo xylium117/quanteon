@@ -249,11 +249,10 @@ export function Sidebar({
               icon={item.icon}
               badge={item.badge}
               shortcut={item.shortcut}
-              active={activeView === item.id}
-              collapsed={collapsed}
+              isActive={activeView === item.id}
+              isCollapsed={collapsed}
               onClick={() => handleItemClick(item.id)}
-              onHover={() => setHoveredItem(item.id)}
-              onLeave={() => setHoveredItem(null)}
+              onHover={(id) => setHoveredItem(id as ViewMode | null)}
             />
           ))}
 
@@ -315,11 +314,10 @@ export function Sidebar({
               id={item.id}
               label={item.label}
               icon={item.icon}
-              active={activeView === item.id}
-              collapsed={collapsed}
+              isActive={activeView === item.id}
+              isCollapsed={collapsed}
               onClick={() => handleItemClick(item.id)}
-              onHover={() => setHoveredItem(item.id)}
-              onLeave={() => setHoveredItem(null)}
+              onHover={(id) => setHoveredItem(id as ViewMode | null)}
             />
           ))}
 

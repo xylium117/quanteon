@@ -10,4 +10,4 @@ export { createMaxDiversificationObjective, createMaxDiversificationLongOnlyObje
 export { createEntropyObjective, createEntropyRegularizedMeanVarianceObjective, createTsallisEntropyObjective, createEntropyRiskParityObjective } from './entropy';
 export { createMaxSharpeObjective, createMaxSharpeAnalyticalObjective, computeMaxSharpeWeights } from './maxSharpe';
 export { createMinVarianceObjective, createMinVarianceRiskBudgetObjective, computeGlobalMinVarianceWeights } from './minVariance';
-export { createMaxReturnObjective, createMaxReturnRiskConstrainedObjective, createMaxReturnCVaRConstrainedObjective } from './maxReturn';
+export { createMaxReturnObjective, createMaxReturnCVaRConstrainedObjective } from './maxReturn';

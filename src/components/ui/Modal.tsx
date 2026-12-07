@@ -15,7 +15,7 @@ import { createPortal } from 'react-dom';
 
 export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
 
-interface ModalProps extends HTMLAttributes<HTMLDivElement> {
+export interface ModalProps extends HTMLAttributes<HTMLDivElement> {
   open: boolean;
   onClose: () => void;
   title?: string;
@@ -28,21 +28,21 @@ interface ModalProps extends HTMLAttributes<HTMLDivElement> {
   footer?: ReactNode;
 }
 
-interface ModalHeaderProps extends HTMLAttributes<HTMLDivElement> {
+export interface ModalHeaderProps extends HTMLAttributes<HTMLDivElement> {
   title?: string;
   description?: string;
   children?: ReactNode;
 }
 
-interface ModalContentProps extends HTMLAttributes<HTMLDivElement> {
+export interface ModalContentProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
 }
 
-interface ModalFooterProps extends HTMLAttributes<HTMLDivElement> {
+export interface ModalFooterProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
 }
 
-interface ModalCloseProps extends HTMLAttributes<HTMLButtonElement> {}
+export interface ModalCloseProps extends HTMLAttributes<HTMLButtonElement> {}
 
 const sizeStyles: Record<ModalSize, string> = {
   sm: 'max-w-sm',
@@ -70,7 +70,7 @@ function getFocusableElements(container: HTMLElement): HTMLElement[] {
   return Array.from(container.querySelectorAll(focusableElementsSelector)) as HTMLElement[];
 }
 
-function trapFocus(container: HTMLElement, event: KeyboardEvent) {
+function trapFocus(container: HTMLElement, event: globalThis.KeyboardEvent) {
   if (event.key !== 'Tab') return;
 
   const focusableElements = getFocusableElements(container);
@@ -92,7 +92,7 @@ function trapFocus(container: HTMLElement, event: KeyboardEvent) {
   }
 }
 
-export const Modal = forwardRef<HTMLDivElement, ModalProps>(
+const ModalBase = forwardRef<HTMLDivElement, ModalProps>(
   (
     {
       open,
@@ -119,7 +119,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
     const descriptionId = description ? `${modalId}-description` : undefined;
 
     const handleKeyDown = useCallback(
-      (event: KeyboardEvent) => {
+      (event: globalThis.KeyboardEvent) => {
         if (event.key === 'Escape' && closeOnEscape) {
           onClose();
         }
@@ -177,7 +177,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
           sizeStyles[size],
           className,
         )}
-        onKeyDown={handleKeyDown}
+        onKeyDown={(e) => handleKeyDown(e.nativeEvent)}
         {...props}
       >
         {(title || showCloseButton) && (
@@ -241,7 +241,7 @@ export const Modal = forwardRef<HTMLDivElement, ModalProps>(
   },
 );
 
-Modal.displayName = 'Modal';
+ModalBase.displayName = 'Modal';
 
 export const ModalHeader = forwardRef<HTMLDivElement, ModalHeaderProps>(
   ({ title, description, children, className, ...props }, ref) => (
@@ -306,7 +306,11 @@ export const ModalClose = forwardRef<HTMLButtonElement, ModalCloseProps>(
 
 ModalClose.displayName = 'ModalClose';
 
-Modal.Header = ModalHeader;
-Modal.Content = ModalContent;
-Modal.Footer = ModalFooter;
-Modal.Close = ModalClose;
+ModalBase.displayName = 'Modal';
+
+export const Modal = Object.assign(ModalBase, {
+  Header: ModalHeader,
+  Content: ModalContent,
+  Footer: ModalFooter,
+  Close: ModalClose,
+});

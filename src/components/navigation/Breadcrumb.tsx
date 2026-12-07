@@ -45,7 +45,7 @@ export function Breadcrumb({
   collapsedLabel = '...',
 }: BreadcrumbProps) {
   // Calculate visible items
-  const visibleItems = items.length > maxItems
+  const visibleItems: BreadcrumbItem[] = items.length > maxItems
     ? [
         items[0],
         { label: collapsedLabel, current: false, disabled: true, icon: <span className="text-quanteon-text-secondary">...</span> },

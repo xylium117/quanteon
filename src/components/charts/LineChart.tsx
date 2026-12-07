@@ -4,11 +4,18 @@
  * interpolation modes, brush/zoom, confidence bands, interactive tooltips
  */
 
-import React, { useMemo, useRef, useCallback, useState, useEffect } from 'react';
+import React, {
+  useMemo,
+  useRef,
+  useCallback,
+  useState,
+  useEffect,
+} from "react";
 import {
   ResponsiveContainer,
   LineChart as RechartsLineChart,
   Line,
+  Area,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -17,8 +24,8 @@ import {
   Brush,
   ReferenceLine,
   ReferenceArea,
-} from 'recharts';
-import { motion, AnimatePresence } from 'framer-motion';
+} from "recharts";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   QUANTEON_COLORS,
   getSeriesColor,
@@ -32,20 +39,23 @@ import {
   BaseChartProps,
   exportChartAsSVG,
   exportChartAsPNG,
-} from './chartUtils';
-import { ExportButton } from './ExportButton';
-import clsx from 'clsx';
+  easeOutCubic,
+} from "./chartUtils";
+import { ExportButton } from "./ExportButton";
+import clsx from "clsx";
 
 export interface LineSeries {
+  id?: string;
   key: string;
   name: string;
   data: Array<{ x: number; y: number }>;
   color?: string;
-  lineType?: 'solid' | 'dashed' | 'dotted';
+  lineType?: "solid" | "dashed" | "dotted";
   lineWidth?: number;
   showPoints?: boolean;
   pointSize?: number;
-  interpolation?: 'linear' | 'monotone' | 'natural' | 'step' | 'stepBefore' | 'stepAfter';
+  interpolation?:
+    "linear" | "monotone" | "natural" | "step" | "stepBefore" | "stepAfter";
   showConfidence?: boolean;
   confidenceData?: Array<{ x: number; upper: number; lower: number }>;
 }
@@ -69,9 +79,9 @@ const valueFormatter = createValueFormatter({ decimals: 4 });
 
 export const LineChart: React.FC<LineChartProps> = ({
   series,
-  xLabel = 'X',
-  yLabel = 'Y',
-  title = 'Line Chart',
+  xLabel = "X",
+  yLabel = "Y",
+  title = "Line Chart",
   height = 400,
   width,
   margin,
@@ -79,8 +89,8 @@ export const LineChart: React.FC<LineChartProps> = ({
   showLegend = true,
   animationDuration = 600,
   className,
-  'aria-label': ariaLabel = 'Line chart',
-  'aria-describedby': ariaDescribedBy,
+  "aria-label": ariaLabel = "Line chart",
+  "aria-describedby": ariaDescribedBy,
   onExport,
   showBrush = false,
   brushHeight = 30,
@@ -88,14 +98,24 @@ export const LineChart: React.FC<LineChartProps> = ({
   yDomain,
   showReferenceLine = false,
   referenceValue,
-  referenceLabel = 'Reference',
+  referenceLabel = "Reference",
 }) => {
-  const config = mergeChartConfig({ width, height, margin: { top: 20, right: 30, left: 60, bottom: showBrush ? 60 : 50 }, animationDuration });
+  const config = mergeChartConfig({
+    width,
+    height,
+    margin: { top: 20, right: 30, left: 60, bottom: showBrush ? 60 : 50 },
+    animationDuration,
+  });
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const { width: containerWidth } = useContainerSize(containerRef);
   const [focusedSeries, setFocusedSeries] = useState<string | null>(null);
-  const [focusedPoint, setFocusedPoint] = useState<{ seriesId: string; pointIndex: number } | null>(null);
+  const [focusedPoint, setFocusedPoint] = useState<{
+    seriesId: string;
+    pointIndex: number;
+    x: number;
+    y: number;
+  } | null>(null);
   const [mountProgress, setMountProgress] = useState(0);
   const [brushRange, setBrushRange] = useState<[number, number] | null>(null);
 
@@ -111,7 +131,7 @@ export const LineChart: React.FC<LineChartProps> = ({
       const row: Record<string, number | string> = { x };
       series.forEach((s) => {
         const point = s.data.find((d) => d.x === x);
-        row[s.key] = point?.y ?? null;
+        row[s.key] = point?.y ?? 0;
         if (s.showConfidence && s.confidenceData) {
           const confPoint = s.confidenceData.find((d) => d.x === x);
           if (confPoint) {
@@ -126,10 +146,20 @@ export const LineChart: React.FC<LineChartProps> = ({
 
   // Flatten all points for keyboard navigation
   const allPoints = useMemo(() => {
-    const points: Array<{ seriesId: string; pointIndex: number; x: number; y: number }> = [];
+    const points: Array<{
+      seriesId: string;
+      pointIndex: number;
+      x: number;
+      y: number;
+    }> = [];
     series.forEach((s, si) => {
       s.data.forEach((d, di) => {
-        points.push({ seriesId: s.id ?? s.key, pointIndex: di, x: d.x, y: d.y });
+        points.push({
+          seriesId: s.id ?? s.key,
+          pointIndex: di,
+          x: d.x,
+          y: d.y,
+        });
       });
     });
     return points;
@@ -150,7 +180,13 @@ export const LineChart: React.FC<LineChartProps> = ({
   // Keyboard navigation
   const { onKeyDown } = useKeyboardNavigation({
     dataPoints: allPoints.length,
-    currentIndex: focusedPoint ? allPoints.findIndex((p) => p.seriesId === focusedPoint.seriesId && p.pointIndex === focusedPoint.pointIndex) : -1,
+    currentIndex: focusedPoint
+      ? allPoints.findIndex(
+          (p) =>
+            p.seriesId === focusedPoint.seriesId &&
+            p.pointIndex === focusedPoint.pointIndex,
+        )
+      : -1,
     onIndexChange: (idx) => {
       if (idx >= 0 && idx < allPoints.length) {
         const p = allPoints[idx];
@@ -161,25 +197,45 @@ export const LineChart: React.FC<LineChartProps> = ({
   });
 
   const handleExport = useCallback(
-    (format: 'png' | 'svg') => {
+    (format: "png" | "svg") => {
       if (svgRef.current) {
-        if (format === 'svg') {
-          exportChartAsSVG(svgRef.current, { filename: 'line_chart.svg' });
+        if (format === "svg") {
+          exportChartAsSVG(svgRef.current, {
+            filename: "line_chart.svg",
+            format: "svg",
+          });
         } else {
-          exportChartAsPNG(svgRef.current, { filename: 'line_chart.png' });
+          exportChartAsPNG(svgRef.current, {
+            filename: "line_chart.png",
+            format: "png",
+          });
         }
         onExport?.(format);
       }
     },
-    [onExport]
+    [onExport],
   );
 
   // Custom tooltip
   const CustomTooltip = useCallback(
-    ({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number | null; name: string; payload: Record<string, number | string> }>; label?: string }) => {
+    ({
+      active,
+      payload,
+      label,
+    }: {
+      active?: boolean;
+      payload?: Array<{
+        value: number | null;
+        name: string;
+        payload: Record<string, number | string>;
+      }>;
+      label?: string;
+    }) => {
       if (!active || !payload || !payload[0]) return null;
 
-      const validPayload = payload.filter((p) => p.value !== null && p.value !== undefined);
+      const validPayload = payload.filter(
+        (p) => p.value !== null && p.value !== undefined,
+      );
       if (validPayload.length === 0) return null;
 
       return (
@@ -187,20 +243,29 @@ export const LineChart: React.FC<LineChartProps> = ({
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           className={clsx(
-            'bg-quanteon-bg-elevated border border-quanteon-border rounded-lg p-3 shadow-lg',
-            'min-w-[220px]'
+            "bg-quanteon-bg-elevated border border-quanteon-border rounded-lg p-3 shadow-lg",
+            "min-w-[220px]",
           )}
         >
-          <p className="text-quanteon-text-primary font-mono text-sm mb-2">{xLabel}: {valueFormatter(Number(label))}</p>
+          <p className="text-quanteon-text-primary font-mono text-sm mb-2">
+            {xLabel}: {valueFormatter(Number(label))}
+          </p>
           <div className="flex flex-col gap-1">
             {validPayload.map((item, i) => {
               const seriesItem = series.find((s) => s.key === item.name);
               const color = seriesItem?.color || getSeriesColor(i);
               return (
                 <div key={i} className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: color }} />
-                  <span className="text-quanteon-text-secondary">{seriesItem?.name || item.name}</span>
-                  <span className="text-quanteon-text-primary font-mono font-semibold ml-auto">{valueFormatter(item.value as number)}</span>
+                  <div
+                    className="w-3 h-3 rounded-full"
+                    style={{ backgroundColor: color }}
+                  />
+                  <span className="text-quanteon-text-secondary">
+                    {seriesItem?.name || item.name}
+                  </span>
+                  <span className="text-quanteon-text-primary font-mono font-semibold ml-auto">
+                    {valueFormatter(item.value as number)}
+                  </span>
                 </div>
               );
             })}
@@ -208,14 +273,16 @@ export const LineChart: React.FC<LineChartProps> = ({
         </motion.div>
       );
     },
-    [series, xLabel]
+    [series, xLabel],
   );
 
   // Compute statistics for description
   const stats = useMemo(() => {
     let totalPoints = 0;
-    let minX = Infinity, maxX = -Infinity;
-    let minY = Infinity, maxY = -Infinity;
+    let minX = Infinity,
+      maxX = -Infinity;
+    let minY = Infinity,
+      maxY = -Infinity;
     series.forEach((s) => {
       totalPoints += s.data.length;
       s.data.forEach((d) => {
@@ -231,42 +298,56 @@ export const LineChart: React.FC<LineChartProps> = ({
   const description = useMemo(
     () =>
       createChartDescription(
-        'Line Chart',
+        "Line Chart",
         stats.totalPoints,
         `${series.length} series. X range: ${valueFormatter(stats.minX)} to ${valueFormatter(stats.maxX)}. ` +
           `Y range: ${valueFormatter(stats.minY)} to ${valueFormatter(stats.maxY)}. ` +
-          `${showBrush ? 'Brush/zoom enabled. ' : ''}${showReferenceLine && referenceValue !== undefined ? `Reference line at ${valueFormatter(referenceValue)}. ` : ''}`
+          `${showBrush ? "Brush/zoom enabled. " : ""}${showReferenceLine && referenceValue !== undefined ? `Reference line at ${valueFormatter(referenceValue)}. ` : ""}`,
       ),
-    [series.length, stats, showBrush, showReferenceLine, referenceValue]
+    [series.length, stats, showBrush, showReferenceLine, referenceValue],
   );
 
   const chartWidth = width ?? containerWidth ?? config.width;
 
   // Compute domains
-  const allX = useMemo(() => series.flatMap((s) => s.data.map((d) => d.x)), [series]);
-  const allY = useMemo(() => series.flatMap((s) => s.data.map((d) => d.y)), [series]);
-  const computedXDomain = xDomain ?? [Math.min(...allX), Math.max(...allX)] as [number, number];
-  const computedYDomain = yDomain ?? [Math.min(...allY) * 0.95, Math.max(...allY) * 1.05] as [number, number];
+  const allX = useMemo(
+    () => series.flatMap((s) => s.data.map((d) => d.x)),
+    [series],
+  );
+  const allY = useMemo(
+    () => series.flatMap((s) => s.data.map((d) => d.y)),
+    [series],
+  );
+  const computedXDomain =
+    xDomain ?? ([Math.min(...allX), Math.max(...allX)] as [number, number]);
+  const computedYDomain =
+    yDomain ??
+    ([Math.min(...allY) * 0.95, Math.max(...allY) * 1.05] as [number, number]);
 
   return (
     <motion.div
       ref={containerRef}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className={clsx('w-full', className)}
+      className={clsx("w-full", className)}
       onKeyDown={onKeyDown}
       tabIndex={0}
-      {...createChartAriaProps(ariaLabel, description, 'line-chart')}
+      {...createChartAriaProps(ariaLabel, description, "line-chart")}
     >
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-4">
           <h3 className="text-quanteon-text-primary font-semibold">{title}</h3>
-          <span className="text-xs text-quanteon-text-secondary">{series.length} series</span>
+          <span className="text-xs text-quanteon-text-secondary">
+            {series.length} series
+          </span>
         </div>
         <ExportButton chartRef={svgRef} filename="line_chart" />
       </div>
 
-      <div className="relative" style={{ width: chartWidth, height: config.height }}>
+      <div
+        className="relative"
+        style={{ width: chartWidth, height: config.height }}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <svg ref={svgRef} aria-hidden="true">
             <RechartsLineChart data={chartData} margin={config.margin}>
@@ -281,12 +362,16 @@ export const LineChart: React.FC<LineChartProps> = ({
                 type="number"
                 domain={computedXDomain}
                 tickFormatter={valueFormatter}
-                tick={{ fill: QUANTEON_COLORS.textSecondary, fontSize: 11, fontFamily: 'var(--font-mono)' }}
+                tick={{
+                  fill: QUANTEON_COLORS.textSecondary,
+                  fontSize: 11,
+                  fontFamily: "var(--font-mono)",
+                }}
                 axisLine={{ stroke: QUANTEON_COLORS.border }}
                 tickLine={{ stroke: QUANTEON_COLORS.border }}
                 label={{
                   value: xLabel,
-                  position: 'insideBottom',
+                  position: "insideBottom",
                   offset: -35,
                   fill: QUANTEON_COLORS.textSecondary,
                   fontSize: 12,
@@ -296,19 +381,26 @@ export const LineChart: React.FC<LineChartProps> = ({
                 type="number"
                 domain={computedYDomain}
                 tickFormatter={valueFormatter}
-                tick={{ fill: QUANTEON_COLORS.textSecondary, fontSize: 11, fontFamily: 'var(--font-mono)' }}
+                tick={{
+                  fill: QUANTEON_COLORS.textSecondary,
+                  fontSize: 11,
+                  fontFamily: "var(--font-mono)",
+                }}
                 axisLine={{ stroke: QUANTEON_COLORS.border }}
                 tickLine={{ stroke: QUANTEON_COLORS.border }}
                 label={{
                   value: yLabel,
                   angle: -90,
-                  position: 'insideLeft',
+                  position: "insideLeft",
                   offset: 35,
                   fill: QUANTEON_COLORS.textSecondary,
                   fontSize: 12,
                 }}
               />
-              <Tooltip content={<CustomTooltip />} wrapperStyle={{ pointerEvents: 'none' }} />
+              <Tooltip
+                content={<CustomTooltip />}
+                wrapperStyle={{ pointerEvents: "none" }}
+              />
 
               {showLegend && (
                 <Legend
@@ -330,11 +422,15 @@ export const LineChart: React.FC<LineChartProps> = ({
                   strokeDasharray="5 5"
                   label={{
                     value: `${referenceLabel}: ${valueFormatter(referenceValue)}`,
-                    position: 'top',
+                    position: "top",
                     fill: QUANTEON_COLORS.warning,
                     fontSize: 11,
-                    fontFamily: 'var(--font-mono)',
-                    background: { fill: QUANTEON_COLORS.bgElevated, padding: 2, radius: 2 },
+                    fontFamily: "var(--font-mono)",
+                    background: {
+                      fill: QUANTEON_COLORS.bgElevated,
+                      padding: 2,
+                      radius: 2,
+                    },
                   }}
                 />
               )}
@@ -342,26 +438,43 @@ export const LineChart: React.FC<LineChartProps> = ({
               {series.map((s, i) => {
                 const color = s.color || getSeriesColor(i);
                 const isFocused = focusedSeries === s.key;
-                const interpolation = s.interpolation ?? 'monotone';
+                const interpolation = s.interpolation ?? "monotone";
+
+                // Prepare confidence band data for Area component
+                const confidenceBandData = useMemo(() => {
+                  if (
+                    !s.showConfidence ||
+                    !s.confidenceData ||
+                    s.confidenceData.length === 0
+                  )
+                    return [];
+                  return s.confidenceData.map((d) => ({
+                    x: d.x,
+                    upper: d.upper,
+                    lower: d.lower,
+                  }));
+                }, [s.confidenceData, s.showConfidence]);
 
                 return (
                   <AnimatePresence key={s.key}>
-                    {/* Confidence Band */}
-                    {s.showConfidence && s.confidenceData && s.confidenceData.length > 0 && (
-                      <ReferenceArea
-                        key={`conf-${s.key}`}
-                        x1={s.confidenceData[0].x}
-                        x2={s.confidenceData[s.confidenceData.length - 1].x}
-                        y1={s.confidenceData.map((d) => d.lower)}
-                        y2={s.confidenceData.map((d) => d.upper)}
-                        fill={color}
-                        fillOpacity={isFocused ? 0.2 : 0.1}
-                        stroke="none"
-                        isAnimationActive={true}
-                        animationDuration={animationDuration}
-                        animationEasing="easeOutCubic"
-                      />
-                    )}
+                    {/* Confidence Band - using Area component with upper/lower data */}
+                    {s.showConfidence &&
+                      s.confidenceData &&
+                      s.confidenceData.length > 0 && (
+                        <Area
+                          key={`conf-${s.key}`}
+                          type="monotone"
+                          dataKey="upper"
+                          data={confidenceBandData}
+                          name={`${s.name} Confidence`}
+                          stroke="none"
+                          fill={color}
+                          fillOpacity={isFocused ? 0.2 : 0.1}
+                          isAnimationActive={true}
+                          animationDuration={animationDuration}
+                          animationEasing={easeOutCubic}
+                        />
+                      )}
 
                     {/* Line */}
                     <Line
@@ -369,9 +482,15 @@ export const LineChart: React.FC<LineChartProps> = ({
                       dataKey={s.key}
                       name={s.name}
                       stroke={color}
-                      strokeWidth={isFocused ? (s.lineWidth ?? 2) + 1 : s.lineWidth ?? 2}
+                      strokeWidth={
+                        isFocused ? (s.lineWidth ?? 2) + 1 : (s.lineWidth ?? 2)
+                      }
                       strokeDasharray={
-                        s.lineType === 'dashed' ? '6 4' : s.lineType === 'dotted' ? '2 4' : undefined
+                        s.lineType === "dashed"
+                          ? "6 4"
+                          : s.lineType === "dotted"
+                            ? "2 4"
+                            : undefined
                       }
                       dot={s.showPoints}
                       activeDot={{
@@ -382,27 +501,29 @@ export const LineChart: React.FC<LineChartProps> = ({
                       }}
                       isAnimationActive={true}
                       animationDuration={animationDuration}
-                      animationEasing="easeOutCubic"
+                      animationEasing={easeOutCubic}
                       onMouseEnter={() => setFocusedSeries(s.key)}
                       onMouseLeave={() => setFocusedSeries(null)}
                     />
 
                     {/* Focused point indicator */}
-                    {focusedPoint && focusedPoint.seriesId === s.key && focusedPoint.pointIndex < s.data.length && (
-                      <motion.circle
-                        key={`focus-${s.key}-${focusedPoint.pointIndex}`}
-                        cx={s.data[focusedPoint.pointIndex].x}
-                        cy={s.data[focusedPoint.pointIndex].y}
-                        r={8}
-                        fill="none"
-                        stroke={QUANTEON_COLORS.highlight}
-                        strokeWidth={2}
-                        strokeDasharray="4 4"
-                        initial={{ opacity: 0, r: 4 }}
-                        animate={{ opacity: 1, r: 8 }}
-                        exit={{ opacity: 0, r: 4 }}
-                      />
-                    )}
+                    {focusedPoint &&
+                      focusedPoint.seriesId === s.key &&
+                      focusedPoint.pointIndex < s.data.length && (
+                        <motion.circle
+                          key={`focus-${s.key}-${focusedPoint.pointIndex}`}
+                          cx={s.data[focusedPoint.pointIndex].x}
+                          cy={s.data[focusedPoint.pointIndex].y}
+                          r={8}
+                          fill="none"
+                          stroke={QUANTEON_COLORS.highlight}
+                          strokeWidth={2}
+                          strokeDasharray="4 4"
+                          initial={{ opacity: 0, r: 4 }}
+                          animate={{ opacity: 1, r: 8 }}
+                          exit={{ opacity: 0, r: 4 }}
+                        />
+                      )}
                   </AnimatePresence>
                 );
               })}
@@ -415,11 +536,25 @@ export const LineChart: React.FC<LineChartProps> = ({
                   stroke={QUANTEON_COLORS.primary}
                   fill={QUANTEON_COLORS.primary}
                   fillOpacity={0.1}
-                  startIndex={brushRange ? chartData.findIndex((d) => d.x >= brushRange[0]) : 0}
-                  endIndex={brushRange ? chartData.findIndex((d) => d.x >= brushRange[1]) : chartData.length - 1}
+                  startIndex={
+                    brushRange
+                      ? chartData.findIndex((d) => Number(d.x) >= brushRange[0])
+                      : 0
+                  }
+                  endIndex={
+                    brushRange
+                      ? chartData.findIndex((d) => Number(d.x) >= brushRange[1])
+                      : chartData.length - 1
+                  }
                   onChange={(range) => {
-                    if (range.startIndex !== undefined && range.endIndex !== undefined) {
-                      setBrushRange([chartData[range.startIndex].x as number, chartData[range.endIndex].x as number]);
+                    if (
+                      range.startIndex !== undefined &&
+                      range.endIndex !== undefined
+                    ) {
+                      setBrushRange([
+                        Number(chartData[range.startIndex].x),
+                        Number(chartData[range.endIndex].x),
+                      ]);
                     }
                   }}
                 />
@@ -440,17 +575,22 @@ export const LineChart: React.FC<LineChartProps> = ({
             <div
               key={s.key}
               className={clsx(
-                'flex items-center gap-2 px-3 py-2 rounded-lg bg-quanteon-bg-elevated border',
-                'transition-colors duration-200',
+                "flex items-center gap-2 px-3 py-2 rounded-lg bg-quanteon-bg-elevated border",
+                "transition-colors duration-200",
                 focusedSeries === s.key
-                  ? 'border-quanteon-highlight shadow-[0_0_0_1px_theme(colors.quanteon.highlight)]'
-                  : 'border-quanteon-border/50'
+                  ? "border-quanteon-highlight shadow-[0_0_0_1px_theme(colors.quanteon.highlight)]"
+                  : "border-quanteon-border/50",
               )}
               onMouseEnter={() => setFocusedSeries(s.key)}
               onMouseLeave={() => setFocusedSeries(null)}
             >
-              <div className="w-3 h-3 rounded-full" style={{ backgroundColor: color }} />
-              <span className="text-quanteon-text-primary font-medium">{s.name}</span>
+              <div
+                className="w-3 h-3 rounded-full"
+                style={{ backgroundColor: color }}
+              />
+              <span className="text-quanteon-text-primary font-medium">
+                {s.name}
+              </span>
               <span className="text-quanteon-text-secondary text-xs font-mono">
                 Max: {valueFormatter(maxX)} ({valueFormatter(maxY)})
               </span>
@@ -461,7 +601,8 @@ export const LineChart: React.FC<LineChartProps> = ({
 
       {brushRange && (
         <div className="mt-2 text-xs text-quanteon-text-secondary">
-          Zoomed: {valueFormatter(brushRange[0])} — {valueFormatter(brushRange[1])}
+          Zoomed: {valueFormatter(brushRange[0])} —{" "}
+          {valueFormatter(brushRange[1])}
         </div>
       )}
     </motion.div>

@@ -14,7 +14,7 @@ import { ChevronDown, ChevronUp, Maximize, Minimize, X } from 'lucide-react';
 export type PanelVariant = 'elevated' | 'bordered' | 'flat';
 export type PanelSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
 
-interface PanelHeaderActionsProps {
+export interface PanelHeaderActionsProps {
   onClose?: () => void;
   onToggle?: () => void;
   onMaximize?: () => void;
@@ -25,7 +25,7 @@ interface PanelHeaderActionsProps {
   showMaximize?: boolean;
 }
 
-interface PanelProps extends HTMLAttributes<HTMLDivElement> {
+export interface PanelProps extends HTMLAttributes<HTMLDivElement> {
   title?: string;
   subtitle?: string;
   variant?: PanelVariant;

@@ -1,4 +1,5 @@
 import React, { forwardRef, type HTMLAttributes, type ReactNode } from 'react';
+import { motion } from 'framer-motion';
 import { cn } from '@/utils/cn';
 import { X } from 'lucide-react';
 
@@ -17,7 +18,10 @@ export type BadgeSize = 'sm' | 'md' | 'lg';
 
 export type BadgeShape = 'rounded' | 'pill' | 'square';
 
-interface BadgeProps extends HTMLAttributes<HTMLSpanElement> {
+export interface BadgeProps extends Omit<
+  HTMLAttributes<HTMLSpanElement>,
+  'onAnimationStart' | 'onDrag' | 'onDragEnd' | 'onDragStart'
+> {
   variant?: BadgeVariant;
   size?: BadgeSize;
   shape?: BadgeShape;
@@ -137,7 +141,7 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(
 
 Badge.displayName = 'Badge';
 
-export interface StatusBadgeProps extends Omit<BadgeProps, 'variant' | 'children'> {
+export interface StatusBadgeProps extends Omit<BadgeProps, 'children'> {
   status: 'idle' | 'pending' | 'running' | 'success' | 'error' | 'warning';
   label?: string;
 }
@@ -183,7 +187,7 @@ export interface CountBadgeProps extends Omit<BadgeProps, 'count' | 'children'> 
 }
 
 export const CountBadge = forwardRef<HTMLSpanElement, CountBadgeProps>(
-  ({ count, maxCount = 99, zeroHidden = false, className, children, ...props }, ref) => {
+  ({ count, maxCount = 99, zeroHidden = false, className, ...props }, ref) => {
     if (zeroHidden && count === 0) return null;
 
     return (
@@ -194,9 +198,7 @@ export const CountBadge = forwardRef<HTMLSpanElement, CountBadgeProps>(
         maxCount={maxCount}
         className={cn('ml-1', className)}
         {...props}
-      >
-        {children}
-      </Badge>
+      />
     );
   },
 );

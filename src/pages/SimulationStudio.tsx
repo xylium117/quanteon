@@ -2,7 +2,7 @@
  * Simulation Studio - Core Interactive Laboratory
  */
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo } from "react";
 import {
   Play,
   Pause,
@@ -23,10 +23,19 @@ import {
   CheckCircle2,
   ChevronRight,
   FlaskConical,
-} from 'lucide-react';
-import { useSimulation } from '../store/SimulationContext';
-import { ALL_DISTRIBUTIONS, getDistribution, validateDistributionParameters } from '../distributions';
-import { SAMPLING_METHODS_INFO } from '../sampling/strategies';
+  Save,
+  Copy,
+  Download,
+  Zap,
+  X,
+} from "lucide-react";
+import { useSimulation } from "../store/SimulationContext";
+import {
+  ALL_DISTRIBUTIONS,
+  getDistribution,
+  validateDistributionParameters,
+} from "../distributions";
+import { SAMPLING_METHODS_INFO } from "../sampling/strategies";
 import {
   HistogramChart,
   DensityChart,
@@ -35,10 +44,23 @@ import {
   QQPlotChart,
   ScatterPlotChart,
   BoxPlotChart,
-} from '../components/charts';
-import type { RandomVariable, DeterministicParameter, Expression, SamplingMethod } from '../types';
+} from "../components/charts";
+import { MetricCard, QuickActionCard } from "../components/dashboard";
+import type {
+  RandomVariable,
+  DeterministicParameter,
+  Expression,
+  SamplingMethod,
+} from "../types";
 
-type VisualizationTab = 'histogram' | 'density' | 'cdf' | 'convergence' | 'qq' | 'scatter' | 'boxplot';
+type VisualizationTab =
+  | "histogram"
+  | "density"
+  | "cdf"
+  | "convergence"
+  | "qq"
+  | "scatter"
+  | "boxplot";
 
 export const SimulationStudioPage: React.FC = () => {
   const {
@@ -56,18 +78,23 @@ export const SimulationStudioPage: React.FC = () => {
     saveCurrentExperiment,
   } = useSimulation();
 
-  const [activeTab, setActiveTab] = useState<VisualizationTab>('histogram');
+  const [activeTab, setActiveTab] = useState<VisualizationTab>("histogram");
   const [selectedOutputIndex, setSelectedOutputIndex] = useState<number>(0);
   const [selectedVariableId, setSelectedVariableId] = useState<string | null>(
-    model.variables[0]?.id || null
+    model.variables[0]?.id || null,
   );
 
   // Active Output Results
-  const activeOutput = results?.outputs[selectedOutputIndex] || results?.outputs[0];
+  const activeOutput =
+    results?.outputs[selectedOutputIndex] || results?.outputs[0];
 
   // Active Random Variable for Left Panel Editor
-  const activeVar = model.variables.find((v) => v.id === selectedVariableId) || model.variables[0];
-  const activeDistDef = activeVar ? getDistribution(activeVar.distribution) : null;
+  const activeVar =
+    model.variables.find((v) => v.id === selectedVariableId) ||
+    model.variables[0];
+  const activeDistDef = activeVar
+    ? getDistribution(activeVar.distribution)
+    : null;
 
   // Handler: Add new random variable
   const handleAddVariable = () => {
@@ -76,9 +103,9 @@ export const SimulationStudioPage: React.FC = () => {
       id: `var-${Date.now()}`,
       name: `Variable ${nextIdx}`,
       symbol: `x${nextIdx}`,
-      distribution: 'normal',
+      distribution: "normal",
       parameters: { mean: 0, stdDev: 1 },
-      description: 'New stochastic variable',
+      description: "New stochastic variable",
     };
     updateModel((m) => ({
       ...m,
@@ -105,7 +132,7 @@ export const SimulationStudioPage: React.FC = () => {
     const distDef = getDistribution(distType);
     const defaultParams: Record<string, number> = {};
     for (const p of distDef.parameters) {
-      if (typeof p.defaultValue === 'number') {
+      if (typeof p.defaultValue === "number") {
         defaultParams[p.name] = p.defaultValue;
       }
     }
@@ -115,7 +142,7 @@ export const SimulationStudioPage: React.FC = () => {
       variables: m.variables.map((v) =>
         v.id === activeVar.id
           ? { ...v, distribution: distType, parameters: defaultParams }
-          : v
+          : v,
       ),
     }));
   };
@@ -134,7 +161,7 @@ export const SimulationStudioPage: React.FC = () => {
                 [paramName]: value,
               },
             }
-          : v
+          : v,
       ),
     }));
   };
@@ -143,13 +170,20 @@ export const SimulationStudioPage: React.FC = () => {
   const handleFormulaChange = (exprId: string, formula: string) => {
     updateModel((m) => ({
       ...m,
-      expressions: m.expressions.map((e) => (e.id === exprId ? { ...e, formula } : e)),
+      expressions: m.expressions.map((e) =>
+        e.id === exprId ? { ...e, formula } : e,
+      ),
     }));
   };
 
   // Prepare CDF points for CDF tab
   const cdfPoints = useMemo(() => {
-    if (!activeOutput || !activeOutput.samples || activeOutput.samples.length === 0) return [];
+    if (
+      !activeOutput ||
+      !activeOutput.samples ||
+      activeOutput.samples.length === 0
+    )
+      return [];
     const sorted = [...activeOutput.samples].sort((a, b) => a - b);
     const n = sorted.length;
     const numPoints = Math.min(n, 150);
@@ -173,17 +207,17 @@ export const SimulationStudioPage: React.FC = () => {
 
     return [
       {
-        id: 'empirical',
-        name: 'Empirical Density',
+        id: "empirical",
+        name: "Empirical Density",
         data: empiricalPts,
-        color: '#6C8CFF',
+        color: "#6C8CFF",
         showArea: true,
       },
     ];
   }, [activeOutput]);
 
-  const isRunning = status.state === 'running';
-  const isPaused = status.state === 'paused';
+  const isRunning = status.state === "running";
+  const isPaused = status.state === "paused";
 
   return (
     <div className="flex flex-col lg:flex-row h-[calc(100vh-3.5rem)] w-full overflow-hidden bg-quanteon-bg">
@@ -221,8 +255,8 @@ export const SimulationStudioPage: React.FC = () => {
                 onClick={() => setSelectedVariableId(v.id)}
                 className={`flex items-center justify-between p-2 rounded-lg cursor-pointer border text-xs transition-all ${
                   isSelected
-                    ? 'bg-quanteon-primary/15 border-quanteon-primary/40 text-quanteon-text-primary font-medium'
-                    : 'bg-quanteon-bg-elevated/60 border-quanteon-border hover:bg-quanteon-bg-elevated text-quanteon-text-secondary'
+                    ? "bg-quanteon-primary/15 border-quanteon-primary/40 text-quanteon-text-primary font-medium"
+                    : "bg-quanteon-bg-elevated/60 border-quanteon-border hover:bg-quanteon-bg-elevated text-quanteon-text-secondary"
                 }`}
               >
                 <div className="flex items-center gap-2 truncate">
@@ -268,7 +302,9 @@ export const SimulationStudioPage: React.FC = () => {
                     updateModel((m) => ({
                       ...m,
                       variables: m.variables.map((v) =>
-                        v.id === activeVar.id ? { ...v, symbol: e.target.value } : v
+                        v.id === activeVar.id
+                          ? { ...v, symbol: e.target.value }
+                          : v,
                       ),
                     }))
                   }
@@ -282,7 +318,9 @@ export const SimulationStudioPage: React.FC = () => {
                     updateModel((m) => ({
                       ...m,
                       variables: m.variables.map((v) =>
-                        v.id === activeVar.id ? { ...v, name: e.target.value } : v
+                        v.id === activeVar.id
+                          ? { ...v, name: e.target.value }
+                          : v,
                       ),
                     }))
                   }
@@ -303,14 +341,18 @@ export const SimulationStudioPage: React.FC = () => {
                 className="rounded bg-quanteon-bg px-2.5 py-1.5 text-xs text-quanteon-text-primary border border-quanteon-border font-medium focus:border-quanteon-primary"
               >
                 <optgroup label="Continuous">
-                  {ALL_DISTRIBUTIONS.filter((d) => d.category === 'continuous').map((d) => (
+                  {ALL_DISTRIBUTIONS.filter(
+                    (d) => d.category === "continuous",
+                  ).map((d) => (
                     <option key={d.type} value={d.type}>
                       {d.name}
                     </option>
                   ))}
                 </optgroup>
                 <optgroup label="Discrete">
-                  {ALL_DISTRIBUTIONS.filter((d) => d.category === 'discrete').map((d) => (
+                  {ALL_DISTRIBUTIONS.filter(
+                    (d) => d.category === "discrete",
+                  ).map((d) => (
                     <option key={d.type} value={d.type}>
                       {d.name}
                     </option>
@@ -328,13 +370,16 @@ export const SimulationStudioPage: React.FC = () => {
                 Parameters
               </span>
               {activeDistDef.parameters.map((p) => {
-                const currentVal = activeVar.parameters[p.name] ?? p.defaultValue;
-                const isNum = typeof currentVal === 'number';
+                const currentVal =
+                  activeVar.parameters[p.name] ?? p.defaultValue;
+                const isNum = typeof currentVal === "number";
 
                 return (
                   <div key={p.name} className="flex flex-col gap-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-quanteon-text-secondary">{p.label}</span>
+                      <span className="text-quanteon-text-secondary">
+                        {p.label}
+                      </span>
                       <span className="font-mono text-quanteon-primary font-bold">
                         {isNum ? currentVal : JSON.stringify(currentVal)}
                       </span>
@@ -345,17 +390,32 @@ export const SimulationStudioPage: React.FC = () => {
                         <input
                           type="range"
                           min={p.min ?? (currentVal > 10 ? 0 : -20)}
-                          max={p.max ?? (currentVal > 10 ? currentVal * 2.5 : 20)}
-                          step={p.step ?? (Number.isInteger(p.defaultValue) ? 1 : 0.05)}
+                          max={
+                            p.max ?? (currentVal > 10 ? currentVal * 2.5 : 20)
+                          }
+                          step={
+                            p.step ??
+                            (Number.isInteger(p.defaultValue) ? 1 : 0.05)
+                          }
                           value={currentVal}
-                          onChange={(e) => handleParameterChange(p.name, parseFloat(e.target.value))}
+                          onChange={(e) =>
+                            handleParameterChange(
+                              p.name,
+                              parseFloat(e.target.value),
+                            )
+                          }
                           className="flex-1 accent-quanteon-primary cursor-pointer"
                         />
                         <input
                           type="number"
                           value={currentVal}
                           step={p.step ?? 0.1}
-                          onChange={(e) => handleParameterChange(p.name, parseFloat(e.target.value))}
+                          onChange={(e) =>
+                            handleParameterChange(
+                              p.name,
+                              parseFloat(e.target.value),
+                            )
+                          }
                           className="w-16 rounded bg-quanteon-bg px-1.5 py-1 text-xs font-mono text-right text-quanteon-text-primary border border-quanteon-border"
                         />
                       </div>
@@ -405,7 +465,12 @@ export const SimulationStudioPage: React.FC = () => {
                       updateModel((m) => ({
                         ...m,
                         parameters: m.parameters.map((param) =>
-                          param.id === p.id ? { ...param, value: parseFloat(e.target.value) || 0 } : param
+                          param.id === p.id
+                            ? {
+                                ...param,
+                                value: parseFloat(e.target.value) || 0,
+                              }
+                            : param,
                         ),
                       }))
                     }
@@ -419,7 +484,9 @@ export const SimulationStudioPage: React.FC = () => {
                     onClick={() =>
                       updateModel((m) => ({
                         ...m,
-                        parameters: m.parameters.filter((param) => param.id !== p.id),
+                        parameters: m.parameters.filter(
+                          (param) => param.id !== p.id,
+                        ),
                       }))
                     }
                     className="text-quanteon-text-secondary hover:text-quanteon-error"
@@ -453,11 +520,16 @@ export const SimulationStudioPage: React.FC = () => {
 
           <div className="flex flex-col gap-2">
             {model.expressions.map((expr) => (
-              <div key={expr.id} className="flex items-center gap-2 bg-quanteon-bg p-2 rounded-lg border border-quanteon-border">
+              <div
+                key={expr.id}
+                className="flex items-center gap-2 bg-quanteon-bg p-2 rounded-lg border border-quanteon-border"
+              >
                 <span className="font-mono font-bold text-quanteon-highlight text-xs px-2 py-1 bg-quanteon-bg-elevated rounded">
                   {expr.symbol}
                 </span>
-                <span className="text-quanteon-text-secondary font-mono text-xs">=</span>
+                <span className="text-quanteon-text-secondary font-mono text-xs">
+                  =
+                </span>
                 <input
                   type="text"
                   value={expr.formula}
@@ -473,6 +545,70 @@ export const SimulationStudioPage: React.FC = () => {
           </div>
         </div>
 
+        {/* Studio Metrics Overview */}
+        <div className="px-4 py-3 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 bg-quanteon-bg-elevated/40 border-b border-quanteon-border">
+          <MetricCard
+            value={model.variables.length}
+            label="Random Variables"
+            icon={Sigma}
+            color="primary"
+            size="sm"
+          />
+          <MetricCard
+            value={model.expressions.length}
+            label="Output Expressions"
+            icon={Code2}
+            color="secondary"
+            size="sm"
+          />
+          <MetricCard
+            value={model.parameters.length}
+            label="Deterministic Params"
+            icon={Sliders}
+            color="highlight"
+            size="sm"
+          />
+          <MetricCard
+            value={config.iterations.toLocaleString()}
+            label="Iterations (N)"
+            icon={Zap}
+            color="warning"
+            size="sm"
+          />
+          <MetricCard
+            value={config.samplingMethod
+              .replace(/-/g, " ")
+              .replace(/\b\w/g, (c) => c.toUpperCase())}
+            label="Sampling Method"
+            icon={Layers}
+            color="error"
+            size="sm"
+          />
+          <MetricCard
+            value={
+              status.state === "running"
+                ? "Running"
+                : status.state === "paused"
+                  ? "Paused"
+                  : status.state === "completed"
+                    ? "Complete"
+                    : "Ready"
+            }
+            label="Simulation Status"
+            icon={isRunning ? Play : isPaused ? Pause : Sparkles}
+            color={
+              isRunning
+                ? "success"
+                : isPaused
+                  ? "warning"
+                  : status.state === "completed"
+                    ? "primary"
+                    : "secondary"
+            }
+            size="sm"
+          />
+        </div>
+
         {/* Live Simulation Progress Indicator */}
         {isRunning && (
           <div className="bg-quanteon-primary/10 border-b border-quanteon-primary/30 p-2.5 px-4 flex items-center justify-between text-xs">
@@ -484,7 +620,8 @@ export const SimulationStudioPage: React.FC = () => {
             </div>
             <div className="flex items-center gap-4 font-mono text-[11px]">
               <span>
-                {status.currentIteration.toLocaleString()} / {status.totalIterations.toLocaleString()} ({status.progress}%)
+                {status.currentIteration.toLocaleString()} /{" "}
+                {status.totalIterations.toLocaleString()} ({status.progress}%)
               </span>
               <span>{Math.round(status.elapsedMs)}ms</span>
             </div>
@@ -496,13 +633,13 @@ export const SimulationStudioPage: React.FC = () => {
           <div className="flex items-center gap-1 overflow-x-auto">
             {(
               [
-                { id: 'histogram', label: 'Histogram' },
-                { id: 'density', label: 'PDF Density' },
-                { id: 'cdf', label: 'CDF Curve' },
-                { id: 'convergence', label: 'Convergence' },
-                { id: 'qq', label: 'Q-Q Plot' },
-                { id: 'scatter', label: 'Scatter' },
-                { id: 'boxplot', label: 'Box Plot' },
+                { id: "histogram", label: "Histogram" },
+                { id: "density", label: "PDF Density" },
+                { id: "cdf", label: "CDF Curve" },
+                { id: "convergence", label: "Convergence" },
+                { id: "qq", label: "Q-Q Plot" },
+                { id: "scatter", label: "Scatter" },
+                { id: "boxplot", label: "Box Plot" },
               ] as const
             ).map((tab) => (
               <button
@@ -511,8 +648,8 @@ export const SimulationStudioPage: React.FC = () => {
                 onClick={() => setActiveTab(tab.id)}
                 className={`px-3 py-2 text-xs font-medium border-b-2 transition-all whitespace-nowrap ${
                   activeTab === tab.id
-                    ? 'border-quanteon-primary text-quanteon-primary'
-                    : 'border-transparent text-quanteon-text-secondary hover:text-quanteon-text-primary'
+                    ? "border-quanteon-primary text-quanteon-primary"
+                    : "border-transparent text-quanteon-text-secondary hover:text-quanteon-text-primary"
                 }`}
               >
                 {tab.label}
@@ -523,10 +660,14 @@ export const SimulationStudioPage: React.FC = () => {
           {/* Output Variable Selector if multiple */}
           {results && results.outputs.length > 1 && (
             <div className="flex items-center gap-2 pb-1 text-xs">
-              <span className="text-quanteon-text-secondary">Viewing Output:</span>
+              <span className="text-quanteon-text-secondary">
+                Viewing Output:
+              </span>
               <select
                 value={selectedOutputIndex}
-                onChange={(e) => setSelectedOutputIndex(parseInt(e.target.value))}
+                onChange={(e) =>
+                  setSelectedOutputIndex(parseInt(e.target.value))
+                }
                 className="rounded bg-quanteon-bg-elevated px-2 py-1 text-xs text-quanteon-text-primary border border-quanteon-border"
               >
                 {results.outputs.map((out, idx) => (
@@ -543,7 +684,7 @@ export const SimulationStudioPage: React.FC = () => {
         <div className="p-4 flex-1">
           {activeOutput ? (
             <div>
-              {activeTab === 'histogram' && (
+              {activeTab === "histogram" && (
                 <HistogramChart
                   data={activeOutput.histogram}
                   statistics={activeOutput.statistics}
@@ -555,7 +696,7 @@ export const SimulationStudioPage: React.FC = () => {
                 />
               )}
 
-              {activeTab === 'density' && (
+              {activeTab === "density" && (
                 <DensityChart
                   series={densitySeries}
                   xLabel={activeOutput.variableName}
@@ -563,7 +704,7 @@ export const SimulationStudioPage: React.FC = () => {
                 />
               )}
 
-              {activeTab === 'cdf' && (
+              {activeTab === "cdf" && (
                 <CDFChart
                   data={cdfPoints}
                   empiricalLabel={`${activeOutput.variableSymbol} Empirical CDF`}
@@ -572,7 +713,7 @@ export const SimulationStudioPage: React.FC = () => {
                 />
               )}
 
-              {activeTab === 'convergence' && (
+              {activeTab === "convergence" && (
                 <ConvergenceChart
                   data={activeOutput.convergence}
                   variableName={activeOutput.variableName}
@@ -580,7 +721,7 @@ export const SimulationStudioPage: React.FC = () => {
                 />
               )}
 
-              {activeTab === 'qq' && (
+              {activeTab === "qq" && (
                 <QQPlotChart
                   samples={activeOutput.samples}
                   variableName={activeOutput.variableName}
@@ -588,9 +729,13 @@ export const SimulationStudioPage: React.FC = () => {
                 />
               )}
 
-              {activeTab === 'scatter' && (
+              {activeTab === "scatter" && (
                 <ScatterPlotChart
-                  xSamples={activeVar?.parameters ? activeOutput.samples.map((_, i) => i) : []}
+                  xSamples={
+                    activeVar?.parameters
+                      ? activeOutput.samples.map((_, i) => i)
+                      : []
+                  }
                   ySamples={activeOutput.samples}
                   xName="Sample Sequence / Input Index"
                   yName={activeOutput.variableName}
@@ -598,12 +743,12 @@ export const SimulationStudioPage: React.FC = () => {
                 />
               )}
 
-              {activeTab === 'boxplot' && (
+              {activeTab === "boxplot" && (
                 <BoxPlotChart
-                  items={results.outputs.map((o) => ({
+                  series={results.outputs.map((o) => ({
                     id: o.variableId,
                     name: o.variableName,
-                    stats: o.statistics,
+                    data: o.samples,
                   }))}
                   height={380}
                 />
@@ -616,7 +761,10 @@ export const SimulationStudioPage: React.FC = () => {
                 Simulation Awaiting Execution
               </h3>
               <p className="text-xs text-quanteon-text-secondary max-w-md mb-4">
-                Configure your stochastic inputs and click <strong>Simulate</strong> to run {config.iterations.toLocaleString()} numerical Monte Carlo iterations.
+                Configure your stochastic inputs and click{" "}
+                <strong>Simulate</strong> to run{" "}
+                {config.iterations.toLocaleString()} numerical Monte Carlo
+                iterations.
               </p>
               <button
                 type="button"
@@ -656,7 +804,9 @@ export const SimulationStudioPage: React.FC = () => {
           {/* Iteration Count */}
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-quanteon-text-primary">Iterations (N)</span>
+              <span className="font-semibold text-quanteon-text-primary">
+                Iterations (N)
+              </span>
               <span className="font-mono text-quanteon-primary font-bold">
                 {config.iterations.toLocaleString()}
               </span>
@@ -669,8 +819,8 @@ export const SimulationStudioPage: React.FC = () => {
                   onClick={() => updateConfig({ iterations: count })}
                   className={`py-1 text-[11px] font-mono rounded border transition-colors ${
                     config.iterations === count
-                      ? 'bg-quanteon-primary text-quanteon-bg font-bold border-quanteon-primary'
-                      : 'bg-quanteon-bg border-quanteon-border text-quanteon-text-secondary hover:text-quanteon-text-primary'
+                      ? "bg-quanteon-primary text-quanteon-bg font-bold border-quanteon-primary"
+                      : "bg-quanteon-bg border-quanteon-border text-quanteon-text-secondary hover:text-quanteon-text-primary"
                   }`}
                 >
                   {count >= 1000 ? `${count / 1000}k` : count}
@@ -686,7 +836,11 @@ export const SimulationStudioPage: React.FC = () => {
             </label>
             <select
               value={config.samplingMethod}
-              onChange={(e) => updateConfig({ samplingMethod: e.target.value as SamplingMethod })}
+              onChange={(e) =>
+                updateConfig({
+                  samplingMethod: e.target.value as SamplingMethod,
+                })
+              }
               className="rounded bg-quanteon-bg px-2.5 py-1.5 text-xs text-quanteon-text-primary border border-quanteon-border font-medium"
             >
               <option value="monte-carlo">Standard Monte Carlo (IID)</option>
@@ -703,10 +857,14 @@ export const SimulationStudioPage: React.FC = () => {
           {/* Random Seed */}
           <div className="flex flex-col gap-1">
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-quanteon-text-primary">Random Seed</span>
+              <span className="font-semibold text-quanteon-text-primary">
+                Random Seed
+              </span>
               <button
                 type="button"
-                onClick={() => updateConfig({ seed: Math.floor(Math.random() * 1000000) })}
+                onClick={() =>
+                  updateConfig({ seed: Math.floor(Math.random() * 1000000) })
+                }
                 className="text-[10px] text-quanteon-primary hover:underline"
               >
                 Randomize
@@ -714,8 +872,12 @@ export const SimulationStudioPage: React.FC = () => {
             </div>
             <input
               type="number"
-              value={config.seed ?? ''}
-              onChange={(e) => updateConfig({ seed: e.target.value ? parseInt(e.target.value) : null })}
+              value={config.seed ?? ""}
+              onChange={(e) =>
+                updateConfig({
+                  seed: e.target.value ? parseInt(e.target.value) : null,
+                })
+              }
               placeholder="e.g. 42 (blank for random)"
               className="rounded bg-quanteon-bg px-2.5 py-1.5 text-xs font-mono text-quanteon-text-primary border border-quanteon-border"
             />
@@ -727,15 +889,15 @@ export const SimulationStudioPage: React.FC = () => {
               Confidence Level
             </label>
             <div className="grid grid-cols-3 gap-1">
-              {[0.90, 0.95, 0.99].map((lvl) => (
+              {[0.9, 0.95, 0.99].map((lvl) => (
                 <button
                   key={lvl}
                   type="button"
                   onClick={() => updateConfig({ confidenceLevel: lvl })}
                   className={`py-1 text-xs font-mono rounded border transition-colors ${
                     config.confidenceLevel === lvl
-                      ? 'bg-quanteon-primary text-quanteon-bg font-bold border-quanteon-primary'
-                      : 'bg-quanteon-bg border-quanteon-border text-quanteon-text-secondary hover:text-quanteon-text-primary'
+                      ? "bg-quanteon-primary text-quanteon-bg font-bold border-quanteon-primary"
+                      : "bg-quanteon-bg border-quanteon-border text-quanteon-text-secondary hover:text-quanteon-text-primary"
                   }`}
                 >
                   {(lvl * 100).toFixed(0)}%
@@ -796,6 +958,72 @@ export const SimulationStudioPage: React.FC = () => {
           </div>
         </div>
 
+        {/* Quick Actions */}
+        <div className="p-4 border-b border-quanteon-border">
+          <h3 className="text-xs font-bold text-quanteon-text-primary uppercase tracking-wider mb-3">
+            Quick Actions
+          </h3>
+          <div className="flex flex-wrap gap-2">
+            <QuickActionCard
+              icon={Play}
+              title="Run Simulation"
+              description="Execute Monte Carlo"
+              color="primary"
+              size="sm"
+              onClick={runSimulation}
+              disabled={isRunning || isPaused}
+            />
+            <QuickActionCard
+              icon={Save}
+              title="Save Model"
+              description="Store experiment"
+              color="secondary"
+              size="sm"
+              onClick={() => saveCurrentExperiment()}
+            />
+            <QuickActionCard
+              icon={Copy}
+              title="Duplicate"
+              description="Copy model config"
+              color="highlight"
+              size="sm"
+              onClick={() => {
+                // Duplicate logic would go here
+                console.log("Duplicate model");
+              }}
+            />
+            <QuickActionCard
+              icon={Download}
+              title="Export Config"
+              description="Download JSON"
+              color="warning"
+              size="sm"
+              onClick={() => {
+                const configJson = JSON.stringify(
+                  {
+                    model: model.name,
+                    variables: model.variables,
+                    expressions: model.expressions,
+                    parameters: model.parameters,
+                    config,
+                  },
+                  null,
+                  2,
+                );
+                const blob = new Blob([configJson], {
+                  type: "application/json",
+                });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `${model.name}-config.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+            />
+          </div>
+        </div>
+
         {/* Statistical Results Table */}
         <div className="p-4 flex flex-col gap-3">
           <div className="flex items-center justify-between">
@@ -813,13 +1041,17 @@ export const SimulationStudioPage: React.FC = () => {
             <div className="flex flex-col gap-1.5 text-xs">
               <div className="grid grid-cols-2 gap-1.5">
                 <div className="bg-quanteon-bg p-2 rounded border border-quanteon-border flex flex-col">
-                  <span className="text-[10px] text-quanteon-text-secondary">Mean (μ)</span>
+                  <span className="text-[10px] text-quanteon-text-secondary">
+                    Mean (μ)
+                  </span>
                   <span className="font-mono text-quanteon-primary font-bold text-sm">
                     {activeOutput.statistics.mean.toFixed(4)}
                   </span>
                 </div>
                 <div className="bg-quanteon-bg p-2 rounded border border-quanteon-border flex flex-col">
-                  <span className="text-[10px] text-quanteon-text-secondary">Median (Q2)</span>
+                  <span className="text-[10px] text-quanteon-text-secondary">
+                    Median (Q2)
+                  </span>
                   <span className="font-mono text-quanteon-secondary font-bold text-sm">
                     {activeOutput.statistics.median.toFixed(4)}
                   </span>
@@ -828,13 +1060,17 @@ export const SimulationStudioPage: React.FC = () => {
 
               <div className="grid grid-cols-2 gap-1.5">
                 <div className="bg-quanteon-bg p-2 rounded border border-quanteon-border flex flex-col">
-                  <span className="text-[10px] text-quanteon-text-secondary">Std Dev (σ)</span>
+                  <span className="text-[10px] text-quanteon-text-secondary">
+                    Std Dev (σ)
+                  </span>
                   <span className="font-mono text-quanteon-text-primary font-bold text-sm">
                     {activeOutput.statistics.standardDeviation.toFixed(4)}
                   </span>
                 </div>
                 <div className="bg-quanteon-bg p-2 rounded border border-quanteon-border flex flex-col">
-                  <span className="text-[10px] text-quanteon-text-secondary">Std Error (SE)</span>
+                  <span className="text-[10px] text-quanteon-text-secondary">
+                    Std Error (SE)
+                  </span>
                   <span className="font-mono text-quanteon-text-primary font-bold text-sm">
                     {activeOutput.statistics.standardError.toFixed(5)}
                   </span>
@@ -844,33 +1080,54 @@ export const SimulationStudioPage: React.FC = () => {
               {/* Detail Rows */}
               <div className="divide-y divide-quanteon-border/60 bg-quanteon-bg rounded-lg border border-quanteon-border p-2 font-mono text-[11px] flex flex-col gap-1">
                 <div className="flex justify-between py-1">
-                  <span className="text-quanteon-text-secondary">Variance (σ²):</span>
+                  <span className="text-quanteon-text-secondary">
+                    Variance (σ²):
+                  </span>
                   <span>{activeOutput.statistics.variance.toFixed(4)}</span>
                 </div>
                 <div className="flex justify-between py-1">
-                  <span className="text-quanteon-text-secondary">Min / Max:</span>
+                  <span className="text-quanteon-text-secondary">
+                    Min / Max:
+                  </span>
                   <span>
-                    [{activeOutput.statistics.min.toFixed(2)}, {activeOutput.statistics.max.toFixed(2)}]
+                    [{activeOutput.statistics.min.toFixed(2)},{" "}
+                    {activeOutput.statistics.max.toFixed(2)}]
                   </span>
                 </div>
                 <div className="flex justify-between py-1">
-                  <span className="text-quanteon-text-secondary">Q1 / Q3 (IQR):</span>
+                  <span className="text-quanteon-text-secondary">
+                    Q1 / Q3 (IQR):
+                  </span>
                   <span>
-                    {activeOutput.statistics.q1.toFixed(2)} / {activeOutput.statistics.q3.toFixed(2)} ({activeOutput.statistics.iqr.toFixed(2)})
+                    {activeOutput.statistics.q1.toFixed(2)} /{" "}
+                    {activeOutput.statistics.q3.toFixed(2)} (
+                    {activeOutput.statistics.iqr.toFixed(2)})
                   </span>
                 </div>
                 <div className="flex justify-between py-1">
-                  <span className="text-quanteon-text-secondary">Skewness:</span>
+                  <span className="text-quanteon-text-secondary">
+                    Skewness:
+                  </span>
                   <span>{activeOutput.statistics.skewness.toFixed(3)}</span>
                 </div>
                 <div className="flex justify-between py-1">
-                  <span className="text-quanteon-text-secondary">Excess Kurtosis:</span>
+                  <span className="text-quanteon-text-secondary">
+                    Excess Kurtosis:
+                  </span>
                   <span>{activeOutput.statistics.kurtosis.toFixed(3)}</span>
                 </div>
                 <div className="flex justify-between py-1 text-quanteon-highlight font-semibold">
                   <span>95% Conf Interval:</span>
                   <span>
-                    [{activeOutput.statistics.confidenceInterval.lower.toFixed(3)}, {activeOutput.statistics.confidenceInterval.upper.toFixed(3)}]
+                    [
+                    {activeOutput.statistics.confidenceInterval.lower.toFixed(
+                      3,
+                    )}
+                    ,{" "}
+                    {activeOutput.statistics.confidenceInterval.upper.toFixed(
+                      3,
+                    )}
+                    ]
                   </span>
                 </div>
               </div>

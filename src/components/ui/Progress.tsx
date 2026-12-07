@@ -6,7 +6,7 @@ export type ProgressVariant = 'default' | 'primary' | 'secondary' | 'success' | 
 export type ProgressSize = 'sm' | 'md' | 'lg';
 export type ProgressShape = 'rounded' | 'square';
 
-interface LinearProgressProps extends HTMLAttributes<HTMLDivElement> {
+export interface LinearProgressProps extends HTMLAttributes<HTMLDivElement> {
   value?: number;
   max?: number;
   min?: number;
@@ -21,7 +21,7 @@ interface LinearProgressProps extends HTMLAttributes<HTMLDivElement> {
   indeterminate?: boolean;
 }
 
-interface CircularProgressProps extends HTMLAttributes<HTMLDivElement> {
+export interface CircularProgressProps extends HTMLAttributes<HTMLDivElement> {
   value?: number;
   max?: number;
   min?: number;
@@ -116,7 +116,7 @@ export const LinearProgress = forwardRef<HTMLDivElement, LinearProgressProps>(
           aria-valuenow={indeterminate ? undefined : clampedValue}
           aria-valuemin={min}
           aria-valuemax={max}
-          aria-label={label}
+          aria-label={typeof label === 'string' ? label : undefined}
         >
           <AnimatePresence mode="wait">
             {!indeterminate ? (
@@ -221,7 +221,7 @@ export const CircularProgress = forwardRef<HTMLDivElement, CircularProgressProps
           aria-valuenow={indeterminate ? undefined : clampedValue}
           aria-valuemin={min}
           aria-valuemax={max}
-          aria-label={label}
+          aria-label={typeof label === 'string' ? label : undefined}
         >
           <circle
             className={cn(trackColor)}

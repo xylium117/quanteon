@@ -40,7 +40,7 @@ export interface SobolIndex {
   label?: string;
 }
 
-interface SobolChartProps extends BaseChartProps {
+export interface SobolChartProps extends BaseChartProps {
   data: SobolIndex[];
   maxBars?: number;
   sortBy?: 'first' | 'total' | 'parameter' | 'interaction';
@@ -52,7 +52,7 @@ interface SobolChartProps extends BaseChartProps {
 export const SobolChart: React.FC<SobolChartProps> = ({
   data,
   maxBars = 20,
-  sortBy = 'total',
+  sortBy: initialSortBy = 'total',
   showConfidenceIntervals = true,
   showInteraction = true,
   width,
@@ -71,6 +71,7 @@ export const SobolChart: React.FC<SobolChartProps> = ({
   const svgRef = useRef<SVGSVGElement>(null);
   const { width: containerWidth } = useContainerSize(containerRef);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
+  const [sortBy, setSortBy] = useState<'first' | 'total' | 'parameter' | 'interaction'>(initialSortBy);
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
 
   // Sort and limit data
@@ -112,7 +113,7 @@ export const SobolChart: React.FC<SobolChartProps> = ({
   }, [data, maxBars, sortBy, sortDirection, focusedIndex]);
 
   const maxValue = useMemo(() =>
-    Math.max(...chartData.map(d => Math.max(d.totalOrder, d.firstOrder)) * 1.15, 1),
+    Math.max(...chartData.map(d => Math.max(d.totalOrder, d.firstOrder) * 1.15), 1),
     [chartData]
   );
 
@@ -322,7 +323,6 @@ export const SobolChart: React.FC<SobolChartProps> = ({
             <YAxis
               type="category"
               dataKey="label"
-              data={chartData}
               width={160}
               tick={{ fill: QUANTEON_COLORS.textPrimary, fontSize: 11, fontFamily: 'var(--font-mono)' }}
               axisLine={false}
@@ -343,8 +343,7 @@ export const SobolChart: React.FC<SobolChartProps> = ({
                 wrapperStyle={{ paddingTop: 10 }}
                 formatter={(value) => value}
                 iconType="rect"
-                iconWidth={16}
-                iconHeight={16}
+                iconSize={16}
               />
             )}
 
@@ -352,11 +351,10 @@ export const SobolChart: React.FC<SobolChartProps> = ({
             <Bar
               dataKey="firstOrder"
               data={chartData}
-              layout="horizontal"
               barSize={barHeight}
               radius={[3, 3, 3, 3]}
               animationDuration={animationDuration}
-              animationEasing="easeOutCubic"
+              animationEasing="ease-out"
               name="First Order (Sᵢ)"
             >
               {chartData.map((entry, index) => (
@@ -375,36 +373,25 @@ export const SobolChart: React.FC<SobolChartProps> = ({
               ))}
 
               {/* Confidence Intervals for First Order */}
-              {showConfidenceIntervals &&
-                chartData.map((entry, index) =>
-                  entry.firstOrderConf ? (
-                    <ErrorBar
-                      key={`first-ci-${index}`}
-                      x={entry.firstOrder}
-                      y={index}
-                      width={barHeight}
-                      direction="x"
-                      stroke={QUANTEON_COLORS.primary}
-                      strokeWidth={1.5}
-                      offset={barHeight / 2}
-                      data={[
-                        { x: entry.firstOrderConf[0] },
-                        { x: entry.firstOrderConf[1] },
-                      ]}
-                    />
-                  ) : null
-                )}
+              {showConfidenceIntervals && (
+                <ErrorBar
+                  dataKey="firstOrderConf"
+                  width={4}
+                  direction="x"
+                  stroke={QUANTEON_COLORS.primary}
+                  strokeWidth={1.5}
+                />
+              )}
             </Bar>
 
             {/* Total Order Bars (behind first order) */}
             <Bar
               dataKey="totalOrder"
               data={chartData}
-              layout="horizontal"
               barSize={barHeight + groupGap * 2}
               radius={[3, 3, 3, 3]}
               animationDuration={animationDuration}
-              animationEasing="easeOutCubic"
+              animationEasing="ease-out"
               name="Total Order (Sₜᵢ)"
             >
               {chartData.map((entry, index) => (
@@ -423,25 +410,15 @@ export const SobolChart: React.FC<SobolChartProps> = ({
               ))}
 
               {/* Confidence Intervals for Total Order */}
-              {showConfidenceIntervals &&
-                chartData.map((entry, index) =>
-                  entry.totalOrderConf ? (
-                    <ErrorBar
-                      key={`total-ci-${index}`}
-                      x={entry.totalOrder}
-                      y={index}
-                      width={barHeight + groupGap * 2}
-                      direction="x"
-                      stroke={QUANTEON_COLORS.secondary}
-                      strokeWidth={1.5}
-                      offset={barHeight / 2 + groupGap}
-                      data={[
-                        { x: entry.totalOrderConf[0] },
-                        { x: entry.totalOrderConf[1] },
-                      ]}
-                    />
-                  ) : null
-                )}
+              {showConfidenceIntervals && (
+                <ErrorBar
+                  dataKey="totalOrderConf"
+                  width={4}
+                  direction="x"
+                  stroke={QUANTEON_COLORS.secondary}
+                  strokeWidth={1.5}
+                />
+              )}
             </Bar>
 
             {/* Interaction Bars (stacked on top of first order) */}
@@ -452,11 +429,10 @@ export const SobolChart: React.FC<SobolChartProps> = ({
                     key={`interaction-${index}`}
                     dataKey="interaction"
                     data={[entry]}
-                    layout="horizontal"
                     barSize={barHeight}
                     radius={[0, 3, 3, 0]}
                     animationDuration={animationDuration}
-                    animationEasing="easeOutCubic"
+                    animationEasing="ease-out"
                     stackId="interaction"
                     name={`Interaction (${entry.label})`}
                   >

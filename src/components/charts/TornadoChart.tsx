@@ -3,7 +3,13 @@
  * Features: animations, keyboard navigation, ARIA accessibility, export, dark theme
  */
 
-import React, { useMemo, useRef, useCallback, useState, useEffect } from 'react';
+import React, {
+  useMemo,
+  useRef,
+  useCallback,
+  useState,
+  useEffect,
+} from "react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -14,9 +20,10 @@ import {
   Tooltip,
   ReferenceLine,
   Cell,
-} from 'recharts';
-import { motion, AnimatePresence } from 'framer-motion';
-import type { TornadoPoint } from '../../types';
+  Legend,
+} from "recharts";
+import { motion, AnimatePresence } from "framer-motion";
+import type { TornadoPoint } from "../../types";
 import {
   QUANTEON_COLORS,
   createValueFormatter,
@@ -29,16 +36,17 @@ import {
   BaseChartProps,
   exportChartAsSVG,
   exportChartAsPNG,
-} from './chartUtils';
-import { ExportButton } from './ExportButton';
-import clsx from 'clsx';
+  easeOutCubic,
+} from "./chartUtils";
+import { ExportButton } from "./ExportButton";
+import clsx from "clsx";
 
 interface TornadoChartProps extends BaseChartProps {
   data: TornadoPoint[];
   title?: string;
   height?: number;
   showBaseLine?: boolean;
-  sortBy?: 'impact' | 'parameter' | 'none';
+  sortBy?: "impact" | "parameter" | "none";
 }
 
 const valueFormatter = createValueFormatter({ decimals: 4 });
@@ -46,7 +54,7 @@ const impactFormatter = createValueFormatter({ decimals: 4 });
 
 export const TornadoChart: React.FC<TornadoChartProps> = ({
   data,
-  title = 'Sensitivity Tornado Chart',
+  title = "Sensitivity Tornado Chart",
   height = 400,
   width,
   margin,
@@ -54,13 +62,18 @@ export const TornadoChart: React.FC<TornadoChartProps> = ({
   showLegend = true,
   animationDuration = 600,
   className,
-  'aria-label': ariaLabel = 'Tornado chart',
-  'aria-describedby': ariaDescribedBy,
+  "aria-label": ariaLabel = "Tornado chart",
+  "aria-describedby": ariaDescribedBy,
   onExport,
   showBaseLine = true,
-  sortBy = 'impact',
-} = {}) => {
-  const config = mergeChartConfig({ width, height, margin: { top: 20, right: 30, left: 120, bottom: 20 }, animationDuration });
+  sortBy = "impact",
+}) => {
+  const config = mergeChartConfig({
+    width,
+    height,
+    margin: { top: 20, right: 30, left: 120, bottom: 20 },
+    animationDuration,
+  });
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const { width: containerWidth } = useContainerSize(containerRef);
@@ -70,25 +83,26 @@ export const TornadoChart: React.FC<TornadoChartProps> = ({
   // Sort data
   const sortedData = useMemo(() => {
     const d = [...data];
-    if (sortBy === 'impact') {
+    if (sortBy === "impact") {
       d.sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact));
-    } else if (sortBy === 'parameter') {
+    } else if (sortBy === "parameter") {
       d.sort((a, b) => a.parameter.localeCompare(b.parameter));
     }
     return d;
   }, [data, sortBy]);
 
-  const chartData = useMemo(() =>
-    sortedData.map((d) => ({
-      parameter: d.parameter,
-      lowDelta: d.lowValue - d.baseValue,
-      highDelta: d.highValue - d.baseValue,
-      impact: d.impact,
-      lowValue: d.lowValue,
-      highValue: d.highValue,
-      baseValue: d.baseValue,
-    })),
-    [sortedData]
+  const chartData = useMemo(
+    () =>
+      sortedData.map((d) => ({
+        parameter: d.parameter,
+        lowDelta: d.lowValue - d.baseValue,
+        highDelta: d.highValue - d.baseValue,
+        impact: d.impact,
+        lowValue: d.lowValue,
+        highValue: d.highValue,
+        baseValue: d.baseValue,
+      })),
+    [sortedData],
   );
 
   // Animation on mount
@@ -111,22 +125,38 @@ export const TornadoChart: React.FC<TornadoChartProps> = ({
   });
 
   const handleExport = useCallback(
-    (format: 'png' | 'svg') => {
+    (format: "png" | "svg") => {
       if (svgRef.current) {
-        if (format === 'svg') {
-          exportChartAsSVG(svgRef.current, { filename: 'tornado_chart.svg' });
+        if (format === "svg") {
+          exportChartAsSVG(svgRef.current, {
+            filename: "tornado_chart.svg",
+            format: "svg",
+          });
         } else {
-          exportChartAsPNG(svgRef.current, { filename: 'tornado_chart.png' });
+          exportChartAsPNG(svgRef.current, {
+            filename: "tornado_chart.png",
+            format: "png",
+          });
         }
         onExport?.(format);
       }
     },
-    [onExport]
+    [onExport],
   );
 
   // Custom tooltip
   const CustomTooltip = useCallback(
-    ({ active, payload }: { active?: boolean; payload?: Array<{ value: number; name: string; payload: typeof chartData[0] }> }) => {
+    ({
+      active,
+      payload,
+    }: {
+      active?: boolean;
+      payload?: Array<{
+        value: number;
+        name: string;
+        payload: (typeof chartData)[0];
+      }>;
+    }) => {
       if (!active || !payload || !payload[0]) return null;
 
       const item = payload[0].payload;
@@ -137,48 +167,68 @@ export const TornadoChart: React.FC<TornadoChartProps> = ({
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           className={clsx(
-            'bg-quanteon-bg-elevated border border-quanteon-border rounded-lg p-3 shadow-lg',
-            'min-w-[240px]'
+            "bg-quanteon-bg-elevated border border-quanteon-border rounded-lg p-3 shadow-lg",
+            "min-w-[240px]",
           )}
         >
-          <p className="text-quanteon-text-primary font-medium mb-2">{item.parameter}</p>
+          <p className="text-quanteon-text-primary font-medium mb-2">
+            {item.parameter}
+          </p>
           <div className="flex flex-col gap-1 text-sm">
             <span className="text-quanteon-text-secondary">
-              Base Value: <span className="text-quanteon-text-primary font-mono">{valueFormatter(item.baseValue)}</span>
+              Base Value:{" "}
+              <span className="text-quanteon-text-primary font-mono">
+                {valueFormatter(item.baseValue)}
+              </span>
             </span>
             <span className="text-quanteon-text-secondary">
-              Low Value: <span className="text-quanteon-text-primary font-mono">{valueFormatter(item.lowValue)}</span>
+              Low Value:{" "}
+              <span className="text-quanteon-text-primary font-mono">
+                {valueFormatter(item.lowValue)}
+              </span>
             </span>
             <span className="text-quanteon-text-secondary">
-              High Value: <span className="text-quanteon-text-primary font-mono">{valueFormatter(item.highValue)}</span>
+              High Value:{" "}
+              <span className="text-quanteon-text-primary font-mono">
+                {valueFormatter(item.highValue)}
+              </span>
             </span>
             <span className="text-quanteon-text-secondary">
-              Low Δ: <span className="text-quanteon-error font-mono">{valueFormatter(item.lowDelta)}</span>
+              Low Δ:{" "}
+              <span className="text-quanteon-error font-mono">
+                {valueFormatter(item.lowDelta)}
+              </span>
             </span>
             <span className="text-quanteon-text-secondary">
-              High Δ: <span className="text-quanteon-secondary font-mono">{valueFormatter(item.highDelta)}</span>
+              High Δ:{" "}
+              <span className="text-quanteon-secondary font-mono">
+                {valueFormatter(item.highDelta)}
+              </span>
             </span>
             <span className="text-quanteon-text-secondary">
-              Impact: <span className="text-quanteon-warning font-mono font-bold">{impactFormatter(item.impact)}</span>
+              Impact:{" "}
+              <span className="text-quanteon-warning font-mono font-bold">
+                {impactFormatter(item.impact)}
+              </span>
             </span>
           </div>
         </motion.div>
       );
     },
-    []
+    [],
   );
 
   const description = useMemo(
     () =>
       createChartDescription(
-        'Tornado Chart',
+        "Tornado Chart",
         chartData.length,
         `Sensitivity analysis for ${chartData.length} parameters. ` +
-          `Sorted by ${sortBy === 'impact' ? 'impact magnitude' : 'parameter name'}. ` +
+          `Sorted by ${sortBy === "impact" ? "impact magnitude" : "parameter name"}. ` +
           `Top parameter: ${chartData[0]?.parameter} (impact: ${impactFormatter(chartData[0]?.impact ?? 0)}). ` +
-          `Shows effect of low/high perturbations from base value.`
+          `Shows effect of low/high perturbations from base value.`,
       ),
-    [chartData.length, sortBy]
+    [chartData.length, sortBy],
   );
 
   const chartWidth = width ?? containerWidth ?? config.width;
@@ -197,22 +247,28 @@ export const TornadoChart: React.FC<TornadoChartProps> = ({
       ref={containerRef}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className={clsx('w-full', className)}
+      className={clsx("w-full", className)}
       onKeyDown={onKeyDown}
       tabIndex={0}
-      {...createChartAriaProps(ariaLabel, description, 'tornado-chart')}
+      {...createChartAriaProps(ariaLabel, description, "tornado-chart")}
     >
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-4">
-          <h3 className="text-quanteon-text-primary font-semibold">Sensitivity Tornado Chart</h3>
+          <h3 className="text-quanteon-text-primary font-semibold">
+            Sensitivity Tornado Chart
+          </h3>
           <p className="text-xs text-quanteon-text-secondary">
-            Parameter impact from low/high perturbations (sorted by {sortBy === 'impact' ? 'impact' : 'name'})
+            Parameter impact from low/high perturbations (sorted by{" "}
+            {sortBy === "impact" ? "impact" : "name"})
           </p>
         </div>
         <ExportButton chartRef={svgRef} filename="tornado_chart" />
       </div>
 
-      <div className="relative" style={{ width: chartWidth, height: config.height }}>
+      <div
+        className="relative"
+        style={{ width: chartWidth, height: config.height }}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <svg ref={svgRef} aria-hidden="true">
             <BarChart data={chartData} layout="vertical" margin={config.margin}>
@@ -226,12 +282,16 @@ export const TornadoChart: React.FC<TornadoChartProps> = ({
                 type="number"
                 domain={[-maxDelta, maxDelta] as [number, number]}
                 tickFormatter={valueFormatter}
-                tick={{ fill: QUANTEON_COLORS.textSecondary, fontSize: 11, fontFamily: 'var(--font-mono)' }}
+                tick={{
+                  fill: QUANTEON_COLORS.textSecondary,
+                  fontSize: 11,
+                  fontFamily: "var(--font-mono)",
+                }}
                 axisLine={{ stroke: QUANTEON_COLORS.border }}
                 tickLine={{ stroke: QUANTEON_COLORS.border }}
                 label={{
-                  value: 'Delta from Base Value',
-                  position: 'insideBottom',
+                  value: "Delta from Base Value",
+                  position: "insideBottom",
                   offset: -35,
                   fill: QUANTEON_COLORS.textSecondary,
                   fontSize: 12,
@@ -240,24 +300,40 @@ export const TornadoChart: React.FC<TornadoChartProps> = ({
               <YAxis
                 type="category"
                 dataKey="parameter"
-                tick={{ fill: QUANTEON_COLORS.textSecondary, fontSize: 11, fontFamily: 'var(--font-mono)' }}
+                tick={{
+                  fill: QUANTEON_COLORS.textSecondary,
+                  fontSize: 11,
+                  fontFamily: "var(--font-mono)",
+                }}
                 axisLine={{ stroke: QUANTEON_COLORS.border }}
                 tickLine={{ stroke: QUANTEON_COLORS.border }}
                 width={110}
               />
-              <Tooltip content={<CustomTooltip />} wrapperStyle={{ pointerEvents: 'none' }} />
+              <Tooltip
+                content={<CustomTooltip />}
+                wrapperStyle={{ pointerEvents: "none" }}
+              />
 
               {showLegend && (
                 <Legend
                   wrapperStyle={{ paddingTop: 20 }}
-                  formatter={(value) => (value === 'lowDelta' ? 'Low Perturbation' : 'High Perturbation')}
+                  formatter={(value: string) =>
+                    value === "lowDelta"
+                      ? "Low Perturbation"
+                      : "High Perturbation"
+                  }
                   iconType="rect"
                 />
               )}
 
               {/* Base line at zero */}
               {showBaseLine && (
-                <ReferenceLine x={0} stroke={QUANTEON_COLORS.textMuted} strokeWidth={1.5} strokeDasharray="3 3" />
+                <ReferenceLine
+                  x={0}
+                  stroke={QUANTEON_COLORS.textMuted}
+                  strokeWidth={1.5}
+                  strokeDasharray="3 3"
+                />
               )}
 
               {/* Low Delta Bars (negative direction) */}
@@ -269,13 +345,21 @@ export const TornadoChart: React.FC<TornadoChartProps> = ({
                 barSize={28}
                 isAnimationActive={true}
                 animationDuration={animationDuration}
-                animationEasing="easeOutCubic"
+                animationEasing={easeOutCubic}
               >
                 {chartData.map((_, i) => (
                   <Cell
                     key={`low-${i}`}
-                    fill={focusedIndex === i ? QUANTEON_COLORS.highlight : QUANTEON_COLORS.error}
-                    stroke={focusedIndex === i ? QUANTEON_COLORS.highlightLight : QUANTEON_COLORS.errorLight}
+                    fill={
+                      focusedIndex === i
+                        ? QUANTEON_COLORS.highlight
+                        : QUANTEON_COLORS.error
+                    }
+                    stroke={
+                      focusedIndex === i
+                        ? QUANTEON_COLORS.highlightLight
+                        : QUANTEON_COLORS.errorLight
+                    }
                     strokeWidth={focusedIndex === i ? 2 : 1}
                     opacity={mountProgress}
                   />
@@ -291,13 +375,21 @@ export const TornadoChart: React.FC<TornadoChartProps> = ({
                 barSize={28}
                 isAnimationActive={true}
                 animationDuration={animationDuration}
-                animationEasing="easeOutCubic"
+                animationEasing={easeOutCubic}
               >
                 {chartData.map((_, i) => (
                   <Cell
                     key={`high-${i}`}
-                    fill={focusedIndex === i ? QUANTEON_COLORS.highlight : QUANTEON_COLORS.secondary}
-                    stroke={focusedIndex === i ? QUANTEON_COLORS.highlightLight : QUANTEON_COLORS.secondaryLight}
+                    fill={
+                      focusedIndex === i
+                        ? QUANTEON_COLORS.highlight
+                        : QUANTEON_COLORS.secondary
+                    }
+                    stroke={
+                      focusedIndex === i
+                        ? QUANTEON_COLORS.highlightLight
+                        : QUANTEON_COLORS.secondaryLight
+                    }
                     strokeWidth={focusedIndex === i ? 2 : 1}
                     opacity={mountProgress}
                   />
@@ -331,14 +423,28 @@ export const TornadoChart: React.FC<TornadoChartProps> = ({
 
       {/* Impact Summary Table */}
       <div className="mt-4 overflow-x-auto">
-        <table className="w-full text-sm text-left" role="table" aria-label="Sensitivity impact summary">
+        <table
+          className="w-full text-sm text-left"
+          role="table"
+          aria-label="Sensitivity impact summary"
+        >
           <thead>
             <tr className="border-b border-quanteon-border">
-              <th className="pb-2 text-quanteon-text-secondary font-medium">Parameter</th>
-              <th className="pb-2 text-quanteon-text-secondary font-medium text-right">Base</th>
-              <th className="pb-2 text-quanteon-text-secondary font-medium text-right">Low Δ</th>
-              <th className="pb-2 text-quanteon-text-secondary font-medium text-right">High Δ</th>
-              <th className="pb-2 text-quanteon-text-secondary font-medium text-right">Impact</th>
+              <th className="pb-2 text-quanteon-text-secondary font-medium">
+                Parameter
+              </th>
+              <th className="pb-2 text-quanteon-text-secondary font-medium text-right">
+                Base
+              </th>
+              <th className="pb-2 text-quanteon-text-secondary font-medium text-right">
+                Low Δ
+              </th>
+              <th className="pb-2 text-quanteon-text-secondary font-medium text-right">
+                High Δ
+              </th>
+              <th className="pb-2 text-quanteon-text-secondary font-medium text-right">
+                Impact
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -346,17 +452,27 @@ export const TornadoChart: React.FC<TornadoChartProps> = ({
               <tr
                 key={i}
                 className={clsx(
-                  'border-b border-quanteon-border/50 transition-colors',
-                  focusedIndex === i && 'bg-quanteon-highlight/10'
+                  "border-b border-quanteon-border/50 transition-colors",
+                  focusedIndex === i && "bg-quanteon-highlight/10",
                 )}
                 onMouseEnter={() => setFocusedIndex(i)}
                 onMouseLeave={() => setFocusedIndex(null)}
               >
-                <td className="py-2 text-quanteon-text-primary font-medium truncate max-w-[150px]">{d.parameter}</td>
-                <td className="py-2 text-quanteon-text-primary font-mono text-right">{valueFormatter(d.baseValue)}</td>
-                <td className="py-2 text-quanteon-error font-mono text-right">{valueFormatter(d.lowDelta)}</td>
-                <td className="py-2 text-quanteon-secondary font-mono text-right">{valueFormatter(d.highDelta)}</td>
-                <td className="py-2 text-quanteon-warning font-mono font-bold text-right">{impactFormatter(d.impact)}</td>
+                <td className="py-2 text-quanteon-text-primary font-medium truncate max-w-[150px]">
+                  {d.parameter}
+                </td>
+                <td className="py-2 text-quanteon-text-primary font-mono text-right">
+                  {valueFormatter(d.baseValue)}
+                </td>
+                <td className="py-2 text-quanteon-error font-mono text-right">
+                  {valueFormatter(d.lowDelta)}
+                </td>
+                <td className="py-2 text-quanteon-secondary font-mono text-right">
+                  {valueFormatter(d.highDelta)}
+                </td>
+                <td className="py-2 text-quanteon-warning font-mono font-bold text-right">
+                  {impactFormatter(d.impact)}
+                </td>
               </tr>
             ))}
           </tbody>

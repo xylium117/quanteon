@@ -12,7 +12,7 @@ export * from './scenarios';
 export * from './tail';
 
 import type { SimulationConfig, SimulationResults, RiskMetrics, TailRiskMetrics, OutputResults } from '../types';
-import { calculateVaR, calculateVaRHistorical, calculateVaRParametric, calculateVaRWithCI, VaRResult, VaROptions } from './var';
+import { calculateVaR, calculateVaRHistorical, calculateVaRParametric, VaRResult, VaROptions } from './var';
 import { calculateCVaR, calculateCVaRWithCI, calculateES, CVaRResult, CVaROptions } from './cvar';
 import { ScenarioEngine, ScenarioConfig, ScenarioOutput, ComparisonMetrics, SCENARIO_TEMPLATES, createScenarioFromTemplate } from './scenarios';
 import { TailRiskMetricsCalculator, TailRiskResult, TailRiskOptions, GPDResult, calculateTailRiskMetrics, calculateQuantile, calculateExpectedShortfall, calculateMaxLoss, calculateHillEstimator, fitGPD } from './tail';

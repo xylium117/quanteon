@@ -1,6 +1,18 @@
-//! Quanteon Server & API Layer
+//! # Quanteon API (`quanteon-api`) — Server & Transport Layer
 //!
-//! Transport-independent application services, infrastructure, and REST/gRPC/GraphQL/WebSocket transports.
+//! `quanteon-api` provides the transport-independent application services, shared
+//! infrastructure, and multi-protocol network endpoints (REST, gRPC, GraphQL, and
+//! WebSocket) for the Quanteon quantitative finance platform.
+//!
+//! ## Architecture & Modules
+//!
+//! - [`services`]: Transport-agnostic application orchestration layer (`AppServices`)
+//!   coordinating `quantcore`, `qdata`, `qallocation`, `qalibrate`, `qexec`, and `qvizz`.
+//! - [`api`]: Protocol adapters, authentication (`AuthService`), rate limiting,
+//!   request validation, and OpenAPI schema generation.
+//! - [`infra`]: Configuration loading (`ServerConfig`), distributed/in-memory caching
+//!   (`CacheService`), background job management (`JobManager`), and OpenTelemetry /
+//!   Prometheus observability (`Observability`).
 
 #![allow(unused_crate_dependencies)]
 #![allow(unused_imports)]

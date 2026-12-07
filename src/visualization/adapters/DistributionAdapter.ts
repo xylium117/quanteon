@@ -15,6 +15,13 @@ import {
 } from '../types/chart';
 import { normalQuantile } from '../../distributions/mathUtils';
 
+function getDistributionParams(dist: DistributionDefinition): Record<string, number> {
+  if (Array.isArray(dist.parameters)) {
+    return Object.fromEntries(dist.parameters.map((p) => [p.name, p.default ?? 0]));
+  }
+  return dist.parameters as unknown as Record<string, number>;
+}
+
 /**
  * Creates histogram data from a distribution by sampling
  */
@@ -24,9 +31,10 @@ export function distributionToHistogram(
   rng: () => number = Math.random
 ): HistogramData {
   // Generate samples
+  const params = getDistributionParams(dist);
   const values: number[] = [];
   for (let i = 0; i < samples; i++) {
-    values.push(dist.sample(dist.parameters as Record<string, number>, rng));
+    values.push(dist.sample(params, rng));
   }
 
   // Compute histogram using Freedman-Diaconis rule
@@ -81,8 +89,9 @@ export function distributionToDensity(
   points: number = 500
 ): DensityData {
   const { min, max } = dist.support;
-  const minVal = min === '-inf' ? dist.mean(dist.parameters as Record<string, number>) - 5 * Math.sqrt(dist.variance(dist.parameters as Record<string, number>)) : min;
-  const maxVal = max === '+inf' ? dist.mean(dist.parameters as Record<string, number>) + 5 * Math.sqrt(dist.variance(dist.parameters as Record<string, number>)) : max;
+  const params = getDistributionParams(dist);
+  const minVal = min === '-inf' ? dist.mean(params) - 5 * Math.sqrt(dist.variance(params)) : min;
+  const maxVal = max === '+inf' ? dist.mean(params) + 5 * Math.sqrt(dist.variance(params)) : max;
 
   const x: number[] = [];
   const y: number[] = [];
@@ -91,7 +100,7 @@ export function distributionToDensity(
   for (let i = 0; i < points; i++) {
     const xi = minVal + i * step;
     x.push(xi);
-    y.push(dist.pdf(xi, dist.parameters as Record<string, number>));
+    y.push(dist.pdf(xi, params));
   }
 
   return { x, y };
@@ -104,11 +113,12 @@ export function distributionToQuantiles(
   dist: DistributionDefinition,
   probs: number[]
 ): QuantileData {
+  const params = getDistributionParams(dist);
   return probs.map(p => {
     // For distributions without explicit quantile function, use numerical inversion
     // This is a simplified implementation - production would use more robust methods
-    const mean = dist.mean(dist.parameters as Record<string, number>);
-    const std = Math.sqrt(dist.variance(dist.parameters as Record<string, number>));
+    const mean = dist.mean(params);
+    const std = Math.sqrt(dist.variance(params));
 
     if (dist.type === 'normal') {
       return mean + std * normalQuantile(p);
@@ -127,8 +137,9 @@ export function distributionToCDF(
   points: number = 500
 ): CDFData {
   const { min, max } = dist.support;
-  const mean = dist.mean(dist.parameters as Record<string, number>);
-  const std = Math.sqrt(dist.variance(dist.parameters as Record<string, number>));
+  const params = getDistributionParams(dist);
+  const mean = dist.mean(params);
+  const std = Math.sqrt(dist.variance(params));
   const minVal = min === '-inf' ? mean - 5 * std : min;
   const maxVal = max === '+inf' ? mean + 5 * std : max;
 
@@ -139,7 +150,7 @@ export function distributionToCDF(
   for (let i = 0; i < points; i++) {
     const xi = minVal + i * step;
     x.push(xi);
-    y.push(dist.cdf(xi, dist.parameters as Record<string, number>));
+    y.push(dist.cdf(xi, params));
   }
 
   return { x, y };
@@ -153,12 +164,13 @@ export function distributionToTheoreticalQuantiles(
   sampleSize: number,
   probs: number[]
 ): number[] {
+  const params = getDistributionParams(dist);
   return probs.map(p => {
     // Simplified: use normal quantile for all distributions as reference
     // Production would use distribution-specific quantile functions
     if (dist.type === 'normal') {
-      const mean = dist.mean(dist.parameters as Record<string, number>);
-      const std = Math.sqrt(dist.variance(dist.parameters as Record<string, number>));
+      const mean = dist.mean(params);
+      const std = Math.sqrt(dist.variance(params));
       return mean + std * normalQuantile(p);
     }
     return normalQuantile(p);

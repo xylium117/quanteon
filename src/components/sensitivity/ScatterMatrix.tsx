@@ -18,7 +18,6 @@ import {
 import { useMemo, useRef, useCallback, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  SampleMatrix,
   QUANTEON_COLORS,
   defaultFormatter,
   mergeChartConfig,
@@ -41,7 +40,7 @@ export interface ScatterMatrixData {
   correlations?: number[][];
 }
 
-interface ScatterMatrixProps extends BaseChartProps {
+export interface ScatterMatrixProps extends BaseChartProps {
   data: ScatterMatrixData;
   showDiagonalHistograms?: boolean;
   showCorrelation?: boolean;
@@ -254,9 +253,8 @@ export const ScatterMatrix: React.FC<ScatterMatrixProps> = ({
             data={cell.histogramData}
             type="monotone"
             dataKey="y"
-            xKey="x"
             stroke="none"
-            fill="url(#diag-grad-{index})"
+            fill={`url(#diag-grad-${index})`}
             fillOpacity={0.6}
             height={cellHeight - config.margin.top - config.margin.bottom}
             width={cellSize - config.margin.left - config.margin.right}
@@ -325,7 +323,6 @@ export const ScatterMatrix: React.FC<ScatterMatrixProps> = ({
           stroke={cell.isHovered ? QUANTEON_COLORS.highlightLight : QUANTEON_COLORS.primaryLight}
           strokeWidth={1}
           shape="circle"
-          size={pointSize}
           opacity={opacity}
         >
           {cell.points.map((point, idx) => (
@@ -334,7 +331,6 @@ export const ScatterMatrix: React.FC<ScatterMatrixProps> = ({
               fill={point.selected ? QUANTEON_COLORS.warning : (cell.isHovered ? QUANTEON_COLORS.highlight : QUANTEON_COLORS.primary)}
               stroke={point.selected ? QUANTEON_COLORS.warningLight : (cell.isHovered ? QUANTEON_COLORS.highlightLight : QUANTEON_COLORS.primaryLight)}
               strokeWidth={point.selected ? 2 : 1}
-              size={point.selected ? pointSize * 1.5 : pointSize}
             />
           ))}
         </Scatter>
@@ -351,7 +347,7 @@ export const ScatterMatrix: React.FC<ScatterMatrixProps> = ({
             fontFamily="var(--font-mono)"
             fontWeight={600}
             textAnchor="end"
-            dominantBaseline="end"
+            dominantBaseline="text-after-edge"
           >
             r = {cell.correlation.toFixed(2)}
           </text>
@@ -445,7 +441,7 @@ export const ScatterMatrix: React.FC<ScatterMatrixProps> = ({
                   fontSize={11}
                   fontFamily="var(--font-mono)"
                   textAnchor="middle"
-                  dominantBaseline="bottom"
+                  dominantBaseline="text-after-edge"
                   transform={`rotate(-45, ${config.margin.left + i * cellSize + cellSize / 2}, ${config.margin.top - 8})`}
                   onMouseEnter={() => setHoveredCell({ row: 0, col: i })}
                   onMouseLeave={() => setHoveredCell(null)}

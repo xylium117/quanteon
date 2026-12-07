@@ -19,7 +19,7 @@ import {
 } from '../charts/chartUtils';
 import { ExportButton } from '../charts/ExportButton';
 import clsx from 'clsx';
-import { ArrowUp, ArrowDown, ChevronLeft, ChevronRight, ChevronUp, Download, Search, Filter } from 'lucide-react';
+import { ArrowUp, ArrowDown, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, Download, Search, Filter } from 'lucide-react';
 
 export interface SensitivityTableProps extends BaseChartProps {
   data: SensitivityResult[];
@@ -228,8 +228,10 @@ export const SensitivityTable: React.FC<SensitivityTableProps> = ({
               <th className="w-10 px-3 py-3 text-center">
                 <input
                   type="checkbox"
+                  ref={(el) => {
+                    if (el) el.indeterminate = selectedRows.size > 0 && selectedRows.size < paginatedData.length;
+                  }}
                   checked={selectedRows.size === paginatedData.length && paginatedData.length > 0}
-                  indeterminate={selectedRows.size > 0 && selectedRows.size < paginatedData.length}
                   onChange={() => {
                     if (selectedRows.size === paginatedData.length) {
                       paginatedData.forEach(r => onRowSelect?.(r, false));

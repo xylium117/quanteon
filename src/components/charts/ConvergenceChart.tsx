@@ -3,7 +3,13 @@
  * Features: animations, keyboard navigation, ARIA accessibility, export, dark theme
  */
 
-import React, { useMemo, useRef, useCallback, useState, useEffect } from 'react';
+import React, {
+  useMemo,
+  useRef,
+  useCallback,
+  useState,
+  useEffect,
+} from "react";
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -15,9 +21,9 @@ import {
   Tooltip,
   Legend,
   ReferenceLine,
-} from 'recharts';
-import { motion, AnimatePresence } from 'framer-motion';
-import type { ConvergenceData } from '../../types';
+} from "recharts";
+import { motion, AnimatePresence } from "framer-motion";
+import type { ConvergenceData } from "../../types";
 import {
   QUANTEON_COLORS,
   createValueFormatter,
@@ -30,9 +36,10 @@ import {
   BaseChartProps,
   exportChartAsSVG,
   exportChartAsPNG,
-} from './chartUtils';
-import { ExportButton } from './ExportButton';
-import clsx from 'clsx';
+  easeOutCubic,
+} from "./chartUtils";
+import { ExportButton } from "./ExportButton";
+import clsx from "clsx";
 
 interface ConvergenceChartProps extends BaseChartProps {
   data: ConvergenceData;
@@ -42,11 +49,14 @@ interface ConvergenceChartProps extends BaseChartProps {
 }
 
 const valueFormatter = createValueFormatter({ decimals: 5 });
-const iterationFormatter = createValueFormatter({ decimals: 0, notation: 'compact' });
+const iterationFormatter = createValueFormatter({
+  decimals: 0,
+  notation: "compact",
+});
 
 export const ConvergenceChart: React.FC<ConvergenceChartProps> = ({
   data,
-  variableName = 'Variable',
+  variableName = "Variable",
   theoreticalMean,
   height = 400,
   width,
@@ -55,8 +65,8 @@ export const ConvergenceChart: React.FC<ConvergenceChartProps> = ({
   showLegend = true,
   animationDuration = 600,
   className,
-  'aria-label': ariaLabel = 'Convergence chart',
-  'aria-describedby': ariaDescribedBy,
+  "aria-label": ariaLabel = "Convergence chart",
+  "aria-describedby": ariaDescribedBy,
   onExport,
 }) => {
   const config = mergeChartConfig({ width, height, margin, animationDuration });
@@ -99,22 +109,40 @@ export const ConvergenceChart: React.FC<ConvergenceChartProps> = ({
   });
 
   const handleExport = useCallback(
-    (format: 'png' | 'svg') => {
+    (format: "png" | "svg") => {
       if (svgRef.current) {
-        if (format === 'svg') {
-          exportChartAsSVG(svgRef.current, { filename: 'convergence_chart.svg' });
+        if (format === "svg") {
+          exportChartAsSVG(svgRef.current, {
+            filename: "convergence_chart.svg",
+            format: "svg",
+          });
         } else {
-          exportChartAsPNG(svgRef.current, { filename: 'convergence_chart.png' });
+          exportChartAsPNG(svgRef.current, {
+            filename: "convergence_chart.png",
+            format: "png",
+          });
         }
         onExport?.(format);
       }
     },
-    [onExport]
+    [onExport],
   );
 
   // Custom tooltip
   const CustomTooltip = useCallback(
-    ({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number; name: string; payload: typeof chartData[0] }>; label?: string }) => {
+    ({
+      active,
+      payload,
+      label,
+    }: {
+      active?: boolean;
+      payload?: Array<{
+        value: number;
+        name: string;
+        payload: (typeof chartData)[0];
+      }>;
+      label?: string;
+    }) => {
       if (!active || !payload || !payload[0]) return null;
 
       const item = payload[0].payload;
@@ -125,18 +153,22 @@ export const ConvergenceChart: React.FC<ConvergenceChartProps> = ({
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           className={clsx(
-            'bg-quanteon-bg-elevated border border-quanteon-border rounded-lg p-3 shadow-lg',
-            'min-w-[220px]'
+            "bg-quanteon-bg-elevated border border-quanteon-border rounded-lg p-3 shadow-lg",
+            "min-w-[220px]",
           )}
         >
           <p className="text-quanteon-text-primary font-mono text-sm mb-2">
             Iteration: {iterationFormatter(item.iteration)}
           </p>
           <p className="text-quanteon-text-primary font-mono text-sm mb-1">
-            Running Mean: <span className="font-semibold text-quanteon-primary">{valueFormatter(item.runningMean)}</span>
+            Running Mean:{" "}
+            <span className="font-semibold text-quanteon-primary">
+              {valueFormatter(item.runningMean)}
+            </span>
           </p>
           <p className="text-quanteon-text-secondary text-sm mb-1">
-            95% CI: [{valueFormatter(item.lowerCI)}, {valueFormatter(item.upperCI)}]
+            95% CI: [{valueFormatter(item.lowerCI)},{" "}
+            {valueFormatter(item.upperCI)}]
           </p>
           <p className="text-quanteon-text-secondary text-xs">
             Band Width: {valueFormatter(item.bandWidth)}
@@ -144,40 +176,47 @@ export const ConvergenceChart: React.FC<ConvergenceChartProps> = ({
         </motion.div>
       );
     },
-    []
+    [],
   );
 
   const description = useMemo(
     () =>
       createChartDescription(
-        'Convergence',
+        "Convergence",
         chartData.length,
         `Monte Carlo convergence for ${variableName}. ${chartData.length} iterations. ` +
           `Final mean: ${valueFormatter(chartData[chartData.length - 1]?.runningMean ?? 0)}. ` +
-          (targetMean !== undefined ? `Theoretical mean: ${valueFormatter(targetMean)}. ` : '') +
-          `Error diminishes at O(1/√N).`
+          (targetMean !== undefined
+            ? `Theoretical mean: ${valueFormatter(targetMean)}. `
+            : "") +
+          `Error diminishes at O(1/√N).`,
       ),
-    [chartData.length, variableName, targetMean]
+    [chartData.length, variableName, targetMean],
   );
 
   const chartWidth = width ?? containerWidth ?? config.width;
 
   // Compute domain for focused point highlight
-  const focusedPoint = focusedIndex !== null && focusedIndex < chartData.length ? chartData[focusedIndex] : null;
+  const focusedPoint =
+    focusedIndex !== null && focusedIndex < chartData.length
+      ? chartData[focusedIndex]
+      : null;
 
   return (
     <motion.div
       ref={containerRef}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className={clsx('w-full', className)}
+      className={clsx("w-full", className)}
       onKeyDown={onKeyDown}
       tabIndex={0}
-      {...createChartAriaProps(ariaLabel, description, 'convergence-chart')}
+      {...createChartAriaProps(ariaLabel, description, "convergence-chart")}
     >
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-4">
-          <h3 className="text-quanteon-text-primary font-semibold">Monte Carlo Convergence</h3>
+          <h3 className="text-quanteon-text-primary font-semibold">
+            Monte Carlo Convergence
+          </h3>
           <p className="text-xs text-quanteon-text-secondary">
             Law of Large Numbers demonstration — error diminishes at O(1/√N)
           </p>
@@ -185,7 +224,10 @@ export const ConvergenceChart: React.FC<ConvergenceChartProps> = ({
         <ExportButton chartRef={svgRef} filename="convergence" />
       </div>
 
-      <div className="relative" style={{ width: chartWidth, height: config.height }}>
+      <div
+        className="relative"
+        style={{ width: chartWidth, height: config.height }}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <svg ref={svgRef} aria-hidden="true">
             <ComposedChart data={chartData} margin={config.margin}>
@@ -199,12 +241,16 @@ export const ConvergenceChart: React.FC<ConvergenceChartProps> = ({
                 dataKey="iteration"
                 type="number"
                 tickFormatter={iterationFormatter}
-                tick={{ fill: QUANTEON_COLORS.textSecondary, fontSize: 11, fontFamily: 'var(--font-mono)' }}
+                tick={{
+                  fill: QUANTEON_COLORS.textSecondary,
+                  fontSize: 11,
+                  fontFamily: "var(--font-mono)",
+                }}
                 axisLine={{ stroke: QUANTEON_COLORS.border }}
                 tickLine={{ stroke: QUANTEON_COLORS.border }}
                 label={{
-                  value: 'Iterations (N)',
-                  position: 'insideBottom',
+                  value: "Iterations (N)",
+                  position: "insideBottom",
                   offset: -35,
                   fill: QUANTEON_COLORS.textSecondary,
                   fontSize: 12,
@@ -213,25 +259,36 @@ export const ConvergenceChart: React.FC<ConvergenceChartProps> = ({
               <YAxis
                 type="number"
                 tickFormatter={valueFormatter}
-                tick={{ fill: QUANTEON_COLORS.textSecondary, fontSize: 11, fontFamily: 'var(--font-mono)' }}
+                tick={{
+                  fill: QUANTEON_COLORS.textSecondary,
+                  fontSize: 11,
+                  fontFamily: "var(--font-mono)",
+                }}
                 axisLine={{ stroke: QUANTEON_COLORS.border }}
                 tickLine={{ stroke: QUANTEON_COLORS.border }}
                 label={{
                   value: `Running Mean of ${variableName}`,
                   angle: -90,
-                  position: 'insideLeft',
+                  position: "insideLeft",
                   offset: 35,
                   fill: QUANTEON_COLORS.textSecondary,
                   fontSize: 12,
                 }}
               />
-              <Tooltip content={<CustomTooltip />} wrapperStyle={{ pointerEvents: 'none' }} />
+              <Tooltip
+                content={<CustomTooltip />}
+                wrapperStyle={{ pointerEvents: "none" }}
+              />
 
               {showLegend && (
                 <Legend
                   wrapperStyle={{ paddingTop: 20 }}
                   formatter={(value) =>
-                    value === 'runningMean' ? 'Running Mean μ_N' : value === 'lowerCI' ? 'Lower 95% CI' : 'Upper 95% CI'
+                    value === "runningMean"
+                      ? "Running Mean μ_N"
+                      : value === "lowerCI"
+                        ? "Lower 95% CI"
+                        : "Upper 95% CI"
                   }
                   iconType="line"
                 />
@@ -246,11 +303,15 @@ export const ConvergenceChart: React.FC<ConvergenceChartProps> = ({
                   strokeDasharray="5 5"
                   label={{
                     value: `Theoretical: ${valueFormatter(targetMean)}`,
-                    position: 'top',
+                    position: "top",
                     fill: QUANTEON_COLORS.secondary,
                     fontSize: 11,
-                    fontFamily: 'var(--font-mono)',
-                    background: { fill: QUANTEON_COLORS.bgElevated, padding: 2, radius: 2 },
+                    fontFamily: "var(--font-mono)",
+                    background: {
+                      fill: QUANTEON_COLORS.bgElevated,
+                      padding: 2,
+                      radius: 2,
+                    },
                   }}
                 />
               )}
@@ -264,7 +325,7 @@ export const ConvergenceChart: React.FC<ConvergenceChartProps> = ({
                 fillOpacity={mountProgress * 0.15}
                 isAnimationActive={true}
                 animationDuration={animationDuration}
-                animationEasing="easeOutCubic"
+                animationEasing={easeOutCubic}
               />
               <Area
                 type="monotone"
@@ -274,7 +335,7 @@ export const ConvergenceChart: React.FC<ConvergenceChartProps> = ({
                 fillOpacity={1}
                 isAnimationActive={true}
                 animationDuration={animationDuration}
-                animationEasing="easeOutCubic"
+                animationEasing={easeOutCubic}
               />
 
               {/* Running Mean Line */}
@@ -286,7 +347,7 @@ export const ConvergenceChart: React.FC<ConvergenceChartProps> = ({
                 dot={false}
                 isAnimationActive={true}
                 animationDuration={animationDuration}
-                animationEasing="easeOutCubic"
+                animationEasing={easeOutCubic}
                 name="runningMean"
               />
 
@@ -318,13 +379,17 @@ export const ConvergenceChart: React.FC<ConvergenceChartProps> = ({
         {chartData.length > 0 && (
           <>
             <div className="bg-quanteon-bg-elevated border border-quanteon-border/50 rounded-lg p-3">
-              <p className="text-quanteon-text-secondary text-xs mb-1">Final Mean</p>
+              <p className="text-quanteon-text-secondary text-xs mb-1">
+                Final Mean
+              </p>
               <p className="text-quanteon-primary font-mono font-semibold">
                 {valueFormatter(chartData[chartData.length - 1].runningMean)}
               </p>
             </div>
             <div className="bg-quanteon-bg-elevated border border-quanteon-border/50 rounded-lg p-3">
-              <p className="text-quanteon-text-secondary text-xs mb-1">Final CI Width</p>
+              <p className="text-quanteon-text-secondary text-xs mb-1">
+                Final CI Width
+              </p>
               <p className="text-quanteon-warning font-mono font-semibold">
                 {valueFormatter(chartData[chartData.length - 1].bandWidth)}
               </p>
@@ -332,15 +397,24 @@ export const ConvergenceChart: React.FC<ConvergenceChartProps> = ({
             {targetMean !== undefined && (
               <>
                 <div className="bg-quanteon-bg-elevated border border-quanteon-border/50 rounded-lg p-3">
-                  <p className="text-quanteon-text-secondary text-xs mb-1">Theoretical Mean</p>
+                  <p className="text-quanteon-text-secondary text-xs mb-1">
+                    Theoretical Mean
+                  </p>
                   <p className="text-quanteon-secondary font-mono font-semibold">
                     {valueFormatter(targetMean)}
                   </p>
                 </div>
                 <div className="bg-quanteon-bg-elevated border border-quanteon-border/50 rounded-lg p-3">
-                  <p className="text-quanteon-text-secondary text-xs mb-1">Error</p>
+                  <p className="text-quanteon-text-secondary text-xs mb-1">
+                    Error
+                  </p>
                   <p className="text-quanteon-error font-mono font-semibold">
-                    {valueFormatter(Math.abs(chartData[chartData.length - 1].runningMean - targetMean))}
+                    {valueFormatter(
+                      Math.abs(
+                        chartData[chartData.length - 1].runningMean -
+                          targetMean,
+                      ),
+                    )}
                   </p>
                 </div>
               </>

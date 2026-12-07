@@ -189,6 +189,7 @@ export class PortfolioAdapter {
     const minRet = Math.min(...portfolio.expectedReturns);
     const maxRet = Math.max(...portfolio.expectedReturns);
     const points = 50;
+    const n = portfolio.weights.length;
 
     const returns: number[] = [];
     const risks: number[] = [];

@@ -26,7 +26,7 @@ export type TooltipPosition =
 
 export type TooltipSize = 'sm' | 'md' | 'lg';
 
-interface TooltipProps extends HTMLAttributes<HTMLDivElement> {
+export interface TooltipProps extends Omit<HTMLAttributes<HTMLDivElement>, 'content'> {
   content: ReactNode;
   children: ReactNode;
   position?: TooltipPosition;
@@ -144,8 +144,8 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
   ) => {
     const [isOpen, setIsOpen] = useState(false);
     const [isContentVisible, setIsContentVisible] = useState(false);
-    const timeoutRef = useRef<ReturnType<typeof setTimeout>>();
-    const hideTimeoutRef = useRef<ReturnType<typeof setTimeout>>();
+    const timeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+    const hideTimeoutRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const triggerRef = useRef<HTMLElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
 
@@ -194,13 +194,13 @@ export const Tooltip = forwardRef<HTMLDivElement, TooltipProps>(
       };
     }, []);
 
-    const child = React.Children.only(children);
+    const child = React.Children.only(children) as React.ReactElement<any>;
     const childProps = child.props as any;
 
     const mergedRef = (el: HTMLElement | null) => {
       triggerRef.current = el;
       if (typeof childProps.ref === 'function') childProps.ref(el);
-      else if (childProps.ref && typeof childProps.ref === 'object') (childProps.ref as RefObject<HTMLElement>).current = el;
+      else if (childProps.ref && typeof childProps.ref === 'object') (childProps.ref as React.MutableRefObject<HTMLElement | null>).current = el;
     };
 
     const generatedId = React.useId();

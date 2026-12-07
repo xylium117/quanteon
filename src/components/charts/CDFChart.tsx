@@ -4,7 +4,13 @@
  * Features: animations, keyboard navigation, ARIA accessibility, export
  */
 
-import React, { useMemo, useState, useRef, useCallback, useEffect } from 'react';
+import React, {
+  useMemo,
+  useState,
+  useRef,
+  useCallback,
+  useEffect,
+} from "react";
 import {
   ResponsiveContainer,
   LineChart,
@@ -15,8 +21,8 @@ import {
   Tooltip,
   Legend,
   ReferenceLine,
-} from 'recharts';
-import { motion, AnimatePresence } from 'framer-motion';
+} from "recharts";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   QUANTEON_COLORS,
   createValueFormatter,
@@ -29,8 +35,9 @@ import {
   BaseChartProps,
   exportChartAsSVG,
   exportChartAsPNG,
-} from './chartUtils';
-import clsx from 'clsx';
+  easeOutCubic,
+} from "./chartUtils";
+import clsx from "clsx";
 
 export interface CDFPoint {
   x: number;
@@ -48,14 +55,14 @@ interface CDFChartProps extends BaseChartProps {
   quantileMarkers?: number[];
 }
 
-const probFormatter = createValueFormatter({ decimals: 2, suffix: '%' });
+const probFormatter = createValueFormatter({ decimals: 2, suffix: "%" });
 const valueFormatter = createValueFormatter({ decimals: 3 });
 
 export const CDFChart: React.FC<CDFChartProps> = ({
   data,
-  empiricalLabel = 'Empirical CDF',
-  theoreticalLabel = 'Theoretical CDF',
-  xLabel = 'Value (x)',
+  empiricalLabel = "Empirical CDF",
+  theoreticalLabel = "Theoretical CDF",
+  xLabel = "Value (x)",
   height = 400,
   width,
   margin,
@@ -63,8 +70,8 @@ export const CDFChart: React.FC<CDFChartProps> = ({
   showLegend = true,
   animationDuration = 500,
   className,
-  'aria-label': ariaLabel = 'Cumulative Distribution Function chart',
-  'aria-describedby': ariaDescribedBy,
+  "aria-label": ariaLabel = "Cumulative Distribution Function chart",
+  "aria-describedby": ariaDescribedBy,
   onExport,
   showTheoretical = true,
   quantileMarkers = [0.05, 0.25, 0.5, 0.75, 0.95],
@@ -100,17 +107,23 @@ export const CDFChart: React.FC<CDFChartProps> = ({
   });
 
   const handleExport = useCallback(
-    (format: 'png' | 'svg') => {
+    (format: "png" | "svg") => {
       if (svgRef.current) {
-        if (format === 'svg') {
-          exportChartAsSVG(svgRef.current, { filename: `${onExport ? 'cdf' : 'cdf_chart'}.svg` });
+        if (format === "svg") {
+          exportChartAsSVG(svgRef.current, {
+            filename: `${onExport ? "cdf" : "cdf_chart"}.svg`,
+            format: "svg",
+          });
         } else {
-          exportChartAsPNG(svgRef.current, { filename: `${onExport ? 'cdf' : 'cdf_chart'}.png` });
+          exportChartAsPNG(svgRef.current, {
+            filename: `${onExport ? "cdf" : "cdf_chart"}.png`,
+            format: "png",
+          });
         }
         onExport?.(format);
       }
     },
-    [onExport]
+    [onExport],
   );
 
   // Compute quantile positions for markers
@@ -124,13 +137,13 @@ export const CDFChart: React.FC<CDFChartProps> = ({
   const description = useMemo(
     () =>
       createChartDescription(
-        'CDF',
+        "CDF",
         data.length,
-        `Empirical CDF with ${showTheoretical && data[0]?.theoretical !== undefined ? 'theoretical comparison' : 'no theoretical overlay'}. ` +
+        `Empirical CDF with ${showTheoretical && data[0]?.theoretical !== undefined ? "theoretical comparison" : "no theoretical overlay"}. ` +
           `X range: ${valueFormatter(minX)} to ${valueFormatter(maxX)}. ` +
-          `Query at x=${valueFormatter(activeQuery)} gives P(X≤x)=${probFormatter(queriedProb * 100)}.`
+          `Query at x=${valueFormatter(activeQuery)} gives P(X≤x)=${probFormatter(queriedProb * 100)}.`,
       ),
-    [data.length, showTheoretical, minX, maxX, activeQuery, queriedProb]
+    [data.length, showTheoretical, minX, maxX, activeQuery, queriedProb],
   );
 
   const chartWidth = width ?? containerWidth ?? config.width;
@@ -140,14 +153,16 @@ export const CDFChart: React.FC<CDFChartProps> = ({
       ref={containerRef}
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className={clsx('w-full', className)}
+      className={clsx("w-full", className)}
       onKeyDown={onKeyDown}
       tabIndex={0}
-      {...createChartAriaProps(ariaLabel, description, 'cdf-chart')}
+      {...createChartAriaProps(ariaLabel, description, "cdf-chart")}
     >
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-4">
-          <h3 className="text-quanteon-text-primary font-semibold">Cumulative Distribution Function</h3>
+          <h3 className="text-quanteon-text-primary font-semibold">
+            Cumulative Distribution Function
+          </h3>
           <div className="flex items-center gap-2 flex-wrap">
             <label className="flex items-center gap-1.5 text-sm text-quanteon-text-secondary cursor-pointer">
               <input
@@ -173,22 +188,44 @@ export const CDFChart: React.FC<CDFChartProps> = ({
           <button
             type="button"
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-quanteon-bg-elevated border border-quanteon-border text-quanteon-text-secondary hover:text-quanteon-text-primary hover:border-quanteon-primary/50 transition-colors focus:outline-none focus:ring-2 focus:ring-quanteon-primary text-sm font-medium"
-            onClick={() => handleExport('svg')}
+            onClick={() => handleExport("svg")}
             aria-label="Export as SVG"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
             </svg>
             <span>SVG</span>
           </button>
           <button
             type="button"
             className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-quanteon-bg-elevated border border-quanteon-border text-quanteon-text-secondary hover:text-quanteon-text-primary hover:border-quanteon-primary/50 transition-colors focus:outline-none focus:ring-2 focus:ring-quanteon-primary text-sm font-medium"
-            onClick={() => handleExport('png')}
+            onClick={() => handleExport("png")}
             aria-label="Export as PNG"
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+            <svg
+              className="w-4 h-4"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={1.5}
+                d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
+              />
             </svg>
             <span>PNG</span>
           </button>
@@ -223,7 +260,10 @@ export const CDFChart: React.FC<CDFChartProps> = ({
         </div>
       </motion.div>
 
-      <div className="relative" style={{ width: chartWidth, height: config.height }}>
+      <div
+        className="relative"
+        style={{ width: chartWidth, height: config.height }}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <svg ref={svgRef} aria-hidden="true">
             <LineChart data={data} margin={config.margin}>
@@ -237,12 +277,16 @@ export const CDFChart: React.FC<CDFChartProps> = ({
                 dataKey="x"
                 type="number"
                 tickFormatter={valueFormatter}
-                tick={{ fill: QUANTEON_COLORS.textSecondary, fontSize: 11, fontFamily: 'var(--font-mono)' }}
+                tick={{
+                  fill: QUANTEON_COLORS.textSecondary,
+                  fontSize: 11,
+                  fontFamily: "var(--font-mono)",
+                }}
                 axisLine={{ stroke: QUANTEON_COLORS.border }}
                 tickLine={{ stroke: QUANTEON_COLORS.border }}
                 label={{
                   value: xLabel,
-                  position: 'insideBottom',
+                  position: "insideBottom",
                   offset: -35,
                   fill: QUANTEON_COLORS.textSecondary,
                   fontSize: 12,
@@ -252,13 +296,17 @@ export const CDFChart: React.FC<CDFChartProps> = ({
                 type="number"
                 domain={[0, 1]}
                 tickFormatter={(v) => probFormatter(v * 100)}
-                tick={{ fill: QUANTEON_COLORS.textSecondary, fontSize: 11, fontFamily: 'var(--font-mono)' }}
+                tick={{
+                  fill: QUANTEON_COLORS.textSecondary,
+                  fontSize: 11,
+                  fontFamily: "var(--font-mono)",
+                }}
                 axisLine={{ stroke: QUANTEON_COLORS.border }}
                 tickLine={{ stroke: QUANTEON_COLORS.border }}
                 label={{
-                  value: 'Probability P(X ≤ x)',
+                  value: "Probability P(X ≤ x)",
                   angle: -90,
-                  position: 'insideLeft',
+                  position: "insideLeft",
                   offset: 35,
                   fill: QUANTEON_COLORS.textSecondary,
                   fontSize: 12,
@@ -268,22 +316,26 @@ export const CDFChart: React.FC<CDFChartProps> = ({
                 contentStyle={{
                   backgroundColor: QUANTEON_COLORS.bgElevated,
                   borderColor: QUANTEON_COLORS.border,
-                  borderRadius: '8px',
+                  borderRadius: "8px",
                   color: QUANTEON_COLORS.textPrimary,
-                  fontSize: '12px',
+                  fontSize: "12px",
                 }}
                 formatter={(val: any, name: any) => [
                   probFormatter(Number(val) * 100),
-                  name === 'empirical' ? empiricalLabel : theoreticalLabel,
+                  name === "empirical" ? empiricalLabel : theoreticalLabel,
                 ]}
-                labelFormatter={(label) => `x = ${valueFormatter(Number(label))}`}
-                wrapperStyle={{ pointerEvents: 'none' }}
+                labelFormatter={(label) =>
+                  `x = ${valueFormatter(Number(label))}`
+                }
+                wrapperStyle={{ pointerEvents: "none" }}
               />
 
               {showLegend && (
                 <Legend
                   wrapperStyle={{ paddingTop: 20 }}
-                  formatter={(value) => (value === 'empirical' ? empiricalLabel : theoreticalLabel)}
+                  formatter={(value) =>
+                    value === "empirical" ? empiricalLabel : theoreticalLabel
+                  }
                   iconType="line"
                 />
               )}
@@ -298,11 +350,15 @@ export const CDFChart: React.FC<CDFChartProps> = ({
                   strokeDasharray="4 4"
                   label={{
                     value: `x = ${valueFormatter(activeQuery)}`,
-                    position: 'bottom',
+                    position: "bottom",
                     fill: QUANTEON_COLORS.highlight,
                     fontSize: 10,
-                    fontFamily: 'var(--font-mono)',
-                    background: { fill: QUANTEON_COLORS.bgElevated, padding: 2, radius: 2 },
+                    fontFamily: "var(--font-mono)",
+                    background: {
+                      fill: QUANTEON_COLORS.bgElevated,
+                      padding: 2,
+                      radius: 2,
+                    },
                   }}
                 />
                 <ReferenceLine
@@ -313,11 +369,15 @@ export const CDFChart: React.FC<CDFChartProps> = ({
                   strokeDasharray="4 4"
                   label={{
                     value: `P = ${probFormatter(queriedProb * 100)}`,
-                    position: 'left',
+                    position: "left",
                     fill: QUANTEON_COLORS.highlight,
                     fontSize: 10,
-                    fontFamily: 'var(--font-mono)',
-                    background: { fill: QUANTEON_COLORS.bgElevated, padding: 2, radius: 2 },
+                    fontFamily: "var(--font-mono)",
+                    background: {
+                      fill: QUANTEON_COLORS.bgElevated,
+                      padding: 2,
+                      radius: 2,
+                    },
                   }}
                 />
               </AnimatePresence>
@@ -344,7 +404,7 @@ export const CDFChart: React.FC<CDFChartProps> = ({
                 dot={false}
                 isAnimationActive={true}
                 animationDuration={animationDuration}
-                animationEasing="easeOutCubic"
+                animationEasing={easeOutCubic}
                 name="empirical"
               />
 
@@ -358,7 +418,7 @@ export const CDFChart: React.FC<CDFChartProps> = ({
                   dot={false}
                   isAnimationActive={true}
                   animationDuration={animationDuration}
-                  animationEasing="easeOutCubic"
+                  animationEasing={easeOutCubic}
                   name="theoretical"
                 />
               )}
@@ -374,12 +434,22 @@ export const CDFChart: React.FC<CDFChartProps> = ({
           animate={{ opacity: 1 }}
           className="mt-4 overflow-x-auto"
         >
-          <table className="w-full text-sm text-left" role="table" aria-label="Quantile reference values">
+          <table
+            className="w-full text-sm text-left"
+            role="table"
+            aria-label="Quantile reference values"
+          >
             <thead>
               <tr className="border-b border-quanteon-border">
-                <th className="pb-2 text-quanteon-text-secondary font-medium">Quantile</th>
-                <th className="pb-2 text-quanteon-text-secondary font-medium">Value (x)</th>
-                <th className="pb-2 text-quanteon-text-secondary font-medium">P(X ≤ x)</th>
+                <th className="pb-2 text-quanteon-text-secondary font-medium">
+                  Quantile
+                </th>
+                <th className="pb-2 text-quanteon-text-secondary font-medium">
+                  Value (x)
+                </th>
+                <th className="pb-2 text-quanteon-text-secondary font-medium">
+                  P(X ≤ x)
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -387,8 +457,8 @@ export const CDFChart: React.FC<CDFChartProps> = ({
                 <tr
                   key={i}
                   className={clsx(
-                    'border-b border-quanteon-border/50 transition-colors',
-                    focusedQuantile === i && 'bg-quanteon-highlight/10'
+                    "border-b border-quanteon-border/50 transition-colors",
+                    focusedQuantile === i && "bg-quanteon-highlight/10",
                   )}
                   onMouseEnter={() => setFocusedQuantile(i)}
                   onMouseLeave={() => setFocusedQuantile(null)}

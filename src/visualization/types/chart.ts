@@ -437,6 +437,8 @@ export interface RollingMetricsData {
   beta?: number[];
   alpha?: number[];
   correlation?: number[];
+  window?: number;
+  minPeriods?: number;
 }
 
 export interface Regime {
@@ -483,4 +485,166 @@ export interface TermStructurePoint {
   tenor: number;
   rate: number;
   type: 'yield' | 'forward' | 'zero' | 'volatility';
+}
+
+export interface DensityData {
+  x: number[];
+  y: number[];
+  bandwidth?: number;
+  mean?: number;
+  median?: number;
+  mode?: number;
+  stdDev?: number;
+}
+
+export type QuantileData = number[];
+
+export interface CDFData {
+  x: number[];
+  y: number[];
+}
+
+export interface BoxPlotData {
+  variable?: string;
+  min: number;
+  q1: number;
+  median: number;
+  q3: number;
+  max: number;
+  outliers: number[];
+  whiskerLow: number;
+  whiskerHigh: number;
+  mean?: number;
+}
+
+export interface ViolinData {
+  x: number[];
+  density: number[];
+  stats: BoxPlotData;
+}
+
+export interface RidgeData {
+  series: Array<{
+    variable: string;
+    x: number[];
+    density: number[];
+    mean: number;
+  }>;
+}
+
+export interface QQPlotData {
+  theoretical: number[];
+  sample: number[];
+  line?: { slope: number; intercept: number };
+}
+
+export interface PPPlotData {
+  theoretical: number[];
+  empirical: number[];
+  sample?: number[];
+}
+
+export interface ECDFData {
+  x: number[];
+  y: number[];
+  confidenceLower?: number[];
+  confidenceUpper?: number[];
+}
+
+export interface ScatterMatrixData {
+  labels: string[];
+  data: number[][];
+  correlations: number[][];
+  variables?: string[];
+}
+
+export interface CorrelationMatrixData {
+  correlations: number[][];
+  labels: string[];
+  assets?: PortfolioAsset[];
+  clustering?: string | number[];
+}
+
+export interface FactorExposureData {
+  factorNames: string[];
+  exposures: number[];
+  tStats?: number[];
+  residualRisk?: number;
+  factorCovariance?: number[][];
+  loadings?: number[][];
+}
+
+export interface RiskDecompositionData {
+  type: 'factor' | 'asset' | 'sector' | 'region';
+  labels: string[];
+  contributions: number[];
+  totalRisk: number;
+  idiosyncratic?: number;
+}
+
+export interface AttributionData {
+  labels: string[];
+  values: number[];
+  cumulative: number;
+  groupBy?: 'factor' | 'asset' | 'sector';
+  periods?: number;
+}
+
+export interface FrontierData {
+  returns: number[];
+  risks: number[];
+  weights: number[][];
+  sharpeRatios?: number[];
+  currentPortfolio?: { return: number; risk: number; sharpe?: number };
+  tangencyPortfolio?: { return: number; risk: number; weights: number[] };
+  minVariancePortfolio?: { return: number; risk: number; weights: number[] };
+  targetReturn?: number;
+}
+
+export interface AllocationData {
+  byAsset: Array<{ symbol: string; name: string; weight: number; value: number }>;
+  bySector?: Array<{ sector: string; weight: number }>;
+  byRegion?: Array<{ region: string; weight: number }>;
+  byAssetClass?: Array<{ assetClass: string; weight: number }>;
+}
+
+export interface EquityCurveData {
+  equity: TimeSeriesPoint[];
+  benchmark?: TimeSeriesPoint[];
+  initialCapital?: number;
+  currency?: string;
+}
+
+export interface DrawdownData {
+  drawdowns: { timestamp: number | Date; drawdown: number; peak: number }[];
+  periods: DrawdownPeriod[];
+  worstDrawdowns: DrawdownPeriod[];
+  maxDrawdown: number;
+  maxDrawdownDuration: number;
+}
+
+export interface RegimeData {
+  regimes: Regime[];
+  equityCurve: Array<{ timestamp: number | Date; value: number }>;
+}
+
+export interface TradeDistributionData {
+  returns: number[];
+  pnls: number[];
+  durations: number[];
+  winRate: number;
+  profitFactor: number;
+  expectancy: number;
+  totalTrades?: number;
+  winningTrades?: number;
+  losingTrades?: number;
+  avgWin?: number;
+  avgLoss?: number;
+}
+
+export interface MonthlyReturnsData {
+  years: number[];
+  months: string[];
+  returns: number[][];
+  annualReturns?: number[];
 }

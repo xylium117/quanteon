@@ -356,7 +356,7 @@ export class PayoffConfigBuilder extends ChartConfigBuilder<PayoffConfig> {
   }
 }
 
-export interface GreeksSurfaceConfig extends ChartConfig {
+export interface GreeksSurfaceConfig extends Omit<ChartConfig, 'xAxis' | 'yAxis'> {
   greek: 'delta' | 'gamma' | 'vega' | 'theta' | 'rho';
   xAxis: 'spot' | 'strike' | 'time' | 'volatility';
   yAxis: 'spot' | 'strike' | 'time' | 'volatility';
@@ -391,8 +391,8 @@ export class GreeksSurfaceConfigBuilder extends ChartConfigBuilder<GreeksSurface
   }
 
   greek(g: GreeksSurfaceConfig['greek']): this { this.config.greek = g; return this; }
-  xAxis(x: GreeksSurfaceConfig['xAxis']): this { this.config.xAxis = x; return this; }
-  yAxis(y: GreeksSurfaceConfig['yAxis']): this { this.config.yAxis = y; return this; }
+  xAxis(x: GreeksSurfaceConfig['xAxis'] | import('../types/chart').AxisConfig): this { this.config.xAxis = x as GreeksSurfaceConfig['xAxis']; return this; }
+  yAxis(y: GreeksSurfaceConfig['yAxis'] | import('../types/chart').AxisConfig): this { this.config.yAxis = y as GreeksSurfaceConfig['yAxis']; return this; }
   fixedParams(params: Record<string, number>): this { this.config.fixedParams = params; return this; }
   showContours(show: boolean, levels?: number[]): this { this.config.showContours = show; if (levels) this.config.contourLevels = levels; return this; }
   colorScheme(scheme: GreeksSurfaceConfig['colorScheme']): this { this.config.colorScheme = scheme; return this; }

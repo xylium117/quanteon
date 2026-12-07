@@ -4,6 +4,7 @@ import React, {
   useRef,
   useEffect,
   useMemo,
+  type HTMLAttributes,
   type SelectHTMLAttributes,
   type ReactNode,
   type ChangeEvent,
@@ -26,7 +27,10 @@ export interface SelectGroup {
 
 export type SelectValue = string | string[] | null;
 
-interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size' | 'multiple' | 'onChange'> {
+export interface SelectProps extends Omit<HTMLAttributes<HTMLDivElement>, 'onChange' | 'defaultValue'> {
+  name?: string;
+  disabled?: boolean;
+  required?: boolean;
   label?: string;
   error?: string;
   helperText?: string;
