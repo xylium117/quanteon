@@ -31,3 +31,5 @@ Thumbs.db
 *.profraw
 *.profdata
 coverage/
+.vercel
+.env*

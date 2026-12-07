@@ -1,4 +1,6 @@
 import React from "react";
+import { Analytics } from "@vercel/analytics/react";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 import { SimulationProvider, useSimulation } from "./store/SimulationContext";
 import {
   useNavigationStore,
@@ -102,6 +104,8 @@ export default function App() {
   return (
     <SimulationProvider>
       <AppContent />
+      <Analytics />
+      <SpeedInsights />
     </SimulationProvider>
   );
 }
