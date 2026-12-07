@@ -5,7 +5,7 @@
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE)
 [![Documentation](https://docs.rs/quantcore/badge.svg)](https://docs.rs/quantcore)
 [![Coverage](https://img.shields.io/codecov/c/github/xylium117/quanteon)](https://codecov.io/gh/xylium117/quanteon)
-[![Rust Version](https://img.shields.io/badge/rust-1.82%2B-orange.svg)](https://www.rust-lang.org)
+[![Rust Version](https://img.shields.io/badge/rust-1.89%2B-orange.svg)](https://www.rust-lang.org)
 [![Edition](https://img.shields.io/badge/edition-2024-blue.svg)](https://doc.rust-lang.org/edition-guide/rust-2024/index.html)
 [![Discord](https://img.shields.io/discord/1234567890?label=Discord&logo=discord&color=5865F2)](https://discord.gg/quanteon)
 
@@ -45,37 +45,95 @@ Quanteon is a comprehensive quantitative finance platform built in Rust for perf
 
 ## Architecture
 
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                            QUANTEON ECOSYSTEM                               │
-├─────────────────────────────────────────────────────────────────────────────┤
-│  qnt (CLI)    │  qvizz (Viz)  │  qalibrate (Calib)  │  qexec (Backtest)    │
-├───────────────┼───────────────┼─────────────────────┼──────────────────────┤
-│      qallocation (Portfolio)  │       qdata (Market Data)                   │
-├───────────────┼───────────────┼─────────────────────┼──────────────────────┤
-│                    quantcore (Core Math: RNG, Distributions, Stats, MC)     │
-└─────────────────────────────────────────────────────────────────────────────┘
+### Ecosystem Layers
+
+```mermaid
+graph TB
+    subgraph "Application Layer"
+        QNT[qnt<br/>CLI & TUI]
+        QVIZZ[qvizz<br/>Visualization]
+        QALIBRATE[qalibrate<br/>Calibration & Inference]
+        QEXEC[qexec<br/>Backtesting Engine]
+    end
+
+    subgraph "Domain Layer"
+        QALLOC[qallocation<br/>Portfolio Optimization]
+        QDATA[qdata<br/>Market Data & Storage]
+    end
+
+    subgraph "Foundation Layer"
+        QUANTCORE[quantcore<br/>RNG · Distributions · Statistics · Monte Carlo · Pricing]
+    end
+
+    QNT --> QALLOC
+    QNT --> QDATA
+    QNT --> QALIBRATE
+    QNT --> QEXEC
+    QNT --> QVIZZ
+
+    QVIZZ --> QALLOC
+    QVIZZ --> QDATA
+    QVIZZ --> QALIBRATE
+    QVIZZ --> QEXEC
+
+    QALIBRATE --> QUANTCORE
+    QALIBRATE --> QDATA
+    QALIBRATE --> QALLOC
+    QALIBRATE --> QEXEC
+
+    QEXEC --> QUANTCORE
+    QEXEC --> QDATA
+    QEXEC --> QALLOC
+
+    QALLOC --> QUANTCORE
+    QALLOC --> QDATA
+
+    QDATA --> QUANTCORE
 ```
 
-### Data Flow
+### Data Flow Pipeline
 
-```
-Market Data (qdata) ──────► Validation/Storage ──────► Returns/Covariance
-                                                              │
-                                                              ▼
-Portfolio Optimization (qallocation) ◄──── Risk Models ◄─── Returns Estimators
-                                                              │
-                                                              ▼
-                                                Calibration (qalibrate) ──► Model Params
-                                                              │
-                                                              ▼
-                                                Backtesting (qexec) ──► Performance Analytics
-                                                              │
-                                                              ▼
-                                                Visualization (qvizz) ──► Reports/Dashboards
-                                                              │
-                                                              ▼
-                                                CLI/TUI (qnt) ──► Experiment Management
+```mermaid
+flowchart LR
+    subgraph "Data Ingestion"
+        A[Market Data<br/>qdata] --> B[Validation & Storage<br/>Memory / Parquet / DuckDB]
+    end
+
+    subgraph "Analytics"
+        B --> C[Returns & Covariance<br/>qdata + quantcore]
+        C --> D[Risk Models<br/>SampleCov, Ledoit-Wolf, Factor, Robust]
+        C --> E[Returns Estimators<br/>SampleMean, CAPM, BL, Shrinkage]
+    end
+
+    subgraph "Optimization"
+        D --> F[Portfolio Optimization<br/>qallocation]
+        E --> F
+        F --> G[Optimal Weights]
+    end
+
+    subgraph "Calibration"
+        G --> H[Model Calibration<br/>qalibrate]
+        B --> H
+        H --> I[Calibrated Parameters]
+    end
+
+    subgraph "Backtesting"
+        I --> J[Event-Driven Backtest<br/>qexec]
+        B --> J
+        G --> J
+        J --> K[Performance Analytics<br/>Returns, Risk, Attribution]
+    end
+
+    subgraph "Visualization & CLI"
+        K --> L[Charts & Reports<br/>qvizz]
+        G --> L
+        H --> L
+        J --> L
+        L --> M[TUI Dashboard & CLI<br/>qnt]
+        F --> M
+        H --> M
+        J --> M
+    end
 ```
 
 ---
@@ -112,7 +170,7 @@ qvizz = { version = "0.1", features = ["svg", "plotly"] }
 qnt = { version = "0.1", features = ["core-integration"] }
 ```
 
-**MSRV:** Rust 1.82+ (Edition 2024)
+**MSRV:** Rust 1.89+ (Edition 2024)
 
 #### CLI (qnt)
 
@@ -497,7 +555,7 @@ QUANTEON_LOG=debug
 
 ### Prerequisites
 
-- Rust 1.82+ (`rustup default stable`)
+- Rust 1.89+ (`rustup default stable`)
 - `cargo-nextest` for testing: `cargo install cargo-nextest`
 
 ### Build & Test
