@@ -45,95 +45,122 @@ Quanteon is a comprehensive quantitative finance platform built in Rust for perf
 
 ## Architecture
 
-### Ecosystem Layers
+### Crate Dependency Graph
 
 ```mermaid
-graph TB
-    subgraph "Application Layer"
-        QNT[qnt<br/>CLI & TUI]
-        QVIZZ[qvizz<br/>Visualization]
-        QALIBRATE[qalibrate<br/>Calibration & Inference]
-        QEXEC[qexec<br/>Backtesting Engine]
+graph LR
+    subgraph "Foundation"
+        QC[quantcore<br/>RNG · Distributions<br/>Stats · Monte Carlo · Pricing]
     end
 
-    subgraph "Domain Layer"
-        QALLOC[qallocation<br/>Portfolio Optimization]
-        QDATA[qdata<br/>Market Data & Storage]
+    subgraph "Domain"
+        QD[qdata<br/>Providers · Storage<br/>Validation · Types]
+        QA[qallocation<br/>Optimization · Risk<br/>Returns · Constraints]
     end
 
-    subgraph "Foundation Layer"
-        QUANTCORE[quantcore<br/>RNG · Distributions · Statistics · Monte Carlo · Pricing]
+    subgraph "Application"
+        QAL[qalibrate<br/>MLE · Bayesian MCMC<br/>Models · Diagnostics]
+        QE[qexec<br/>Engine · Execution<br/>Costs · Analytics]
+        QV[qvizz<br/>Charts · Backends<br/>Adapters · Frontends]
+        QN[qnt<br/>CLI · Experiments<br/>Batch · Reports · TUI]
     end
 
-    QNT --> QALLOC
-    QNT --> QDATA
-    QNT --> QALIBRATE
-    QNT --> QEXEC
-    QNT --> QVIZZ
+    %% Foundation → Domain
+    QD --> QC
+    QA --> QC
+    QA --> QD
 
-    QVIZZ --> QALLOC
-    QVIZZ --> QDATA
-    QVIZZ --> QALIBRATE
-    QVIZZ --> QEXEC
+    %% Domain → Application
+    QAL --> QC
+    QAL --> QD
+    QAL --> QA
 
-    QALIBRATE --> QUANTCORE
-    QALIBRATE --> QDATA
-    QALIBRATE --> QALLOC
-    QALIBRATE --> QEXEC
+    QE --> QC
+    QE --> QD
+    QE --> QA
 
-    QEXEC --> QUANTCORE
-    QEXEC --> QDATA
-    QEXEC --> QALLOC
+    QV --> QC
+    QV --> QD
+    QV --> QA
+    QV --> QAL
+    QV --> QE
 
-    QALLOC --> QUANTCORE
-    QALLOC --> QDATA
+    QN --> QC
+    QN --> QD
+    QN --> QA
+    QN --> QAL
+    QN --> QE
+    QN --> QV
 
-    QDATA --> QUANTCORE
+    classDef foundation fill:#1e3a5f,color:#fff,stroke:#3a7bd5
+    classDef domain fill:#2d5a3d,color:#fff,stroke:#4caf50
+    classDef app fill:#5a3d2d,color:#fff,stroke:#ff9800
+
+    class QC foundation
+    class QD,QA domain
+    class QAL,QE,QV,QN app
 ```
 
-### Data Flow Pipeline
+### Workspace Structure (Treemap View)
 
 ```mermaid
-flowchart LR
-    subgraph "Data Ingestion"
-        A[Market Data<br/>qdata] --> B[Validation & Storage<br/>Memory / Parquet / DuckDB]
-    end
+graph TD
+    QUANTEON[quanteon<br/>workspace root]
 
-    subgraph "Analytics"
-        B --> C[Returns & Covariance<br/>qdata + quantcore]
-        C --> D[Risk Models<br/>SampleCov, Ledoit-Wolf, Factor, Robust]
-        C --> E[Returns Estimators<br/>SampleMean, CAPM, BL, Shrinkage]
-    end
+    QUANTEON --> QC[quantcore]
+    QUANTEON --> QD[qdata]
+    QUANTEON --> QA[qallocation]
+    QUANTEON --> QAL[qalibrate]
+    QUANTEON --> QE[qexec]
+    QUANTEON --> QV[qvizz]
+    QUANTEON --> QN[qnt]
+    QUANTEON --> QAPI[quanteon-api]
+    QUANTEON --> EX[examples/]
+    QUANTEON --> SC[scripts/]
+    QUANTEON --> K8S[k8s/]
+    QUANTEON --> GR[graphql/]
+    QUANTEON --> PR[proto/]
+    QUANTEON --> SR[src/]
 
-    subgraph "Optimization"
-        D --> F[Portfolio Optimization<br/>qallocation]
-        E --> F
-        F --> G[Optimal Weights]
-    end
+    QC --> QCB[benches/]
+    QC --> QCS[src/]
+    QC --> QCT[tests/]
 
-    subgraph "Calibration"
-        G --> H[Model Calibration<br/>qalibrate]
-        B --> H
-        H --> I[Calibrated Parameters]
-    end
+    QD --> QDS[src/]
+    QD --> QDT[tests/]
 
-    subgraph "Backtesting"
-        I --> J[Event-Driven Backtest<br/>qexec]
-        B --> J
-        G --> J
-        J --> K[Performance Analytics<br/>Returns, Risk, Attribution]
-    end
+    QA --> QAS[src/]
+    QA --> QAB[benches/]
+    QA --> QAT[tests/]
 
-    subgraph "Visualization & CLI"
-        K --> L[Charts & Reports<br/>qvizz]
-        G --> L
-        H --> L
-        J --> L
-        L --> M[TUI Dashboard & CLI<br/>qnt]
-        F --> M
-        H --> M
-        J --> M
-    end
+    QAL --> QALB[benches/]
+    QAL --> QALS[src/]
+    QAL --> QALT[tests/]
+
+    QE --> QEB[benches/]
+    QE --> QES[src/]
+    QE --> QET[tests/]
+
+    QV --> QVC[qvizz-core]
+    QV --> QVA[qvizz-adapters]
+    QV --> QVCH[qvizz-charts]
+    QV --> QVB[qvizz-backends]
+    QV --> QVCL[qvizz-cli]
+    QV --> QVPY[qvizz-python]
+    QV --> QVW[qvizz-wasm]
+    QV --> QVD[docs/]
+    QV --> QVEX[examples/]
+
+    QN --> QNS[src/]
+    QN --> QNB[benches/]
+
+    classDef ws fill:#0d1117,color:#fff,stroke:#30363d
+    classDef crate fill:#161b22,color:#fff,stroke:#30363d
+    classDef sub fill:#21262d,color:#8b949e,stroke:#30363d
+
+    class QUANTEON ws
+    class QC,QD,QA,QAL,QE,QV,QN,QAPI crate
+    class QCB,QCS,QCT,QDS,QDT,QAS,QAB,QAT,QALB,QALS,QALT,QEB,QES,QET,QVC,QVA,QVCH,QVB,QVCL,QVPY,QVW,QVD,QVEX,QNS,QNB,EX,SC,K8S,GR,PR,SR sub
 ```
 
 ---
