@@ -1,7 +1,19 @@
-//! Quanteon engine adapters for QVizz.
+//! # QVizz Adapters (`qvizz-adapters`) — Quanteon Engine Converters
 //!
-//! Transforms outputs from `quantcore`, `qdata`, `qallocation`, and `qexec`
-//! into canonical [`qvizz_core::ChartData`].
+//! `qvizz-adapters` bridges Quanteon's quantitative computation crates (`quantcore`,
+//! `qdata`, `qallocation`, and `qexec`) with QVizz by transforming domain-specific
+//! simulation, market, portfolio, and backtest outputs into canonical
+//! [`qvizz_core::ChartData`].
+//!
+//! ## Modules
+//!
+//! - [`distributions`]: Empirical samples, PDFs/CDFs, and quantile-comparison adapters.
+//! - [`simulation`]: Monte Carlo path ensembles and fan-chart adapters.
+//! - [`market`]: OHLCV bar, tick, and return-series adapters from `qdata`.
+//! - [`portfolio`]: Asset weights, risk-decomposition, and correlation-matrix adapters.
+//! - [`backtest`]: Equity curve, drawdown, and trade-attribution adapters from `qexec`.
+//! - [`financial`]: Option payoff, Greeks, and volatility-surface adapters.
+//! - [`common`]: Shared adapter traits, validation, and metadata helpers.
 
 pub mod backtest;
 pub mod common;

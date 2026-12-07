@@ -1,18 +1,35 @@
-//! QAllocation - Quantitative Portfolio Optimization
+//! # QAllocation — Quantitative Portfolio Optimization & Risk Modeling
 //!
-//! A comprehensive portfolio optimization framework supporting:
-//! - Mean-variance optimization
-//! - CVaR (Conditional Value at Risk) optimization
-//! - Risk parity
-//! - Maximum diversification
-//! - Entropy regularization
-//! - Black-Litterman model
-//! - Hierarchical Risk Parity (HRP)
-//! - Custom objectives and constraints
+//! `qallocation` provides a production-grade framework for portfolio construction,
+//! covariance estimation, expected-return modeling, and constrained convex/non-convex
+//! optimization.
 //!
-//! # License
+//! ## Architecture & Modules
 //!
-//! MIT License - Copyright (c) 2026 Ayushman Sarkar
+//! - [`builder`]: Fluent [`PortfolioBuilder`] API and [`quick`] helpers for end-to-end
+//!   portfolio construction.
+//! - [`objectives`]: Standard and custom [`ObjectiveFunction`] implementations including
+//!   Mean-Variance, Conditional Value-at-Risk (CVaR), Risk Parity, Maximum
+//!   Diversification, and Entropy Regularization.
+//! - [`constraints`]: Declarative [`ConstraintBuilder`] for box bounds, linear equality/
+//!   inequality constraints, sector/group limits, and turnover caps.
+//! - [`returns`]: Expected return estimators including historical, shrinkage, and the
+//!   [`BlackLittermanEstimator`].
+//! - [`risk`]: Covariance and factor risk models ([`SampleCovariance`], [`LedoitWolf`],
+//!   [`OracleApproximatingShrinkage`], [`RobustCovariance`], [`FactorModelRisk`]).
+//! - [`solvers`]: Pluggable optimization backends ([`InteriorPointSolver`], plus
+//!   [`OSQPSolver`] and [`ADMMSolver`] when `feature = "osqp"` is enabled).
+//! - [`analytics`]: Post-optimization [`PortfolioAnalytics`], [`Diagnostics`], and
+//!   performance/risk [`AttributionResult`] reporting.
+//! - [`types`]: Canonical configuration, solution, and metric types.
+//!
+//! ## Feature Flags
+//!
+//! - `osqp` — Enables the [`OSQPSolver`] and [`ADMMSolver`] quadratic programming backends.
+//!
+//! ## License
+//!
+//! MIT OR Apache-2.0 — Copyright (c) 2026 Ayushman Sarkar
 
 // Suppress unused crate dependencies (feature-gated or indirect)
 use anyhow as _;

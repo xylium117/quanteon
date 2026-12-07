@@ -1,4 +1,20 @@
-//! Chart catalog and `RenderSpec` specification engine for QVizz.
+//! # QVizz Charts (`qvizz-charts`) — Chart Catalog & Specification Engine
+//!
+//! `qvizz-charts` implements the 33 built-in [`qvizz_core::Chart`] specifications,
+//! validating canonical [`qvizz_core::ChartData`] inputs and compiling them into
+//! theme-aware [`qvizz_core::RenderSpec`] primitives.
+//!
+//! ## Chart Categories
+//!
+//! - [`statistical`]: Histograms, KDE density plots, box/violin/ridge plots, Q-Q & P-P
+//!   plots, ECDFs, and scatter-matrix grids.
+//! - [`financial`]: Option payoff diagrams, Greeks surfaces, volatility smiles/surfaces,
+//!   and yield/term-structure curves.
+//! - [`portfolio`]: Correlation heatmaps, factor exposures, weights, and risk-contribution
+//!   decompositions.
+//! - [`timeseries`]: Line/area charts, OHLC candlesticks, drawdown curves, and rolling metrics.
+//! - [`general`]: General-purpose scatter, bar, and tabular visualizations.
+//! - [`common`]: Shared axis, legend, and geometry helpers.
 
 pub mod common;
 pub mod financial;

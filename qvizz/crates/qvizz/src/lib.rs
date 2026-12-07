@@ -1,6 +1,22 @@
-//! QVizz — Production-grade, modular, backend-agnostic quantitative visualization library.
+//! # QVizz (`qvizz`) — Quantitative Visualization Facade
 //!
-//! # Quick Start
+//! `qvizz` is the top-level, batteries-included entry point for the QVizz quantitative
+//! visualization ecosystem. It combines [`qvizz_core`] abstractions, [`qvizz_charts`]
+//! (33 built-in statistical, financial, portfolio, and time-series chart types),
+//! [`qvizz_backends`] (SVG, Plotly, Canvas, and WebGL renderers), and optional
+//! [`qvizz_adapters`] for Quanteon engine types into a single ergonomic [`Chart`] API.
+//!
+//! ## Architecture
+//!
+//! - [`core`] (`qvizz_core`): Canonical [`ChartConfig`], [`ChartData`], [`RenderSpec`],
+//!   [`Theme`], [`Palette`], and [`VizError`] types.
+//! - [`charts`] (`qvizz_charts`): Chart catalog and [`RenderSpec`] builders.
+//! - [`backends`] (`qvizz_backends`): Pluggable rendering backends ([`BackendKind`]).
+//! - [`adapters`] (`qvizz_adapters`, *feature = `"adapters"`*): Converters from
+//!   `quantcore`, `qdata`, `qallocation`, and `qexec` outputs to [`ChartData`].
+//!
+//! ## Quick Start
+//!
 //! ```rust
 //! use qvizz::{BackendKind, Chart, ChartConfig, ChartData, ChartType};
 //!

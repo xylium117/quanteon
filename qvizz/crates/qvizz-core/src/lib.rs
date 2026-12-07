@@ -1,16 +1,24 @@
-//! QVizz Core (Quanteon Visualization Core)
+//! # QVizz Core (`qvizz-core`) — Visualization Primitives & Contracts
 //!
-//! Foundational, backend-agnostic abstractions for the QVizz ecosystem:
-//! - [`chart`]: `Chart` trait, `RenderSpec`, `Primitive`, `ChartOutput`, `OutputFormat`
-//! - [`config`]: Declarative `ChartConfig` with strict JSON/TOML round-trip & versioning
-//! - [`data`]: Canonical `ChartData` (tables, series, time-series, matrices, distributions, financial)
-//! - [`encoding`]: Visual encoding channels, shapes, line styles, and overflow policies
-//! - [`layout`]: Shared plot area calculation, nice tick generation, and numeric formatting
-//! - [`theme`]: Explicit `Theme::light()` and `Theme::dark()` design tokens
-//! - [`palette`]: Colorblind-safe categorical, sequential, diverging, and status palettes
-//! - [`backend`]: `Backend` trait, `BackendKind`, `BackendCapabilities`, and `FallbackPolicy`
-//! - [`registry`]: `ChartRegistry`, `BackendRegistry`, `AdapterRegistry`
-//! - [`error`]: Unified `VizError` and structured `ErrorPayload`
+//! `qvizz-core` defines the foundational, backend-agnostic abstractions shared across
+//! the entire QVizz visualization ecosystem. It has zero rendering-backend dependencies
+//! and provides strict schema-versioned configuration (`CONFIG_VERSION`).
+//!
+//! ## Modules
+//!
+//! - [`chart`]: [`Chart`] trait, [`RenderSpec`], [`Primitive`], [`ChartOutput`], and [`OutputFormat`].
+//! - [`config`]: Declarative [`ChartConfig`] with strict JSON/TOML round-tripping and validation.
+//! - [`data`]: Canonical [`ChartData`] variants (tables, series, time-series, matrices,
+//!   distributions, and OHLCV financial bars).
+//! - [`encoding`]: Visual encoding channels, [`ScaleKind`], [`SymbolShape`], [`LineStyle`],
+//!   and [`OverflowPolicy`].
+//! - [`layout`]: Plot area calculation ([`compute_bounds`]), nice tick generation
+//!   ([`generate_ticks`]), and locale-independent numeric formatting ([`format_number`]).
+//! - [`theme`]: Explicit [`Theme::light()`] and [`Theme::dark()`] design token systems.
+//! - [`palette`]: Colorblind-safe categorical, sequential, diverging, and status [`Palette`]s.
+//! - [`backend`]: [`Backend`] trait, [`BackendKind`], [`BackendCapabilities`], and [`FallbackPolicy`].
+//! - [`registry`]: Extensible [`ChartRegistry`], [`BackendRegistry`], and [`AdapterRegistry`].
+//! - [`error`]: Unified [`VizError`] enum and serializable [`ErrorPayload`].
 
 pub mod backend;
 pub mod chart;

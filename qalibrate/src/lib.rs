@@ -1,5 +1,34 @@
-//! Qalibrate — Quanteon's production-grade model calibration, MLE, Bayesian inference,
-//! financial model library, and diagnostics engine.
+//! # Qalibrate — Model Calibration, Inference & Diagnostics Engine
+//!
+//! `qalibrate` is Quanteon's production-grade library for calibrating quantitative
+//! financial models via Maximum Likelihood Estimation (MLE), Bayesian inference,
+//! moment matching, and option/yield-curve surface fitting.
+//!
+//! ## Architecture & Modules
+//!
+//! - [`problem`]: Core problem formulation traits ([`CalibrationProblem`],
+//!   [`CalibrationModel`], [`LikelihoodModel`], [`MomentModel`], [`PricingModel`],
+//!   [`CharacteristicFunctionModel`], [`ConditionalVarianceModel`], [`SimulationModel`])
+//!   and market observation containers ([`OptionObservation`], [`YieldObservation`]).
+//! - [`parameters`]: Typed [`Parameter`], [`ParameterSpace`], [`ParameterBounds`],
+//!   [`ParameterConstraint`], [`ParameterTransform`], and [`PriorSpec`] definitions.
+//! - [`estimators`]: Statistical estimators including [`MLEEstimator`] (`feature = "mle"`)
+//!   and [`BayesianEstimator`] / [`BayesianSampler`] (`feature = "bayesian"`).
+//! - [`optimization`]: Global and local numerical optimizers configured via
+//!   [`OptimizationConfig`] and [`SolverKind`].
+//! - [`models`]: Built-in stochastic volatility, term-structure, and econometric models.
+//! - [`diagnostics`]: Convergence checks, residual analysis, and [`DiagnosticReport`]
+//!   generation.
+//! - [`results`]: Serializable [`CalibrationResult`], [`ParameterEstimate`],
+//!   [`ConfidenceInterval`], [`InformationCriteriaSummary`], and [`PosteriorSummary`].
+//! - [`integrations`]: Optional adapters for downstream Quanteon crates (e.g., `qallocation`).
+//! - [`error`]: Structured [`QalibrateError`] hierarchy and [`Result`] alias.
+//!
+//! ## Feature Flags
+//!
+//! - `mle` — Enables [`MLEEstimator`] and likelihood-based information criteria.
+//! - `bayesian` — Enables [`BayesianEstimator`] and MCMC [`BayesianSampler`].
+//! - `qallocation` — Enables integration helpers with `qallocation`.
 
 pub mod diagnostics;
 pub mod error;

@@ -3,7 +3,18 @@
 //! Benchmarks for Monte Carlo engine, quasi-MC, variance reduction, parallel streams, analytical pricing.
 
 // Suppress unused dev-dependencies warnings (transitive deps of quantcore)
+use approx as _;
+use libm as _;
+use num_complex as _;
+use num_traits as _;
+use proptest as _;
 use rand as _;
+use rand_distr as _;
+use rayon as _;
+use serde as _;
+use serde_json as _;
+use statrs as _;
+use thiserror as _;
 
 use criterion::{black_box, criterion_group, criterion_main, BenchmarkId, Criterion, Throughput};
 use quantcore::compute::{

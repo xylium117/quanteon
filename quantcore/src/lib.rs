@@ -1,7 +1,35 @@
-//! Quanteon Core Engine
+//! # Quantcore — Quanteon Core Quantitative Engine
 //!
-//! Core quantitative finance engine providing probability distributions,
-//! random number generation, statistical computation, and Monte Carlo simulation.
+//! `quantcore` is the foundational numerical and statistical computation library for the
+//! Quanteon quantitative finance ecosystem. It provides deterministic, high-performance
+//! building blocks with zero-allocation hot paths and optional SIMD / multi-threaded
+//! acceleration.
+//!
+//! ## Architecture & Modules
+//!
+//! - [`compute`]: Vectorized numerical kernels, rolling/expanding window reductions,
+//!   linear algebra helpers, and Monte Carlo simulation primitives.
+//! - [`distributions`]: Continuous and discrete probability distributions (PDF, CDF,
+//!   quantile/inverse-CDF, moment calculations, and parameter estimation).
+//! - [`rng`]: Deterministic, seedable pseudo-random and quasi-random (low-discrepancy)
+//!   number generators suitable for reproducible financial simulations.
+//! - [`stats`] *(feature = `"stats"`)*: Descriptive statistics, hypothesis tests,
+//!   correlation/covariance estimators, and tail-risk metrics.
+//!
+//! ## Feature Flags
+//!
+//! - `stats` — Enables the [`stats`] module for statistical estimators and tests.
+//! - `rayon` — Enables data-parallel execution across multi-core CPUs for batch
+//!   simulations and matrix operations.
+//!
+//! ## Ecosystem
+//!
+//! `quantcore` sits at the base of the Quanteon stack, powering:
+//! - `qdata` (market data ingestion & validation)
+//! - `qallocation` (portfolio optimization & risk models)
+//! - `qalibrate` (model calibration, MLE & Bayesian inference)
+//! - `qexec` (event-driven backtesting & execution simulation)
+//! - `qvizz` (backend-agnostic quantitative visualization)
 
 #![cfg_attr(docsrs, feature(doc_cfg))]
 #![warn(missing_docs)]

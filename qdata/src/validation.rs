@@ -319,11 +319,9 @@ impl DataValidator {
             let key = (bar.timestamp, bar.symbol.clone());
             if let std::collections::hash_map::Entry::Vacant(e) = seen.entry(key) {
                 e.insert(true);
-            } else {
-                if invalid_indices.insert(i) {
-                    quality.duplicate_records += 1;
-                    quality.invalid_records += 1;
-                }
+            } else if invalid_indices.insert(i) {
+                quality.duplicate_records += 1;
+                quality.invalid_records += 1;
             }
         }
         Ok(())

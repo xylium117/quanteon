@@ -1,18 +1,30 @@
-//! qsim - Quanteon Backtesting Engine
+//! # QExec (`qexec`) — Event-Driven Backtesting & Execution Engine
 //!
-//! Event-driven backtesting engine with execution models, transaction costs,
-//! position sizing, risk management, and performance analytics.
+//! `qexec` is Quanteon's deterministic, event-driven backtesting and execution simulation
+//! engine. It models realistic market microstructure, order routing, transaction costs,
+//! position sizing, and portfolio-level risk controls.
 //!
-//! # Features
+//! ## Architecture & Modules
 //!
-//! - **Event-driven architecture**: Virtual clock, bar/tick replay, market events
-//! - **Execution models**: Perfect, Next Bar, VWAP, Realistic with slippage
-//! - **Portfolio management**: Positions, cash, margin, risk limits
-//! - **Strategy framework**: Position sizing (Fixed Fractional, Kelly, Vol Target, Risk Parity, ATR)
-//!   and risk management (Stop Loss, Take Profit, Max Position, Drawdown, Correlation, Volatility)
-//! - **Parallel backtesting**: Monte Carlo paths, parameter sweeps, grid search, walk-forward
-//! - **Deterministic replay**: Event sourcing, checkpointing, leakage detection
-//! - **Performance analytics**: Returns, risk metrics, drawdown, trades, rolling, attribution, reporting
+//! - [`engine`]: Virtual clock, deterministic event loop, bar/tick replay, event
+//!   sourcing, checkpointing, and parallel parameter sweeps / walk-forward analysis.
+//! - [`execution`]: Execution and fill models (Perfect, Next-Bar, VWAP, and realistic
+//!   slippage / market-impact models) with commission and borrow-cost accounting.
+//! - [`strategy`]: Strategy traits, position-sizing algorithms (Fixed Fractional, Kelly,
+//!   Volatility Target, Risk Parity, ATR), and risk-management rules (Stop Loss, Take
+//!   Profit, Max Position, Drawdown, Correlation, and Volatility limits).
+//! - [`analytics`]: Performance and risk attribution ([`AnalyticsEngine`]), drawdown
+//!   analysis, trade-level statistics, rolling metrics, and tear-sheet reporting.
+//! - [`types`]: Core order, fill, position, portfolio, and [`BacktestConfig`] types.
+//!
+//! ## Quick Start
+//!
+//! ```rust
+//! use qexec::{AnalyticsEngine, BacktestConfig};
+//!
+//! let config = BacktestConfig::default();
+//! let _analytics = AnalyticsEngine::default();
+//! ```
 
 pub mod analytics;
 pub mod engine;
