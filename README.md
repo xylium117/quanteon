@@ -101,66 +101,50 @@ graph LR
     class QAL,QE,QV,QN app
 ```
 
-### Workspace Structure (Treemap View)
+### Workspace Structure (Treemap)
 
 ```mermaid
-graph TD
-    QUANTEON[quanteon<br/>workspace root]
-
-    QUANTEON --> QC[quantcore]
-    QUANTEON --> QD[qdata]
-    QUANTEON --> QA[qallocation]
-    QUANTEON --> QAL[qalibrate]
-    QUANTEON --> QE[qexec]
-    QUANTEON --> QV[qvizz]
-    QUANTEON --> QN[qnt]
-    QUANTEON --> QAPI[quanteon-api]
-    QUANTEON --> EX[examples/]
-    QUANTEON --> SC[scripts/]
-    QUANTEON --> K8S[k8s/]
-    QUANTEON --> GR[graphql/]
-    QUANTEON --> PR[proto/]
-    QUANTEON --> SR[src/]
-
-    QC --> QCB[benches/]
-    QC --> QCS[src/]
-    QC --> QCT[tests/]
-
-    QD --> QDS[src/]
-    QD --> QDT[tests/]
-
-    QA --> QAS[src/]
-    QA --> QAB[benches/]
-    QA --> QAT[tests/]
-
-    QAL --> QALB[benches/]
-    QAL --> QALS[src/]
-    QAL --> QALT[tests/]
-
-    QE --> QEB[benches/]
-    QE --> QES[src/]
-    QE --> QET[tests/]
-
-    QV --> QVC[qvizz-core]
-    QV --> QVA[qvizz-adapters]
-    QV --> QVCH[qvizz-charts]
-    QV --> QVB[qvizz-backends]
-    QV --> QVCL[qvizz-cli]
-    QV --> QVPY[qvizz-python]
-    QV --> QVW[qvizz-wasm]
-    QV --> QVD[docs/]
-    QV --> QVEX[examples/]
-
-    QN --> QNS[src/]
-    QN --> QNB[benches/]
-
-    classDef ws fill:#0d1117,color:#fff,stroke:#30363d
-    classDef crate fill:#161b22,color:#fff,stroke:#30363d
-    classDef sub fill:#21262d,color:#8b949e,stroke:#30363d
-
-    class QUANTEON ws
-    class QC,QD,QA,QAL,QE,QV,QN,QAPI crate
-    class QCB,QCS,QCT,QDS,QDT,QAS,QAB,QAT,QALB,QALS,QALT,QEB,QES,QET,QVC,QVA,QVCH,QVB,QVCL,QVPY,QVW,QVD,QVEX,QNS,QNB,EX,SC,K8S,GR,PR,SR sub
+treemap
+    "quanteon workspace"
+        "quantcore"
+            "src": 1
+            "tests": 1
+            "benches": 1
+        "qdata"
+            "src": 1
+            "tests": 1
+        "qallocation"
+            "src": 1
+            "tests": 1
+            "benches": 1
+        "qalibrate"
+            "src": 1
+            "tests": 1
+            "benches": 1
+        "qexec"
+            "src": 1
+            "tests": 1
+            "benches": 1
+        "qvizz"
+            "qvizz-core": 1
+            "qvizz-adapters": 1
+            "qvizz-charts": 1
+            "qvizz-backends": 1
+            "qvizz-cli": 1
+            "qvizz-python": 1
+            "qvizz-wasm": 1
+            "docs": 1
+            "examples": 1
+        "qnt"
+            "src": 1
+            "benches": 1
+        "quanteon-api": 1
+        "examples/": 1
+        "scripts/": 1
+        "k8s/": 1
+        "graphql/": 1
+        "proto/": 1
+        "src/": 1
 ```
 
 ---
