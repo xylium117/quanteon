@@ -150,6 +150,7 @@ pub trait Rng: Debug + Send + Sync + 'static {
 
     /// Fill a byte slice with random bytes.
     fn fill_bytes(&mut self, dest: &mut [u8]) {
+        #[allow(unknown_lints)]
         #[allow(clippy::chunks_exact_to_as_chunks)]
         let mut chunks = dest.chunks_exact_mut(8);
         for chunk in chunks.by_ref() {
