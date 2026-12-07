@@ -100,8 +100,8 @@ fn chacha_core<const ROUNDS: u32>(key: &[u32; 8], counter: u64, nonce: &[u32; 2]
     }
 
     // Add the original state
-    for i in 0..16 {
-        x[i] = x[i].wrapping_add(
+    for (i, item) in x.iter_mut().enumerate() {
+        *item = item.wrapping_add(
             [
                 CHACHA_CONSTANTS[0],
                 CHACHA_CONSTANTS[1],
