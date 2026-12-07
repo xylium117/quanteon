@@ -180,10 +180,6 @@ figment = { version = "0.10", features = ["toml"] }
 async-compression = { version = "0.4", features = ["tokio", "gzip", "brotli", "zstd"] }
 flate2 = "1.0"
 
-# CLI - use workspace pinned version for Rust 1.82 compatibility
-clap = { workspace = true }
-clap_lex = { workspace = true }
-
 # BLAS/LAPACK - use openblas-src (system) and lapack-src (openblas) from workspace
 openblas-src = { workspace = true }
 lapack-src = { workspace = true }
@@ -193,11 +189,9 @@ futures = "0.3"
 bytes = "1.5"
 
 # Force pinned transitive dependencies for Rust 1.75 MSRV compatibility
-# These are not directly used but are pulled by other deps (e.g., proc-macro-crate -> ar_archive_writer, toml_edit)
+# These are not directly used but are pulled by other deps (e.g., toml_edit)
 toml_edit = "=0.22"
-proc-macro-crate = "=3.4"
 psm = "=0.1.31"
-object = "=0.39"
 home = "=0.5.11"
 
 # Testing
