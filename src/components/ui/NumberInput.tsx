@@ -373,7 +373,7 @@ export const NumberInput = forwardRef<HTMLDivElement, NumberInputProps>(
             </span>
           )}
 
-          {showControls && isInteractive && controlPosition === "inline" && (
+          {showControls && controlPosition === "inline" && (
             <div
               className="absolute right-1 flex flex-col items-center justify-center gap-0.5 pointer-events-none"
               role="group"
@@ -383,11 +383,16 @@ export const NumberInput = forwardRef<HTMLDivElement, NumberInputProps>(
                 type="button"
                 onClick={increment}
                 onMouseDown={(e) => e.preventDefault()}
-                disabled={internalValue !== null && internalValue >= max}
+                disabled={
+                  isInteractive &&
+                  internalValue !== null &&
+                  internalValue >= max
+                }
                 className={cn(
                   "rounded border border-quanteon-border bg-quanteon-bg-elevated text-quanteon-text-secondary",
-                  "hover:bg-quanteon-bg-secondary hover:text-quanteon-text-primary hover:border-quanteon-primary/50",
-                  "active:bg-quanteon-primary/20 active:text-quanteon-primary",
+                  isInteractive
+                    ? "hover:bg-quanteon-bg-secondary hover:text-quanteon-text-primary hover:border-quanteon-primary/50 active:bg-quanteon-primary/20 active:text-quanteon-primary"
+                    : "",
                   "disabled:opacity-30 disabled:cursor-not-allowed",
                   "transition-all duration-150",
                   buttonSizeStyle,
@@ -401,11 +406,16 @@ export const NumberInput = forwardRef<HTMLDivElement, NumberInputProps>(
                 type="button"
                 onClick={decrement}
                 onMouseDown={(e) => e.preventDefault()}
-                disabled={internalValue !== null && internalValue <= min}
+                disabled={
+                  isInteractive &&
+                  internalValue !== null &&
+                  internalValue <= min
+                }
                 className={cn(
                   "rounded border border-quanteon-border bg-quanteon-bg-elevated text-quanteon-text-secondary",
-                  "hover:bg-quanteon-bg-secondary hover:text-quanteon-text-primary hover:border-quanteon-primary/50",
-                  "active:bg-quanteon-primary/20 active:text-quanteon-primary",
+                  isInteractive
+                    ? "hover:bg-quanteon-bg-secondary hover:text-quanteon-text-primary hover:border-quanteon-primary/50 active:bg-quanteon-primary/20 active:text-quanteon-primary"
+                    : "",
                   "disabled:opacity-30 disabled:cursor-not-allowed",
                   "transition-all duration-150",
                   buttonSizeStyle,
@@ -418,7 +428,7 @@ export const NumberInput = forwardRef<HTMLDivElement, NumberInputProps>(
             </div>
           )}
 
-          {showControls && isInteractive && controlPosition === "stacked" && (
+          {showControls && controlPosition === "stacked" && (
             <div
               className="flex gap-1 w-full"
               role="group"

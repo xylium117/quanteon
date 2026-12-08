@@ -171,22 +171,22 @@ export const OverviewPage: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <QuickActionCard
-            icon={FlaskConical}
-            title="Open Studio"
-            description="Build and configure models"
-            color="primary"
-            size="sm"
+          <button
+            type="button"
             onClick={() => setActiveView("studio")}
-          />
-          <QuickActionCard
-            icon={Layers}
-            title="Probability Lab"
-            description="Explore distributions"
-            color="secondary"
-            size="sm"
+            className="inline-flex items-center gap-2 rounded-xl bg-quanteon-primary/15 border border-quanteon-primary/30 px-4 py-2.5 text-sm font-medium text-quanteon-primary hover:bg-quanteon-primary hover:text-quanteon-bg transition-all shadow-sm hover:shadow-quanteon-primary/20"
+          >
+            <FlaskConical className="h-4 w-4" />
+            <span>Open Studio</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveView("lab")}
-          />
+            className="inline-flex items-center gap-2 rounded-xl bg-quanteon-secondary/15 border border-quanteon-secondary/30 px-4 py-2.5 text-sm font-medium text-quanteon-secondary hover:bg-quanteon-secondary hover:text-quanteon-bg transition-all shadow-sm hover:shadow-quanteon-secondary/20"
+          >
+            <Layers className="h-4 w-4" />
+            <span>Probability Lab</span>
+          </button>
         </div>
       </div>
 

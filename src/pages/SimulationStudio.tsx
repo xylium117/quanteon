@@ -46,6 +46,7 @@ import {
   BoxPlotChart,
 } from "../components/charts";
 import { MetricCard, QuickActionCard } from "../components/dashboard";
+import { Slider, NumberInput } from "../components/ui";
 import type {
   RandomVariable,
   DeterministicParameter,
@@ -375,7 +376,7 @@ export const SimulationStudioPage: React.FC = () => {
                 const isNum = typeof currentVal === "number";
 
                 return (
-                  <div key={p.name} className="flex flex-col gap-1">
+                  <div key={p.name} className="flex flex-col gap-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="text-quanteon-text-secondary">
                         {p.label}
@@ -387,8 +388,7 @@ export const SimulationStudioPage: React.FC = () => {
 
                     {isNum && (
                       <div className="flex items-center gap-2">
-                        <input
-                          type="range"
+                        <Slider
                           min={p.min ?? (currentVal > 10 ? 0 : -20)}
                           max={
                             p.max ?? (currentVal > 10 ? currentVal * 2.5 : 20)
@@ -398,25 +398,45 @@ export const SimulationStudioPage: React.FC = () => {
                             (Number.isInteger(p.defaultValue) ? 1 : 0.05)
                           }
                           value={currentVal}
-                          onChange={(e) =>
-                            handleParameterChange(
-                              p.name,
-                              parseFloat(e.target.value),
-                            )
+                          onChange={(v) =>
+                            handleParameterChange(p.name, v as number)
                           }
-                          className="flex-1 accent-quanteon-primary cursor-pointer"
+                          size="sm"
+                          showTooltip
+                          marks={[
+                            {
+                              value: p.min ?? (currentVal > 10 ? 0 : -20),
+                              label: "Min",
+                            },
+                            {
+                              value:
+                                p.max ??
+                                (currentVal > 10 ? currentVal * 2.5 : 20),
+                              label: "Max",
+                            },
+                          ]}
+                          className="flex-1"
                         />
-                        <input
-                          type="number"
+                        <NumberInput
                           value={currentVal}
-                          step={p.step ?? 0.1}
-                          onChange={(e) =>
-                            handleParameterChange(
-                              p.name,
-                              parseFloat(e.target.value),
-                            )
+                          onChange={(v) =>
+                            v !== null && handleParameterChange(p.name, v)
                           }
-                          className="w-16 rounded bg-quanteon-bg px-1.5 py-1 text-xs font-mono text-right text-quanteon-text-primary border border-quanteon-border"
+                          step={p.step ?? 0.1}
+                          min={p.min ?? (currentVal > 10 ? 0 : -20)}
+                          max={
+                            p.max ?? (currentVal > 10 ? currentVal * 2.5 : 20)
+                          }
+                          precision={
+                            p.step
+                              ? Math.max(0, -Math.floor(Math.log10(p.step)))
+                              : 2
+                          }
+                          size="sm"
+                          variant="compact"
+                          showControls
+                          controlPosition="inline"
+                          className="w-20"
                         />
                       </div>
                     )}
@@ -546,13 +566,14 @@ export const SimulationStudioPage: React.FC = () => {
         </div>
 
         {/* Studio Metrics Overview */}
-        <div className="px-4 py-3 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 bg-quanteon-bg-elevated/40 border-b border-quanteon-border">
+        <div className="px-4 py-3 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-3 bg-quanteon-bg-elevated/40 border-b border-quanteon-border">
           <MetricCard
             value={model.variables.length}
             label="Random Variables"
             icon={Sigma}
             color="primary"
             size="sm"
+            className="min-w-0"
           />
           <MetricCard
             value={model.expressions.length}
@@ -560,6 +581,7 @@ export const SimulationStudioPage: React.FC = () => {
             icon={Code2}
             color="secondary"
             size="sm"
+            className="min-w-0"
           />
           <MetricCard
             value={model.parameters.length}
@@ -567,6 +589,7 @@ export const SimulationStudioPage: React.FC = () => {
             icon={Sliders}
             color="highlight"
             size="sm"
+            className="min-w-0"
           />
           <MetricCard
             value={config.iterations.toLocaleString()}
@@ -574,6 +597,7 @@ export const SimulationStudioPage: React.FC = () => {
             icon={Zap}
             color="warning"
             size="sm"
+            className="min-w-0"
           />
           <MetricCard
             value={config.samplingMethod
@@ -583,6 +607,7 @@ export const SimulationStudioPage: React.FC = () => {
             icon={Layers}
             color="error"
             size="sm"
+            className="min-w-0"
           />
           <MetricCard
             value={
@@ -606,6 +631,7 @@ export const SimulationStudioPage: React.FC = () => {
                     : "secondary"
             }
             size="sm"
+            className="min-w-0"
           />
         </div>
 

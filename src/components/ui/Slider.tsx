@@ -1,15 +1,25 @@
-import React, { forwardRef, useState, useRef, useEffect, useMemo, type InputHTMLAttributes } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { cn } from '@/utils/cn';
+import React, {
+  forwardRef,
+  useState,
+  useRef,
+  useEffect,
+  useMemo,
+  type InputHTMLAttributes,
+} from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/utils/cn";
 
-export type SliderType = 'continuous' | 'discrete' | 'range';
+export type SliderType = "continuous" | "discrete" | "range";
 
 export interface SliderMark {
   value: number;
   label?: string;
 }
 
-export interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'onChange' | 'value' | 'size'> {
+export interface SliderProps extends Omit<
+  InputHTMLAttributes<HTMLInputElement>,
+  "type" | "onChange" | "value" | "size"
+> {
   label?: string;
   error?: string;
   helperText?: string;
@@ -22,34 +32,39 @@ export interface SliderProps extends Omit<InputHTMLAttributes<HTMLInputElement>,
   marks?: SliderMark[];
   showTooltip?: boolean;
   tooltipFormatter?: (value: number) => string;
-  size?: 'sm' | 'md' | 'lg';
+  size?: "sm" | "md" | "lg";
   fullWidth?: boolean;
   disabled?: boolean;
 }
 
 const trackSizeStyles = {
-  sm: 'h-1',
-  md: 'h-1.5',
-  lg: 'h-2',
+  sm: "h-1.5",
+  md: "h-2",
+  lg: "h-2.5",
 };
 
 const thumbSizeStyles = {
-  sm: 'w-3 h-3',
-  md: 'w-4 h-4',
-  lg: 'w-5 h-5',
+  sm: "w-4 h-4",
+  md: "w-5 h-5",
+  lg: "w-6 h-6",
 };
 
 const labelSizeStyles = {
-  sm: 'text-xs',
-  md: 'text-sm',
-  lg: 'text-base',
+  sm: "text-xs",
+  md: "text-sm",
+  lg: "text-base",
 };
 
 function getPercentage(value: number, min: number, max: number): number {
   return ((value - min) / (max - min)) * 100;
 }
 
-function getValueFromPercentage(percentage: number, min: number, max: number, step: number): number {
+function getValueFromPercentage(
+  percentage: number,
+  min: number,
+  max: number,
+  step: number,
+): number {
   const rawValue = min + (percentage / 100) * (max - min);
   return Math.round(rawValue / step) * step;
 }
@@ -67,13 +82,13 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
       min = 0,
       max = 100,
       step = 1,
-      type = 'continuous',
+      type = "continuous",
       value,
       onChange,
       marks = [],
       showTooltip = true,
       tooltipFormatter,
-      size = 'md',
+      size = "md",
       fullWidth = false,
       disabled = false,
       required,
@@ -83,32 +98,42 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
     },
     ref,
   ) => {
-    const [isDragging, setIsDragging] = useState<'single' | 'min' | 'max' | null>(null);
+    const [isDragging, setIsDragging] = useState<
+      "single" | "min" | "max" | null
+    >(null);
     const [tooltipValue, setTooltipValue] = useState<number | null>(null);
     const trackRef = useRef<HTMLDivElement>(null);
     const thumbRefs = useRef<(HTMLButtonElement | null)[]>([null, null]);
 
     const values = useMemo(() => {
-      if (type === 'range') {
+      if (type === "range") {
         return Array.isArray(value) ? value : [min, max];
       }
-      return typeof value === 'number' ? value : min;
+      return typeof value === "number" ? value : min;
     }, [value, type, min, max]);
 
-    const handleMouseDown = (e: React.MouseEvent, dragType: 'single' | 'min' | 'max') => {
+    const handleMouseDown = (
+      e: React.MouseEvent,
+      dragType: "single" | "min" | "max",
+    ) => {
       if (disabled) return;
       e.preventDefault();
       setIsDragging(dragType);
-      document.addEventListener('mousemove', handleMouseMove);
-      document.addEventListener('mouseup', handleMouseUp);
+      document.addEventListener("mousemove", handleMouseMove);
+      document.addEventListener("mouseup", handleMouseUp);
     };
 
-    const handleTouchStart = (e: React.TouchEvent, dragType: 'single' | 'min' | 'max') => {
+    const handleTouchStart = (
+      e: React.TouchEvent,
+      dragType: "single" | "min" | "max",
+    ) => {
       if (disabled) return;
       e.preventDefault();
       setIsDragging(dragType);
-      document.addEventListener('touchmove', handleTouchMove, { passive: false });
-      document.addEventListener('touchend', handleTouchEnd);
+      document.addEventListener("touchmove", handleTouchMove, {
+        passive: false,
+      });
+      document.addEventListener("touchend", handleTouchEnd);
     };
 
     const handleMouseMove = (e: MouseEvent) => {
@@ -129,9 +154,9 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
 
       let newValue: number | [number, number];
 
-      if (type === 'range') {
+      if (type === "range") {
         const [minVal, maxVal] = values as [number, number];
-        if (isDragging === 'min') {
+        if (isDragging === "min") {
           const val = getValueFromPercentage(percentage, min, max, step);
           newValue = [Math.min(val, maxVal - step), maxVal];
         } else {
@@ -144,8 +169,8 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
 
       onChange?.(newValue);
       setTooltipValue(
-        type === 'range'
-          ? isDragging === 'min'
+        type === "range"
+          ? isDragging === "min"
             ? (newValue as [number, number])[0]
             : (newValue as [number, number])[1]
           : (newValue as number),
@@ -155,39 +180,40 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
     const handleMouseUp = () => {
       setIsDragging(null);
       setTooltipValue(null);
-      document.removeEventListener('mousemove', handleMouseMove);
-      document.removeEventListener('mouseup', handleMouseUp);
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
     };
 
     const handleTouchEnd = () => {
       setIsDragging(null);
       setTooltipValue(null);
-      document.removeEventListener('touchmove', handleTouchMove);
-      document.removeEventListener('touchend', handleTouchEnd);
+      document.removeEventListener("touchmove", handleTouchMove);
+      document.removeEventListener("touchend", handleTouchEnd);
     };
 
     const handleKeyDown = (e: React.KeyboardEvent, index: 0 | 1) => {
-      const currentValues = type === 'range' ? (values as [number, number]) : [values as number];
+      const currentValues =
+        type === "range" ? (values as [number, number]) : [values as number];
       let newVal = currentValues[index];
 
       const stepMultiplier = e.shiftKey ? 10 : 1;
 
       switch (e.key) {
-        case 'ArrowRight':
-        case 'ArrowUp':
+        case "ArrowRight":
+        case "ArrowUp":
           e.preventDefault();
           newVal = Math.min(max, newVal + step * stepMultiplier);
           break;
-        case 'ArrowLeft':
-        case 'ArrowDown':
+        case "ArrowLeft":
+        case "ArrowDown":
           e.preventDefault();
           newVal = Math.max(min, newVal - step * stepMultiplier);
           break;
-        case 'Home':
+        case "Home":
           e.preventDefault();
           newVal = min;
           break;
-        case 'End':
+        case "End":
           e.preventDefault();
           newVal = max;
           break;
@@ -195,7 +221,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
           return;
       }
 
-      if (type === 'range') {
+      if (type === "range") {
         const [minVal, maxVal] = currentValues;
         if (index === 0) {
           newVal = Math.min(newVal, maxVal - step);
@@ -216,7 +242,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
       const percentage = ((e.clientX - rect.left) / rect.width) * 100;
       const newValue = getValueFromPercentage(percentage, min, max, step);
 
-      if (type === 'range') {
+      if (type === "range") {
         const [minVal, maxVal] = values as [number, number];
         const distToMin = Math.abs(newValue - minVal);
         const distToMax = Math.abs(newValue - maxVal);
@@ -239,16 +265,20 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
     return (
       <div
         ref={ref}
-        className={cn('flex flex-col gap-1.5', fullWidth && 'w-full', className)}
+        className={cn(
+          "flex flex-col gap-1.5",
+          fullWidth && "w-full",
+          className,
+        )}
         {...props}
       >
         {label && (
           <label
             htmlFor={sliderId}
             className={cn(
-              'font-medium text-quanteon-text-primary',
+              "font-medium text-quanteon-text-primary",
               labelSizeStyles[size],
-              disabled && 'opacity-50',
+              disabled && "opacity-50",
             )}
           >
             {label}
@@ -264,66 +294,70 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
           <div
             ref={trackRef}
             className={cn(
-              'relative rounded-full bg-quanteon-border',
+              "relative rounded-full bg-quanteon-border/30",
               trackSizeStyles[size],
-              'cursor-pointer',
+              "cursor-pointer",
             )}
             onClick={handleTrackClick}
             role="slider"
             aria-label={label}
             aria-valuemin={min}
             aria-valuemax={max}
-            aria-valuenow={type === 'range' ? undefined : (values as number)}
+            aria-valuenow={type === "range" ? undefined : (values as number)}
             aria-orientation="horizontal"
             tabIndex={disabled ? -1 : 0}
             onKeyDown={(e) => handleKeyDown(e, 0)}
           >
-            {type === 'range' && (
+            {type === "range" && (
               <motion.div
-                className={cn('absolute top-0 rounded-full bg-quanteon-primary', trackSizeStyles[size])}
+                className={cn(
+                  "absolute top-0 rounded-full bg-quanteon-primary",
+                  trackSizeStyles[size],
+                )}
                 style={{
-                  height: '100%',
+                  height: "100%",
                   left: `${getPercentage((values as [number, number])[0], min, max)}%`,
                   width: `${getPercentage((values as [number, number])[1], min, max) - getPercentage((values as [number, number])[0], min, max)}%`,
                 }}
               />
             )}
-            {type !== 'range' && (
+            {type !== "range" && (
               <motion.div
                 className="absolute top-0 rounded-full bg-quanteon-primary"
                 style={{
-                  height: '100%',
+                  height: "100%",
                   width: `${getPercentage(values as number, min, max)}%`,
                 }}
               />
             )}
 
-            {marks.length > 0 &&
-              marks.map((mark) => (
-                <div
-                  key={mark.value}
-                  className="absolute top-full mt-1 flex flex-col items-center"
-                  style={{ left: `${getPercentage(mark.value, min, max)}%`, transform: 'translateX(-50%)' }}
-                >
+            {/* Track marks */}
+            {marks.length > 0 && (
+              <>
+                {marks.map((mark) => (
                   <div
-                    className={cn(
-                      'rounded-full bg-quanteon-border',
-                      size === 'sm' && 'w-1 h-1',
-                      size === 'md' && 'w-1.5 h-1.5',
-                      size === 'lg' && 'w-2 h-2',
-                    )}
-                  />
-                  {mark.label && (
-                    <span className="mt-1 text-xs text-quanteon-text-secondary whitespace-nowrap">
-                      {mark.label}
-                    </span>
-                  )}
-                </div>
-              ))}
+                    key={mark.value}
+                    className="absolute top-1/2 -translate-y-1/2"
+                    style={{ left: `${getPercentage(mark.value, min, max)}%` }}
+                  >
+                    <div
+                      className={cn(
+                        "rounded-full bg-quanteon-border/50",
+                        size === "sm" && "w-1 h-1",
+                        size === "md" && "w-1.5 h-1.5",
+                        size === "lg" && "w-2 h-2",
+                      )}
+                    />
+                  </div>
+                ))}
+              </>
+            )}
 
-            {(type === 'continuous' || type === 'discrete') && (
+            {(type === "continuous" || type === "discrete") && (
               <Thumb
-                ref={(el) => { thumbRefs.current[0] = el; }}
+                ref={(el) => {
+                  thumbRefs.current[0] = el;
+                }}
                 type={type}
                 index={0}
                 value={values as number}
@@ -332,20 +366,22 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
                 step={step}
                 size={size}
                 disabled={disabled}
-                isDragging={isDragging === 'single'}
+                isDragging={isDragging === "single"}
                 tooltipValue={tooltipValue}
                 showTooltip={showTooltip}
                 tooltipFormatter={tooltipFormatter}
-                onMouseDown={(e) => handleMouseDown(e, 'single')}
-                onTouchStart={(e) => handleTouchStart(e, 'single')}
+                onMouseDown={(e) => handleMouseDown(e, "single")}
+                onTouchStart={(e) => handleTouchStart(e, "single")}
                 onKeyDown={(e) => handleKeyDown(e, 0)}
               />
             )}
 
-            {type === 'range' && [
+            {type === "range" && [
               <Thumb
                 key="min"
-                ref={(el) => { thumbRefs.current[0] = el; }}
+                ref={(el) => {
+                  thumbRefs.current[0] = el;
+                }}
                 type={type}
                 index={0}
                 value={(values as [number, number])[0]}
@@ -354,17 +390,19 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
                 step={step}
                 size={size}
                 disabled={disabled}
-                isDragging={isDragging === 'min'}
+                isDragging={isDragging === "min"}
                 tooltipValue={tooltipValue}
                 showTooltip={showTooltip}
                 tooltipFormatter={tooltipFormatter}
-                onMouseDown={(e) => handleMouseDown(e, 'min')}
-                onTouchStart={(e) => handleTouchStart(e, 'min')}
+                onMouseDown={(e) => handleMouseDown(e, "min")}
+                onTouchStart={(e) => handleTouchStart(e, "min")}
                 onKeyDown={(e) => handleKeyDown(e, 0)}
               />,
               <Thumb
                 key="max"
-                ref={(el) => { thumbRefs.current[1] = el; }}
+                ref={(el) => {
+                  thumbRefs.current[1] = el;
+                }}
                 type={type}
                 index={1}
                 value={(values as [number, number])[1]}
@@ -373,12 +411,12 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
                 step={step}
                 size={size}
                 disabled={disabled}
-                isDragging={isDragging === 'max'}
+                isDragging={isDragging === "max"}
                 tooltipValue={tooltipValue}
                 showTooltip={showTooltip}
                 tooltipFormatter={tooltipFormatter}
-                onMouseDown={(e) => handleMouseDown(e, 'max')}
-                onTouchStart={(e) => handleTouchStart(e, 'max')}
+                onMouseDown={(e) => handleMouseDown(e, "max")}
+                onTouchStart={(e) => handleTouchStart(e, "max")}
                 onKeyDown={(e) => handleKeyDown(e, 1)}
               />,
             ]}
@@ -389,7 +427,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
           <p
             id={errorId}
             className={cn(
-              'text-quanteon-error flex items-center gap-1',
+              "text-quanteon-error flex items-center gap-1",
               labelSizeStyles[size],
             )}
             role="alert"
@@ -408,7 +446,10 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
         {helperText && !error && (
           <p
             id={helperId}
-            className={cn('text-quanteon-text-secondary', labelSizeStyles[size])}
+            className={cn(
+              "text-quanteon-text-secondary",
+              labelSizeStyles[size],
+            )}
           >
             {helperText}
           </p>
@@ -424,7 +465,7 @@ interface ThumbProps {
   min: number;
   max: number;
   step: number;
-  size: 'sm' | 'md' | 'lg';
+  size: "sm" | "md" | "lg";
   disabled: boolean;
   isDragging: boolean;
   tooltipValue: number | null;
@@ -459,7 +500,9 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
   ) => {
     const percentage = getPercentage(value, min, max);
     const displayValue = tooltipValue !== null ? tooltipValue : value;
-    const formattedValue = tooltipFormatter ? tooltipFormatter(displayValue) : String(displayValue);
+    const formattedValue = tooltipFormatter
+      ? tooltipFormatter(displayValue)
+      : String(displayValue);
 
     return (
       <>
@@ -472,7 +515,7 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
               className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 rounded bg-quanteon-bg-elevated border border-quanteon-border shadow-lg text-xs font-mono text-quanteon-text-primary whitespace-nowrap z-10"
               style={{
                 left: `${percentage}%`,
-                transform: 'translateX(-50%) translateY(-100%)',
+                transform: "translateX(-50%) translateY(-100%)",
               }}
             >
               {formattedValue}
@@ -490,26 +533,26 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
           aria-valuemax={max}
           aria-valuenow={value}
           aria-orientation="horizontal"
-          aria-label={`Slider ${index === 0 ? 'minimum' : 'maximum'} value`}
+          aria-label={`Slider ${index === 0 ? "minimum" : "maximum"} value`}
           disabled={disabled}
           onMouseDown={onMouseDown}
           onTouchStart={onTouchStart}
           onKeyDown={onKeyDown}
           className={cn(
-            'absolute top-1/2 -translate-y-1/2 rounded-full bg-white border-2 border-quanteon-primary',
-            'shadow-lg transition-all duration-200',
-            'focus:outline-none focus:ring-2 focus:ring-quanteon-primary/40 focus:ring-offset-2 focus:ring-offset-quanteon-bg',
-            'hover:scale-110 active:scale-110',
-            'disabled:opacity-50 disabled:cursor-not-allowed',
+            "absolute top-1/2 -translate-y-1/2 rounded-full bg-white border-2 border-quanteon-primary",
+            "shadow-[0_0_0_2px_rgb(255,255,255),_0_2px_8px_rgba(0,0,0,0.15)] transition-all duration-200",
+            "focus:outline-none focus:ring-2 focus:ring-quanteon-primary/40 focus:ring-offset-2 focus:ring-offset-quanteon-bg",
+            "hover:scale-125 active:scale-125",
+            "disabled:opacity-50 disabled:cursor-not-allowed",
             thumbSizeStyles[size],
-            isDragging && 'scale-110 z-10',
+            isDragging && "scale-125 z-10",
           )}
           style={{
             left: `${percentage}%`,
-            transform: `translateX(-50%) translateY(-50%)${isDragging ? ' scale(1.1)' : ''}`,
+            transform: `translateX(-50%) translateY(-50%)${isDragging ? " scale(1.1)" : ""}`,
           }}
         >
-          {type === 'discrete' && (
+          {type === "discrete" && (
             <div
               className="absolute inset-0 rounded-full bg-quanteon-primary/20"
               style={{
@@ -523,4 +566,4 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
   },
 );
 
-Slider.displayName = 'Slider';
+Slider.displayName = "Slider";
