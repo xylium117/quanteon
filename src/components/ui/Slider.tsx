@@ -4,6 +4,7 @@ import React, {
   useRef,
   useEffect,
   useMemo,
+  useCallback,
   type InputHTMLAttributes,
 } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -35,6 +36,9 @@ export interface SliderProps extends Omit<
   size?: "sm" | "md" | "lg";
   fullWidth?: boolean;
   disabled?: boolean;
+  required?: boolean;
+  id?: string;
+  className?: string;
 }
 
 const trackSizeStyles = {
@@ -56,6 +60,7 @@ const labelSizeStyles = {
 };
 
 function getPercentage(value: number, min: number, max: number): number {
+  if (max === min) return 0;
   return ((value - min) / (max - min)) * 100;
 }
 
@@ -67,10 +72,6 @@ function getValueFromPercentage(
 ): number {
   const rawValue = min + (percentage / 100) * (max - min);
   return Math.round(rawValue / step) * step;
-}
-
-function getClosestStep(value: number, min: number, step: number): number {
-  return Math.round((value - min) / step) * step + min;
 }
 
 export const Slider = forwardRef<HTMLDivElement, SliderProps>(
@@ -105,6 +106,15 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
     const trackRef = useRef<HTMLDivElement>(null);
     const thumbRefs = useRef<(HTMLButtonElement | null)[]>([null, null]);
 
+    // Use refs to avoid stale closures in drag handlers
+    const valuesRef = useRef({ current: 0, minVal: 0, maxVal: 0 });
+    const propsRef = useRef({ min, max, step, type });
+
+    // Update refs when props change
+    useEffect(() => {
+      propsRef.current = { min, max, step, type };
+    }, [min, max, step, type]);
+
     const values = useMemo(() => {
       if (type === "range") {
         return Array.isArray(value) ? value : [min, max];
@@ -112,155 +122,241 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
       return typeof value === "number" ? value : min;
     }, [value, type, min, max]);
 
-    const handleMouseDown = (
-      e: React.MouseEvent,
-      dragType: "single" | "min" | "max",
-    ) => {
-      if (disabled) return;
-      e.preventDefault();
-      setIsDragging(dragType);
-      document.addEventListener("mousemove", handleMouseMove);
-      document.addEventListener("mouseup", handleMouseUp);
-    };
+    // Sync valuesRef with current values
+    useEffect(() => {
+      if (type === "range") {
+        const [minVal, maxVal] = Array.isArray(values) ? values : [min, max];
+        valuesRef.current = { current: 0, minVal, maxVal };
+      } else {
+        valuesRef.current = {
+          current: typeof values === "number" ? values : min,
+          minVal: 0,
+          maxVal: 0,
+        };
+      }
+    }, [values, type, min, max]);
 
-    const handleTouchStart = (
-      e: React.TouchEvent,
-      dragType: "single" | "min" | "max",
-    ) => {
-      if (disabled) return;
-      e.preventDefault();
-      setIsDragging(dragType);
-      document.addEventListener("touchmove", handleTouchMove, {
-        passive: false,
-      });
-      document.addEventListener("touchend", handleTouchEnd);
-    };
+    const handleMouseDown = useCallback(
+      (e: React.MouseEvent, dragType: "single" | "min" | "max") => {
+        if (disabled) return;
+        e.preventDefault();
+        setIsDragging(dragType);
+        document.addEventListener("mousemove", handleMouseMove);
+        document.addEventListener("mouseup", handleMouseUp);
+      },
+      [disabled],
+    );
 
-    const handleMouseMove = (e: MouseEvent) => {
+    const handleTouchStart = useCallback(
+      (e: React.TouchEvent, dragType: "single" | "min" | "max") => {
+        if (disabled) return;
+        e.preventDefault();
+        setIsDragging(dragType);
+        document.addEventListener("touchmove", handleTouchMove, {
+          passive: false,
+        });
+        document.addEventListener("touchend", handleTouchEnd);
+      },
+      [disabled],
+    );
+
+    const handleMouseMove = useCallback((e: MouseEvent) => {
       updateValueFromClientX(e.clientX);
-    };
+    }, []);
 
-    const handleTouchMove = (e: TouchEvent) => {
+    const handleTouchMove = useCallback((e: TouchEvent) => {
       e.preventDefault();
       updateValueFromClientX(e.touches[0].clientX);
-    };
+    }, []);
 
-    const updateValueFromClientX = (clientX: number) => {
-      if (!trackRef.current) return;
+    const updateValueFromClientX = useCallback(
+      (clientX: number) => {
+        if (!trackRef.current) return;
 
-      const rect = trackRef.current.getBoundingClientRect();
-      let percentage = ((clientX - rect.left) / rect.width) * 100;
-      percentage = Math.max(0, Math.min(100, percentage));
+        const rect = trackRef.current.getBoundingClientRect();
+        let percentage = ((clientX - rect.left) / rect.width) * 100;
+        percentage = Math.max(0, Math.min(100, percentage));
 
-      let newValue: number | [number, number];
+        const {
+          min: propMin,
+          max: propMax,
+          step: propStep,
+          type: propType,
+        } = propsRef.current;
+        const { minVal, maxVal } = valuesRef.current;
 
-      if (type === "range") {
-        const [minVal, maxVal] = values as [number, number];
-        if (isDragging === "min") {
-          const val = getValueFromPercentage(percentage, min, max, step);
-          newValue = [Math.min(val, maxVal - step), maxVal];
+        let newValue: number | [number, number];
+
+        if (propType === "range") {
+          if (isDragging === "min") {
+            const val = getValueFromPercentage(
+              percentage,
+              propMin,
+              propMax,
+              propStep,
+            );
+            newValue = [Math.min(val, maxVal - propStep), maxVal];
+          } else {
+            const val = getValueFromPercentage(
+              percentage,
+              propMin,
+              propMax,
+              propStep,
+            );
+            newValue = [minVal, Math.max(val, minVal + propStep)];
+          }
         } else {
-          const val = getValueFromPercentage(percentage, min, max, step);
-          newValue = [minVal, Math.max(val, minVal + step)];
+          newValue = getValueFromPercentage(
+            percentage,
+            propMin,
+            propMax,
+            propStep,
+          );
         }
-      } else {
-        newValue = getValueFromPercentage(percentage, min, max, step);
-      }
 
-      onChange?.(newValue);
-      setTooltipValue(
-        type === "range"
-          ? isDragging === "min"
-            ? (newValue as [number, number])[0]
-            : (newValue as [number, number])[1]
-          : (newValue as number),
-      );
-    };
+        onChange?.(newValue);
 
-    const handleMouseUp = () => {
+        // Update valuesRef immediately for next drag event
+        if (propType === "range") {
+          valuesRef.current = {
+            current: 0,
+            minVal: Array.isArray(newValue) ? newValue[0] : minVal,
+            maxVal: Array.isArray(newValue) ? newValue[1] : maxVal,
+          };
+        } else {
+          valuesRef.current = {
+            current: newValue as number,
+            minVal: 0,
+            maxVal: 0,
+          };
+        }
+
+        setTooltipValue(
+          propType === "range"
+            ? isDragging === "min"
+              ? (newValue as [number, number])[0]
+              : (newValue as [number, number])[1]
+            : (newValue as number),
+        );
+      },
+      [isDragging, onChange],
+    );
+
+    const handleMouseUp = useCallback(() => {
       setIsDragging(null);
       setTooltipValue(null);
       document.removeEventListener("mousemove", handleMouseMove);
       document.removeEventListener("mouseup", handleMouseUp);
-    };
+    }, [handleMouseMove]);
 
-    const handleTouchEnd = () => {
+    const handleTouchEnd = useCallback(() => {
       setIsDragging(null);
       setTooltipValue(null);
       document.removeEventListener("touchmove", handleTouchMove);
       document.removeEventListener("touchend", handleTouchEnd);
-    };
+    }, [handleTouchMove]);
 
-    const handleKeyDown = (e: React.KeyboardEvent, index: 0 | 1) => {
-      const currentValues =
-        type === "range" ? (values as [number, number]) : [values as number];
-      let newVal = currentValues[index];
+    const handleKeyDown = useCallback(
+      (e: React.KeyboardEvent, index: 0 | 1) => {
+        const {
+          min: propMin,
+          max: propMax,
+          step: propStep,
+          type: propType,
+        } = propsRef.current;
+        const currentValues =
+          propType === "range"
+            ? [valuesRef.current.minVal, valuesRef.current.maxVal]
+            : [valuesRef.current.current];
+        let newVal = currentValues[index];
 
-      const stepMultiplier = e.shiftKey ? 10 : 1;
+        const stepMultiplier = e.shiftKey ? 10 : 1;
 
-      switch (e.key) {
-        case "ArrowRight":
-        case "ArrowUp":
-          e.preventDefault();
-          newVal = Math.min(max, newVal + step * stepMultiplier);
-          break;
-        case "ArrowLeft":
-        case "ArrowDown":
-          e.preventDefault();
-          newVal = Math.max(min, newVal - step * stepMultiplier);
-          break;
-        case "Home":
-          e.preventDefault();
-          newVal = min;
-          break;
-        case "End":
-          e.preventDefault();
-          newVal = max;
-          break;
-        default:
-          return;
-      }
-
-      if (type === "range") {
-        const [minVal, maxVal] = currentValues;
-        if (index === 0) {
-          newVal = Math.min(newVal, maxVal - step);
-          onChange?.([newVal, maxVal]);
-        } else {
-          newVal = Math.max(newVal, minVal + step);
-          onChange?.([minVal, newVal]);
+        switch (e.key) {
+          case "ArrowRight":
+          case "ArrowUp":
+            e.preventDefault();
+            newVal = Math.min(propMax, newVal + propStep * stepMultiplier);
+            break;
+          case "ArrowLeft":
+          case "ArrowDown":
+            e.preventDefault();
+            newVal = Math.max(propMin, newVal - propStep * stepMultiplier);
+            break;
+          case "Home":
+            e.preventDefault();
+            newVal = propMin;
+            break;
+          case "End":
+            e.preventDefault();
+            newVal = propMax;
+            break;
+          default:
+            return;
         }
-      } else {
-        onChange?.(newVal);
-      }
-    };
 
-    const handleTrackClick = (e: React.MouseEvent) => {
-      if (disabled || e.currentTarget === e.target) return;
-
-      const rect = e.currentTarget.getBoundingClientRect();
-      const percentage = ((e.clientX - rect.left) / rect.width) * 100;
-      const newValue = getValueFromPercentage(percentage, min, max, step);
-
-      if (type === "range") {
-        const [minVal, maxVal] = values as [number, number];
-        const distToMin = Math.abs(newValue - minVal);
-        const distToMax = Math.abs(newValue - maxVal);
-
-        if (distToMin < distToMax) {
-          onChange?.([Math.min(newValue, maxVal - step), maxVal]);
+        if (propType === "range") {
+          const [minVal, maxVal] = currentValues;
+          if (index === 0) {
+            newVal = Math.min(newVal, maxVal - propStep);
+            onChange?.([newVal, maxVal]);
+          } else {
+            newVal = Math.max(newVal, minVal + propStep);
+            onChange?.([minVal, newVal]);
+          }
         } else {
-          onChange?.([minVal, Math.max(newValue, minVal + step)]);
+          onChange?.(newVal);
         }
-      } else {
-        onChange?.(newValue);
-      }
-    };
+      },
+      [onChange],
+    );
+
+    const handleTrackClick = useCallback(
+      (e: React.MouseEvent) => {
+        if (disabled || e.currentTarget === e.target) return;
+
+        const rect = e.currentTarget.getBoundingClientRect();
+        const percentage = ((e.clientX - rect.left) / rect.width) * 100;
+        const {
+          min: propMin,
+          max: propMax,
+          step: propStep,
+          type: propType,
+        } = propsRef.current;
+        const newValue = getValueFromPercentage(
+          percentage,
+          propMin,
+          propMax,
+          propStep,
+        );
+
+        if (propType === "range") {
+          const [minVal, maxVal] = [
+            valuesRef.current.minVal,
+            valuesRef.current.maxVal,
+          ];
+          const distToMin = Math.abs(newValue - minVal);
+          const distToMax = Math.abs(newValue - maxVal);
+
+          if (distToMin < distToMax) {
+            onChange?.([Math.min(newValue, maxVal - propStep), maxVal]);
+          } else {
+            onChange?.([minVal, Math.max(newValue, minVal + propStep)]);
+          }
+        } else {
+          onChange?.(newValue);
+        }
+      },
+      [disabled, onChange],
+    );
 
     const generatedId = React.useId();
     const sliderId = id || `slider-${generatedId}`;
     const errorId = error ? `${sliderId}-error` : undefined;
     const helperId = helperText && !error ? `${sliderId}-helper` : undefined;
+
+    // Get thumb width for centering calculation
+    const thumbWidth = size === "sm" ? 16 : size === "md" ? 20 : 24;
 
     return (
       <div
@@ -373,6 +469,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
                 onMouseDown={(e) => handleMouseDown(e, "single")}
                 onTouchStart={(e) => handleTouchStart(e, "single")}
                 onKeyDown={(e) => handleKeyDown(e, 0)}
+                thumbWidth={thumbWidth}
               />
             )}
 
@@ -397,6 +494,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
                 onMouseDown={(e) => handleMouseDown(e, "min")}
                 onTouchStart={(e) => handleTouchStart(e, "min")}
                 onKeyDown={(e) => handleKeyDown(e, 0)}
+                thumbWidth={thumbWidth}
               />,
               <Thumb
                 key="max"
@@ -418,6 +516,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
                 onMouseDown={(e) => handleMouseDown(e, "max")}
                 onTouchStart={(e) => handleTouchStart(e, "max")}
                 onKeyDown={(e) => handleKeyDown(e, 1)}
+                thumbWidth={thumbWidth}
               />,
             ]}
           </div>
@@ -475,6 +574,7 @@ interface ThumbProps {
   type?: SliderType;
   onTouchStart: (e: React.TouchEvent) => void;
   onKeyDown: (e: React.KeyboardEvent) => void;
+  thumbWidth: number;
 }
 
 const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
@@ -495,6 +595,7 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
       onMouseDown,
       onTouchStart,
       onKeyDown,
+      thumbWidth,
     },
     ref,
   ) => {
@@ -503,6 +604,9 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
     const formattedValue = tooltipFormatter
       ? tooltipFormatter(displayValue)
       : String(displayValue);
+
+    // Center the thumb on the track: left = percentage% - thumbWidth/2
+    const leftStyle = `calc(${percentage}% - ${thumbWidth / 2}px)`;
 
     return (
       <>
@@ -548,8 +652,8 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
             isDragging && "scale-125 z-10",
           )}
           style={{
-            left: `${percentage}%`,
-            transform: `translateX(-50%) translateY(-50%)${isDragging ? " scale(1.1)" : ""}`,
+            left: leftStyle,
+            transform: `translateY(-50%)${isDragging ? " scale(1.1)" : ""}`,
           }}
         >
           {type === "discrete" && (
@@ -567,3 +671,5 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
 );
 
 Slider.displayName = "Slider";
+
+export default Slider;

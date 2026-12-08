@@ -478,23 +478,26 @@ export const SimulationStudioPage: React.FC = () => {
                   <span className="font-mono text-quanteon-secondary text-[11px] w-12 truncate">
                     {p.symbol}
                   </span>
-                  <input
-                    type="number"
+                  <NumberInput
                     value={p.value}
-                    onChange={(e) =>
+                    onChange={(v) =>
+                      v !== null &&
                       updateModel((m) => ({
                         ...m,
                         parameters: m.parameters.map((param) =>
-                          param.id === p.id
-                            ? {
-                                ...param,
-                                value: parseFloat(e.target.value) || 0,
-                              }
-                            : param,
+                          param.id === p.id ? { ...param, value: v } : param,
                         ),
                       }))
                     }
-                    className="w-20 rounded bg-quanteon-bg px-2 py-1 text-xs font-mono text-right text-quanteon-text-primary border border-quanteon-border"
+                    step={0.1}
+                    min={-1e6}
+                    max={1e6}
+                    precision={2}
+                    size="sm"
+                    variant="compact"
+                    showControls
+                    controlPosition="inline"
+                    className="w-24"
                   />
                   <span className="text-[11px] text-quanteon-text-secondary truncate flex-1">
                     {p.name}
