@@ -129,3 +129,16 @@ export {
   type IconWeight,
   type IconButtonProps,
 } from "./Icon";
+export {
+  LaTeX,
+  LaTeXBlock,
+  LaTeXInline,
+  type LaTeXProps,
+  type LaTeXDisplayMode,
+} from "./LaTeX";
+export {
+  NumberInput,
+  type NumberInputProps,
+  type NumberInputSize,
+  type NumberInputVariant,
+} from "./NumberInput";

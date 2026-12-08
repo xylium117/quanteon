@@ -99,7 +99,8 @@ export const OverviewPage: React.FC = () => {
       variables: exp.model.variables.map((v) => v.symbol),
       iterations:
         exp.results?.iterationsCompleted ||
-        (exp.model as { settings?: { iterations?: number } }).settings?.iterations ||
+        (exp.model as { settings?: { iterations?: number } }).settings
+          ?.iterations ||
         10000,
       primaryOutput: exp.model.outputVariables[0]?.name || "Output",
       mean: exp.results?.outputs[0]?.statistics?.mean ?? null,
@@ -140,7 +141,9 @@ export const OverviewPage: React.FC = () => {
         description: `${model.variables.length} variables configured`,
         status: "pending" as const,
         metadata: {
-          iterations: (model as { settings?: { iterations?: number } }).settings?.iterations || 10000,
+          iterations:
+            (model as { settings?: { iterations?: number } }).settings
+              ?.iterations || 10000,
         },
         onClick: () => setActiveView("studio"),
       });
@@ -299,7 +302,7 @@ export const OverviewPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <QuickActionCard
               icon={Zap}
               title="Run Simulation"
@@ -309,6 +312,7 @@ export const OverviewPage: React.FC = () => {
               badge="Hot"
               onClick={runSimulation}
               disabled={!model.variables.length}
+              className="h-full"
             />
             <QuickActionCard
               icon={Search}
@@ -317,6 +321,7 @@ export const OverviewPage: React.FC = () => {
               color="secondary"
               size="sm"
               onClick={() => setActiveView("history")}
+              className="h-full"
             />
             <QuickActionCard
               icon={Layers3}
@@ -325,6 +330,7 @@ export const OverviewPage: React.FC = () => {
               color="highlight"
               size="sm"
               onClick={() => setActiveView("lab")}
+              className="h-full"
             />
             <QuickActionCard
               icon={Database}
@@ -333,6 +339,7 @@ export const OverviewPage: React.FC = () => {
               color="warning"
               size="sm"
               onClick={() => setActiveView("history")}
+              className="h-full"
             />
           </div>
         </div>

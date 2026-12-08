@@ -68,7 +68,7 @@ export const QuickActionCard: React.FC<QuickActionCardProps> = ({
       onClick={onClick}
       disabled={disabled || loading}
       className={cn(
-        "relative flex flex-col items-start",
+        "relative flex flex-col w-full h-full",
         "rounded-xl border bg-quanteon-bg-elevated/50",
         "transition-all duration-200",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-quanteon-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-quanteon-bg",

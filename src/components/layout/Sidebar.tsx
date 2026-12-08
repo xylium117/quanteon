@@ -1,5 +1,11 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import {
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  useLayoutEffect,
+} from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Home,
   FlaskConical,
@@ -27,10 +33,10 @@ import {
   Database,
   Zap,
   HelpCircle,
-} from 'lucide-react';
-import { clsx } from 'clsx';
-import { NavItem } from '../navigation/NavItem';
-import { ViewMode } from '../../types';
+} from "lucide-react";
+import { clsx } from "clsx";
+import { NavItem } from "../navigation/NavItem";
+import { ViewMode } from "../../types";
 
 interface NavItemConfig {
   id: ViewMode;
@@ -41,18 +47,58 @@ interface NavItemConfig {
 }
 
 const NAV_ITEMS: NavItemConfig[] = [
-  { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="w-5 h-5" />, shortcut: '1' },
-  { id: 'studio', label: 'Studio', icon: <FlaskConical className="w-5 h-5" />, shortcut: '2' },
-  { id: 'distributions', label: 'Distributions', icon: <BarChart3 className="w-5 h-5" />, shortcut: '3' },
-  { id: 'lab', label: 'Lab', icon: <Layers className="w-5 h-5" />, shortcut: '4' },
-  { id: 'risk', label: 'Risk', icon: <Activity className="w-5 h-5" />, shortcut: '5' },
-  { id: 'sensitivity', label: 'Sensitivity', icon: <GitCompare className="w-5 h-5" />, shortcut: '6' },
-  { id: 'history', label: 'History', icon: <History className="w-5 h-5" />, shortcut: '7' },
-  { id: 'docs', label: 'Docs', icon: <BookOpen className="w-5 h-5" />, shortcut: '8' },
+  {
+    id: "overview",
+    label: "Overview",
+    icon: <LayoutDashboard className="w-5 h-5" />,
+    shortcut: "1",
+  },
+  {
+    id: "studio",
+    label: "Studio",
+    icon: <FlaskConical className="w-5 h-5" />,
+    shortcut: "2",
+  },
+  {
+    id: "distributions",
+    label: "Distributions",
+    icon: <BarChart3 className="w-5 h-5" />,
+    shortcut: "3",
+  },
+  {
+    id: "lab",
+    label: "Lab",
+    icon: <Layers className="w-5 h-5" />,
+    shortcut: "4",
+  },
+  {
+    id: "risk",
+    label: "Risk",
+    icon: <Activity className="w-5 h-5" />,
+    shortcut: "5",
+  },
+  {
+    id: "sensitivity",
+    label: "Sensitivity",
+    icon: <GitCompare className="w-5 h-5" />,
+    shortcut: "6",
+  },
+  {
+    id: "history",
+    label: "History",
+    icon: <History className="w-5 h-5" />,
+    shortcut: "7",
+  },
+  {
+    id: "docs",
+    label: "Docs",
+    icon: <BookOpen className="w-5 h-5" />,
+    shortcut: "8",
+  },
 ];
 
 const BOTTOM_ITEMS: NavItemConfig[] = [
-  { id: 'settings', label: 'Settings', icon: <Settings className="w-5 h-5" /> },
+  { id: "settings", label: "Settings", icon: <Settings className="w-5 h-5" /> },
 ];
 
 interface SidebarProps {
@@ -70,23 +116,45 @@ interface SidebarProps {
   experimentName?: string;
   /** ClassName */
   className?: string;
+  /** Auto-collapse on mobile breakpoint */
+  autoCollapseMobile?: boolean;
+  /** Breakpoint for auto-collapse (px) */
+  mobileBreakpoint?: number;
 }
 
-const STORAGE_KEY = 'quanteon-sidebar';
+const STORAGE_KEY = "quanteon-sidebar";
+const DEFAULT_MOBILE_BREAKPOINT = 1024; // lg breakpoint
 
 export function Sidebar({
   activeView,
   onViewChange,
   collapsed = false,
   onCollapseChange,
-  workspaceName = 'Default Workspace',
-  experimentName = 'Untitled Experiment',
+  workspaceName = "Default Workspace",
+  experimentName = "Untitled Experiment",
   className,
+  autoCollapseMobile = true,
+  mobileBreakpoint = DEFAULT_MOBILE_BREAKPOINT,
 }: SidebarProps) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
+  const [isMobile, setIsMobile] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
+
+  // Responsive breakpoint detection
+  useLayoutEffect(() => {
+    const checkMobile = () => {
+      const mobile = window.innerWidth < mobileBreakpoint;
+      setIsMobile(mobile);
+      if (mobile && autoCollapseMobile && !collapsed) {
+        onCollapseChange?.(true);
+      }
+    };
+    checkMobile();
+    window.addEventListener("resize", checkMobile);
+    return () => window.removeEventListener("resize", checkMobile);
+  }, [autoCollapseMobile, collapsed, mobileBreakpoint, onCollapseChange]);
 
   // Load persisted state
   useEffect(() => {
@@ -95,31 +163,35 @@ export function Sidebar({
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        if (parsed.collapsed !== undefined) {
+        if (parsed.collapsed !== undefined && !isMobile) {
           onCollapseChange?.(parsed.collapsed);
         }
       } catch {
         // Ignore parse errors
       }
     }
-  }, [onCollapseChange]);
+  }, [onCollapseChange, isMobile]);
 
-  // Save collapse state
+  // Save collapse state (only on desktop)
   useEffect(() => {
-    if (!mounted) return;
+    if (!mounted || isMobile) return;
     localStorage.setItem(STORAGE_KEY, JSON.stringify({ collapsed }));
-  }, [collapsed, mounted]);
+  }, [collapsed, mounted, isMobile]);
 
   // Handle keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       // Cmd/Ctrl + B to toggle sidebar
-      if ((e.metaKey || e.ctrlKey) && e.key === 'b') {
+      if ((e.metaKey || e.ctrlKey) && e.key === "b") {
         e.preventDefault();
         onCollapseChange?.(!collapsed);
       }
       // Number keys 1-8 for navigation
-      if (e.key >= '1' && e.key <= '8' && !(e.metaKey || e.ctrlKey || e.altKey)) {
+      if (
+        e.key >= "1" &&
+        e.key <= "8" &&
+        !(e.metaKey || e.ctrlKey || e.altKey)
+      ) {
         const index = parseInt(e.key, 10) - 1;
         if (index < NAV_ITEMS.length) {
           e.preventDefault();
@@ -127,8 +199,8 @@ export function Sidebar({
         }
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [collapsed, onCollapseChange, onViewChange]);
 
   // Close mobile sidebar on route change
@@ -139,7 +211,7 @@ export function Sidebar({
         setIsMobileOpen(false);
       }
     },
-    [onViewChange]
+    [onViewChange],
   );
 
   const toggleCollapse = useCallback(() => {
@@ -151,9 +223,9 @@ export function Sidebar({
       <div
         ref={sidebarRef}
         className={clsx(
-          'fixed left-0 top-0 z-40 h-full bg-quanteon-bg-elevated border-r border-quanteon-border transition-all duration-300 ease-in-out',
-          collapsed ? 'w-[64px]' : 'w-[280px]',
-          className
+          "fixed left-0 top-0 z-40 h-full bg-quanteon-bg-elevated border-r border-quanteon-border transition-all duration-300 ease-in-out",
+          collapsed ? "w-[64px]" : "w-[280px]",
+          className,
         )}
         aria-label="Sidebar navigation"
       >
@@ -187,11 +259,11 @@ export function Sidebar({
         animate={{
           width: collapsed ? 64 : 280,
         }}
-        transition={{ duration: 0.3, ease: 'easeInOut' }}
+        transition={{ duration: 0.3, ease: "easeInOut" }}
         className={clsx(
-          'fixed left-0 top-0 z-40 h-full bg-quanteon-bg-elevated border-r border-quanteon-border flex flex-col overflow-hidden',
-          'lg:relative lg:z-auto',
-          className
+          "fixed left-0 top-0 z-40 h-full bg-quanteon-bg-elevated border-r border-quanteon-border flex flex-col overflow-hidden",
+          "lg:relative lg:z-auto",
+          className,
         )}
         role="navigation"
         aria-label="Main navigation"
@@ -203,14 +275,16 @@ export function Sidebar({
             {!collapsed && (
               <motion.div
                 initial={{ opacity: 0, width: 0 }}
-                animate={{ opacity: 1, width: 'auto' }}
+                animate={{ opacity: 1, width: "auto" }}
                 exit={{ opacity: 0, width: 0 }}
                 transition={{ duration: 0.2 }}
                 className="flex-1 min-w-0"
               >
                 <div className="flex items-center gap-2">
                   <FolderGit2 className="w-5 h-5 text-quanteon-primary" />
-                  <span className="font-medium text-quanteon-text-primary truncate">{workspaceName}</span>
+                  <span className="font-medium text-quanteon-text-primary truncate">
+                    {workspaceName}
+                  </span>
                 </div>
                 <div className="flex items-center gap-1 mt-1 text-xs text-quanteon-text-secondary">
                   <GitBranch className="w-3 h-3" />
@@ -223,11 +297,11 @@ export function Sidebar({
               whileTap={{ scale: 0.95 }}
               onClick={toggleCollapse}
               className={clsx(
-                'p-2 rounded-lg bg-quanteon-bg-secondary border border-quanteon-border',
-                'text-quanteon-text-secondary hover:text-quanteon-text-primary',
-                'transition-colors flex-shrink-0'
+                "p-2 rounded-lg bg-quanteon-bg-secondary border border-quanteon-border",
+                "text-quanteon-text-secondary hover:text-quanteon-text-primary",
+                "transition-colors flex-shrink-0",
               )}
-              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
               aria-expanded={!collapsed}
             >
               {collapsed ? (
@@ -240,7 +314,10 @@ export function Sidebar({
         </div>
 
         {/* Navigation Items */}
-        <nav className="flex-1 overflow-y-auto p-3 space-y-1" aria-label="Main navigation">
+        <nav
+          className="flex-1 overflow-y-auto p-3 space-y-1"
+          aria-label="Main navigation"
+        >
           {NAV_ITEMS.map((item) => (
             <NavItem
               key={item.id}
@@ -257,13 +334,16 @@ export function Sidebar({
           ))}
 
           {/* Divider */}
-          <div className="my-3 border-t border-quanteon-border" role="separator" />
+          <div
+            className="my-3 border-t border-quanteon-border"
+            role="separator"
+          />
 
           {/* Workspace Actions */}
           {!collapsed && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
+              animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.2 }}
             >
@@ -273,9 +353,9 @@ export function Sidebar({
               <div className="space-y-1">
                 <button
                   className={clsx(
-                    'w-full flex items-center gap-3 px-3 py-2 rounded-lg',
-                    'text-quanteon-text-secondary hover:text-quanteon-text-primary',
-                    'hover:bg-quanteon-bg-secondary transition-colors'
+                    "w-full flex items-center gap-3 px-3 py-2 rounded-lg",
+                    "text-quanteon-text-secondary hover:text-quanteon-text-primary",
+                    "hover:bg-quanteon-bg-secondary transition-colors",
                   )}
                 >
                   <Plus className="w-5 h-5" />
@@ -283,9 +363,9 @@ export function Sidebar({
                 </button>
                 <button
                   className={clsx(
-                    'w-full flex items-center gap-3 px-3 py-2 rounded-lg',
-                    'text-quanteon-text-secondary hover:text-quanteon-text-primary',
-                    'hover:bg-quanteon-bg-secondary transition-colors'
+                    "w-full flex items-center gap-3 px-3 py-2 rounded-lg",
+                    "text-quanteon-text-secondary hover:text-quanteon-text-primary",
+                    "hover:bg-quanteon-bg-secondary transition-colors",
                   )}
                 >
                   <Search className="w-5 h-5" />
@@ -293,9 +373,9 @@ export function Sidebar({
                 </button>
                 <button
                   className={clsx(
-                    'w-full flex items-center gap-3 px-3 py-2 rounded-lg',
-                    'text-quanteon-text-secondary hover:text-quanteon-text-primary',
-                    'hover:bg-quanteon-bg-secondary transition-colors'
+                    "w-full flex items-center gap-3 px-3 py-2 rounded-lg",
+                    "text-quanteon-text-secondary hover:text-quanteon-text-primary",
+                    "hover:bg-quanteon-bg-secondary transition-colors",
                   )}
                 >
                   <Database className="w-5 h-5" />
@@ -325,7 +405,7 @@ export function Sidebar({
           {!collapsed && (
             <motion.div
               initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
+              animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ duration: 0.2, delay: 0.1 }}
             >
@@ -335,23 +415,47 @@ export function Sidebar({
                     <User className="w-4 h-4 text-quanteon-primary" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-quanteon-text-primary truncate">User Name</p>
-                    <p className="text-xs text-quanteon-text-secondary truncate">user@example.com</p>
+                    <p className="text-sm font-medium text-quanteon-text-primary truncate">
+                      User Name
+                    </p>
+                    <p className="text-xs text-quanteon-text-secondary truncate">
+                      user@example.com
+                    </p>
                   </div>
                 </div>
                 <div className="px-2 space-y-1">
-                  <button className={clsx('w-full flex items-center gap-3 px-3 py-2 rounded-lg', 'text-quanteon-text-secondary hover:text-quanteon-text-primary', 'hover:bg-quanteon-bg-secondary transition-colors')}>
+                  <button
+                    className={clsx(
+                      "w-full flex items-center gap-3 px-3 py-2 rounded-lg",
+                      "text-quanteon-text-secondary hover:text-quanteon-text-primary",
+                      "hover:bg-quanteon-bg-secondary transition-colors",
+                    )}
+                  >
                     <Settings className="w-5 h-5" />
                     <span>Settings</span>
                   </button>
-                  <button className={clsx('w-full flex items-center gap-3 px-3 py-2 rounded-lg', 'text-quanteon-text-secondary hover:text-quanteon-text-primary', 'hover:bg-quanteon-bg-secondary transition-colors')}>
+                  <button
+                    className={clsx(
+                      "w-full flex items-center gap-3 px-3 py-2 rounded-lg",
+                      "text-quanteon-text-secondary hover:text-quanteon-text-primary",
+                      "hover:bg-quanteon-bg-secondary transition-colors",
+                    )}
+                  >
                     <HelpCircle className="w-5 h-5" />
                     <span>Help & Docs</span>
                   </button>
-                  <button className={clsx('w-full flex items-center gap-3 px-3 py-2 rounded-lg', 'text-quanteon-error hover:text-quanteon-error', 'hover:bg-quanteon-error/10 transition-colors')}>
+                  <button
+                    className={clsx(
+                      "w-full flex items-center gap-3 px-3 py-2 rounded-lg",
+                      "text-quanteon-error hover:text-quanteon-error",
+                      "hover:bg-quanteon-error/10 transition-colors",
+                    )}
+                  >
                     <Zap className="w-5 h-5" />
                     <span>Shortcuts</span>
-                    <kbd className="ml-auto text-xs px-1.5 py-0.5 bg-quanteon-bg-secondary rounded">?</kbd>
+                    <kbd className="ml-auto text-xs px-1.5 py-0.5 bg-quanteon-bg-secondary rounded">
+                      ?
+                    </kbd>
                   </button>
                 </div>
               </div>
