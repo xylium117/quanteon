@@ -119,6 +119,8 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
     >(null);
     const trackRef = useRef<HTMLDivElement>(null);
     const thumbRefs = useRef<(HTMLButtonElement | null)[]>([null, null]);
+    // Live percentage during drag for instant thumb positioning (bypasses React state)
+    const dragPercentageRef = useRef<number | null>(null);
 
     // Current values from props (for render when not dragging)
     const propValues = useMemo((): number | [number, number] => {
@@ -191,6 +193,8 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
       }
 
       setDragValue(newDragValue);
+      // Update live percentage ref for instant thumb positioning (no React render wait)
+      dragPercentageRef.current = percentage;
       // Fire onDragChange callback for live updates during drag
       dragStateRef.current.onDragChange?.(newDragValue);
     }, []);
@@ -217,6 +221,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
       }
       setIsDragging(null);
       setDragValue(null);
+      dragPercentageRef.current = null;
       document.removeEventListener("mousemove", handleMouseMove);
       document.removeEventListener("mouseup", handleMouseUp);
     }, [onChange, handleMouseMove]);
@@ -228,6 +233,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
       }
       setIsDragging(null);
       setDragValue(null);
+      dragPercentageRef.current = null;
       document.removeEventListener("touchmove", handleTouchMove);
       document.removeEventListener("touchend", handleTouchEnd);
     }, [onChange, handleTouchMove]);
@@ -472,6 +478,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
                     ? getDisplayValue(dragValue as [number, number], 0)
                     : null
                 }
+                dragPercentageRef={dragPercentageRef}
               />
             )}
 
@@ -501,6 +508,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
                     ? getDisplayValue(dragValue as [number, number], 0)
                     : null
                 }
+                dragPercentageRef={dragPercentageRef}
               />,
               <Thumb
                 key="max"
@@ -527,6 +535,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
                     ? getDisplayValue(dragValue as [number, number], 1)
                     : null
                 }
+                dragPercentageRef={dragPercentageRef}
               />,
             ]}
           </div>
@@ -585,6 +594,7 @@ interface ThumbProps {
   onKeyDown: (e: React.KeyboardEvent) => void;
   thumbWidth: number;
   dragValue: number | null;
+  dragPercentageRef: React.RefObject<number | null>;
 }
 
 const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
