@@ -171,20 +171,23 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
         dragStateRef.current;
       const newVal = getValueFromPercentage(percentage, min, max, step);
 
+      // Extra safety: clamp newVal to min/max
+      const safeVal = Math.max(min, Math.min(max, newVal));
+
       let newDragValue: number | [number, number];
       if (type === "range") {
         const [curMin, curMax] = Array.isArray(currentValues)
           ? currentValues
           : [min, max];
         if (isDragging === "min") {
-          const clamped = Math.min(newVal, curMax - step);
+          const clamped = Math.min(safeVal, curMax - step);
           newDragValue = [clamped, curMax];
         } else {
-          const clamped = Math.max(newVal, curMin + step);
+          const clamped = Math.max(safeVal, curMin + step);
           newDragValue = [curMin, clamped];
         }
       } else {
-        newDragValue = newVal;
+        newDragValue = safeVal;
       }
 
       setDragValue(newDragValue);
@@ -608,7 +611,12 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
   ) => {
     // Use dragValue when dragging, otherwise use prop value
     const displayValue = dragValue !== null ? dragValue : value;
-    const percentage = getPercentage(displayValue, min, max);
+    // Clamp percentage to 0-100 to prevent thumb snapping to middle on edge cases
+    const rawPercentage = getPercentage(displayValue, min, max);
+    const percentage = Math.max(
+      0,
+      Math.min(100, isFinite(rawPercentage) ? rawPercentage : 0),
+    );
 
     // Center the thumb on the track: left = percentage% - thumbWidth/2
     // The track is the full width of the container, so percentage is from 0-100%
