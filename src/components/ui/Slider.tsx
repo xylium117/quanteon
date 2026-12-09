@@ -132,6 +132,92 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
     // Thumb width in pixels for centering calculation
     const thumbWidth = size === "sm" ? 16 : size === "md" ? 20 : 24;
 
+    // Refs for avoiding stale closures in event handlers
+    const dragStateRef = useRef({
+      isDragging: null as "single" | "min" | "max" | null,
+      dragValue: null as number | [number, number] | null,
+      currentValues: propValues,
+      min,
+      max,
+      step,
+      type,
+    });
+
+    // Keep ref updated for event handlers to avoid stale closures
+    dragStateRef.current = {
+      isDragging,
+      dragValue,
+      currentValues,
+      min,
+      max,
+      step,
+      type,
+    };
+
+    const updateValueFromClientX = useCallback((clientX: number) => {
+      if (!trackRef.current) return;
+
+      const rect = trackRef.current.getBoundingClientRect();
+      let percentage = ((clientX - rect.left) / rect.width) * 100;
+      percentage = Math.max(0, Math.min(100, percentage));
+
+      const { min, max, step, type, currentValues, isDragging } =
+        dragStateRef.current;
+      const newVal = getValueFromPercentage(percentage, min, max, step);
+
+      if (type === "range") {
+        const [curMin, curMax] = Array.isArray(currentValues)
+          ? currentValues
+          : [min, max];
+        if (isDragging === "min") {
+          const clamped = Math.min(newVal, curMax - step);
+          setDragValue([clamped, curMax]);
+        } else {
+          const clamped = Math.max(newVal, curMin + step);
+          setDragValue([curMin, clamped]);
+        }
+      } else {
+        setDragValue(newVal);
+      }
+    }, []);
+
+    const handleMouseMove = useCallback(
+      (e: MouseEvent) => {
+        updateValueFromClientX(e.clientX);
+      },
+      [updateValueFromClientX],
+    );
+
+    const handleTouchMove = useCallback(
+      (e: TouchEvent) => {
+        e.preventDefault();
+        updateValueFromClientX(e.touches[0].clientX);
+      },
+      [updateValueFromClientX],
+    );
+
+    const handleMouseUp = useCallback(() => {
+      const { dragValue } = dragStateRef.current;
+      if (dragValue !== null) {
+        onChange?.(dragValue);
+      }
+      setIsDragging(null);
+      setDragValue(null);
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+    }, [onChange, handleMouseMove]);
+
+    const handleTouchEnd = useCallback(() => {
+      const { dragValue } = dragStateRef.current;
+      if (dragValue !== null) {
+        onChange?.(dragValue);
+      }
+      setIsDragging(null);
+      setDragValue(null);
+      document.removeEventListener("touchmove", handleTouchMove);
+      document.removeEventListener("touchend", handleTouchEnd);
+    }, [onChange, handleTouchMove]);
+
     const handleMouseDown = useCallback(
       (e: React.MouseEvent, dragType: "single" | "min" | "max") => {
         if (disabled) return;
@@ -141,7 +227,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
         document.addEventListener("mousemove", handleMouseMove);
         document.addEventListener("mouseup", handleMouseUp);
       },
-      [disabled],
+      [disabled, handleMouseMove, handleMouseUp],
     );
 
     const handleTouchStart = useCallback(
@@ -154,65 +240,8 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
         });
         document.addEventListener("touchend", handleTouchEnd);
       },
-      [disabled],
+      [disabled, handleTouchMove, handleTouchEnd],
     );
-
-    const handleMouseMove = useCallback((e: MouseEvent) => {
-      updateValueFromClientX(e.clientX);
-    }, []);
-
-    const handleTouchMove = useCallback((e: TouchEvent) => {
-      e.preventDefault();
-      updateValueFromClientX(e.touches[0].clientX);
-    }, []);
-
-    const updateValueFromClientX = useCallback(
-      (clientX: number) => {
-        if (!trackRef.current) return;
-
-        const rect = trackRef.current.getBoundingClientRect();
-        let percentage = ((clientX - rect.left) / rect.width) * 100;
-        percentage = Math.max(0, Math.min(100, percentage));
-
-        const newVal = getValueFromPercentage(percentage, min, max, step);
-
-        if (type === "range") {
-          const [curMin, curMax] = Array.isArray(currentValues)
-            ? currentValues
-            : [min, max];
-          if (isDragging === "min") {
-            const clamped = Math.min(newVal, curMax - step);
-            setDragValue([clamped, curMax]);
-          } else {
-            const clamped = Math.max(newVal, curMin + step);
-            setDragValue([curMin, clamped]);
-          }
-        } else {
-          setDragValue(newVal);
-        }
-      },
-      [currentValues, isDragging, min, max, step, type],
-    );
-
-    const handleMouseUp = useCallback(() => {
-      if (dragValue !== null) {
-        onChange?.(dragValue);
-      }
-      setIsDragging(null);
-      setDragValue(null);
-      document.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseup", handleMouseUp);
-    }, [dragValue, onChange, handleMouseMove]);
-
-    const handleTouchEnd = useCallback(() => {
-      if (dragValue !== null) {
-        onChange?.(dragValue);
-      }
-      setIsDragging(null);
-      setDragValue(null);
-      document.removeEventListener("touchmove", handleTouchMove);
-      document.removeEventListener("touchend", handleTouchEnd);
-    }, [dragValue, onChange, handleTouchMove]);
 
     const handleKeyDown = useCallback(
       (e: React.KeyboardEvent, index: 0 | 1) => {

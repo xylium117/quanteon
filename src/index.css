@@ -9,36 +9,36 @@
   --color-quanteon-bg-glass-strong: rgba(15, 23, 36, 0.9);
   --color-quanteon-border: #1e2a3e;
   --color-quanteon-border-bright: #2a3f5e;
-  --color-quanteon-border-neon: #00ff88;
+  --color-quanteon-border-neon: #00d4ff;
 
-  /* Neon Accent Colors - GREEN / ORANGE SCHEME */
-  --color-quanteon-primary: #00ff88;
-  --color-quanteon-primary-dim: rgba(0, 255, 136, 0.3);
-  --color-quanteon-primary-glow: rgba(0, 255, 136, 0.6);
-  --color-quanteon-secondary: #ff6b00;
-  --color-quanteon-secondary-dim: rgba(255, 107, 0, 0.3);
-  --color-quanteon-secondary-glow: rgba(255, 107, 0, 0.6);
-  --color-quanteon-highlight: #00ff88;
-  --color-quanteon-highlight-dim: rgba(0, 255, 136, 0.3);
-  --color-quanteon-highlight-glow: rgba(0, 255, 136, 0.6);
-  --color-quanteon-warning: #ff6b00;
-  --color-quanteon-warning-dim: rgba(255, 107, 0, 0.3);
-  --color-quanteon-warning-glow: rgba(255, 107, 0, 0.6);
-  --color-quanteon-error: #ff3366;
-  --color-quanteon-error-dim: rgba(255, 51, 102, 0.3);
-  --color-quanteon-error-glow: rgba(255, 51, 102, 0.6);
+  /* Neon Accent Colors */
+  --color-quanteon-primary: #00d4ff;
+  --color-quanteon-primary-dim: rgba(0, 212, 255, 0.4);
+  --color-quanteon-primary-glow: rgba(0, 212, 255, 0.6);
+  --color-quanteon-secondary: #32d6c0;
+  --color-quanteon-secondary-dim: rgba(50, 214, 192, 0.4);
+  --color-quanteon-secondary-glow: rgba(50, 214, 192, 0.6);
+  --color-quanteon-highlight: #a78bfa;
+  --color-quanteon-highlight-dim: rgba(167, 139, 250, 0.4);
+  --color-quanteon-highlight-glow: rgba(167, 139, 250, 0.6);
+  --color-quanteon-warning: #f5b84b;
+  --color-quanteon-warning-dim: rgba(245, 184, 75, 0.4);
+  --color-quanteon-warning-glow: rgba(245, 184, 75, 0.6);
+  --color-quanteon-error: #f16c79;
+  --color-quanteon-error-dim: rgba(241, 108, 121, 0.4);
+  --color-quanteon-error-glow: rgba(241, 108, 121, 0.6);
 
   /* Text Colors */
-  --color-quanteon-text-primary: #e8ffe8;
-  --color-quanteon-text-secondary: #7affb0;
-  --color-quanteon-text-muted: #4acc7a;
+  --color-quanteon-text-primary: #e8f4fd;
+  --color-quanteon-text-secondary: #7a9eb8;
+  --color-quanteon-text-muted: #4a6f94;
   --color-quanteon-text-on-neon: #05080c;
 
   /* Glassmorphism */
   --glass-bg: rgba(15, 23, 36, 0.7);
   --glass-bg-strong: rgba(15, 23, 36, 0.9);
-  --glass-border: rgba(0, 255, 136, 0.15);
-  --glass-border-strong: rgba(0, 255, 136, 0.3);
+  --glass-border: rgba(0, 212, 255, 0.15);
+  --glass-border-strong: rgba(0, 212, 255, 0.3);
   --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
   --glass-shadow-inner: inset 0 1px 0 rgba(255, 255, 255, 0.05);
   --glass-blur: blur(20px);
@@ -169,17 +169,17 @@
     background-image:
       radial-gradient(
         ellipse 80% 50% at 50% -20%,
-        rgba(0, 255, 136, 0.08) 0%,
+        rgba(0, 212, 255, 0.08) 0%,
         transparent 50%
       ),
       radial-gradient(
         ellipse 60% 40% at 100% 100%,
-        rgba(255, 107, 0, 0.06) 0%,
+        rgba(167, 139, 250, 0.06) 0%,
         transparent 50%
       ),
       radial-gradient(
         ellipse 40% 30% at 0% 0%,
-        rgba(0, 255, 136, 0.05) 0%,
+        rgba(50, 214, 192, 0.05) 0%,
         transparent 50%
       );
     background-attachment: fixed;
@@ -209,7 +209,7 @@
     background: linear-gradient(
       180deg,
       var(--color-quanteon-primary),
-      var(--color-quanteon-secondary)
+      var(--color-quanteon-highlight)
     );
     border-radius: 4px;
   }
@@ -218,7 +218,7 @@
     background: linear-gradient(
       180deg,
       var(--color-quanteon-primary-glow),
-      var(--color-quanteon-secondary-glow)
+      var(--color-quanteon-highlight-glow)
     );
   }
 
@@ -271,7 +271,7 @@
   /* Neon Button Variants */
   .btn-neon-primary {
     @apply relative px-6 py-3 rounded-lg font-medium text-sm transition-all duration-300;
-    background: linear-gradient(135deg, var(--color-quanteon-primary), #00cc6a);
+    background: linear-gradient(135deg, var(--color-quanteon-primary), #0099cc);
     color: var(--color-quanteon-text-on-neon);
     border: none;
     box-shadow: var(--glow-sm);
@@ -298,7 +298,7 @@
     background: linear-gradient(
       135deg,
       var(--color-quanteon-secondary),
-      #cc5500
+      #26a69a
     );
     color: var(--color-quanteon-text-on-neon);
     border: none;
@@ -402,8 +402,8 @@
   /* Grid Pattern Background */
   .grid-pattern {
     background-image:
-      linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+      linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
     background-size: 40px 40px;
   }
 
@@ -429,7 +429,7 @@
       135deg,
       var(--color-quanteon-primary) 0%,
       var(--color-quanteon-secondary) 50%,
-      var(--color-quanteon-primary) 100%
+      var(--color-quanteon-highlight) 100%
     );
     background-size: 200% 200%;
     -webkit-background-clip: text;
@@ -453,14 +453,14 @@
       0 0 12px var(--color-quanteon-secondary-dim);
   }
 
-  /* Tooltip Neon - DISABLED for sliders */
+  /* Tooltip Neon */
   .tooltip-neon {
     @apply absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-1.5 rounded-lg
            text-xs font-mono text-quanteon-text-on-neon whitespace-nowrap z-20;
     background: linear-gradient(
       135deg,
       var(--color-quanteon-primary),
-      var(--color-quanteon-secondary)
+      var(--color-quanteon-highlight)
     );
     box-shadow: var(--glow-md);
   }
@@ -469,7 +469,7 @@
     content: "";
     @apply absolute bottom-[-4px] left-1/2 -translate-x-1/2 w-0 h-0;
     border: 4px solid transparent;
-    border-top-color: var(--color-quanteon-secondary);
+    border-top-color: var(--color-quanteon-highlight);
   }
 }
 
@@ -542,7 +542,7 @@
     background: linear-gradient(
       135deg,
       var(--color-quanteon-primary),
-      var(--color-quanteon-secondary)
+      var(--color-quanteon-highlight)
     );
     -webkit-background-clip: text;
     background-clip: text;
