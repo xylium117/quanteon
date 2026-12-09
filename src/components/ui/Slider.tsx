@@ -610,12 +610,23 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
     ref,
   ) => {
     // Use dragValue when dragging, otherwise use prop value
-    const displayValue = dragValue !== null ? dragValue : value;
+    let displayValue = dragValue !== null ? dragValue : value;
+    // Hard clamp displayValue to min/max to prevent any floating-point overflow
+    displayValue = Math.max(min, Math.min(max, displayValue));
     // Clamp percentage to 0-100 to prevent thumb snapping to middle on edge cases
     const rawPercentage = getPercentage(displayValue, min, max);
     const percentage = Math.max(
       0,
-      Math.min(100, isFinite(rawPercentage) ? rawPercentage : 0),
+      Math.min(
+        100,
+        isFinite(rawPercentage)
+          ? rawPercentage
+          : displayValue >= max
+            ? 100
+            : displayValue <= min
+              ? 0
+              : 50,
+      ),
     );
 
     // Center the thumb on the track: left = percentage% - thumbWidth/2
