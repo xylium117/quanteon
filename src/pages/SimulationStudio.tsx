@@ -289,6 +289,137 @@ export const SimulationStudioPage: React.FC = () => {
           </div>
         )}
 
+        {/* Model Equation Editor Bar */}
+        <div className="p-4 border-b border-quanteon-border bg-quanteon-bg-elevated/40 flex flex-col gap-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Code2 className="h-4 w-4 text-quanteon-highlight" />
+              <h3 className="text-xs font-bold text-quanteon-text-primary uppercase tracking-wider">
+                Mathematical Model Equations
+              </h3>
+            </div>
+            <span className="text-[11px] text-quanteon-text-secondary">
+              Safe recursive-descent evaluation
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-2">
+            {model.expressions.map((expr) => (
+              <div
+                key={expr.id}
+                className="flex flex-col items-start gap-1.5 bg-quanteon-bg p-2 rounded-lg border border-quanteon-border"
+              >
+                <div className="flex items-center gap-2 w-full">
+                  <span className="font-mono font-bold text-quanteon-highlight text-xs px-2 py-1 bg-quanteon-bg-elevated rounded">
+                    {expr.symbol}
+                  </span>
+                  <span className="text-quanteon-text-secondary font-mono text-xs">
+                    =
+                  </span>
+                  <input
+                    type="text"
+                    value={expr.formula}
+                    onChange={(e) =>
+                      handleFormulaChange(expr.id, e.target.value)
+                    }
+                    className="flex-1 bg-transparent text-xs font-mono text-quanteon-text-primary focus:outline-none"
+                    placeholder="e.g. Price * Demand - FixedCost"
+                  />
+                  <span className="text-[11px] text-quanteon-text-secondary px-2">
+                    {expr.name}
+                  </span>
+                </div>
+                {expr.formula && (
+                  <div className="ml-8 flex items-center gap-2 text-xs">
+                    <span className="text-quanteon-text-secondary opacity-50">
+                      Preview:
+                    </span>
+                    <LaTeXInline
+                      errorColor="#ff6b6b"
+                      className="text-quanteon-primary"
+                    >
+                      {expr.formula
+                        .replace(/\*/g, " \\cdot ")
+                        .replace(/\//g, " \\div ")
+                        .replace(/\^/g, " ^ ")}
+                    </LaTeXInline>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Studio Metrics Overview */}
+        <div className="px-4 py-3 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-3 bg-quanteon-bg-elevated/40 border-b border-quanteon-border">
+          <MetricCard
+            value={model.variables.length}
+            label="Random Variables"
+            icon={Sigma}
+            color="primary"
+            size="sm"
+            className="min-w-0"
+          />
+          <MetricCard
+            value={model.expressions.length}
+            label="Output Expressions"
+            icon={Code2}
+            color="secondary"
+            size="sm"
+            className="min-w-0"
+          />
+          <MetricCard
+            value={model.parameters.length}
+            label="Deterministic Params"
+            icon={Sliders}
+            color="highlight"
+            size="sm"
+            className="min-w-0"
+          />
+          <MetricCard
+            value={config.iterations.toLocaleString()}
+            label="Iterations (N)"
+            icon={Zap}
+            color="warning"
+            size="sm"
+            className="min-w-0"
+          />
+          <MetricCard
+            value={config.samplingMethod
+              .replace(/-/g, " ")
+              .replace(/\b\w/g, (c) => c.toUpperCase())}
+            label="Sampling Method"
+            icon={Layers}
+            color="error"
+            size="sm"
+            className="min-w-0"
+          />
+          <MetricCard
+            value={
+              status.state === "running"
+                ? "Running"
+                : status.state === "paused"
+                  ? "Paused"
+                  : status.state === "completed"
+                    ? "Complete"
+                    : "Ready"
+            }
+            label="Simulation Status"
+            icon={isRunning ? Play : isPaused ? Pause : Sparkles}
+            color={
+              isRunning
+                ? "success"
+                : isPaused
+                  ? "warning"
+                  : status.state === "completed"
+                    ? "primary"
+                    : "secondary"
+            }
+            size="sm"
+            className="min-w-0"
+          />
+        </div>
+
         {/* Visualization Tabs */}
         <div className="flex items-center justify-between border-b border-quanteon-border bg-quanteon-bg px-4 pt-2">
           <div className="flex items-center gap-1 overflow-x-auto">
@@ -823,12 +954,14 @@ export const SimulationStudioPage: React.FC = () => {
             className="fixed inset-0 z-50 flex items-center justify-center p-4"
             onClick={() => setShowVariablesModal(false)}
           >
+            {/* Dark opaque overlay to block content below */}
+            <div className="absolute inset-0 bg-quanteon-bg/95 backdrop-blur-2xl" />
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="relative w-full max-w-2xl max-h-[85vh] overflow-hidden glass-card-strong rounded-2xl border border-quanteon-primary/30 glow-primary-lg"
+              className="relative w-full max-w-5xl max-h-[90vh] overflow-hidden glass-card-strong rounded-2xl border border-quanteon-border/30 bg-quanteon-bg/95 backdrop-blur-2xl shadow-[0_20px_60px_-10px_rgba(0,0,0,0.8)]"
               onClick={(e) => e.stopPropagation()}
             >
               {/* Modal Header */}
@@ -858,7 +991,7 @@ export const SimulationStudioPage: React.FC = () => {
               </div>
 
               {/* Modal Content */}
-              <div className="p-4 overflow-y-auto max-h-[calc(85vh-120px)]">
+              <div className="p-4 overflow-y-auto max-h-[calc(90vh-140px)]">
                 {model.variables.length === 0 ? (
                   <div className="text-center py-12">
                     <FlaskConical className="h-12 w-12 text-quanteon-primary/40 mx-auto mb-3" />
