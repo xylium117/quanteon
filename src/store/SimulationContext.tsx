@@ -1,6 +1,6 @@
 /**
  * Global Simulation & Application State Store
- * Uses Quanteon Backend API for computation
+ * Uses Local TypeScript Simulation Engine (no Rust backend required)
  */
 
 import React, {
@@ -21,8 +21,11 @@ import type {
 } from "../types";
 import { DEFAULT_SIMULATION_CONFIG } from "../types";
 import { EXAMPLE_EXPERIMENTS } from "../experiments/examples";
-import { getApiClient, QuanteonApiClient, ApiError } from "@/api";
-import type { MonteCarloRequest, MonteCarloResult } from "@/api/client";
+import {
+  getSimulationService,
+  LocalSimulationService,
+  type LocalSimulationOptions,
+} from "../services/simulationService";
 
 const STORAGE_KEY_EXPERIMENTS = "quanteon_saved_experiments";
 const STORAGE_KEY_ACTIVE_MODEL = "quanteon_active_model";
@@ -39,8 +42,6 @@ export interface AppSettings {
     | "importance";
   decimalPrecision: number;
   theme: "dark" | "light";
-  apiUrl: string;
-  useBackendApi: boolean;
   enableWebWorker?: boolean;
   autoSave?: boolean;
   showTooltips?: boolean;
@@ -53,8 +54,6 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   defaultSamplingMethod: "monte-carlo",
   decimalPrecision: 4,
   theme: "dark",
-  apiUrl: import.meta.env.VITE_API_URL || "http://localhost:8080",
-  useBackendApi: true,
 };
 
 interface SimulationContextValue {
@@ -86,144 +85,12 @@ interface SimulationContextValue {
 }
 
 const SimulationContext: React.Context<SimulationContextValue | null> =
-  ((globalThis as Record<string, unknown>).__QUANTEON_SIM_CONTEXT__ as React.Context<SimulationContextValue | null>) ??
+  ((globalThis as Record<string, unknown>)
+    .__QUANTEON_SIM_CONTEXT__ as React.Context<SimulationContextValue | null>) ??
   (((globalThis as Record<string, unknown>).__QUANTEON_SIM_CONTEXT__ =
-    createContext<SimulationContextValue | null>(null)) as React.Context<SimulationContextValue | null>);
-
-// Transform backend results to frontend format
-function transformBackendResults(
-  backendResult: MonteCarloResult,
-  config: SimulationConfig,
-  experimentId: string,
-): SimulationResults {
-  const finalValues = backendResult.final_values;
-  const n = finalValues.length;
-
-  // Calculate statistics
-  const mean = finalValues.reduce((a, b) => a + b, 0) / n;
-  const variance =
-    finalValues.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / n;
-  const std = Math.sqrt(variance);
-
-  // Sort for percentiles
-  const sorted = [...finalValues].sort((a, b) => a - b);
-  const percentiles: Record<number, number> = {
-    1: sorted[Math.floor(0.01 * n)],
-    5: sorted[Math.floor(0.05 * n)],
-    10: sorted[Math.floor(0.1 * n)],
-    25: sorted[Math.floor(0.25 * n)],
-    50: sorted[Math.floor(0.5 * n)],
-    75: sorted[Math.floor(0.75 * n)],
-    90: sorted[Math.floor(0.9 * n)],
-    95: sorted[Math.floor(0.95 * n)],
-    99: sorted[Math.floor(0.99 * n)],
-  };
-
-  const statistics = {
-    count: n,
-    mean,
-    median: percentiles[50],
-    variance,
-    standardDeviation: std,
-    standardError: std / Math.sqrt(n),
-    min: sorted[0],
-    max: sorted[n - 1],
-    q1: percentiles[25],
-    q3: percentiles[75],
-    iqr: percentiles[75] - percentiles[25],
-    skewness: 0,
-    kurtosis: 0,
-    confidenceInterval: {
-      lower: mean - 1.96 * (std / Math.sqrt(n)),
-      upper: mean + 1.96 * (std / Math.sqrt(n)),
-      level: config.confidenceLevel,
-    },
-    percentiles,
-  };
-
-  // Create histogram
-  const binCount = Math.min(50, Math.max(10, Math.floor(Math.sqrt(n))));
-  const range = sorted[n - 1] - sorted[0];
-  const binWidth = range / binCount;
-  const bins: number[] = [];
-  const counts: number[] = [];
-  const density: number[] = [];
-
-  for (let i = 0; i < binCount; i++) {
-    const binStart = sorted[0] + i * binWidth;
-    const binEnd = binStart + binWidth;
-    bins.push(binStart);
-    const count = finalValues.filter(
-      (v) => v >= binStart && (i === binCount - 1 ? v <= binEnd : v < binEnd),
-    ).length;
-    counts.push(count);
-    density.push(count / (n * binWidth));
-  }
-
-  const binEdges = [...bins, bins[bins.length - 1] + binWidth];
-
-  const histogram = {
-    bins,
-    counts,
-    density,
-    binWidth,
-    binEdges,
-  };
-
-  // Create convergence data from paths
-  const paths = backendResult.paths || [];
-  const convergence = {
-    iteration: [] as number[],
-    runningMean: [] as number[],
-    runningStd: [] as number[],
-    confidenceLower: [] as number[],
-    confidenceUpper: [] as number[],
-  };
-
-  if (paths.length > 0) {
-    const pathLength = paths[0].length;
-    for (let i = 0; i < pathLength; i++) {
-      const valuesAtStep = paths.map((p) => p[i]);
-      const stepMean =
-        valuesAtStep.reduce((a, b) => a + b, 0) / valuesAtStep.length;
-      const stepVariance =
-        valuesAtStep.reduce((a, b) => a + Math.pow(b - stepMean, 2), 0) /
-        valuesAtStep.length;
-      const stepStd = Math.sqrt(stepVariance);
-      const stepSe = stepStd / Math.sqrt(valuesAtStep.length);
-
-      convergence.iteration.push(i + 1);
-      convergence.runningMean.push(stepMean);
-      convergence.runningStd.push(stepStd);
-      convergence.confidenceLower.push(stepMean - 1.96 * stepSe);
-      convergence.confidenceUpper.push(stepMean + 1.96 * stepSe);
-    }
-  }
-
-  return {
-    experimentId,
-    config,
-    iterationsCompleted: config.iterations,
-    executionTimeMs: backendResult.execution_time_ms,
-    outputs: [
-      {
-        variableId: "output_1",
-        variableName: "Portfolio Value",
-        variableSymbol: "V_T",
-        samples: finalValues,
-        statistics,
-        histogram,
-        convergence,
-      },
-    ],
-    metadata: {
-      seed: config.seed || Date.now(),
-      samplingMethod: config.samplingMethod,
-      timestamp: Date.now(),
-      version: "1.0.0",
-    },
-  };
-}
+    createContext<SimulationContextValue | null>(
+      null,
+    )) as React.Context<SimulationContextValue | null>);
 
 export const SimulationProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -295,19 +162,13 @@ export const SimulationProvider: React.FC<{ children: React.ReactNode }> = ({
   // Simulation Results
   const [results, setResults] = useState<SimulationResults | null>(null);
 
-  // API Client
-  const apiClientRef = useRef<QuanteonApiClient | null>(null);
-  const jobIdRef = useRef<string | null>(null);
+  // Local Simulation Service
+  const simulationServiceRef = useRef<LocalSimulationService | null>(null);
 
-  // Initialize API client when settings change
+  // Initialize simulation service
   useEffect(() => {
-    apiClientRef.current = getApiClient();
-    // Update base URL if changed
-    if (apiClientRef.current && settings.apiUrl) {
-      // The client is a singleton, so we'd need to recreate it
-      // For now, we'll use the default
-    }
-  }, [settings.apiUrl]);
+    simulationServiceRef.current = getSimulationService();
+  }, []);
 
   // Persist saved experiments
   useEffect(() => {
@@ -354,38 +215,24 @@ export const SimulationProvider: React.FC<{ children: React.ReactNode }> = ({
     setSettings((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  // Build Monte Carlo request from model
-  const buildMonteCarloRequest = useCallback(
-    (model: ExperimentModel, config: SimulationConfig): MonteCarloRequest => {
-      // Extract parameters from model variables
-      // For now, use a simplified model - in production this would map properly
-      const driftVar = model.variables.find(
-        (v) => v.symbol === "mu" || v.name.includes("Drift"),
-      );
-      const volVar = model.variables.find(
-        (v) => v.symbol === "sigma" || v.name.includes("Volatility"),
-      );
-      const initialVar = model.variables.find(
-        (v) => v.symbol === "S0" || v.name.includes("Initial"),
-      );
-
-      return {
-        n_paths: config.iterations,
-        n_steps: 1,
-        initial_value: initialVar?.parameters.value || 100,
-        drift: driftVar?.parameters.value || 0.05,
-        volatility: volVar?.parameters.value || 0.2,
-        time_horizon: 1,
-        seed: config.seed || undefined,
-        stream: false,
-      };
-    },
-    [],
-  );
-
-  // Run Simulation using Backend API
+  // Run Simulation using Local Engine
   const runSimulation = useCallback(async () => {
-    const apiClient = apiClientRef.current || getApiClient();
+    const service = simulationServiceRef.current || getSimulationService();
+
+    // Validate model before running
+    const validation = service.validateModel(model);
+    if (!validation.valid) {
+      setStatus({
+        state: "error",
+        progress: 0,
+        currentIteration: 0,
+        totalIterations: config.iterations,
+        elapsedMs: 0,
+        estimatedRemainingMs: 0,
+        error: validation.errors.join(", "),
+      });
+      return;
+    }
 
     setStatus({
       state: "running",
@@ -397,48 +244,58 @@ export const SimulationProvider: React.FC<{ children: React.ReactNode }> = ({
     });
 
     try {
-      const mcRequest = buildMonteCarloRequest(model, config);
+      const results = await service.runSimulation(model, config, {
+        onProgress: (data) => {
+          setStatus({
+            state: "running",
+            progress: data.progress,
+            currentIteration: data.currentIteration,
+            totalIterations: data.totalIterations,
+            elapsedMs: data.elapsedMs,
+            estimatedRemainingMs: data.estimatedRemainingMs,
+          });
+        },
+        onComplete: (simResults) => {
+          setResults(simResults);
+          setStatus({
+            state: "completed",
+            progress: 100,
+            currentIteration: config.iterations,
+            totalIterations: config.iterations,
+            elapsedMs: simResults.executionTimeMs,
+            estimatedRemainingMs: 0,
+          });
 
-      if (settings.useBackendApi) {
-        // Use backend API
-        const backendResult = await apiClient.runMonteCarlo(mcRequest);
-        const transformedResults = transformBackendResults(
-          backendResult,
-          config,
-          model.id,
-        );
+          // Update stored experiment results if existing
+          setSavedExperiments((prev) =>
+            prev.map((exp) =>
+              exp.id === model.id ? { ...exp, results: simResults } : exp,
+            ),
+          );
+        },
+        onError: (error) => {
+          setStatus((prev) => ({
+            ...prev,
+            state: "error",
+            error: error.message,
+          }));
+        },
+        onCancel: () => {
+          setStatus((prev) => ({
+            ...prev,
+            state: "cancelled",
+          }));
+        },
+      });
 
-        setResults(transformedResults);
-        setStatus({
-          state: "completed",
-          progress: 100,
-          currentIteration: config.iterations,
-          totalIterations: config.iterations,
-          elapsedMs: backendResult.execution_time_ms,
-          estimatedRemainingMs: 0,
-        });
-
-        // Update stored experiment results if existing
-        setSavedExperiments((prev) =>
-          prev.map((exp) =>
-            exp.id === model.id ? { ...exp, results: transformedResults } : exp,
-          ),
-        );
-      } else {
-        // Fallback to local worker (would need SimulationRunner import)
-        // For now, throw error if backend disabled
-        throw new Error(
-          "Local simulation not available. Enable backend API in settings.",
-        );
-      }
+      // Results are handled via onComplete callback
     } catch (err: unknown) {
-      const message =
-        err instanceof ApiError ? err.message : (err as Error).message;
-      if (message !== "Simulation cancelled") {
+      const error = err instanceof Error ? err : new Error(String(err));
+      if (error.message !== "Simulation cancelled") {
         setStatus((prev) => ({
           ...prev,
           state: "error",
-          error: message,
+          error: error.message,
         }));
       } else {
         setStatus((prev) => ({
@@ -447,23 +304,23 @@ export const SimulationProvider: React.FC<{ children: React.ReactNode }> = ({
         }));
       }
     }
-  }, [model, config, settings.useBackendApi, buildMonteCarloRequest]);
+  }, [model, config]);
 
   const pauseSimulation = useCallback(() => {
-    // Backend doesn't support pause for simple requests
-    // For async jobs, we could send a cancel and resume later
+    const service = simulationServiceRef.current || getSimulationService();
+    service.pause();
     setStatus((prev) => ({ ...prev, state: "paused" }));
   }, []);
 
   const resumeSimulation = useCallback(() => {
+    const service = simulationServiceRef.current || getSimulationService();
+    service.resume();
     setStatus((prev) => ({ ...prev, state: "running" }));
   }, []);
 
   const cancelSimulation = useCallback(() => {
-    // Could send cancel to backend for async jobs
-    if (jobIdRef.current) {
-      jobIdRef.current = null;
-    }
+    const service = simulationServiceRef.current || getSimulationService();
+    service.cancel();
     setStatus((prev) => ({ ...prev, state: "cancelled" }));
   }, []);
 
