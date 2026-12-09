@@ -127,8 +127,8 @@ jobs:
             Write-Error "vcvarsall.bat not found at $vcvarsPath"
             exit 1
           }
-          # Capture environment from vcvarsall
-          $envCmd = "& `"$vcvarsPath`" x64 && set"
+          # Capture environment from vcvarsall (run through cmd.exe to support && operator)
+          $envCmd = "cmd /c `"`"$vcvarsPath`" x64 && set`""
           $output = Invoke-Expression $envCmd
           foreach ($line in $output) {
             if ($line -match '^([^=]+)=(.*)$') {
