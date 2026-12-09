@@ -128,7 +128,8 @@ jobs:
             exit 1
           }
           # Capture environment from vcvarsall (run through cmd.exe to support && operator)
-          $envCmd = "cmd /c `"`"$vcvarsPath`" x64 && set`""
+          # Use single-quoted PS string to avoid escaping hell; inner double-quotes survive for cmd.exe
+          $envCmd = 'cmd /c ""{0}" x64 && set"' -f $vcvarsPath
           $output = Invoke-Expression $envCmd
           foreach ($line in $output) {
             if ($line -match '^([^=]+)=(.*)$') {
