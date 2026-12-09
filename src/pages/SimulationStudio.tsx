@@ -374,6 +374,10 @@ export const SimulationStudioPage: React.FC = () => {
                 const currentVal =
                   activeVar.parameters[p.name] ?? p.defaultValue;
                 const isNum = typeof currentVal === "number";
+                const min = p.min ?? (currentVal > 10 ? 0 : -20);
+                const max = p.max ?? (currentVal > 10 ? currentVal * 2.5 : 20);
+                const step =
+                  p.step ?? (Number.isInteger(p.defaultValue) ? 1 : 0.05);
 
                 return (
                   <div key={p.name} className="flex flex-col gap-1.5">
@@ -381,63 +385,29 @@ export const SimulationStudioPage: React.FC = () => {
                       <span className="text-quanteon-text-secondary">
                         {p.label}
                       </span>
-                      <span className="font-mono text-quanteon-primary font-bold">
-                        {isNum ? currentVal : JSON.stringify(currentVal)}
+                      <span className="font-mono text-quanteon-primary font-bold text-quanteon-primary">
+                        {isNum
+                          ? currentVal.toFixed(
+                              step < 1
+                                ? Math.max(2, -Math.floor(Math.log10(step)))
+                                : 0,
+                            )
+                          : JSON.stringify(currentVal)}
                       </span>
                     </div>
 
                     {isNum && (
-                      <div className="flex items-center gap-2">
-                        <Slider
-                          min={p.min ?? (currentVal > 10 ? 0 : -20)}
-                          max={
-                            p.max ?? (currentVal > 10 ? currentVal * 2.5 : 20)
-                          }
-                          step={
-                            p.step ??
-                            (Number.isInteger(p.defaultValue) ? 1 : 0.05)
-                          }
-                          value={currentVal}
-                          onChange={(v) =>
-                            handleParameterChange(p.name, v as number)
-                          }
-                          size="sm"
-                          marks={[
-                            {
-                              value: p.min ?? (currentVal > 10 ? 0 : -20),
-                              label: "Min",
-                            },
-                            {
-                              value:
-                                p.max ??
-                                (currentVal > 10 ? currentVal * 2.5 : 20),
-                              label: "Max",
-                            },
-                          ]}
-                          className="flex-1"
-                        />
-                        <NumberInput
-                          value={currentVal}
-                          onChange={(v) =>
-                            v !== null && handleParameterChange(p.name, v)
-                          }
-                          step={p.step ?? 0.1}
-                          min={p.min ?? (currentVal > 10 ? 0 : -20)}
-                          max={
-                            p.max ?? (currentVal > 10 ? currentVal * 2.5 : 20)
-                          }
-                          precision={
-                            p.step
-                              ? Math.max(0, -Math.floor(Math.log10(p.step)))
-                              : 2
-                          }
-                          size="sm"
-                          variant="compact"
-                          showControls
-                          controlPosition="inline"
-                          className="w-20"
-                        />
-                      </div>
+                      <Slider
+                        min={min}
+                        max={max}
+                        step={step}
+                        value={currentVal}
+                        onChange={(v) =>
+                          handleParameterChange(p.name, v as number)
+                        }
+                        size="sm"
+                        className="w-full"
+                      />
                     )}
                   </div>
                 );

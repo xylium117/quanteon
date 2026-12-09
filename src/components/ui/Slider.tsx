@@ -71,12 +71,13 @@ function getValueFromPercentage(
   step: number,
 ): number {
   const rawValue = min + (percentage / 100) * (max - min);
-  // Handle floating point precision issues
+  // Handle floating point precision issues - round to step precision
   const stepped = Math.round(rawValue / step) * step;
-  // Clamp to min/max with small epsilon for floating point safety
+  // Clamp to min/max
   const clamped = Math.max(min, Math.min(max, stepped));
-  // Round to reasonable precision to avoid scientific notation
-  return Number(clamped.toFixed(10));
+  // Round to step's decimal precision to avoid floating point artifacts (e.g., 32.800000000000004)
+  const stepDecimals = Math.max(0, -Math.floor(Math.log10(step)) + 1);
+  return Number(clamped.toFixed(stepDecimals));
 }
 
 function getClosestStep(value: number, min: number, step: number): number {
@@ -638,7 +639,7 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
           onTouchStart={onTouchStart}
           onKeyDown={onKeyDown}
           className={cn(
-            "absolute top-1/2 -translate-y-1/2 rounded-full border-2 border-white",
+            "absolute top-1/2 rounded-full border-2 border-white",
             "bg-gradient-to-br from-white to-quanteon-bg-elevated",
             "transition-all duration-200",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-quanteon-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-quanteon-bg",
