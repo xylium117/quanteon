@@ -19,7 +19,7 @@ export interface SliderMark {
 
 export interface SliderProps extends Omit<
   InputHTMLAttributes<HTMLInputElement>,
-  "type" | "onChange" | "value" | "size"
+  "type" | "onChange" | "value" | "size" | "onDrag"
 > {
   label?: string;
   error?: string;
@@ -30,6 +30,7 @@ export interface SliderProps extends Omit<
   type?: SliderType;
   value?: number | [number, number];
   onChange?: (value: number | [number, number]) => void;
+  onDragChange?: (value: number | [number, number]) => void;
   marks?: SliderMark[];
   showTooltip?: boolean;
   tooltipFormatter?: (value: number) => string;
@@ -96,6 +97,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
       type = "continuous",
       value,
       onChange,
+      onDragChange,
       marks = [],
       showTooltip = false, // DISABLED by default - no floating numeric display
       tooltipFormatter,
@@ -142,6 +144,8 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
       max,
       step,
       type,
+      onDragChange: undefined as
+        ((value: number | [number, number]) => void) | undefined,
     });
 
     // Keep ref updated for event handlers to avoid stale closures
@@ -153,6 +157,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
       max,
       step,
       type,
+      onDragChange,
     };
 
     const updateValueFromClientX = useCallback((clientX: number) => {
@@ -166,20 +171,25 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
         dragStateRef.current;
       const newVal = getValueFromPercentage(percentage, min, max, step);
 
+      let newDragValue: number | [number, number];
       if (type === "range") {
         const [curMin, curMax] = Array.isArray(currentValues)
           ? currentValues
           : [min, max];
         if (isDragging === "min") {
           const clamped = Math.min(newVal, curMax - step);
-          setDragValue([clamped, curMax]);
+          newDragValue = [clamped, curMax];
         } else {
           const clamped = Math.max(newVal, curMin + step);
-          setDragValue([curMin, clamped]);
+          newDragValue = [curMin, clamped];
         }
       } else {
-        setDragValue(newVal);
+        newDragValue = newVal;
       }
+
+      setDragValue(newDragValue);
+      // Fire onDragChange callback for live updates during drag
+      dragStateRef.current.onDragChange?.(newDragValue);
     }, []);
 
     const handleMouseMove = useCallback(

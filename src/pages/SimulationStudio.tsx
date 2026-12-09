@@ -84,6 +84,9 @@ export const SimulationStudioPage: React.FC = () => {
   const [selectedVariableId, setSelectedVariableId] = useState<string | null>(
     model.variables[0]?.id || null,
   );
+  const [paramDragValues, setParamDragValues] = useState<
+    Record<string, number>
+  >({});
 
   // Active Output Results
   const activeOutput =
@@ -378,6 +381,10 @@ export const SimulationStudioPage: React.FC = () => {
                 const max = p.max ?? (currentVal > 10 ? currentVal * 2.5 : 20);
                 const step =
                   p.step ?? (Number.isInteger(p.defaultValue) ? 1 : 0.05);
+                const decimals =
+                  step < 1 ? Math.max(2, -Math.floor(Math.log10(step))) : 0;
+                // Use drag value for live display, otherwise prop value
+                const displayVal = paramDragValues[p.name] ?? currentVal;
 
                 return (
                   <div key={p.name} className="flex flex-col gap-1.5">
@@ -385,13 +392,9 @@ export const SimulationStudioPage: React.FC = () => {
                       <span className="text-quanteon-text-secondary">
                         {p.label}
                       </span>
-                      <span className="font-mono text-quanteon-primary font-bold text-quanteon-primary">
+                      <span className="font-mono text-quanteon-primary font-bold">
                         {isNum
-                          ? currentVal.toFixed(
-                              step < 1
-                                ? Math.max(2, -Math.floor(Math.log10(step)))
-                                : 0,
-                            )
+                          ? displayVal.toFixed(decimals)
                           : JSON.stringify(currentVal)}
                       </span>
                     </div>
@@ -402,9 +405,19 @@ export const SimulationStudioPage: React.FC = () => {
                         max={max}
                         step={step}
                         value={currentVal}
-                        onChange={(v) =>
-                          handleParameterChange(p.name, v as number)
-                        }
+                        onChange={(v) => {
+                          handleParameterChange(p.name, v as number);
+                          setParamDragValues((prev) => ({
+                            ...prev,
+                            [p.name]: v as number,
+                          }));
+                        }}
+                        onDragChange={(v) => {
+                          setParamDragValues((prev) => ({
+                            ...prev,
+                            [p.name]: v as number,
+                          }));
+                        }}
                         size="sm"
                         className="w-full"
                       />
