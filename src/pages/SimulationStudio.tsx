@@ -377,8 +377,9 @@ export const SimulationStudioPage: React.FC = () => {
                 const currentVal =
                   activeVar.parameters[p.name] ?? p.defaultValue;
                 const isNum = typeof currentVal === "number";
-                const min = p.min ?? (currentVal > 10 ? 0 : -20);
-                const max = p.max ?? (currentVal > 10 ? currentVal * 2.5 : 20);
+                // Fixed min/max from distribution definition with sensible defaults
+                const min = p.min ?? -100;
+                const max = p.max ?? 100;
                 const step =
                   p.step ?? (Number.isInteger(p.defaultValue) ? 1 : 0.05);
                 const decimals =
