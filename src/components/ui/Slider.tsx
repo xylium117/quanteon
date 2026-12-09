@@ -71,7 +71,8 @@ function getValueFromPercentage(
   step: number,
 ): number {
   const rawValue = min + (percentage / 100) * (max - min);
-  return Math.round(rawValue / step) * step;
+  const stepped = Math.round(rawValue / step) * step;
+  return Math.max(min, Math.min(max, stepped));
 }
 
 function getClosestStep(value: number, min: number, step: number): number {
@@ -299,6 +300,12 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
       return typeof val === "number" ? val : min;
     };
 
+    // Determine glow color based on type
+    const getGlowClass = () => {
+      if (type === "range") return "glow-secondary";
+      return "glow-primary";
+    };
+
     return (
       <div
         ref={ref}
@@ -334,6 +341,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
               "relative rounded-full bg-quanteon-border/30",
               trackSizeStyles[size],
               "cursor-pointer",
+              "overflow-visible",
             )}
             onClick={handleTrackClick}
             role="slider"
@@ -347,11 +355,13 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
             tabIndex={disabled ? -1 : 0}
             onKeyDown={(e) => handleKeyDown(e, 0)}
           >
+            {/* Filled track with neon glow */}
             {type === "range" && (
               <motion.div
                 className={cn(
-                  "absolute top-0 rounded-full bg-quanteon-primary",
+                  "absolute top-0 rounded-full",
                   trackSizeStyles[size],
+                  "bg-gradient-to-r from-quanteon-secondary to-quanteon-primary",
                 )}
                 style={{
                   height: "100%",
@@ -362,7 +372,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
             )}
             {type !== "range" && (
               <motion.div
-                className="absolute top-0 rounded-full bg-quanteon-primary"
+                className="absolute top-0 rounded-full bg-gradient-to-r from-quanteon-primary to-quanteon-secondary"
                 style={{
                   height: "100%",
                   width: `${getPercentage(getDisplayValue(currentValues, 0), min, max)}%`,
@@ -417,6 +427,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
                     ? getDisplayValue(dragValue as [number, number], 0)
                     : null
                 }
+                glowClass={getGlowClass()}
               />
             )}
 
@@ -446,6 +457,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
                     ? getDisplayValue(dragValue as [number, number], 0)
                     : null
                 }
+                glowClass="glow-primary"
               />,
               <Thumb
                 key="max"
@@ -472,6 +484,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
                     ? getDisplayValue(dragValue as [number, number], 1)
                     : null
                 }
+                glowClass="glow-secondary"
               />,
             ]}
           </div>
@@ -530,6 +543,7 @@ interface ThumbProps {
   onKeyDown: (e: React.KeyboardEvent) => void;
   thumbWidth: number;
   dragValue: number | null;
+  glowClass: string;
 }
 
 const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
@@ -551,6 +565,7 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
       onKeyDown,
       thumbWidth,
       dragValue,
+      glowClass,
     },
     ref,
   ) => {
@@ -572,14 +587,13 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
               initial={{ opacity: 0, scale: 0.8, y: 4 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.8, y: 4 }}
-              className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-2 py-1 rounded bg-quanteon-bg-elevated border border-quanteon-border shadow-lg text-xs font-mono text-quanteon-text-primary whitespace-nowrap z-10"
+              className="tooltip-neon"
               style={{
                 left: `${percentage}%`,
                 transform: "translateX(-50%) translateY(-100%)",
               }}
             >
               {formattedValue}
-              <div className="absolute bottom-[-4px] left-1/2 -translate-x-1/2 w-0 h-0 border-2 border-transparent border-t-quanteon-border" />
             </motion.div>
           )}
         </AnimatePresence>
@@ -599,17 +613,22 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
           onTouchStart={onTouchStart}
           onKeyDown={onKeyDown}
           className={cn(
-            "absolute top-1/2 -translate-y-1/2 rounded-full bg-white border-2 border-quanteon-primary",
-            "shadow-[0_0_0_2px_rgb(255,255,255),_0_2px_8px_rgba(0,0,0,0.15)] transition-all duration-200",
-            "focus:outline-none focus:ring-2 focus:ring-quanteon-primary/40 focus:ring-offset-2 focus:ring-offset-quanteon-bg",
+            "absolute top-1/2 -translate-y-1/2 rounded-full border-2 border-white",
+            "bg-gradient-to-br from-white to-quanteon-bg-elevated",
+            "transition-all duration-200",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-quanteon-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-quanteon-bg",
             "hover:scale-125 active:scale-125",
             "disabled:opacity-50 disabled:cursor-not-allowed",
             thumbSizeStyles[size],
             isDragging && "scale-125 z-10",
+            glowClass,
           )}
           style={{
             left: leftStyle,
             transform: `translateY(-50%)${isDragging ? " scale(1.1)" : ""}`,
+            boxShadow: isDragging
+              ? "0 0 20px var(--color-quanteon-primary-glow), 0 0 40px var(--color-quanteon-primary-dim), 0 4px 12px rgba(0,0,0,0.4)"
+              : "0 0 12px var(--color-quanteon-primary-glow), 0 2px 8px rgba(0,0,0,0.3)",
           }}
         >
           {type === "discrete" && (

@@ -187,6 +187,7 @@ export const NumberInput = forwardRef<HTMLDivElement, NumberInputProps>(
       setDisplayValue(formatted);
       if (inputRef.current) inputRef.current.value = formatted;
       onBlur?.(internalValue);
+      setIsFocused(false);
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -320,7 +321,7 @@ export const NumberInput = forwardRef<HTMLDivElement, NumberInputProps>(
           <div
             className={cn(
               "relative flex-1 min-w-0",
-              showControls && controlPosition === "inline" && "pr-10",
+              showControls && controlPosition === "inline" && "pr-12",
             )}
           >
             <input
@@ -341,20 +342,118 @@ export const NumberInput = forwardRef<HTMLDivElement, NumberInputProps>(
               aria-valuemax={max !== Number.MAX_SAFE_INTEGER ? max : undefined}
               aria-valuenow={internalValue ?? undefined}
               className={cn(
-                "w-full rounded-lg border bg-quanteon-bg-secondary text-quanteon-text-primary",
-                "placeholder:text-quanteon-text-secondary/50",
-                "focus:outline-none focus:ring-2 focus:ring-quanteon-primary/40 focus:border-transparent",
-                "disabled:opacity-50 disabled:cursor-not-allowed",
-                "transition-all duration-200",
+                "input-neon",
                 "text-right font-mono tabular-nums",
-                isInvalid
-                  ? "border-quanteon-error focus:ring-quanteon-error/40"
-                  : "border-quanteon-border hover:border-quanteon-primary/50 focus:border-quanteon-primary",
-                inputSizeStyle,
                 (prefix || controlPosition === "stacked") && "pl-3",
+                isInvalid &&
+                  "border-quanteon-error focus:border-quanteon-error focus:ring-quanteon-error/40",
               )}
               {...props}
             />
+
+            {showControls && controlPosition === "inline" && (
+              <div
+                className="absolute right-1 flex flex-col items-center justify-center gap-0.5"
+                role="group"
+                aria-label="Value controls"
+              >
+                <button
+                  type="button"
+                  onClick={increment}
+                  onMouseDown={(e) => e.preventDefault()}
+                  disabled={
+                    isInteractive &&
+                    internalValue !== null &&
+                    internalValue >= max
+                  }
+                  className={cn(
+                    "rounded border border-quanteon-border/50 bg-quanteon-bg-elevated/50 backdrop-blur-sm text-quanteon-text-secondary",
+                    isInteractive
+                      ? "hover:bg-quanteon-bg-secondary hover:text-quanteon-primary hover:border-quanteon-primary/50 active:bg-quanteon-primary/20 active:text-quanteon-primary"
+                      : "",
+                    "disabled:opacity-30 disabled:cursor-not-allowed",
+                    "transition-all duration-150",
+                    buttonSizeStyle,
+                  )}
+                  aria-label="Increment"
+                  aria-disabled={internalValue !== null && internalValue >= max}
+                >
+                  <ChevronUp className={iconSizeStyle} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={decrement}
+                  onMouseDown={(e) => e.preventDefault()}
+                  disabled={
+                    isInteractive &&
+                    internalValue !== null &&
+                    internalValue <= min
+                  }
+                  className={cn(
+                    "rounded border border-quanteon-border/50 bg-quanteon-bg-elevated/50 backdrop-blur-sm text-quanteon-text-secondary",
+                    isInteractive
+                      ? "hover:bg-quanteon-bg-secondary hover:text-quanteon-primary hover:border-quanteon-primary/50 active:bg-quanteon-primary/20 active:text-quanteon-primary"
+                      : "",
+                    "disabled:opacity-30 disabled:cursor-not-allowed",
+                    "transition-all duration-150",
+                    buttonSizeStyle,
+                  )}
+                  aria-label="Decrement"
+                  aria-disabled={internalValue !== null && internalValue <= min}
+                >
+                  <ChevronDown className={iconSizeStyle} aria-hidden="true" />
+                </button>
+              </div>
+            )}
+
+            {showControls && controlPosition === "stacked" && (
+              <div
+                className="flex gap-1 w-full"
+                role="group"
+                aria-label="Value controls"
+              >
+                <button
+                  type="button"
+                  onClick={increment}
+                  onMouseDown={(e) => e.preventDefault()}
+                  disabled={internalValue !== null && internalValue >= max}
+                  className={cn(
+                    "flex-1 flex items-center justify-center rounded-lg border border-quanteon-border/50 bg-quanteon-bg-elevated/50 backdrop-blur-sm text-quanteon-text-secondary",
+                    "hover:bg-quanteon-bg-secondary hover:text-quanteon-primary hover:border-quanteon-primary/50",
+                    "active:bg-quanteon-primary/20 active:text-quanteon-primary",
+                    "disabled:opacity-30 disabled:cursor-not-allowed",
+                    "transition-all duration-150",
+                    size === "sm" && "py-1",
+                    size === "md" && "py-1.5",
+                    size === "lg" && "py-2",
+                  )}
+                  aria-label="Increment"
+                  aria-disabled={internalValue !== null && internalValue >= max}
+                >
+                  <Plus className={iconSizeStyle} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={decrement}
+                  onMouseDown={(e) => e.preventDefault()}
+                  disabled={internalValue !== null && internalValue <= min}
+                  className={cn(
+                    "flex-1 flex items-center justify-center rounded-lg border border-quanteon-border/50 bg-quanteon-bg-elevated/50 backdrop-blur-sm text-quanteon-text-secondary",
+                    "hover:bg-quanteon-bg-secondary hover:text-quanteon-primary hover:border-quanteon-primary/50",
+                    "active:bg-quanteon-primary/20 active:text-quanteon-primary",
+                    "disabled:opacity-30 disabled:cursor-not-allowed",
+                    "transition-all duration-150",
+                    size === "sm" && "py-1",
+                    size === "md" && "py-1.5",
+                    size === "lg" && "py-2",
+                  )}
+                  aria-label="Decrement"
+                  aria-disabled={internalValue !== null && internalValue <= min}
+                >
+                  <Minus className={iconSizeStyle} aria-hidden="true" />
+                </button>
+              </div>
+            )}
           </div>
 
           {suffix && (
@@ -371,110 +470,6 @@ export const NumberInput = forwardRef<HTMLDivElement, NumberInputProps>(
             >
               {suffix}
             </span>
-          )}
-
-          {showControls && controlPosition === "inline" && (
-            <div
-              className="absolute right-1 flex flex-col items-center justify-center gap-0.5 pointer-events-none"
-              role="group"
-              aria-label="Value controls"
-            >
-              <button
-                type="button"
-                onClick={increment}
-                onMouseDown={(e) => e.preventDefault()}
-                disabled={
-                  isInteractive &&
-                  internalValue !== null &&
-                  internalValue >= max
-                }
-                className={cn(
-                  "rounded border border-quanteon-border bg-quanteon-bg-elevated text-quanteon-text-secondary",
-                  isInteractive
-                    ? "hover:bg-quanteon-bg-secondary hover:text-quanteon-text-primary hover:border-quanteon-primary/50 active:bg-quanteon-primary/20 active:text-quanteon-primary"
-                    : "",
-                  "disabled:opacity-30 disabled:cursor-not-allowed",
-                  "transition-all duration-150",
-                  buttonSizeStyle,
-                )}
-                aria-label="Increment"
-                aria-disabled={internalValue !== null && internalValue >= max}
-              >
-                <ChevronUp className={iconSizeStyle} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={decrement}
-                onMouseDown={(e) => e.preventDefault()}
-                disabled={
-                  isInteractive &&
-                  internalValue !== null &&
-                  internalValue <= min
-                }
-                className={cn(
-                  "rounded border border-quanteon-border bg-quanteon-bg-elevated text-quanteon-text-secondary",
-                  isInteractive
-                    ? "hover:bg-quanteon-bg-secondary hover:text-quanteon-text-primary hover:border-quanteon-primary/50 active:bg-quanteon-primary/20 active:text-quanteon-primary"
-                    : "",
-                  "disabled:opacity-30 disabled:cursor-not-allowed",
-                  "transition-all duration-150",
-                  buttonSizeStyle,
-                )}
-                aria-label="Decrement"
-                aria-disabled={internalValue !== null && internalValue <= min}
-              >
-                <ChevronDown className={iconSizeStyle} aria-hidden="true" />
-              </button>
-            </div>
-          )}
-
-          {showControls && controlPosition === "stacked" && (
-            <div
-              className="flex gap-1 w-full"
-              role="group"
-              aria-label="Value controls"
-            >
-              <button
-                type="button"
-                onClick={increment}
-                onMouseDown={(e) => e.preventDefault()}
-                disabled={internalValue !== null && internalValue >= max}
-                className={cn(
-                  "flex-1 flex items-center justify-center rounded-lg border border-quanteon-border bg-quanteon-bg-elevated text-quanteon-text-secondary",
-                  "hover:bg-quanteon-bg-secondary hover:text-quanteon-text-primary hover:border-quanteon-primary/50",
-                  "active:bg-quanteon-primary/20 active:text-quanteon-primary",
-                  "disabled:opacity-30 disabled:cursor-not-allowed",
-                  "transition-all duration-150",
-                  size === "sm" && "py-1",
-                  size === "md" && "py-1.5",
-                  size === "lg" && "py-2",
-                )}
-                aria-label="Increment"
-                aria-disabled={internalValue !== null && internalValue >= max}
-              >
-                <Plus className={iconSizeStyle} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={decrement}
-                onMouseDown={(e) => e.preventDefault()}
-                disabled={internalValue !== null && internalValue <= min}
-                className={cn(
-                  "flex-1 flex items-center justify-center rounded-lg border border-quanteon-border bg-quanteon-bg-elevated text-quanteon-text-secondary",
-                  "hover:bg-quanteon-bg-secondary hover:text-quanteon-text-primary hover:border-quanteon-primary/50",
-                  "active:bg-quanteon-primary/20 active:text-quanteon-primary",
-                  "disabled:opacity-30 disabled:cursor-not-allowed",
-                  "transition-all duration-150",
-                  size === "sm" && "py-1",
-                  size === "md" && "py-1.5",
-                  size === "lg" && "py-2",
-                )}
-                aria-label="Decrement"
-                aria-disabled={internalValue !== null && internalValue <= min}
-              >
-                <Minus className={iconSizeStyle} aria-hidden="true" />
-              </button>
-            </div>
           )}
         </div>
 

@@ -1,8 +1,20 @@
-import React, { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { cn } from '@/utils/cn';
+import React, {
+  forwardRef,
+  type ButtonHTMLAttributes,
+  type ReactNode,
+} from "react";
+import { cn } from "@/utils/cn";
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'outline';
-export type ButtonSize = 'sm' | 'md' | 'lg';
+export type ButtonVariant =
+  | "primary"
+  | "secondary"
+  | "highlight"
+  | "warning"
+  | "ghost"
+  | "danger"
+  | "outline"
+  | "glass";
+export type ButtonSize = "sm" | "md" | "lg";
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -14,24 +26,31 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantStyles: Record<ButtonVariant, string> = {
-  primary: 'bg-quanteon-primary text-quanteon-bg hover:bg-quanteon-primary/90 active:bg-quanteon-primary/80 focus:ring-quanteon-primary/40',
-  secondary: 'bg-quanteon-secondary text-quanteon-bg hover:bg-quanteon-secondary/90 active:bg-quanteon-secondary/80 focus:ring-quanteon-secondary/40',
-  ghost: 'bg-transparent text-quanteon-text-primary hover:bg-quanteon-bg-elevated active:bg-quanteon-border focus:ring-quanteon-border/40',
-  danger: 'bg-quanteon-error text-white hover:bg-quanteon-error/90 active:bg-quanteon-error/80 focus:ring-quanteon-error/40',
-  outline: 'bg-transparent border border-quanteon-border text-quanteon-text-primary hover:bg-quanteon-bg-elevated active:bg-quanteon-border focus:ring-quanteon-border/40',
+  primary: "btn-neon-primary",
+  secondary: "btn-neon-secondary",
+  highlight:
+    "relative px-6 py-3 rounded-lg font-medium text-sm transition-all duration-300 bg-gradient-to-r from-quanteon-highlight to-quanteon-primary text-quanteon-bg hover:from-quanteon-highlight/90 hover:to-quanteon-primary/90 focus:ring-quanteon-highlight/40 glow-highlight",
+  warning:
+    "relative px-6 py-3 rounded-lg font-medium text-sm transition-all duration-300 bg-gradient-to-r from-quanteon-warning to-amber-500 text-quanteon-bg hover:from-quanteon-warning/90 hover:to-amber-500/90 focus:ring-quanteon-warning/40 glow-warning",
+  ghost: "btn-glass",
+  danger:
+    "relative px-6 py-3 rounded-lg font-medium text-sm transition-all duration-300 bg-gradient-to-r from-quanteon-error to-red-500 text-white hover:from-quanteon-error/90 hover:to-red-500/90 focus:ring-quanteon-error/40 glow-error",
+  outline:
+    "btn-glass border border-quanteon-border/50 hover:border-quanteon-border-neon",
+  glass: "btn-glass",
 };
 
 const sizeStyles: Record<ButtonSize, string> = {
-  sm: 'px-3 py-1.5 text-sm gap-1.5',
-  md: 'px-4 py-2 text-base gap-2',
-  lg: 'px-6 py-3 text-lg gap-2.5',
+  sm: "px-3 py-1.5 text-sm gap-1.5",
+  md: "px-4 py-2 text-base gap-2",
+  lg: "px-6 py-3 text-lg gap-2.5",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   (
     {
-      variant = 'primary',
-      size = 'md',
+      variant = "primary",
+      size = "md",
       loading = false,
       leftIcon,
       rightIcon,
@@ -51,13 +70,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         type="button"
         disabled={isDisabled}
         className={cn(
-          'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200',
-          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-quanteon-bg',
-          'disabled:opacity-50 disabled:cursor-not-allowed',
-          'active:scale-[0.98]',
+          "inline-flex items-center justify-center font-medium rounded-lg transition-all duration-300",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-quanteon-bg",
+          "disabled:opacity-40 disabled:cursor-not-allowed",
+          "active:scale-[0.98]",
           variantStyles[variant],
           sizeStyles[size],
-          fullWidth && 'w-full',
+          fullWidth && "w-full",
           className,
         )}
         aria-busy={loading}
@@ -96,4 +115,6 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   },
 );
 
-Button.displayName = 'Button';
+Button.displayName = "Button";
+
+export default Button;

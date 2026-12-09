@@ -107,15 +107,9 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={!!error}
             aria-describedby={cn(errorId, helperId)}
             className={cn(
-              "w-full rounded-lg border bg-quanteon-bg-secondary text-quanteon-text-primary",
-              "placeholder:text-quanteon-text-secondary/50",
-              "focus:outline-none focus:ring-2 focus:ring-quanteon-primary/40 focus:border-transparent",
-              "disabled:opacity-50 disabled:cursor-not-allowed",
-              "transition-all duration-200",
-              error
-                ? "border-quanteon-error focus:ring-quanteon-error/40"
-                : "border-quanteon-border hover:border-quanteon-primary/50",
-              sizeStyles[size],
+              "input-neon",
+              error &&
+                "border-quanteon-error focus:border-quanteon-error focus:ring-quanteon-error/40",
               prefix && `pl-10`,
               suffix && `pr-10`,
               className,
@@ -228,16 +222,9 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           aria-describedby={cn(errorId, helperId)}
           rows={rows}
           className={cn(
-            "w-full rounded-lg border bg-quanteon-bg-secondary text-quanteon-text-primary",
-            "placeholder:text-quanteon-text-secondary/50",
-            "focus:outline-none focus:ring-2 focus:ring-quanteon-primary/40 focus:border-transparent",
-            "disabled:opacity-50 disabled:cursor-not-allowed",
-            "transition-all duration-200",
-            "resize-y min-h-[60px]",
-            error
-              ? "border-quanteon-error focus:ring-quanteon-error/40"
-              : "border-quanteon-border hover:border-quanteon-primary/50",
-            sizeStyles[size],
+            "input-neon resize-y min-h-[60px]",
+            error &&
+              "border-quanteon-error focus:border-quanteon-error focus:ring-quanteon-error/40",
             className,
           )}
           {...props}

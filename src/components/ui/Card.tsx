@@ -2,10 +2,21 @@ import React, { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { cn } from "@/utils/cn";
 
-export type CardVariant = "elevated" | "bordered" | "flat";
+export type CardVariant =
+  | "glass"
+  | "glass-strong"
+  | "elevated"
+  | "bordered"
+  | "flat"
+  | "neon-primary"
+  | "neon-secondary"
+  | "neon-highlight";
 export type CardPadding = "none" | "sm" | "md" | "lg";
 
-export interface CardHeaderProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
+export interface CardHeaderProps extends Omit<
+  HTMLAttributes<HTMLDivElement>,
+  "title"
+> {
   title?: ReactNode;
   subtitle?: ReactNode;
   action?: ReactNode;
@@ -17,7 +28,7 @@ export interface CardFooterProps extends HTMLAttributes<HTMLDivElement> {}
 
 export interface CardProps extends Omit<
   HTMLAttributes<HTMLDivElement>,
-  'onAnimationStart' | 'onDrag' | 'onDragEnd' | 'onDragStart'
+  "onAnimationStart" | "onDrag" | "onDragEnd" | "onDragStart"
 > {
   variant?: CardVariant;
   padding?: CardPadding;
@@ -28,10 +39,16 @@ export interface CardProps extends Omit<
 }
 
 const variantStyles: Record<CardVariant, string> = {
+  glass: "glass-card",
+  "glass-strong": "glass-card-strong",
   elevated:
-    "bg-quanteon-bg-elevated shadow-lg border border-quanteon-border/50",
-  bordered: "bg-quanteon-bg-secondary border border-quanteon-border",
+    "bg-quanteon-bg-elevated/80 backdrop-blur-sm border border-quanteon-border/50 shadow-xl",
+  bordered:
+    "bg-quanteon-bg-secondary/50 backdrop-blur-sm border border-quanteon-border",
   flat: "bg-transparent border-none",
+  "neon-primary": "glass-card border-quanteon-primary/30 glow-primary",
+  "neon-secondary": "glass-card border-quanteon-secondary/30 glow-secondary",
+  "neon-highlight": "glass-card border-quanteon-highlight/30 glow-highlight",
 };
 
 const paddingStyles: Record<CardPadding, string> = {
@@ -103,7 +120,7 @@ export const CardFooter = forwardRef<HTMLDivElement, CardFooterProps>(
     <div
       ref={ref}
       className={cn(
-        "flex items-center justify-end gap-2 mt-4 pt-4 border-t border-quanteon-border/50",
+        "flex items-center justify-end gap-2 mt-4 pt-4 border-t border-quanteon-border/30",
         className,
       )}
       {...props}
@@ -118,7 +135,7 @@ CardFooter.displayName = "CardFooter";
 const CardBase = forwardRef<HTMLDivElement, CardProps>(
   (
     {
-      variant = "elevated",
+      variant = "glass",
       padding = "md",
       hoverable = false,
       header,
@@ -167,12 +184,12 @@ const CardBase = forwardRef<HTMLDivElement, CardProps>(
           ref={ref}
           className={cn(
             "rounded-xl transition-all duration-300 cursor-pointer",
-            "hover:shadow-xl hover:-translate-y-1",
+            "hover:-translate-y-1",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-quanteon-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-quanteon-bg",
             variantStyles[variant],
             className,
           )}
-          whileHover={{ y: -4, boxShadow: "0 20px 40px -10px rgba(0,0,0,0.4)" }}
+          whileHover={{ y: -4, boxShadow: "var(--glow-md)" }}
           whileTap={{ scale: 0.98 }}
           {...props}
         >
