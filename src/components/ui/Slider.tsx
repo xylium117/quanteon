@@ -406,9 +406,9 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
             tabIndex={disabled ? -1 : 0}
             onKeyDown={(e) => handleKeyDown(e, 0)}
           >
-            {/* Filled track with neon glow */}
+            {/* Filled track with neon glow - no motion for instant updates during drag */}
             {type === "range" && (
-              <motion.div
+              <div
                 className={cn(
                   "absolute top-0 rounded-full",
                   trackSizeStyles[size],
@@ -422,7 +422,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
               />
             )}
             {type !== "range" && (
-              <motion.div
+              <div
                 className="absolute top-0 rounded-full bg-gradient-to-r from-quanteon-primary to-quanteon-secondary"
                 style={{
                   height: "100%",

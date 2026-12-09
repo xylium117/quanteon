@@ -3,6 +3,7 @@
  */
 
 import React, { useState, useMemo } from "react";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Play,
   Pause,
@@ -22,6 +23,7 @@ import {
   Info,
   CheckCircle2,
   ChevronRight,
+  ChevronDown,
   FlaskConical,
   Save,
   Copy,
@@ -47,6 +49,7 @@ import {
 } from "../components/charts";
 import { MetricCard, QuickActionCard } from "../components/dashboard";
 import { Slider, NumberInput } from "../components/ui";
+import { LaTeXInline } from "../components/ui/LaTeX";
 import type {
   RandomVariable,
   DeterministicParameter,
@@ -87,6 +90,7 @@ export const SimulationStudioPage: React.FC = () => {
   const [paramDragValues, setParamDragValues] = useState<
     Record<string, number>
   >({});
+  const [showVariablesModal, setShowVariablesModal] = useState(false);
 
   // Active Output Results
   const activeOutput =
@@ -226,399 +230,44 @@ export const SimulationStudioPage: React.FC = () => {
   return (
     <div className="flex flex-col lg:flex-row h-[calc(100vh-3.5rem)] w-full overflow-hidden bg-quanteon-bg">
       {/* ========================================================================= */}
-      {/* LEFT PANEL: Variables, Parameters, Distributions */}
+      {/* MAIN VISUALIZATION AREA */}
       {/* ========================================================================= */}
-      <aside className="w-full lg:w-80 border-r border-quanteon-border bg-quanteon-bg-secondary flex flex-col h-full shrink-0 overflow-y-auto">
-        <div className="p-4 border-b border-quanteon-border flex items-center justify-between">
+      <main className="flex-1 flex flex-col overflow-hidden min-w-0">
+        {/* Top Bar with Variables Button */}
+        <div className="flex items-center justify-between p-4 border-b border-quanteon-border bg-quanteon-bg-secondary">
           <div className="flex items-center gap-2">
-            <Sliders className="h-4 w-4 text-quanteon-primary" />
-            <h2 className="text-sm font-bold text-quanteon-text-primary uppercase tracking-wider">
-              Variables & Inputs
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={handleAddVariable}
-            className="flex items-center gap-1 rounded bg-quanteon-primary/10 text-quanteon-primary px-2 py-1 text-xs hover:bg-quanteon-primary hover:text-quanteon-bg transition-colors"
-          >
-            <Plus className="h-3 w-3" />
-            <span>Add</span>
-          </button>
-        </div>
-
-        {/* Variables List */}
-        <div className="p-3 flex flex-col gap-1.5 border-b border-quanteon-border">
-          <span className="text-[11px] font-semibold text-quanteon-text-secondary uppercase px-1">
-            Random Variables ({model.variables.length})
-          </span>
-          {model.variables.map((v) => {
-            const isSelected = v.id === activeVar?.id;
-            return (
-              <div
-                key={v.id}
-                onClick={() => setSelectedVariableId(v.id)}
-                className={`flex items-center justify-between p-2 rounded-lg cursor-pointer border text-xs transition-all ${
-                  isSelected
-                    ? "bg-quanteon-primary/15 border-quanteon-primary/40 text-quanteon-text-primary font-medium"
-                    : "bg-quanteon-bg-elevated/60 border-quanteon-border hover:bg-quanteon-bg-elevated text-quanteon-text-secondary"
-                }`}
-              >
-                <div className="flex items-center gap-2 truncate">
-                  <span className="font-mono font-bold text-quanteon-primary text-[11px] bg-quanteon-bg px-1.5 py-0.5 rounded border border-quanteon-border">
-                    {v.symbol}
-                  </span>
-                  <span className="truncate">{v.name}</span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <span className="text-[10px] capitalize opacity-70">
-                    {v.distribution}
-                  </span>
-                  {model.variables.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleDeleteVariable(v.id);
-                      }}
-                      className="p-1 hover:text-quanteon-error transition-colors"
-                    >
-                      <Trash2 className="h-3 w-3" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Active Variable Parameter Editor */}
-        {activeVar && activeDistDef && (
-          <div className="p-4 flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-quanteon-text-primary">
-                Variable Symbol & Name
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  value={activeVar.symbol}
-                  onChange={(e) =>
-                    updateModel((m) => ({
-                      ...m,
-                      variables: m.variables.map((v) =>
-                        v.id === activeVar.id
-                          ? { ...v, symbol: e.target.value }
-                          : v,
-                      ),
-                    }))
-                  }
-                  className="w-16 rounded bg-quanteon-bg px-2 py-1.5 text-xs font-mono text-quanteon-primary border border-quanteon-border text-center"
-                  placeholder="sym"
-                />
-                <input
-                  type="text"
-                  value={activeVar.name}
-                  onChange={(e) =>
-                    updateModel((m) => ({
-                      ...m,
-                      variables: m.variables.map((v) =>
-                        v.id === activeVar.id
-                          ? { ...v, name: e.target.value }
-                          : v,
-                      ),
-                    }))
-                  }
-                  className="flex-1 rounded bg-quanteon-bg px-2.5 py-1.5 text-xs text-quanteon-text-primary border border-quanteon-border"
-                  placeholder="Variable name"
-                />
-              </div>
+            <div className="p-2 rounded-lg bg-quanteon-primary/10">
+              <FlaskConical className="h-5 w-5 text-quanteon-primary" />
             </div>
-
-            {/* Distribution Selection */}
-            <div className="flex flex-col gap-1">
-              <label className="text-xs font-semibold text-quanteon-text-primary">
-                Probability Distribution
-              </label>
-              <select
-                value={activeVar.distribution}
-                onChange={(e) => handleDistributionChange(e.target.value)}
-                className="rounded bg-quanteon-bg px-2.5 py-1.5 text-xs text-quanteon-text-primary border border-quanteon-border font-medium focus:border-quanteon-primary"
-              >
-                <optgroup label="Continuous">
-                  {ALL_DISTRIBUTIONS.filter(
-                    (d) => d.category === "continuous",
-                  ).map((d) => (
-                    <option key={d.type} value={d.type}>
-                      {d.name}
-                    </option>
-                  ))}
-                </optgroup>
-                <optgroup label="Discrete">
-                  {ALL_DISTRIBUTIONS.filter(
-                    (d) => d.category === "discrete",
-                  ).map((d) => (
-                    <option key={d.type} value={d.type}>
-                      {d.name}
-                    </option>
-                  ))}
-                </optgroup>
-              </select>
-              <p className="text-[11px] text-quanteon-text-secondary mt-0.5">
-                {activeDistDef.description}
+            <div>
+              <h1 className="text-lg font-bold text-quanteon-text-primary">
+                Simulation Studio
+              </h1>
+              <p className="text-xs text-quanteon-text-secondary">
+                {model.variables.length} variables · {model.expressions.length}{" "}
+                outputs · {config.iterations.toLocaleString()} iterations
               </p>
             </div>
-
-            {/* Parameters Sliders / Numeric Inputs */}
-            <div className="flex flex-col gap-3 border-t border-quanteon-border pt-3">
-              <span className="text-xs font-semibold text-quanteon-text-primary">
-                Parameters
-              </span>
-              {activeDistDef.parameters.map((p) => {
-                const currentVal =
-                  activeVar.parameters[p.name] ?? p.defaultValue;
-                const isNum = typeof currentVal === "number";
-                // Fixed min/max from distribution definition with sensible defaults
-                const min = p.min ?? -100;
-                const max = p.max ?? 100;
-                const step =
-                  p.step ?? (Number.isInteger(p.defaultValue) ? 1 : 0.05);
-                const decimals =
-                  step < 1 ? Math.max(2, -Math.floor(Math.log10(step))) : 0;
-                // Use drag value for live display, otherwise prop value
-                const displayVal = paramDragValues[p.name] ?? currentVal;
-
-                return (
-                  <div key={p.name} className="flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-quanteon-text-secondary">
-                        {p.label}
-                      </span>
-                      <span className="font-mono text-quanteon-primary font-bold">
-                        {isNum
-                          ? displayVal.toFixed(decimals)
-                          : JSON.stringify(currentVal)}
-                      </span>
-                    </div>
-
-                    {isNum && (
-                      <Slider
-                        min={min}
-                        max={max}
-                        step={step}
-                        value={currentVal}
-                        onChange={(v) => {
-                          handleParameterChange(p.name, v as number);
-                          setParamDragValues((prev) => ({
-                            ...prev,
-                            [p.name]: v as number,
-                          }));
-                        }}
-                        onDragChange={(v) => {
-                          setParamDragValues((prev) => ({
-                            ...prev,
-                            [p.name]: v as number,
-                          }));
-                        }}
-                        size="sm"
-                        className="w-full"
-                      />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* Deterministic Constants */}
-            <div className="flex flex-col gap-2 border-t border-quanteon-border pt-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-quanteon-text-primary">
-                  Deterministic Constants
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    updateModel((m) => ({
-                      ...m,
-                      parameters: [
-                        ...m.parameters,
-                        {
-                          id: `p-${Date.now()}`,
-                          name: `Param ${m.parameters.length + 1}`,
-                          symbol: `c${m.parameters.length + 1}`,
-                          value: 10,
-                        },
-                      ],
-                    }))
-                  }
-                  className="text-[10px] text-quanteon-primary hover:underline"
-                >
-                  + Add
-                </button>
-              </div>
-
-              {model.parameters.map((p) => (
-                <div key={p.id} className="flex items-center gap-2 text-xs">
-                  <span className="font-mono text-quanteon-secondary text-[11px] w-12 truncate">
-                    {p.symbol}
-                  </span>
-                  <NumberInput
-                    value={p.value}
-                    onChange={(v) =>
-                      v !== null &&
-                      updateModel((m) => ({
-                        ...m,
-                        parameters: m.parameters.map((param) =>
-                          param.id === p.id ? { ...param, value: v } : param,
-                        ),
-                      }))
-                    }
-                    step={0.1}
-                    min={-1e6}
-                    max={1e6}
-                    precision={2}
-                    size="sm"
-                    variant="compact"
-                    showControls
-                    controlPosition="inline"
-                    className="w-24"
-                  />
-                  <span className="text-[11px] text-quanteon-text-secondary truncate flex-1">
-                    {p.name}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateModel((m) => ({
-                        ...m,
-                        parameters: m.parameters.filter(
-                          (param) => param.id !== p.id,
-                        ),
-                      }))
-                    }
-                    className="text-quanteon-text-secondary hover:text-quanteon-error"
-                  >
-                    ×
-                  </button>
-                </div>
-              ))}
-            </div>
           </div>
-        )}
-      </aside>
-
-      {/* ========================================================================= */}
-      {/* CENTER PANEL: Model Expressions, Tabs, Visualizations */}
-      {/* ========================================================================= */}
-      <main className="flex-1 flex flex-col h-full overflow-y-auto">
-        {/* Model Equation Editor Bar */}
-        <div className="p-4 border-b border-quanteon-border bg-quanteon-bg-elevated/40 flex flex-col gap-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Code2 className="h-4 w-4 text-quanteon-highlight" />
-              <h3 className="text-xs font-bold text-quanteon-text-primary uppercase tracking-wider">
-                Mathematical Model Equations
-              </h3>
-            </div>
-            <span className="text-[11px] text-quanteon-text-secondary">
-              Safe recursive-descent evaluation
-            </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowVariablesModal(true)}
+              className="btn-neon-secondary inline-flex items-center gap-2 px-4 py-2 text-sm"
+            >
+              <Sliders className="h-4 w-4" />
+              <span>Variables & Inputs</span>
+            </button>
+            <button
+              type="button"
+              onClick={runSimulation}
+              disabled={isRunning || !model.variables.length}
+              className="btn-neon-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm"
+            >
+              <Play className="h-4 w-4" />
+              <span>{isRunning ? "Running..." : "Simulate"}</span>
+            </button>
           </div>
-
-          <div className="flex flex-col gap-2">
-            {model.expressions.map((expr) => (
-              <div
-                key={expr.id}
-                className="flex items-center gap-2 bg-quanteon-bg p-2 rounded-lg border border-quanteon-border"
-              >
-                <span className="font-mono font-bold text-quanteon-highlight text-xs px-2 py-1 bg-quanteon-bg-elevated rounded">
-                  {expr.symbol}
-                </span>
-                <span className="text-quanteon-text-secondary font-mono text-xs">
-                  =
-                </span>
-                <input
-                  type="text"
-                  value={expr.formula}
-                  onChange={(e) => handleFormulaChange(expr.id, e.target.value)}
-                  className="flex-1 bg-transparent text-xs font-mono text-quanteon-text-primary focus:outline-none"
-                  placeholder="e.g. Price * Demand - FixedCost"
-                />
-                <span className="text-[11px] text-quanteon-text-secondary px-2">
-                  {expr.name}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Studio Metrics Overview */}
-        <div className="px-4 py-3 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-3 bg-quanteon-bg-elevated/40 border-b border-quanteon-border">
-          <MetricCard
-            value={model.variables.length}
-            label="Random Variables"
-            icon={Sigma}
-            color="primary"
-            size="sm"
-            className="min-w-0"
-          />
-          <MetricCard
-            value={model.expressions.length}
-            label="Output Expressions"
-            icon={Code2}
-            color="secondary"
-            size="sm"
-            className="min-w-0"
-          />
-          <MetricCard
-            value={model.parameters.length}
-            label="Deterministic Params"
-            icon={Sliders}
-            color="highlight"
-            size="sm"
-            className="min-w-0"
-          />
-          <MetricCard
-            value={config.iterations.toLocaleString()}
-            label="Iterations (N)"
-            icon={Zap}
-            color="warning"
-            size="sm"
-            className="min-w-0"
-          />
-          <MetricCard
-            value={config.samplingMethod
-              .replace(/-/g, " ")
-              .replace(/\b\w/g, (c) => c.toUpperCase())}
-            label="Sampling Method"
-            icon={Layers}
-            color="error"
-            size="sm"
-            className="min-w-0"
-          />
-          <MetricCard
-            value={
-              status.state === "running"
-                ? "Running"
-                : status.state === "paused"
-                  ? "Paused"
-                  : status.state === "completed"
-                    ? "Complete"
-                    : "Ready"
-            }
-            label="Simulation Status"
-            icon={isRunning ? Play : isPaused ? Pause : Sparkles}
-            color={
-              isRunning
-                ? "success"
-                : isPaused
-                  ? "warning"
-                  : status.state === "completed"
-                    ? "primary"
-                    : "secondary"
-            }
-            size="sm"
-            className="min-w-0"
-          />
         </div>
 
         {/* Live Simulation Progress Indicator */}
@@ -675,25 +324,30 @@ export const SimulationStudioPage: React.FC = () => {
               <span className="text-quanteon-text-secondary">
                 Viewing Output:
               </span>
-              <select
-                value={selectedOutputIndex}
-                onChange={(e) =>
-                  setSelectedOutputIndex(parseInt(e.target.value))
-                }
-                className="rounded bg-quanteon-bg-elevated px-2 py-1 text-xs text-quanteon-text-primary border border-quanteon-border"
-              >
-                {results.outputs.map((out, idx) => (
-                  <option key={out.variableId} value={idx}>
-                    {out.variableName} ({out.variableSymbol})
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  value={selectedOutputIndex}
+                  onChange={(e) =>
+                    setSelectedOutputIndex(parseInt(e.target.value))
+                  }
+                  className="w-full appearance-none rounded-lg bg-quanteon-bg-elevated/60 backdrop-blur-md px-3 py-2 text-xs text-quanteon-text-primary border border-quanteon-border/50 font-medium focus:border-quanteon-primary focus:ring-1 focus:ring-quanteon-primary/40 focus:outline-none transition-all duration-200 hover:border-quanteon-primary/40"
+                >
+                  {results.outputs.map((out, idx) => (
+                    <option key={out.variableId} value={idx}>
+                      {out.variableName} ({out.variableSymbol})
+                    </option>
+                  ))}
+                </select>
+                <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-quanteon-text-secondary">
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </div>
+              </div>
             </div>
           )}
         </div>
 
         {/* Visualization Content Area */}
-        <div className="p-4 flex-1">
+        <div className="p-4 flex-1 overflow-auto">
           {activeOutput ? (
             <div>
               {activeTab === "histogram" && (
@@ -846,21 +500,26 @@ export const SimulationStudioPage: React.FC = () => {
             <label className="text-xs font-semibold text-quanteon-text-primary">
               Sampling Strategy
             </label>
-            <select
-              value={config.samplingMethod}
-              onChange={(e) =>
-                updateConfig({
-                  samplingMethod: e.target.value as SamplingMethod,
-                })
-              }
-              className="rounded bg-quanteon-bg px-2.5 py-1.5 text-xs text-quanteon-text-primary border border-quanteon-border font-medium"
-            >
-              <option value="monte-carlo">Standard Monte Carlo (IID)</option>
-              <option value="stratified">Stratified Sampling</option>
-              <option value="latin-hypercube">Latin Hypercube (LHS)</option>
-              <option value="antithetic">Antithetic Variates</option>
-              <option value="importance">Importance Sampling</option>
-            </select>
+            <div className="relative">
+              <select
+                value={config.samplingMethod}
+                onChange={(e) =>
+                  updateConfig({
+                    samplingMethod: e.target.value as SamplingMethod,
+                  })
+                }
+                className="w-full appearance-none rounded-lg bg-quanteon-bg-elevated/60 backdrop-blur-md px-3 py-2 text-xs text-quanteon-text-primary border border-quanteon-border/50 font-medium focus:border-quanteon-primary focus:ring-1 focus:ring-quanteon-primary/40 focus:outline-none transition-all duration-200 hover:border-quanteon-primary/40"
+              >
+                <option value="monte-carlo">Standard Monte Carlo (IID)</option>
+                <option value="stratified">Stratified Sampling</option>
+                <option value="latin-hypercube">Latin Hypercube (LHS)</option>
+                <option value="antithetic">Antithetic Variates</option>
+                <option value="importance">Importance Sampling</option>
+              </select>
+              <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-quanteon-text-secondary">
+                <ChevronDown className="w-3.5 h-3.5" />
+              </div>
+            </div>
             <p className="text-[10px] text-quanteon-text-secondary">
               {SAMPLING_METHODS_INFO[config.samplingMethod]?.description}
             </p>
@@ -1151,6 +810,401 @@ export const SimulationStudioPage: React.FC = () => {
           )}
         </div>
       </aside>
+
+      {/* ========================================================================= */}
+      {/* FLOATING VARIABLES & INPUTS MODAL */}
+      {/* ========================================================================= */}
+      <AnimatePresence>
+        {showVariablesModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            onClick={() => setShowVariablesModal(false)}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              className="relative w-full max-w-2xl max-h-[85vh] overflow-hidden glass-card-strong rounded-2xl border border-quanteon-primary/30 glow-primary-lg"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Modal Header */}
+              <div className="flex items-center justify-between p-4 border-b border-quanteon-border/50 bg-quanteon-bg-secondary/50 backdrop-blur-sm">
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-quanteon-primary/10">
+                    <Sliders className="h-5 w-5 text-quanteon-primary" />
+                  </div>
+                  <div>
+                    <h2 className="text-base font-bold text-quanteon-text-primary">
+                      Variables & Inputs
+                    </h2>
+                    <p className="text-[11px] text-quanteon-text-secondary">
+                      Configure stochastic variables and deterministic
+                      parameters
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowVariablesModal(false)}
+                  className="p-2 rounded-lg text-quanteon-text-secondary hover:text-quanteon-text-primary hover:bg-quanteon-bg-elevated transition-colors"
+                  aria-label="Close modal"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {/* Modal Content */}
+              <div className="p-4 overflow-y-auto max-h-[calc(85vh-120px)]">
+                {model.variables.length === 0 ? (
+                  <div className="text-center py-12">
+                    <FlaskConical className="h-12 w-12 text-quanteon-primary/40 mx-auto mb-3" />
+                    <h3 className="text-sm font-semibold text-quanteon-text-primary mb-1">
+                      No Variables Defined
+                    </h3>
+                    <p className="text-xs text-quanteon-text-secondary mb-4 max-w-xs mx-auto">
+                      Add a random variable to start building your simulation
+                      model.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateModel((m) => ({
+                          ...m,
+                          variables: [
+                            ...m.variables,
+                            {
+                              id: `var-${Date.now()}`,
+                              name: `Variable ${m.variables.length + 1}`,
+                              symbol: `X${m.variables.length + 1}`,
+                              distribution: "normal",
+                              parameters: { mean: 0, stdDev: 1 },
+                            },
+                          ],
+                        }))
+                      }
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-quanteon-primary text-quanteon-bg text-sm font-medium hover:bg-quanteon-primary/90 transition-colors"
+                    >
+                      <Plus className="h-4 w-4" />
+                      Add First Variable
+                    </button>
+                  </div>
+                ) : (
+                  <>
+                    {/* Variables List */}
+                    <div className="mb-6">
+                      <h3 className="text-xs font-bold text-quanteon-text-primary uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <Sigma className="h-4 w-4" />
+                        Random Variables ({model.variables.length})
+                      </h3>
+                      <div className="flex flex-col gap-3">
+                        {model.variables.map((v) => {
+                          const distDef = getDistribution(v.distribution);
+                          const isActive = selectedVariableId === v.id;
+
+                          return (
+                            <div
+                              key={v.id}
+                              className={`group relative rounded-xl border p-3 transition-all ${
+                                isActive
+                                  ? "border-quanteon-primary/50 bg-quanteon-primary/5 shadow-[0_0_20px_-5px_rgba(108,140,255,0.2)]"
+                                  : "border-quanteon-border/50 bg-quanteon-bg-elevated/50 hover:border-quanteon-primary/30"
+                              }`}
+                            >
+                              {/* Variable Header */}
+                              <div className="flex items-center justify-between gap-2 mb-3">
+                                <div className="flex items-center gap-2 flex-1 min-w-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => setSelectedVariableId(v.id)}
+                                    className={`flex-shrink-0 px-2 py-1 rounded font-mono text-xs font-bold transition-all ${
+                                      isActive
+                                        ? "bg-quanteon-primary text-quanteon-bg"
+                                        : "bg-quanteon-bg text-quanteon-text-secondary hover:bg-quanteon-bg-elevated"
+                                    }`}
+                                  >
+                                    {v.symbol}
+                                  </button>
+                                  <input
+                                    type="text"
+                                    value={v.name}
+                                    onChange={(e) =>
+                                      updateModel((m) => ({
+                                        ...m,
+                                        variables: m.variables.map((var_) =>
+                                          var_.id === v.id
+                                            ? { ...var_, name: e.target.value }
+                                            : var_,
+                                        ),
+                                      }))
+                                    }
+                                    className="flex-1 min-w-0 bg-transparent text-sm font-medium text-quanteon-text-primary focus:outline-none truncate"
+                                    placeholder="Variable name"
+                                  />
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    updateModel((m) => ({
+                                      ...m,
+                                      variables: m.variables.filter(
+                                        (var_) => var_.id !== v.id,
+                                      ),
+                                    }))
+                                  }
+                                  className="flex-shrink-0 p-1.5 rounded-lg text-quanteon-text-secondary hover:text-quanteon-error hover:bg-quanteon-error/10 transition-colors opacity-0 group-hover:opacity-100"
+                                  aria-label="Delete variable"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </button>
+                              </div>
+
+                              {/* Distribution Selection - Glassmorphic Select */}
+                              <div className="flex flex-col gap-1.5">
+                                <label className="text-[11px] font-semibold text-quanteon-text-primary">
+                                  Probability Distribution
+                                </label>
+                                <div className="relative">
+                                  <select
+                                    value={v.distribution}
+                                    onChange={(e) =>
+                                      handleDistributionChange(e.target.value)
+                                    }
+                                    className="w-full appearance-none rounded-lg bg-quanteon-bg/60 backdrop-blur-md px-3 py-2 text-sm text-quanteon-text-primary border border-quanteon-border/50 font-medium focus:border-quanteon-primary focus:ring-1 focus:ring-quanteon-primary/40 focus:outline-none transition-all duration-200 hover:border-quanteon-primary/40"
+                                  >
+                                    <optgroup label="Continuous">
+                                      {ALL_DISTRIBUTIONS.filter(
+                                        (d) => d.category === "continuous",
+                                      ).map((d) => (
+                                        <option key={d.type} value={d.type}>
+                                          {d.name}
+                                        </option>
+                                      ))}
+                                    </optgroup>
+                                    <optgroup label="Discrete">
+                                      {ALL_DISTRIBUTIONS.filter(
+                                        (d) => d.category === "discrete",
+                                      ).map((d) => (
+                                        <option key={d.type} value={d.type}>
+                                          {d.name}
+                                        </option>
+                                      ))}
+                                    </optgroup>
+                                  </select>
+                                  <div className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none text-quanteon-text-secondary">
+                                    <ChevronDown className="w-3.5 h-3.5" />
+                                  </div>
+                                </div>
+                                <p className="text-[10px] text-quanteon-text-secondary mt-0.5">
+                                  {distDef.description}
+                                </p>
+                              </div>
+
+                              {/* Parameters Sliders / Numeric Inputs */}
+                              <div className="mt-3 flex flex-col gap-3 border-t border-quanteon-border/50 pt-3">
+                                <span className="text-[11px] font-semibold text-quanteon-text-primary">
+                                  Parameters
+                                </span>
+                                {distDef.parameters.map((p) => {
+                                  const currentVal =
+                                    v.parameters[p.name] ?? p.defaultValue;
+                                  const isNum = typeof currentVal === "number";
+                                  const min = p.min ?? -100;
+                                  const max = p.max ?? 100;
+                                  const step =
+                                    p.step ??
+                                    (Number.isInteger(p.defaultValue)
+                                      ? 1
+                                      : 0.05);
+                                  const decimals =
+                                    step < 1
+                                      ? Math.max(
+                                          2,
+                                          -Math.floor(Math.log10(step)),
+                                        )
+                                      : 0;
+                                  const displayVal =
+                                    paramDragValues[p.name] ?? currentVal;
+
+                                  return (
+                                    <div
+                                      key={p.name}
+                                      className="flex flex-col gap-1.5"
+                                    >
+                                      <div className="flex items-center justify-between text-xs">
+                                        <span className="text-quanteon-text-secondary">
+                                          {p.label}
+                                        </span>
+                                        <span className="font-mono text-quanteon-primary font-bold">
+                                          {isNum
+                                            ? displayVal.toFixed(decimals)
+                                            : JSON.stringify(currentVal)}
+                                        </span>
+                                      </div>
+
+                                      {isNum && (
+                                        <Slider
+                                          min={min}
+                                          max={max}
+                                          step={step}
+                                          value={currentVal}
+                                          onChange={(val) => {
+                                            handleParameterChange(
+                                              p.name,
+                                              val as number,
+                                            );
+                                            setParamDragValues((prev) => ({
+                                              ...prev,
+                                              [p.name]: val as number,
+                                            }));
+                                          }}
+                                          onDragChange={(val) => {
+                                            setParamDragValues((prev) => ({
+                                              ...prev,
+                                              [p.name]: val as number,
+                                            }));
+                                          }}
+                                          size="sm"
+                                          className="w-full"
+                                        />
+                                      )}
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Add Variable Button */}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateModel((m) => ({
+                          ...m,
+                          variables: [
+                            ...m.variables,
+                            {
+                              id: `var-${Date.now()}`,
+                              name: `Variable ${m.variables.length + 1}`,
+                              symbol: `X${m.variables.length + 1}`,
+                              distribution: "normal",
+                              parameters: { mean: 0, stdDev: 1 },
+                            },
+                          ],
+                        }))
+                      }
+                      className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg border border-dashed border-quanteon-border/50 text-quanteon-text-secondary hover:border-quanteon-primary/50 hover:text-quanteon-primary hover:bg-quanteon-primary/5 transition-all"
+                    >
+                      <Plus className="h-4 w-4" />
+                      <span className="text-sm font-medium">Add Variable</span>
+                    </button>
+
+                    {/* Deterministic Constants */}
+                    <div className="mt-6">
+                      <h3 className="text-xs font-bold text-quanteon-text-primary uppercase tracking-wider mb-3 flex items-center gap-2">
+                        <Sliders className="h-4 w-4" />
+                        Deterministic Constants ({model.parameters.length})
+                      </h3>
+                      <div className="flex flex-col gap-2">
+                        {model.parameters.map((p) => (
+                          <div
+                            key={p.id}
+                            className="flex items-center gap-2 text-sm"
+                          >
+                            <span className="font-mono text-quanteon-secondary text-[11px] w-10 truncate">
+                              {p.symbol}
+                            </span>
+                            <NumberInput
+                              value={p.value}
+                              onChange={(val) =>
+                                val !== null &&
+                                updateModel((m) => ({
+                                  ...m,
+                                  parameters: m.parameters.map((param) =>
+                                    param.id === p.id
+                                      ? { ...param, value: val }
+                                      : param,
+                                  ),
+                                }))
+                              }
+                              step={0.1}
+                              min={-1e6}
+                              max={1e6}
+                              precision={2}
+                              size="sm"
+                              variant="compact"
+                              showControls
+                              controlPosition="inline"
+                              className="w-28"
+                            />
+                            <span className="text-[11px] text-quanteon-text-secondary truncate flex-1">
+                              {p.name}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateModel((m) => ({
+                                  ...m,
+                                  parameters: m.parameters.filter(
+                                    (param) => param.id !== p.id,
+                                  ),
+                                }))
+                              }
+                              className="text-quanteon-text-secondary hover:text-quanteon-error"
+                            >
+                              ×
+                            </button>
+                          </div>
+                        ))}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateModel((m) => ({
+                              ...m,
+                              parameters: [
+                                ...m.parameters,
+                                {
+                                  id: `p-${Date.now()}`,
+                                  name: `Param ${m.parameters.length + 1}`,
+                                  symbol: `c${m.parameters.length + 1}`,
+                                  value: 10,
+                                },
+                              ],
+                            }))
+                          }
+                          className="inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg border border-dashed border-quanteon-border/50 text-quanteon-text-secondary hover:border-quanteon-primary/50 hover:text-quanteon-primary hover:bg-quanteon-primary/5 transition-all"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span className="text-xs font-medium">
+                            Add Constant
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Modal Footer */}
+              <div className="flex items-center justify-end gap-2 p-4 border-t border-quanteon-border/50 bg-quanteon-bg-secondary/50 backdrop-blur-sm">
+                <button
+                  type="button"
+                  onClick={() => setShowVariablesModal(false)}
+                  className="px-4 py-2 rounded-lg bg-quanteon-bg-elevated text-quanteon-text-secondary border border-quanteon-border hover:bg-quanteon-bg hover:text-quanteon-text-primary transition-all"
+                >
+                  Done
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

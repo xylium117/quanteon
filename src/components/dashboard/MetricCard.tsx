@@ -3,7 +3,13 @@ import { cn } from "@/utils/cn";
 import type { LucideIcon } from "lucide-react";
 
 export type MetricColor =
-  "primary" | "secondary" | "success" | "highlight" | "warning" | "error" | "muted";
+  | "primary"
+  | "secondary"
+  | "success"
+  | "highlight"
+  | "warning"
+  | "error"
+  | "muted";
 
 interface MetricCardProps {
   value: string | number;
@@ -92,7 +98,7 @@ export const MetricCard: React.FC<MetricCardProps> = ({
           </p>
           <p
             className={cn(
-              "font-mono font-bold tabular-nums",
+              "font-mono font-bold tabular-nums truncate",
               valueSizeStyles[size],
               colorStyles[color],
             )}
@@ -130,7 +136,10 @@ export const MetricCard: React.FC<MetricCardProps> = ({
             className="font-mono text-xs"
             aria-label={trend.positive ? "Positive trend" : "Negative trend"}
           >
-            {trend.positive ? "▲" : "▼"} {typeof trend.value === "number" ? `${Math.abs(trend.value).toFixed(1)}%` : trend.value}
+            {trend.positive ? "▲" : "▼"}{" "}
+            {typeof trend.value === "number"
+              ? `${Math.abs(trend.value).toFixed(1)}%`
+              : trend.value}
           </span>
           {trend.label && (
             <span className="text-[10px] text-quanteon-text-secondary">
