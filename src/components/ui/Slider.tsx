@@ -7,7 +7,7 @@ import React, {
   useCallback,
   type InputHTMLAttributes,
 } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import { cn } from "@/utils/cn";
 
 export type SliderType = "continuous" | "discrete" | "range";
@@ -71,8 +71,12 @@ function getValueFromPercentage(
   step: number,
 ): number {
   const rawValue = min + (percentage / 100) * (max - min);
+  // Handle floating point precision issues
   const stepped = Math.round(rawValue / step) * step;
-  return Math.max(min, Math.min(max, stepped));
+  // Clamp to min/max with small epsilon for floating point safety
+  const clamped = Math.max(min, Math.min(max, stepped));
+  // Round to reasonable precision to avoid scientific notation
+  return Number(clamped.toFixed(10));
 }
 
 function getClosestStep(value: number, min: number, step: number): number {
@@ -92,7 +96,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
       value,
       onChange,
       marks = [],
-      showTooltip = true,
+      showTooltip = false, // DISABLED by default - no floating numeric display
       tooltipFormatter,
       size = "md",
       fullWidth = false,
@@ -132,6 +136,7 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
       (e: React.MouseEvent, dragType: "single" | "min" | "max") => {
         if (disabled) return;
         e.preventDefault();
+        e.stopPropagation();
         setIsDragging(dragType);
         document.addEventListener("mousemove", handleMouseMove);
         document.addEventListener("mouseup", handleMouseUp);
@@ -241,6 +246,9 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
             return;
         }
 
+        // Clamp to valid range
+        newVal = Number(Math.max(min, Math.min(max, newVal)).toFixed(10));
+
         if (type === "range") {
           const [curMin, curMax] = baseValues;
           if (index === 0) {
@@ -298,12 +306,6 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
         return Array.isArray(val) ? val[index] : index === 0 ? min : max;
       }
       return typeof val === "number" ? val : min;
-    };
-
-    // Determine glow color based on type
-    const getGlowClass = () => {
-      if (type === "range") return "glow-secondary";
-      return "glow-primary";
     };
 
     return (
@@ -427,7 +429,6 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
                     ? getDisplayValue(dragValue as [number, number], 0)
                     : null
                 }
-                glowClass={getGlowClass()}
               />
             )}
 
@@ -457,7 +458,6 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
                     ? getDisplayValue(dragValue as [number, number], 0)
                     : null
                 }
-                glowClass="glow-primary"
               />,
               <Thumb
                 key="max"
@@ -484,7 +484,6 @@ export const Slider = forwardRef<HTMLDivElement, SliderProps>(
                     ? getDisplayValue(dragValue as [number, number], 1)
                     : null
                 }
-                glowClass="glow-secondary"
               />,
             ]}
           </div>
@@ -543,7 +542,6 @@ interface ThumbProps {
   onKeyDown: (e: React.KeyboardEvent) => void;
   thumbWidth: number;
   dragValue: number | null;
-  glowClass: string;
 }
 
 const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
@@ -565,38 +563,36 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
       onKeyDown,
       thumbWidth,
       dragValue,
-      glowClass,
     },
     ref,
   ) => {
     // Use dragValue when dragging, otherwise use prop value
     const displayValue = dragValue !== null ? dragValue : value;
     const percentage = getPercentage(displayValue, min, max);
-    const formattedValue = tooltipFormatter
-      ? tooltipFormatter(displayValue)
-      : String(displayValue);
 
     // Center the thumb on the track: left = percentage% - thumbWidth/2
+    // The track is the full width of the container, so percentage is from 0-100%
+    // We need to offset by half the thumb width to center it
     const leftStyle = `calc(${percentage}% - ${thumbWidth / 2}px)`;
 
     return (
       <>
-        <AnimatePresence>
-          {showTooltip && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.8, y: 4 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.8, y: 4 }}
-              className="tooltip-neon"
-              style={{
-                left: `${percentage}%`,
-                transform: "translateX(-50%) translateY(-100%)",
-              }}
-            >
-              {formattedValue}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {showTooltip && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.8, y: 4 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.8, y: 4 }}
+            className="tooltip-neon"
+            style={{
+              left: `${percentage}%`,
+              transform: "translateX(-50%) translateY(-100%)",
+            }}
+          >
+            {tooltipFormatter
+              ? tooltipFormatter(displayValue)
+              : String(displayValue)}
+          </motion.div>
+        )}
 
         <button
           ref={ref}
@@ -621,7 +617,7 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
             "disabled:opacity-50 disabled:cursor-not-allowed",
             thumbSizeStyles[size],
             isDragging && "scale-125 z-10",
-            glowClass,
+            "glow-primary",
           )}
           style={{
             left: leftStyle,

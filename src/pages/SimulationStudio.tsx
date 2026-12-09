@@ -402,7 +402,6 @@ export const SimulationStudioPage: React.FC = () => {
                             handleParameterChange(p.name, v as number)
                           }
                           size="sm"
-                          showTooltip
                           marks={[
                             {
                               value: p.min ?? (currentVal > 10 ? 0 : -20),

@@ -36,6 +36,7 @@ import {
 import { createRNG } from "../random/rng";
 import { QUANTEON_COLORS } from "../components/charts/chartUtils";
 import { MetricCard, QuickActionCard } from "../components/dashboard";
+import { Slider } from "../components/ui";
 
 type LabExperimentId =
   | "lln"
@@ -286,14 +287,14 @@ const LawOfLargeNumbersLab: React.FC = () => {
       <div className="flex items-center gap-4 bg-quanteon-bg-elevated p-4 rounded-xl border border-quanteon-border">
         <div className="flex flex-col gap-1 text-xs">
           <span className="text-quanteon-text-secondary">Trials (N):</span>
-          <input
-            type="range"
+          <Slider
             min={100}
             max={10000}
             step={100}
             value={numTrials}
-            onChange={(e) => setNumTrials(parseInt(e.target.value))}
-            className="w-36 accent-quanteon-primary cursor-pointer"
+            onChange={(v) => setNumTrials(v as number)}
+            size="sm"
+            className="w-36"
           />
           <span className="font-mono text-quanteon-primary font-bold">
             {numTrials.toLocaleString()}
@@ -316,7 +317,7 @@ const LawOfLargeNumbersLab: React.FC = () => {
         <button
           type="button"
           onClick={runSimulation}
-          className="ml-auto flex items-center gap-1.5 rounded-lg bg-quanteon-primary px-4 py-2 text-xs font-semibold text-quanteon-bg"
+          className="ml-auto btn-neon-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span>Rerun Experiment</span>
@@ -493,7 +494,7 @@ const CentralLimitTheoremLab: React.FC = () => {
         <button
           type="button"
           onClick={runSimulation}
-          className="ml-auto flex items-center gap-1.5 rounded-lg bg-quanteon-primary px-4 py-2 text-xs font-semibold text-quanteon-bg"
+          className="ml-auto btn-neon-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span>Resample 5,000 Experiments</span>
@@ -673,7 +674,7 @@ const BuffonsNeedleLab: React.FC = () => {
           <button
             type="button"
             onClick={() => dropBatch(500)}
-            className="flex items-center gap-1.5 rounded-lg bg-quanteon-primary px-3.5 py-1.5 text-xs font-semibold text-quanteon-bg"
+            className="btn-neon-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs"
           >
             <Play className="h-3.5 w-3.5 fill-current" />
             <span>Drop +500 Needles</span>
@@ -681,7 +682,7 @@ const BuffonsNeedleLab: React.FC = () => {
           <button
             type="button"
             onClick={resetCanvas}
-            className="flex items-center gap-1.5 rounded-lg bg-quanteon-bg-elevated text-quanteon-text-secondary border border-quanteon-border px-3 py-1.5 text-xs hover:text-quanteon-text-primary"
+            className="btn-glass inline-flex items-center gap-1.5 px-3 py-1.5 text-xs"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>Clear</span>
@@ -774,13 +775,14 @@ const BirthdayParadoxLab: React.FC = () => {
             <span className="text-quanteon-text-secondary">
               Group Size (People):
             </span>
-            <input
-              type="range"
+            <Slider
               min={2}
               max={80}
+              step={1}
               value={groupSize}
-              onChange={(e) => setGroupSize(parseInt(e.target.value))}
-              className="w-36 accent-quanteon-primary cursor-pointer"
+              onChange={(v) => setGroupSize(v as number)}
+              size="sm"
+              className="w-36"
             />
             <span className="font-mono text-quanteon-primary font-bold text-sm">
               {groupSize} people
@@ -809,7 +811,7 @@ const BirthdayParadoxLab: React.FC = () => {
         <button
           type="button"
           onClick={simulateTrials}
-          className="flex items-center gap-1.5 rounded-lg bg-quanteon-primary px-4 py-2 text-xs font-semibold text-quanteon-bg"
+          className="btn-neon-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span>Resimulate</span>
@@ -1000,7 +1002,7 @@ const GamblersRuinLab: React.FC = () => {
         <button
           type="button"
           onClick={simulate}
-          className="flex items-center gap-1.5 rounded-lg bg-quanteon-primary px-4 py-2 text-xs font-semibold text-quanteon-bg"
+          className="btn-neon-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span>Simulate Random Walks</span>
@@ -1159,7 +1161,7 @@ const MontyHallLab: React.FC = () => {
         <button
           type="button"
           onClick={simulate}
-          className="flex items-center gap-1.5 rounded-lg bg-quanteon-primary px-4 py-2 text-xs font-semibold text-quanteon-bg"
+          className="btn-neon-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span>Resimulate Games</span>
@@ -1327,7 +1329,7 @@ const RandomWalkLab: React.FC = () => {
         <button
           type="button"
           onClick={drawWalk}
-          className="flex items-center gap-1.5 rounded-lg bg-quanteon-primary px-4 py-2 text-xs font-semibold text-quanteon-bg"
+          className="btn-neon-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span>New Trajectory</span>
@@ -1434,13 +1436,14 @@ const CouponCollectorLab: React.FC = () => {
             <span className="text-quanteon-text-secondary">
               Unique Items (N):
             </span>
-            <input
-              type="range"
+            <Slider
               min={5}
               max={60}
+              step={1}
               value={couponsN}
-              onChange={(e) => setCouponsN(parseInt(e.target.value))}
-              className="w-36 accent-quanteon-primary cursor-pointer"
+              onChange={(v) => setCouponsN(v as number)}
+              size="sm"
+              className="w-36"
             />
             <span className="font-mono text-quanteon-primary font-bold">
               {couponsN} items
@@ -1469,7 +1472,7 @@ const CouponCollectorLab: React.FC = () => {
         <button
           type="button"
           onClick={simulate}
-          className="flex items-center gap-1.5 rounded-lg bg-quanteon-primary px-4 py-2 text-xs font-semibold text-quanteon-bg"
+          className="btn-neon-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           <span>Resimulate (3k trials)</span>

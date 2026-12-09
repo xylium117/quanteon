@@ -174,7 +174,7 @@ export const OverviewPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveView("studio")}
-            className="inline-flex items-center gap-2 rounded-xl bg-quanteon-primary/15 border border-quanteon-primary/30 px-4 py-2.5 text-sm font-medium text-quanteon-primary hover:bg-quanteon-primary hover:text-quanteon-bg transition-all shadow-sm hover:shadow-quanteon-primary/20"
+            className="btn-neon-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm"
           >
             <FlaskConical className="h-4 w-4" />
             <span>Open Studio</span>
@@ -182,7 +182,7 @@ export const OverviewPage: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveView("lab")}
-            className="inline-flex items-center gap-2 rounded-xl bg-quanteon-secondary/15 border border-quanteon-secondary/30 px-4 py-2.5 text-sm font-medium text-quanteon-secondary hover:bg-quanteon-secondary hover:text-quanteon-bg transition-all shadow-sm hover:shadow-quanteon-secondary/20"
+            className="btn-neon-secondary inline-flex items-center gap-2 px-5 py-2.5 text-sm"
           >
             <Layers className="h-4 w-4" />
             <span>Probability Lab</span>

@@ -125,7 +125,8 @@ export const SensitivityAnalysisPage: React.FC = () => {
             type="button"
             onClick={executeAnalysis}
             disabled={isLoading}
-            className="flex items-center gap-1.5 rounded-xl bg-quanteon-primary px-4 py-2 text-xs font-semibold text-quanteon-bg hover:bg-quanteon-primary/90 transition-all shadow-md active:scale-95 disabled:opacity-50"
+            className="btn-neon-primary inline-flex items-center gap-1.5 px-4 py-2 text-xs"
+            aria-busy={isLoading}
           >
             <RotateCcw className="h-3.5 w-3.5" />
             <span>{isLoading ? "Computing..." : "Recalculate"}</span>

@@ -321,7 +321,7 @@ export const NumberInput = forwardRef<HTMLDivElement, NumberInputProps>(
           <div
             className={cn(
               "relative flex-1 min-w-0",
-              showControls && controlPosition === "inline" && "pr-12",
+              showControls && controlPosition === "inline" && "pr-14",
             )}
           >
             <input
@@ -353,7 +353,7 @@ export const NumberInput = forwardRef<HTMLDivElement, NumberInputProps>(
 
             {showControls && controlPosition === "inline" && (
               <div
-                className="absolute right-1 flex flex-col items-center justify-center gap-0.5"
+                className="absolute right-1 top-1/2 -translate-y-1/2 flex flex-col items-center justify-center gap-0.5"
                 role="group"
                 aria-label="Value controls"
               >
@@ -367,12 +367,13 @@ export const NumberInput = forwardRef<HTMLDivElement, NumberInputProps>(
                     internalValue >= max
                   }
                   className={cn(
-                    "rounded border border-quanteon-border/50 bg-quanteon-bg-elevated/50 backdrop-blur-sm text-quanteon-text-secondary",
+                    "rounded-lg border bg-quanteon-bg-elevated/60 backdrop-blur-sm text-quanteon-text-secondary",
                     isInteractive
-                      ? "hover:bg-quanteon-bg-secondary hover:text-quanteon-primary hover:border-quanteon-primary/50 active:bg-quanteon-primary/20 active:text-quanteon-primary"
-                      : "",
+                      ? "border-quanteon-border/50 hover:border-quanteon-primary/60 hover:bg-quanteon-primary/10 hover:text-quanteon-primary active:bg-quanteon-primary/20 active:text-quanteon-primary"
+                      : "border-quanteon-border/30",
                     "disabled:opacity-30 disabled:cursor-not-allowed",
                     "transition-all duration-150",
+                    "shadow-sm",
                     buttonSizeStyle,
                   )}
                   aria-label="Increment"
@@ -390,12 +391,13 @@ export const NumberInput = forwardRef<HTMLDivElement, NumberInputProps>(
                     internalValue <= min
                   }
                   className={cn(
-                    "rounded border border-quanteon-border/50 bg-quanteon-bg-elevated/50 backdrop-blur-sm text-quanteon-text-secondary",
+                    "rounded-lg border bg-quanteon-bg-elevated/60 backdrop-blur-sm text-quanteon-text-secondary",
                     isInteractive
-                      ? "hover:bg-quanteon-bg-secondary hover:text-quanteon-primary hover:border-quanteon-primary/50 active:bg-quanteon-primary/20 active:text-quanteon-primary"
-                      : "",
+                      ? "border-quanteon-border/50 hover:border-quanteon-primary/60 hover:bg-quanteon-primary/10 hover:text-quanteon-primary active:bg-quanteon-primary/20 active:text-quanteon-primary"
+                      : "border-quanteon-border/30",
                     "disabled:opacity-30 disabled:cursor-not-allowed",
                     "transition-all duration-150",
+                    "shadow-sm",
                     buttonSizeStyle,
                   )}
                   aria-label="Decrement"
@@ -418,11 +420,13 @@ export const NumberInput = forwardRef<HTMLDivElement, NumberInputProps>(
                   onMouseDown={(e) => e.preventDefault()}
                   disabled={internalValue !== null && internalValue >= max}
                   className={cn(
-                    "flex-1 flex items-center justify-center rounded-lg border border-quanteon-border/50 bg-quanteon-bg-elevated/50 backdrop-blur-sm text-quanteon-text-secondary",
-                    "hover:bg-quanteon-bg-secondary hover:text-quanteon-primary hover:border-quanteon-primary/50",
-                    "active:bg-quanteon-primary/20 active:text-quanteon-primary",
+                    "flex-1 flex items-center justify-center rounded-lg border bg-quanteon-bg-elevated/60 backdrop-blur-sm text-quanteon-text-secondary",
+                    isInteractive
+                      ? "border-quanteon-border/50 hover:border-quanteon-primary/60 hover:bg-quanteon-primary/10 hover:text-quanteon-primary active:bg-quanteon-primary/20 active:text-quanteon-primary"
+                      : "border-quanteon-border/30",
                     "disabled:opacity-30 disabled:cursor-not-allowed",
                     "transition-all duration-150",
+                    "shadow-sm",
                     size === "sm" && "py-1",
                     size === "md" && "py-1.5",
                     size === "lg" && "py-2",
@@ -438,11 +442,13 @@ export const NumberInput = forwardRef<HTMLDivElement, NumberInputProps>(
                   onMouseDown={(e) => e.preventDefault()}
                   disabled={internalValue !== null && internalValue <= min}
                   className={cn(
-                    "flex-1 flex items-center justify-center rounded-lg border border-quanteon-border/50 bg-quanteon-bg-elevated/50 backdrop-blur-sm text-quanteon-text-secondary",
-                    "hover:bg-quanteon-bg-secondary hover:text-quanteon-primary hover:border-quanteon-primary/50",
-                    "active:bg-quanteon-primary/20 active:text-quanteon-primary",
+                    "flex-1 flex items-center justify-center rounded-lg border bg-quanteon-bg-elevated/60 backdrop-blur-sm text-quanteon-text-secondary",
+                    isInteractive
+                      ? "border-quanteon-border/50 hover:border-quanteon-primary/60 hover:bg-quanteon-primary/10 hover:text-quanteon-primary active:bg-quanteon-primary/20 active:text-quanteon-primary"
+                      : "border-quanteon-border/30",
                     "disabled:opacity-30 disabled:cursor-not-allowed",
                     "transition-all duration-150",
+                    "shadow-sm",
                     size === "sm" && "py-1",
                     size === "md" && "py-1.5",
                     size === "lg" && "py-2",
