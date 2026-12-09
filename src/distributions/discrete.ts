@@ -7,26 +7,26 @@ import {
   logCombinations,
   incompleteBeta,
   lowerIncompleteGamma,
-} from './mathUtils';
-import { sampleGamma } from './continuous';
-import type { DistributionDefinition } from '../types';
+} from "./mathUtils";
+import { sampleGamma } from "./continuous";
+import type { DistributionDefinition } from "../types";
 
 // 1. Bernoulli Distribution
 export const bernoulliDistribution: DistributionDefinition = {
-  type: 'bernoulli',
-  name: 'Bernoulli',
-  category: 'discrete',
-  description: 'Single binary trial with success probability p.',
+  type: "bernoulli",
+  name: "Bernoulli",
+  category: "discrete",
+  description: "Single binary trial with success probability p.",
   parameters: [
     {
-      name: 'p',
-      label: 'Success Probability (p)',
-      type: 'probability',
+      name: "p",
+      label: "Success Probability (p)",
+      type: "probability",
       defaultValue: 0.5,
       min: 0,
       max: 1,
-      description: 'Probability of outcome 1 (0 <= p <= 1)',
-      validator: (v) => typeof v === 'number' && v >= 0 && v <= 1,
+      description: "Probability of outcome 1 (0 <= p <= 1)",
+      validator: (v) => typeof v === "number" && v >= 0 && v <= 1,
     },
   ],
   support: { min: 0, max: 1 },
@@ -57,32 +57,33 @@ export const bernoulliDistribution: DistributionDefinition = {
 
 // 2. Binomial Distribution
 export const binomialDistribution: DistributionDefinition = {
-  type: 'binomial',
-  name: 'Binomial',
-  category: 'discrete',
-  description: 'Number of successes in n independent Bernoulli trials with probability p.',
+  type: "binomial",
+  name: "Binomial",
+  category: "discrete",
+  description:
+    "Number of successes in n independent Bernoulli trials with probability p.",
   parameters: [
     {
-      name: 'trials',
-      label: 'Trials (n)',
-      type: 'integer',
+      name: "trials",
+      label: "Trials (n)",
+      type: "integer",
       defaultValue: 20,
       min: 1,
-      description: 'Number of independent trials (n >= 1)',
-      validator: (v) => typeof v === 'number' && Number.isInteger(v) && v >= 1,
+      description: "Number of independent trials (n >= 1)",
+      validator: (v) => typeof v === "number" && Number.isInteger(v) && v >= 1,
     },
     {
-      name: 'p',
-      label: 'Success Probability (p)',
-      type: 'probability',
+      name: "p",
+      label: "Success Probability (p)",
+      type: "probability",
       defaultValue: 0.5,
       min: 0,
       max: 1,
-      description: 'Probability of success on each trial',
-      validator: (v) => typeof v === 'number' && v >= 0 && v <= 1,
+      description: "Probability of success on each trial",
+      validator: (v) => typeof v === "number" && v >= 0 && v <= 1,
     },
   ],
-  support: { min: 0, max: '+inf' },
+  support: { min: 0, max: "+inf" },
   pdf: (x, params) => {
     const n = Math.round(params.trials ?? 20);
     const p = params.p ?? 0.5;
@@ -139,22 +140,24 @@ export const binomialDistribution: DistributionDefinition = {
 
 // 3. Poisson Distribution
 export const poissonDistribution: DistributionDefinition = {
-  type: 'poisson',
-  name: 'Poisson',
-  category: 'discrete',
-  description: 'Number of occurrences of rare independent events within a fixed interval.',
+  type: "poisson",
+  name: "Poisson",
+  category: "discrete",
+  description:
+    "Number of occurrences of rare independent events within a fixed interval.",
   parameters: [
     {
-      name: 'lambda',
-      label: 'Rate / Mean (λ)',
-      type: 'positive',
+      name: "lambda",
+      label: "Rate / Mean (λ)",
+      type: "positive",
       defaultValue: 4,
+      step: 0.1,
       min: 1e-4,
-      description: 'Expected number of events (λ > 0)',
-      validator: (v) => typeof v === 'number' && v > 0,
+      description: "Expected number of events (λ > 0)",
+      validator: (v) => typeof v === "number" && v > 0,
     },
   ],
-  support: { min: 0, max: '+inf' },
+  support: { min: 0, max: "+inf" },
   pdf: (x, params) => {
     const lambda = params.lambda ?? 4;
     const k = Math.round(x);
@@ -194,23 +197,23 @@ export const poissonDistribution: DistributionDefinition = {
 
 // 4. Geometric Distribution
 export const geometricDistribution: DistributionDefinition = {
-  type: 'geometric',
-  name: 'Geometric',
-  category: 'discrete',
-  description: 'Number of Bernoulli trials needed to obtain the first success.',
+  type: "geometric",
+  name: "Geometric",
+  category: "discrete",
+  description: "Number of Bernoulli trials needed to obtain the first success.",
   parameters: [
     {
-      name: 'p',
-      label: 'Success Probability (p)',
-      type: 'probability',
+      name: "p",
+      label: "Success Probability (p)",
+      type: "probability",
       defaultValue: 0.3,
       min: 1e-4,
       max: 1,
-      description: 'Probability of success on each trial (0 < p <= 1)',
-      validator: (v) => typeof v === 'number' && v > 0 && v <= 1,
+      description: "Probability of success on each trial (0 < p <= 1)",
+      validator: (v) => typeof v === "number" && v > 0 && v <= 1,
     },
   ],
-  support: { min: 1, max: '+inf' },
+  support: { min: 1, max: "+inf" },
   pdf: (x, params) => {
     const p = params.p ?? 0.3;
     const k = Math.round(x);
@@ -237,32 +240,33 @@ export const geometricDistribution: DistributionDefinition = {
 
 // 5. Negative Binomial Distribution
 export const negativeBinomialDistribution: DistributionDefinition = {
-  type: 'negative-binomial',
-  name: 'Negative Binomial',
-  category: 'discrete',
-  description: 'Number of failures before observing r successes in Bernoulli trials.',
+  type: "negative-binomial",
+  name: "Negative Binomial",
+  category: "discrete",
+  description:
+    "Number of failures before observing r successes in Bernoulli trials.",
   parameters: [
     {
-      name: 'r',
-      label: 'Target Successes (r)',
-      type: 'positive',
+      name: "r",
+      label: "Target Successes (r)",
+      type: "positive",
       defaultValue: 5,
       min: 1,
-      description: 'Target number of successes (r >= 1)',
-      validator: (v) => typeof v === 'number' && v > 0,
+      description: "Target number of successes (r >= 1)",
+      validator: (v) => typeof v === "number" && v > 0,
     },
     {
-      name: 'p',
-      label: 'Success Probability (p)',
-      type: 'probability',
+      name: "p",
+      label: "Success Probability (p)",
+      type: "probability",
       defaultValue: 0.4,
       min: 1e-4,
       max: 1,
-      description: 'Probability of success on each trial',
-      validator: (v) => typeof v === 'number' && v > 0 && v <= 1,
+      description: "Probability of success on each trial",
+      validator: (v) => typeof v === "number" && v > 0 && v <= 1,
     },
   ],
-  support: { min: 0, max: '+inf' },
+  support: { min: 0, max: "+inf" },
   pdf: (x, params) => {
     const r = params.r ?? 5;
     const p = params.p ?? 0.4;
@@ -301,29 +305,30 @@ export const negativeBinomialDistribution: DistributionDefinition = {
 
 // 6. Discrete Uniform Distribution
 export const discreteUniformDistribution: DistributionDefinition = {
-  type: 'discrete-uniform',
-  name: 'Discrete Uniform',
-  category: 'discrete',
-  description: 'Equal probability across integer values from min (a) to max (b) inclusive.',
+  type: "discrete-uniform",
+  name: "Discrete Uniform",
+  category: "discrete",
+  description:
+    "Equal probability across integer values from min (a) to max (b) inclusive.",
   parameters: [
     {
-      name: 'min',
-      label: 'Minimum (a)',
-      type: 'integer',
+      name: "min",
+      label: "Minimum (a)",
+      type: "integer",
       defaultValue: 1,
-      description: 'Lower integer bound',
-      validator: (v) => typeof v === 'number' && Number.isInteger(v),
+      description: "Lower integer bound",
+      validator: (v) => typeof v === "number" && Number.isInteger(v),
     },
     {
-      name: 'max',
-      label: 'Maximum (b)',
-      type: 'integer',
+      name: "max",
+      label: "Maximum (b)",
+      type: "integer",
       defaultValue: 6,
-      description: 'Upper integer bound (b >= a)',
-      validator: (v) => typeof v === 'number' && Number.isInteger(v),
+      description: "Upper integer bound (b >= a)",
+      validator: (v) => typeof v === "number" && Number.isInteger(v),
     },
   ],
-  support: { min: '-inf', max: '+inf' },
+  support: { min: "-inf", max: "+inf" },
   pdf: (x, params) => {
     const a = Math.round(params.min ?? 1);
     const b = Math.round(params.max ?? 6);
@@ -360,23 +365,24 @@ export const discreteUniformDistribution: DistributionDefinition = {
 
 // 7. Categorical Distribution
 export const categoricalDistribution: DistributionDefinition = {
-  type: 'categorical',
-  name: 'Categorical',
-  category: 'discrete',
-  description: 'Models outcomes among K distinct discrete categories with arbitrary weights.',
+  type: "categorical",
+  name: "Categorical",
+  category: "discrete",
+  description:
+    "Models outcomes among K distinct discrete categories with arbitrary weights.",
   parameters: [
     {
-      name: 'categories',
-      label: 'Categories (K)',
-      type: 'integer',
+      name: "categories",
+      label: "Categories (K)",
+      type: "integer",
       defaultValue: 4,
       min: 2,
       max: 20,
-      description: 'Number of discrete categories',
-      validator: (v) => typeof v === 'number' && v >= 2,
+      description: "Number of discrete categories",
+      validator: (v) => typeof v === "number" && v >= 2,
     },
   ],
-  support: { min: 0, max: '+inf' },
+  support: { min: 0, max: "+inf" },
   pdf: (x, params) => {
     const k = Math.round(params.categories ?? 4);
     const val = Math.round(x);

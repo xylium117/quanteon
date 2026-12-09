@@ -616,6 +616,7 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
       onKeyDown,
       thumbWidth,
       dragValue,
+      dragPercentageRef,
     },
     ref,
   ) => {
@@ -623,8 +624,13 @@ const Thumb = forwardRef<HTMLButtonElement, ThumbProps>(
     let displayValue = dragValue !== null ? dragValue : value;
     // Hard clamp displayValue to min/max to prevent any floating-point overflow
     displayValue = Math.max(min, Math.min(max, displayValue));
-    // Clamp percentage to 0-100 to prevent thumb snapping to middle on edge cases
-    const rawPercentage = getPercentage(displayValue, min, max);
+    // Use live drag percentage during drag for instant positioning (no React render lag)
+    // Fall back to calculated percentage when not dragging
+    const livePercentage = dragPercentageRef?.current;
+    const rawPercentage =
+      livePercentage !== null
+        ? livePercentage
+        : getPercentage(displayValue, min, max);
     const percentage = Math.max(
       0,
       Math.min(

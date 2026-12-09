@@ -10,14 +10,18 @@ import {
   normalQuantile,
   lowerIncompleteGamma,
   incompleteBeta,
-} from './mathUtils';
-import { boxMuller } from '../random/rng';
-import type { DistributionDefinition } from '../types';
+} from "./mathUtils";
+import { boxMuller } from "../random/rng";
+import type { DistributionDefinition } from "../types";
 
 /**
  * Marsaglia and Tsang method for Gamma(shape, scale)
  */
-export function sampleGamma(shape: number, scale: number, rng: () => number): number {
+export function sampleGamma(
+  shape: number,
+  scale: number,
+  rng: () => number,
+): number {
   if (shape < 1) {
     // Johnk's generator or Ahrens & Dieter: Gamma(shape) = Gamma(shape+1) * U^(1/shape)
     const u = rng();
@@ -48,7 +52,11 @@ export function sampleChiSquare(df: number, rng: () => number): number {
   return sampleGamma(df / 2, 2, rng);
 }
 
-export function sampleBeta(alpha: number, beta: number, rng: () => number): number {
+export function sampleBeta(
+  alpha: number,
+  beta: number,
+  rng: () => number,
+): number {
   const x = sampleGamma(alpha, 1, rng);
   const y = sampleGamma(beta, 1, rng);
   if (x + y === 0) return 0.5;
@@ -57,29 +65,30 @@ export function sampleBeta(alpha: number, beta: number, rng: () => number): numb
 
 // 1. Uniform Distribution
 export const uniformDistribution: DistributionDefinition = {
-  type: 'uniform',
-  name: 'Uniform',
-  category: 'continuous',
-  description: 'Models equally likely outcomes over a continuous interval [a, b].',
+  type: "uniform",
+  name: "Uniform",
+  category: "continuous",
+  description:
+    "Models equally likely outcomes over a continuous interval [a, b].",
   parameters: [
     {
-      name: 'min',
-      label: 'Minimum (a)',
-      type: 'number',
+      name: "min",
+      label: "Minimum (a)",
+      type: "number",
       defaultValue: 0,
-      description: 'Lower bound of the distribution',
-      validator: (v) => typeof v === 'number' && !isNaN(v),
+      description: "Lower bound of the distribution",
+      validator: (v) => typeof v === "number" && !isNaN(v),
     },
     {
-      name: 'max',
-      label: 'Maximum (b)',
-      type: 'number',
+      name: "max",
+      label: "Maximum (b)",
+      type: "number",
       defaultValue: 1,
-      description: 'Upper bound of the distribution (must be > min)',
-      validator: (v) => typeof v === 'number' && !isNaN(v),
+      description: "Upper bound of the distribution (must be > min)",
+      validator: (v) => typeof v === "number" && !isNaN(v),
     },
   ],
-  support: { min: '-inf', max: '+inf' },
+  support: { min: "-inf", max: "+inf" },
   pdf: (x, p) => {
     const { min = 0, max = 1 } = p;
     if (max <= min) return 0;
@@ -106,30 +115,33 @@ export const uniformDistribution: DistributionDefinition = {
 
 // 2. Normal (Gaussian) Distribution
 export const normalDistribution: DistributionDefinition = {
-  type: 'normal',
-  name: 'Normal (Gaussian)',
-  category: 'continuous',
-  description: 'Fundamental bell-shaped distribution governed by the Central Limit Theorem.',
+  type: "normal",
+  name: "Normal (Gaussian)",
+  category: "continuous",
+  description:
+    "Fundamental bell-shaped distribution governed by the Central Limit Theorem.",
   parameters: [
     {
-      name: 'mean',
-      label: 'Mean (μ)',
-      type: 'number',
+      name: "mean",
+      label: "Mean (μ)",
+      type: "number",
       defaultValue: 0,
-      description: 'Center/location parameter',
-      validator: (v) => typeof v === 'number' && !isNaN(v),
+      step: 0.1,
+      description: "Center/location parameter",
+      validator: (v) => typeof v === "number" && !isNaN(v),
     },
     {
-      name: 'stdDev',
-      label: 'Std Dev (σ)',
-      type: 'positive',
+      name: "stdDev",
+      label: "Std Dev (σ)",
+      type: "positive",
       defaultValue: 1,
+      step: 0.01,
       min: 1e-6,
-      description: 'Scale/dispersion parameter (must be > 0)',
-      validator: (v) => typeof v === 'number' && v > 0,
+      description: "Scale/dispersion parameter (must be > 0)",
+      validator: (v) => typeof v === "number" && v > 0,
     },
   ],
-  support: { min: '-inf', max: '+inf' },
+  support: { min: "-inf", max: "+inf" },
   pdf: (x, p) => {
     const mu = p.mean ?? 0;
     const sigma = Math.max(1e-6, p.stdDev ?? 1);
@@ -156,22 +168,24 @@ export const normalDistribution: DistributionDefinition = {
 
 // 3. Exponential Distribution
 export const exponentialDistribution: DistributionDefinition = {
-  type: 'exponential',
-  name: 'Exponential',
-  category: 'continuous',
-  description: 'Models memoryless waiting times between Poisson point process events.',
+  type: "exponential",
+  name: "Exponential",
+  category: "continuous",
+  description:
+    "Models memoryless waiting times between Poisson point process events.",
   parameters: [
     {
-      name: 'rate',
-      label: 'Rate (λ)',
-      type: 'positive',
+      name: "rate",
+      label: "Rate (λ)",
+      type: "positive",
       defaultValue: 1,
+      step: 0.01,
       min: 1e-6,
-      description: 'Event rate parameter (must be > 0)',
-      validator: (v) => typeof v === 'number' && v > 0,
+      description: "Event rate parameter (must be > 0)",
+      validator: (v) => typeof v === "number" && v > 0,
     },
   ],
-  support: { min: 0, max: '+inf' },
+  support: { min: 0, max: "+inf" },
   pdf: (x, p) => {
     const lambda = p.rate ?? 1;
     if (x < 0 || lambda <= 0) return 0;
@@ -196,37 +210,40 @@ export const exponentialDistribution: DistributionDefinition = {
 
 // 4. Gamma Distribution
 export const gammaDistribution: DistributionDefinition = {
-  type: 'gamma',
-  name: 'Gamma',
-  category: 'continuous',
-  description: 'Flexible positive continuous distribution generalising exponential and chi-square.',
+  type: "gamma",
+  name: "Gamma",
+  category: "continuous",
+  description:
+    "Flexible positive continuous distribution generalising exponential and chi-square.",
   parameters: [
     {
-      name: 'shape',
-      label: 'Shape (k / α)',
-      type: 'positive',
+      name: "shape",
+      label: "Shape (k / α)",
+      type: "positive",
       defaultValue: 2,
+      step: 0.1,
       min: 1e-4,
-      description: 'Shape parameter (k > 0)',
-      validator: (v) => typeof v === 'number' && v > 0,
+      description: "Shape parameter (k > 0)",
+      validator: (v) => typeof v === "number" && v > 0,
     },
     {
-      name: 'scale',
-      label: 'Scale (θ)',
-      type: 'positive',
+      name: "scale",
+      label: "Scale (θ)",
+      type: "positive",
       defaultValue: 2,
+      step: 0.1,
       min: 1e-4,
-      description: 'Scale parameter (θ > 0)',
-      validator: (v) => typeof v === 'number' && v > 0,
+      description: "Scale parameter (θ > 0)",
+      validator: (v) => typeof v === "number" && v > 0,
     },
   ],
-  support: { min: 0, max: '+inf' },
+  support: { min: 0, max: "+inf" },
   pdf: (x, p) => {
     const k = p.shape ?? 2;
     const theta = p.scale ?? 2;
     if (x <= 0 || k <= 0 || theta <= 0) return 0;
-    return (
-      Math.exp((k - 1) * Math.log(x) - x / theta - k * Math.log(theta) - logGamma(k))
+    return Math.exp(
+      (k - 1) * Math.log(x) - x / theta - k * Math.log(theta) - logGamma(k),
     );
   },
   cdf: (x, p) => {
@@ -246,28 +263,31 @@ export const gammaDistribution: DistributionDefinition = {
 
 // 5. Beta Distribution
 export const betaDistribution: DistributionDefinition = {
-  type: 'beta',
-  name: 'Beta',
-  category: 'continuous',
-  description: 'Defined on the interval [0, 1]; fundamental conjugate prior for binomial models.',
+  type: "beta",
+  name: "Beta",
+  category: "continuous",
+  description:
+    "Defined on the interval [0, 1]; fundamental conjugate prior for binomial models.",
   parameters: [
     {
-      name: 'alpha',
-      label: 'Alpha (α)',
-      type: 'positive',
+      name: "alpha",
+      label: "Alpha (α)",
+      type: "positive",
       defaultValue: 2,
+      step: 0.1,
       min: 1e-4,
-      description: 'First shape parameter (α > 0)',
-      validator: (v) => typeof v === 'number' && v > 0,
+      description: "First shape parameter (α > 0)",
+      validator: (v) => typeof v === "number" && v > 0,
     },
     {
-      name: 'beta',
-      label: 'Beta (β)',
-      type: 'positive',
+      name: "beta",
+      label: "Beta (β)",
+      type: "positive",
       defaultValue: 5,
+      step: 0.1,
       min: 1e-4,
-      description: 'Second shape parameter (β > 0)',
-      validator: (v) => typeof v === 'number' && v > 0,
+      description: "Second shape parameter (β > 0)",
+      validator: (v) => typeof v === "number" && v > 0,
     },
   ],
   support: { min: 0, max: 1 },
@@ -275,7 +295,9 @@ export const betaDistribution: DistributionDefinition = {
     const a = p.alpha ?? 2;
     const b = p.beta ?? 5;
     if (x <= 0 || x >= 1 || a <= 0 || b <= 0) return 0;
-    return Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log(1 - x) - logBeta(a, b));
+    return Math.exp(
+      (a - 1) * Math.log(x) + (b - 1) * Math.log(1 - x) - logBeta(a, b),
+    );
   },
   cdf: (x, p) => {
     const a = p.alpha ?? 2;
@@ -300,31 +322,33 @@ export const betaDistribution: DistributionDefinition = {
 
 // 6. Weibull Distribution
 export const weibullDistribution: DistributionDefinition = {
-  type: 'weibull',
-  name: 'Weibull',
-  category: 'continuous',
-  description: 'Extensively used in reliability engineering, fatigue analysis, and life data modeling.',
+  type: "weibull",
+  name: "Weibull",
+  category: "continuous",
+  description:
+    "Extensively used in reliability engineering, fatigue analysis, and life data modeling.",
   parameters: [
     {
-      name: 'shape',
-      label: 'Shape (k)',
-      type: 'positive',
+      name: "shape",
+      label: "Shape (k)",
+      type: "positive",
       defaultValue: 1.5,
       min: 1e-4,
-      description: 'Shape parameter (k > 0)',
-      validator: (v) => typeof v === 'number' && v > 0,
+      description: "Shape parameter (k > 0)",
+      validator: (v) => typeof v === "number" && v > 0,
     },
     {
-      name: 'scale',
-      label: 'Scale (λ)',
-      type: 'positive',
+      name: "scale",
+      label: "Scale (λ)",
+      type: "positive",
       defaultValue: 1,
+      step: 0.1,
       min: 1e-4,
-      description: 'Scale parameter (λ > 0)',
-      validator: (v) => typeof v === 'number' && v > 0,
+      description: "Scale parameter (λ > 0)",
+      validator: (v) => typeof v === "number" && v > 0,
     },
   ],
-  support: { min: 0, max: '+inf' },
+  support: { min: 0, max: "+inf" },
   pdf: (x, p) => {
     const k = p.shape ?? 1.5;
     const lambda = p.scale ?? 1;
@@ -360,30 +384,32 @@ export const weibullDistribution: DistributionDefinition = {
 
 // 7. Log-normal Distribution
 export const lognormalDistribution: DistributionDefinition = {
-  type: 'lognormal',
-  name: 'Log-normal',
-  category: 'continuous',
-  description: 'Distribution of a variable whose logarithm is normally distributed.',
+  type: "lognormal",
+  name: "Log-normal",
+  category: "continuous",
+  description:
+    "Distribution of a variable whose logarithm is normally distributed.",
   parameters: [
     {
-      name: 'mean',
-      label: 'Log-Mean (μ)',
-      type: 'number',
+      name: "mean",
+      label: "Log-Mean (μ)",
+      type: "number",
       defaultValue: 0,
-      description: 'Mean of the natural logarithm of the variable',
-      validator: (v) => typeof v === 'number' && !isNaN(v),
+      step: 0.1,
+      description: "Mean of the natural logarithm of the variable",
+      validator: (v) => typeof v === "number" && !isNaN(v),
     },
     {
-      name: 'stdDev',
-      label: 'Log-StdDev (σ)',
-      type: 'positive',
+      name: "stdDev",
+      label: "Log-StdDev (σ)",
+      type: "positive",
       defaultValue: 0.5,
       min: 1e-4,
-      description: 'Standard deviation of natural logarithm (σ > 0)',
-      validator: (v) => typeof v === 'number' && v > 0,
+      description: "Standard deviation of natural logarithm (σ > 0)",
+      validator: (v) => typeof v === "number" && v > 0,
     },
   ],
-  support: { min: 0, max: '+inf' },
+  support: { min: 0, max: "+inf" },
   pdf: (x, p) => {
     const mu = p.mean ?? 0;
     const sigma = Math.max(1e-6, p.stdDev ?? 0.5);
@@ -418,37 +444,41 @@ export const lognormalDistribution: DistributionDefinition = {
 
 // 8. Triangular Distribution
 export const triangularDistribution: DistributionDefinition = {
-  type: 'triangular',
-  name: 'Triangular',
-  category: 'continuous',
-  description: 'Defined by lower limit (a), upper limit (b), and mode (c). Popular in project risk/PERT.',
+  type: "triangular",
+  name: "Triangular",
+  category: "continuous",
+  description:
+    "Defined by lower limit (a), upper limit (b), and mode (c). Popular in project risk/PERT.",
   parameters: [
     {
-      name: 'min',
-      label: 'Minimum (a)',
-      type: 'number',
+      name: "min",
+      label: "Minimum (a)",
+      type: "number",
       defaultValue: 0,
-      description: 'Lower limit',
-      validator: (v) => typeof v === 'number' && !isNaN(v),
+      step: 0.1,
+      description: "Lower limit",
+      validator: (v) => typeof v === "number" && !isNaN(v),
     },
     {
-      name: 'mode',
-      label: 'Mode (c)',
-      type: 'number',
+      name: "mode",
+      label: "Mode (c)",
+      type: "number",
       defaultValue: 5,
-      description: 'Most likely peak value (a <= c <= b)',
-      validator: (v) => typeof v === 'number' && !isNaN(v),
+      step: 0.1,
+      description: "Most likely peak value (a <= c <= b)",
+      validator: (v) => typeof v === "number" && !isNaN(v),
     },
     {
-      name: 'max',
-      label: 'Maximum (b)',
-      type: 'number',
+      name: "max",
+      label: "Maximum (b)",
+      type: "number",
       defaultValue: 10,
-      description: 'Upper limit (b >= c)',
-      validator: (v) => typeof v === 'number' && !isNaN(v),
+      step: 0.1,
+      description: "Upper limit (b >= c)",
+      validator: (v) => typeof v === "number" && !isNaN(v),
     },
   ],
-  support: { min: '-inf', max: '+inf' },
+  support: { min: "-inf", max: "+inf" },
   pdf: (x, p) => {
     const a = p.min ?? 0;
     const c = p.mode ?? 5;
@@ -501,28 +531,30 @@ export const triangularDistribution: DistributionDefinition = {
 
 // 9. Chi-Square Distribution
 export const chiSquareDistribution: DistributionDefinition = {
-  type: 'chi-square',
-  name: 'Chi-Square (χ²)',
-  category: 'continuous',
-  description: 'Sum of squared standard normal variates; fundamental in hypothesis testing.',
+  type: "chi-square",
+  name: "Chi-Square (χ²)",
+  category: "continuous",
+  description:
+    "Sum of squared standard normal variates; fundamental in hypothesis testing.",
   parameters: [
     {
-      name: 'df',
-      label: 'Degrees of Freedom (k)',
-      type: 'positive',
+      name: "df",
+      label: "Degrees of Freedom (k)",
+      type: "positive",
       defaultValue: 4,
+      step: 1,
       min: 1,
-      description: 'Degrees of freedom (k >= 1)',
-      validator: (v) => typeof v === 'number' && v > 0,
+      description: "Degrees of freedom (k >= 1)",
+      validator: (v) => typeof v === "number" && v > 0,
     },
   ],
-  support: { min: 0, max: '+inf' },
+  support: { min: 0, max: "+inf" },
   pdf: (x, p) => {
     const k = p.df ?? 4;
     if (x <= 0 || k <= 0) return 0;
     const halfK = k / 2;
-    return (
-      Math.exp((halfK - 1) * Math.log(x) - x / 2 - halfK * Math.log(2) - logGamma(halfK))
+    return Math.exp(
+      (halfK - 1) * Math.log(x) - x / 2 - halfK * Math.log(2) - logGamma(halfK),
     );
   },
   cdf: (x, p) => {
@@ -537,25 +569,28 @@ export const chiSquareDistribution: DistributionDefinition = {
 
 // 10. Student's t Distribution
 export const studentTDistribution: DistributionDefinition = {
-  type: 'student-t',
+  type: "student-t",
   name: "Student's t",
-  category: 'continuous',
-  description: 'Symmetric, heavier-tailed distribution for small-sample inference.',
+  category: "continuous",
+  description:
+    "Symmetric, heavier-tailed distribution for small-sample inference.",
   parameters: [
     {
-      name: 'df',
-      label: 'Degrees of Freedom (ν)',
-      type: 'positive',
+      name: "df",
+      label: "Degrees of Freedom (ν)",
+      type: "positive",
       defaultValue: 5,
+      step: 1,
       min: 1,
-      description: 'Degrees of freedom (ν >= 1)',
-      validator: (v) => typeof v === 'number' && v > 0,
+      description: "Degrees of freedom (ν >= 1)",
+      validator: (v) => typeof v === "number" && v > 0,
     },
   ],
-  support: { min: '-inf', max: '+inf' },
+  support: { min: "-inf", max: "+inf" },
   pdf: (x, p) => {
     const nu = p.df ?? 5;
-    const logCoeff = logGamma((nu + 1) / 2) - logGamma(nu / 2) - 0.5 * Math.log(nu * Math.PI);
+    const logCoeff =
+      logGamma((nu + 1) / 2) - logGamma(nu / 2) - 0.5 * Math.log(nu * Math.PI);
     return Math.exp(logCoeff - ((nu + 1) / 2) * Math.log(1 + (x * x) / nu));
   },
   cdf: (x, p) => {
@@ -581,31 +616,34 @@ export const studentTDistribution: DistributionDefinition = {
 
 // 11. F-Distribution
 export const fDistribution: DistributionDefinition = {
-  type: 'f-distribution',
-  name: 'F-Distribution',
-  category: 'continuous',
-  description: 'Ratio of two scaled chi-square variables; key to ANOVA and variance ratio tests.',
+  type: "f-distribution",
+  name: "F-Distribution",
+  category: "continuous",
+  description:
+    "Ratio of two scaled chi-square variables; key to ANOVA and variance ratio tests.",
   parameters: [
     {
-      name: 'd1',
-      label: 'Numerator df (d₁)',
-      type: 'positive',
+      name: "d1",
+      label: "Numerator df (d₁)",
+      type: "positive",
       defaultValue: 5,
+      step: 1,
       min: 1,
-      description: 'Degrees of freedom in numerator',
-      validator: (v) => typeof v === 'number' && v > 0,
+      description: "Degrees of freedom in numerator",
+      validator: (v) => typeof v === "number" && v > 0,
     },
     {
-      name: 'd2',
-      label: 'Denominator df (d₂)',
-      type: 'positive',
+      name: "d2",
+      label: "Denominator df (d₂)",
+      type: "positive",
       defaultValue: 10,
+      step: 1,
       min: 1,
-      description: 'Degrees of freedom in denominator',
-      validator: (v) => typeof v === 'number' && v > 0,
+      description: "Degrees of freedom in denominator",
+      validator: (v) => typeof v === "number" && v > 0,
     },
   ],
-  support: { min: 0, max: '+inf' },
+  support: { min: 0, max: "+inf" },
   pdf: (x, p) => {
     const d1 = p.d1 ?? 5;
     const d2 = p.d2 ?? 10;
@@ -614,7 +652,8 @@ export const fDistribution: DistributionDefinition = {
     const half2 = d2 / 2;
     const logNum =
       half1 * Math.log(d1) + half2 * Math.log(d2) + (half1 - 1) * Math.log(x);
-    const logDen = logBeta(half1, half2) + (half1 + half2) * Math.log(d1 * x + d2);
+    const logDen =
+      logBeta(half1, half2) + (half1 + half2) * Math.log(d1 * x + d2);
     return Math.exp(logNum - logDen);
   },
   cdf: (x, p) => {
@@ -632,14 +671,16 @@ export const fDistribution: DistributionDefinition = {
     const d1 = p.d1 ?? 5;
     const d2 = p.d2 ?? 10;
     if (d2 <= 4) return NaN;
-    return (2 * d2 * d2 * (d1 + d2 - 2)) / (d1 * Math.pow(d2 - 2, 2) * (d2 - 4));
+    return (
+      (2 * d2 * d2 * (d1 + d2 - 2)) / (d1 * Math.pow(d2 - 2, 2) * (d2 - 4))
+    );
   },
   sample: (p, rng) => {
     const d1 = p.d1 ?? 5;
     const d2 = p.d2 ?? 10;
     const x = sampleChiSquare(d1, rng);
     const y = sampleChiSquare(d2, rng);
-    return (x / d1) / (y / d2);
+    return x / d1 / (y / d2);
   },
 };
 
