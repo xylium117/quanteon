@@ -120,7 +120,10 @@ function compileToOptimizedJS(node: ExpressionNode): OptimizedJSFunction {
   collectBuiltins(node);
 
   for (const name of usedBuiltins) {
-    code += `  const ${name} = fns["${name}"] || (${BUILTIN_FUNCTIONS[name].toString()});\n`;
+    const builtin = BUILTIN_FUNCTIONS[name];
+    if (builtin) {
+      code += `  const ${name} = fns["${name}"] || (${builtin.toString()});\n`;
+    }
   }
 
   code += "  " + generateNodeCode(node, "  ") + "\n";
@@ -154,12 +157,13 @@ function generateNodeCode(node: ExpressionNode, indent: string): string {
     }
 
     case "binary": {
+      const operator = node.operator;
       const leftCode = generateNodeCode(node.left, indent);
       const rightCode = generateNodeCode(node.right, indent);
       const leftVal = leftCode.replace("return ", "").trim();
       const rightVal = rightCode.replace("return ", "").trim();
 
-      switch (node.operator) {
+      switch (operator) {
         case "+":
           return `${indent}return ${leftVal} + ${rightVal};`;
         case "-":
@@ -172,9 +176,9 @@ function generateNodeCode(node: ExpressionNode, indent: string): string {
           return `${indent}return Math.pow(${leftVal}, ${rightVal});`;
         case "%":
           return `${indent}return ${leftVal} % ${rightVal};`;
-        default:
-          throw new Error(`Unknown binary operator: ${node.operator}`);
       }
+      // Exhaustive check - should never reach here
+      throw new Error(`Unknown binary operator: ${operator}`);
     }
 
     case "function": {
@@ -520,18 +524,3 @@ function hashString(str: string): number {
   }
   return hash;
 }
-
-// ============================================================================
-// Export all
-// ============================================================================
-
-export {
-  ExpressionJIT,
-  JITEvaluator,
-  JITCompilerOptions,
-  JITCompiledFunction,
-  CompilationStats,
-  JITTier,
-  hashExpression,
-  compileToOptimizedJS,
-};

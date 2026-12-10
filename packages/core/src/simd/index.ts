@@ -11,6 +11,7 @@ export * from "./simd";
 export {
   initializeSimd,
   getSimdBackend,
+  setSimdBackend,
   isSimdSupported,
   getSimdInfo,
   simdUniformBatch,

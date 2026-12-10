@@ -180,7 +180,7 @@ export const normalDistribution: DistributionDefinition = {
     const z = generateNormalBatch(rng, n);
     // Scale and shift in-place
     for (let i = 0; i < n; i++) {
-      z[i] = mu + sigma * z[i];
+      z[i]! = mu + sigma * z[i]!;
     }
     return z;
   },

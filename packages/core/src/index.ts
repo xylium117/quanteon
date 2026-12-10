@@ -44,15 +44,17 @@ export {
   type ComparisonMetric,
   type DistributionOverlay,
   type StoredExperiment,
-  type ConfigurationComparison,
-  type VariableComparison,
-  type ParameterComparison,
-  type ExpressionComparison,
-  type OutputComparison,
   // UI State Types
-  type TabId,
-  type PanelLayout,
-  type UIState,
+  type ViewMode,
+  type PanelState,
+  type ProgressCallbackData,
+  type SimulationStatus,
+  // Chart/Visualization Types
+  type ChartConfig,
+  type TooltipData,
+  // Export Types
+  type ExportFormat,
+  type ExportOptions,
 } from "./types";
 
 // Probability distributions (continuous & discrete)
@@ -65,7 +67,9 @@ export * from "./experiments";
 export * from "./expression";
 
 // Portfolio optimization (objectives, solvers, types)
-export * from "./portfolio";
+export * from "./portfolio/objectives";
+export * from "./portfolio/solvers/base";
+export * from "./portfolio/types";
 
 // Risk metrics (VaR, CVaR, tail risk, scenarios)
 export * from "./risk";
@@ -73,14 +77,8 @@ export * from "./risk";
 // Sensitivity analysis (Sobol, Morris, correlation, tornado)
 export * from "./sensitivity";
 
-// Utilities
-export * from "./utils";
-
 // SIMD / WASM SIMD Acceleration
 export * from "./simd";
-
-// WASM SIMD Kernels
-export * from "@quanteon/wasm";
 
 // Zero-Copy Memory Architecture
 export * from "./memory";
@@ -88,8 +86,14 @@ export * from "./memory";
 // JIT Compilation
 export * from "./jit";
 
-// Web Workers (simulation worker)
-export * from "./workers";
+// Distributed Execution Engine
+export * from "./distributed";
+
+// Profiling & Auto-Tuning
+export * from "./profiling";
+
+// Performance Telemetry Integration Demo
+export * from "./telemetry";
 
 // Simulation service (local TS engine)
 export * from "./simulationService";

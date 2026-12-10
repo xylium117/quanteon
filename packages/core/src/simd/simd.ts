@@ -63,8 +63,14 @@ class ScalarBackend implements SimdBackend {
     n: number,
   ): void {
     for (let i = 0; i < n; i += 2) {
-      out[i] = a[i] + b[i];
-      if (i + 1 < n) out[i + 1] = a[i + 1] + b[i + 1];
+      const ai = a[i];
+      const bi = b[i];
+      if (ai !== undefined && bi !== undefined) out[i] = ai + bi;
+      if (i + 1 < n) {
+        const ai1 = a[i + 1];
+        const bi1 = b[i + 1];
+        if (ai1 !== undefined && bi1 !== undefined) out[i + 1] = ai1 + bi1;
+      }
     }
   }
 
@@ -75,61 +81,96 @@ class ScalarBackend implements SimdBackend {
     n: number,
   ): void {
     for (let i = 0; i < n; i += 2) {
-      out[i] = a[i] * b[i];
-      if (i + 1 < n) out[i + 1] = a[i + 1] * b[i + 1];
+      const ai = a[i];
+      const bi = b[i];
+      if (ai !== undefined && bi !== undefined) out[i] = ai * bi;
+      if (i + 1 < n) {
+        const ai1 = a[i + 1];
+        const bi1 = b[i + 1];
+        if (ai1 !== undefined && bi1 !== undefined) out[i + 1] = ai1 * bi1;
+      }
     }
   }
 
   f64x2Sqrt(a: Float64Array, out: Float64Array, n: number): void {
     for (let i = 0; i < n; i += 2) {
-      out[i] = Math.sqrt(a[i]);
-      if (i + 1 < n) out[i + 1] = Math.sqrt(a[i + 1]);
+      const ai = a[i];
+      if (ai !== undefined) out[i] = Math.sqrt(ai);
+      if (i + 1 < n) {
+        const ai1 = a[i + 1];
+        if (ai1 !== undefined) out[i + 1] = Math.sqrt(ai1);
+      }
     }
   }
 
   f64x2Log(a: Float64Array, out: Float64Array, n: number): void {
     for (let i = 0; i < n; i += 2) {
-      out[i] = Math.log(a[i]);
-      if (i + 1 < n) out[i + 1] = Math.log(a[i + 1]);
+      const ai = a[i];
+      if (ai !== undefined) out[i] = Math.log(ai);
+      if (i + 1 < n) {
+        const ai1 = a[i + 1];
+        if (ai1 !== undefined) out[i + 1] = Math.log(ai1);
+      }
     }
   }
 
   f64x2Exp(a: Float64Array, out: Float64Array, n: number): void {
     for (let i = 0; i < n; i += 2) {
-      out[i] = Math.exp(a[i]);
-      if (i + 1 < n) out[i + 1] = Math.exp(a[i + 1]);
+      const ai = a[i];
+      if (ai !== undefined) out[i] = Math.exp(ai);
+      if (i + 1 < n) {
+        const ai1 = a[i + 1];
+        if (ai1 !== undefined) out[i + 1] = Math.exp(ai1);
+      }
     }
   }
 
   f64x2Cos(a: Float64Array, out: Float64Array, n: number): void {
     for (let i = 0; i < n; i += 2) {
-      out[i] = Math.cos(a[i]);
-      if (i + 1 < n) out[i + 1] = Math.cos(a[i + 1]);
+      const ai = a[i];
+      if (ai !== undefined) out[i] = Math.cos(ai);
+      if (i + 1 < n) {
+        const ai1 = a[i + 1];
+        if (ai1 !== undefined) out[i + 1] = Math.cos(ai1);
+      }
     }
   }
 
   f64x2Sin(a: Float64Array, out: Float64Array, n: number): void {
     for (let i = 0; i < n; i += 2) {
-      out[i] = Math.sin(a[i]);
-      if (i + 1 < n) out[i + 1] = Math.sin(a[i + 1]);
+      const ai = a[i];
+      if (ai !== undefined) out[i] = Math.sin(ai);
+      if (i + 1 < n) {
+        const ai1 = a[i + 1];
+        if (ai1 !== undefined) out[i + 1] = Math.sin(ai1);
+      }
     }
   }
 
   f64Sum(a: Float64Array, n: number): number {
     let sum = 0;
-    for (let i = 0; i < n; i++) sum += a[i];
+    for (let i = 0; i < n; i++) {
+      const ai = a[i];
+      if (ai !== undefined) sum += ai;
+    }
     return sum;
   }
 
   f64Min(a: Float64Array, n: number): number {
     let min = Infinity;
-    for (let i = 0; i < n; i++) if (a[i] < min) min = a[i];
+    for (let i = 0; i < n; i++) {
+      const ai = a[i];
+      if (ai !== undefined && ai < min) min = ai;
+    }
     return min;
   }
 
   f64Max(a: Float64Array, n: number): number {
     let max = -Infinity;
-    for (let i = 0; i < n; i++) if (a[i] > max) max = a[i];
+    for (let i = 0; i < n; i++) {
+      const ai = a[i];
+      if (ai !== undefined && ai > max) max = ai;
+    }
     return max;
   }
 
@@ -270,12 +311,46 @@ class WasmSimdBackend implements SimdBackend {
 const scalarBackend = new ScalarBackend();
 let currentBackend: SimdBackend = scalarBackend;
 
+// WASM SIMD backend (placeholder - would be loaded dynamically)
+let wasmSimdBackend: SimdBackend | null = null;
+
+/**
+ * Set the active SIMD backend
+ */
+export function setSimdBackend(
+  backend: SimdBackend | "scalar" | "wasm-simd" | "gpu",
+): void {
+  if (typeof backend === "string") {
+    if (backend === "scalar") {
+      currentBackend = scalarBackend;
+    } else if (backend === "wasm-simd" && wasmSimdBackend) {
+      currentBackend = wasmSimdBackend;
+    } else if (backend === "wasm-simd") {
+      console.warn("WASM SIMD backend not available, falling back to scalar");
+      currentBackend = scalarBackend;
+    } else if (backend === "gpu") {
+      // GPU backend would be handled separately - for now fall back to scalar
+      console.warn("GPU backend not implemented, falling back to scalar");
+      currentBackend = scalarBackend;
+    }
+  } else {
+    currentBackend = backend;
+    // Cache WASM SIMD backend if it's not the scalar one
+    if (backend.name === "wasm-simd" && backend !== scalarBackend) {
+      wasmSimdBackend = backend;
+    }
+  }
+}
+
 /**
  * Detect SIMD support and initialize best available backend
  */
 export async function initializeSimd(): Promise<SimdBackend> {
   // Check for WASM SIMD support
-  if (typeof WebAssembly !== "undefined" && WebAssembly.validate) {
+  if (
+    typeof WebAssembly !== "undefined" &&
+    typeof WebAssembly.validate === "function"
+  ) {
     try {
       // Test if SIMD instructions are supported
       const simdTestModule = new Uint8Array([
@@ -417,11 +492,14 @@ export function simdWelfordBatch(
 
   for (let i = 0; i < values.length; i++) {
     n++;
-    const res = currentBackend.welfordUpdate(m, s2, s3, s4, values[i], n);
-    m = res.mean;
-    s2 = res.m2;
-    s3 = res.m3;
-    s4 = res.m4;
+    const vi = values[i];
+    if (vi !== undefined) {
+      const res = currentBackend.welfordUpdate(m, s2, s3, s4, vi, n);
+      m = res.mean;
+      s2 = res.m2;
+      s3 = res.m3;
+      s4 = res.m4;
+    }
   }
 
   return { mean: m, m2: s2, m3: s3, m4: s4, n };
@@ -499,7 +577,12 @@ export function simdFma(
   const n = Math.min(a.length, Math.min(b.length, c.length));
   const result = out || new Float64Array(n);
   for (let i = 0; i < n; i++) {
-    result[i] = a[i] * b[i] + c[i];
+    const ai = a[i];
+    const bi = b[i];
+    const ci = c[i];
+    if (ai !== undefined && bi !== undefined && ci !== undefined) {
+      result[i] = ai * bi + ci;
+    }
   }
   return result;
 }
@@ -513,14 +596,23 @@ export function simdDot(a: Float64Array, b: Float64Array): number {
   // Unroll by 4 for better ILP
   let i = 0;
   for (; i + 3 < n; i += 4) {
-    sum +=
-      a[i] * b[i] +
-      a[i + 1] * b[i + 1] +
-      a[i + 2] * b[i + 2] +
-      a[i + 3] * b[i + 3];
+    const ai = a[i],
+      ai1 = a[i + 1],
+      ai2 = a[i + 2],
+      ai3 = a[i + 3];
+    const bi = b[i],
+      bi1 = b[i + 1],
+      bi2 = b[i + 2],
+      bi3 = b[i + 3];
+    if (ai !== undefined && bi !== undefined) sum += ai * bi;
+    if (ai1 !== undefined && bi1 !== undefined) sum += ai1 * bi1;
+    if (ai2 !== undefined && bi2 !== undefined) sum += ai2 * bi2;
+    if (ai3 !== undefined && bi3 !== undefined) sum += ai3 * bi3;
   }
   for (; i < n; i++) {
-    sum += a[i] * b[i];
+    const ai = a[i];
+    const bi = b[i];
+    if (ai !== undefined && bi !== undefined) sum += ai * bi;
   }
   return sum;
 }
@@ -541,7 +633,9 @@ export function simdMatVecMul(
     let sum = 0;
     const rowStart = i * cols;
     for (let j = 0; j < cols; j++) {
-      sum += A[rowStart + j] * x[j];
+      const Aij = A[rowStart + j];
+      const xj = x[j];
+      if (Aij !== undefined && xj !== undefined) sum += Aij * xj;
     }
     result[i] = sum;
   }
@@ -562,7 +656,9 @@ export function simdCovMatVecMul(
   for (let i = 0; i < n; i++) {
     let sum = 0;
     for (let j = 0; j < n; j++) {
-      sum += cov[i * n + j] * w[j];
+      const covij = cov[i * n + j];
+      const wj = w[j];
+      if (covij !== undefined && wj !== undefined) sum += covij * wj;
     }
     result[i] = sum;
   }
@@ -581,9 +677,12 @@ export function simdQuadraticForm(
   for (let i = 0; i < n; i++) {
     let rowSum = 0;
     for (let j = 0; j < n; j++) {
-      rowSum += A[i * n + j] * x[j];
+      const Aij = A[i * n + j];
+      const xj = x[j];
+      if (Aij !== undefined && xj !== undefined) rowSum += Aij * xj;
     }
-    sum += x[i] * rowSum;
+    const xi = x[i];
+    if (xi !== undefined) sum += xi * rowSum;
   }
   return sum;
 }

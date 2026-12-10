@@ -267,6 +267,7 @@ export class WorkerPool {
 
     const batch = this.pendingBatches.shift()!;
     const worker = this.workers[workerId];
+    if (!worker) return;
 
     if (this.config.useSharedMemory && batch.sharedBuffer) {
       // Use zero-copy shared memory
@@ -302,11 +303,11 @@ export class WorkerPool {
       if (this.config.useSharedMemory) {
         const { buffer } = createSimulationBatchBuffer(
           batchSize,
-          this.model.variables.length,
-          this.model.outputVariables.length,
+          this.model?.variables.length ?? 0,
+          this.model?.outputVariables.length ?? 0,
           true,
         );
-        sharedBuffer = buffer;
+        sharedBuffer = buffer as SharedArrayBuffer;
       }
 
       this.pendingBatches.push({
@@ -369,8 +370,6 @@ export class WorkerPool {
         samplingMethod: this.simConfig!.samplingMethod,
         timestamp: Date.now(),
         version: "1.0.0",
-        distributed: true,
-        numWorkers: this.config.numWorkers,
       },
     };
   }
@@ -424,7 +423,7 @@ export class WorkStealingScheduler {
    * Submit work to a worker's queue
    */
   submit(workerId: number, batch: BatchPayload): void {
-    this.queues[workerId].push(batch);
+    (this.queues[workerId] ??= []).push(batch);
   }
 
   /**
@@ -432,7 +431,7 @@ export class WorkStealingScheduler {
    */
   getNextBatch(workerId: number): BatchPayload | null {
     // First try own queue
-    const ownQueue = this.queues[workerId];
+    const ownQueue = this.queues[workerId] ?? [];
     if (ownQueue.length > 0) {
       return ownQueue.shift()!;
     }
@@ -442,16 +441,20 @@ export class WorkStealingScheduler {
       const victimId = (workerId + 1 + attempts) % this.numWorkers;
       if (victimId === workerId) continue;
 
-      const victimQueue = this.queues[victimId];
+      const victimQueue = this.queues[victimId] ?? [];
       if (victimQueue.length > 1) {
         // Steal half
         const stolen = victimQueue.splice(0, Math.ceil(victimQueue.length / 2));
         this.stolenCount++;
-        return stolen[0];
+        if (stolen.length > 0) {
+          const batch = stolen[0];
+          if (batch !== undefined) return batch;
+        }
       } else if (victimQueue.length === 1) {
         // Steal the last one
         this.stolenCount++;
-        return victimQueue.shift()!;
+        const batch = victimQueue.shift();
+        if (batch !== undefined) return batch;
       }
     }
 
@@ -612,5 +615,3 @@ export function createDistributedExecutor(
     },
   });
 }
-
-export { WorkerPool, WorkStealingScheduler };

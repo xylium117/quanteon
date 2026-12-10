@@ -5,8 +5,13 @@
  * on simulation models with configurable parameter overrides.
  */
 
-import type { SimulationConfig, SimulationResults, ScenarioResult, RiskMetrics } from '../types';
-import { RiskAnalyzer } from './index';
+import type {
+  SimulationConfig,
+  SimulationResults,
+  ScenarioResult,
+  RiskMetrics,
+} from "../types";
+import { RiskAnalyzer } from "./index";
 
 /**
  * Configuration for a single scenario
@@ -19,10 +24,13 @@ export interface ScenarioConfig {
   /** Parameter overrides for this scenario */
   parameterOverrides: Record<string, number>;
   /** Variable distribution overrides */
-  variableOverrides?: Record<string, {
-    distribution?: string;
-    parameters?: Record<string, number>;
-  }>;
+  variableOverrides?: Record<
+    string,
+    {
+      distribution?: string;
+      parameters?: Record<string, number>;
+    }
+  >;
   /** Simulation config overrides */
   simulationConfig?: Partial<SimulationConfig>;
   /** Tags for grouping/filtering */
@@ -48,20 +56,23 @@ export interface ScenarioOutput {
 /**
  * Comparison metrics across scenarios
  */
-export interface ComparisonMetrics {
+export interface ScenarioComparisonMetrics {
   /** Scenario names in order */
   scenarioNames: string[];
   /** Risk metric comparisons */
   riskComparison: Record<string, number[]>;
   /** Output variable statistics comparison */
-  outputComparison: Record<string, {
-    mean: number[];
-    std: number[];
-    min: number[];
-    max: number[];
-    var95: number[];
-    cvar95: number[];
-  }>;
+  outputComparison: Record<
+    string,
+    {
+      mean: number[];
+      std: number[];
+      min: number[];
+      max: number[];
+      var95: number[];
+      cvar95: number[];
+    }
+  >;
   /** Rank correlation of outputs across scenarios */
   rankCorrelations: number[][];
   /** Worst-case scenario for each metric */
@@ -79,11 +90,19 @@ export interface BaseModel {
   /** Model name */
   name: string;
   /** Run simulation with given config and return samples */
-  simulate(config: SimulationConfig, parameterOverrides?: Record<string, number>): Promise<SimulationResults>;
+  simulate(
+    config: SimulationConfig,
+    parameterOverrides?: Record<string, number>,
+  ): Promise<SimulationResults>;
   /** Get current parameter values */
   getParameters(): Record<string, number>;
   /** Get variable definitions */
-  getVariables(): Array<{ id: string; name: string; distribution: string; parameters: Record<string, number> }>;
+  getVariables(): Array<{
+    id: string;
+    name: string;
+    distribution: string;
+    parameters: Record<string, number>;
+  }>;
 }
 
 /**
@@ -113,11 +132,17 @@ export class ScenarioEngine {
       };
 
       // Run simulation with parameter overrides
-      const results = await this.baseModel.simulate(simConfig, config.parameterOverrides);
+      const results = await this.baseModel.simulate(
+        simConfig,
+        config.parameterOverrides,
+      );
 
       // Calculate risk metrics
       const outputSamples = results.outputs[0]?.samples ?? [];
-      const riskAnalysis = this.riskAnalyzer.analyze(outputSamples, simConfig.confidenceLevel);
+      const riskAnalysis = this.riskAnalyzer.analyze(
+        outputSamples,
+        simConfig.confidenceLevel,
+      );
 
       const executionTimeMs = Date.now() - startTime;
 
@@ -138,7 +163,7 @@ export class ScenarioEngine {
         results: {} as SimulationResults,
         riskMetrics: {} as RiskMetrics,
         executionTimeMs: Date.now() - startTime,
-        error: error instanceof Error ? error.message : 'Unknown error',
+        error: error instanceof Error ? error.message : "Unknown error",
       };
     }
   }
@@ -148,7 +173,10 @@ export class ScenarioEngine {
    */
   async runScenarios(
     scenarioConfigs: ScenarioConfig[],
-    options: { concurrency?: number; onProgress?: (completed: number, total: number) => void } = {}
+    options: {
+      concurrency?: number;
+      onProgress?: (completed: number, total: number) => void;
+    } = {},
   ): Promise<ScenarioOutput[]> {
     const concurrency = options.concurrency ?? 3;
     const results: ScenarioOutput[] = [];
@@ -169,8 +197,9 @@ export class ScenarioEngine {
     };
 
     // Run with controlled concurrency
-    const workers = Array.from({ length: Math.min(concurrency, scenarioConfigs.length) }, () =>
-      runNext()
+    const workers = Array.from(
+      { length: Math.min(concurrency, scenarioConfigs.length) },
+      () => runNext(),
     );
 
     await Promise.all(workers);
@@ -184,46 +213,53 @@ export class ScenarioEngine {
    */
   compareScenarios(results: ScenarioOutput[]): ComparisonMetrics {
     if (results.length === 0) {
-      throw new Error('Cannot compare empty scenario results');
+      throw new Error("Cannot compare empty scenario results");
     }
 
-    const scenarioNames = results.map(r => r.config.name);
+    const scenarioNames = results.map((r) => r.config.name);
 
     // Risk metric comparison
     const riskComparison: Record<string, number[]> = {};
-    const riskMetricNames = ['var', 'cvar', 'probabilityOfExceedance', 'exceedanceThreshold'] as const;
+    const riskMetricNames = [
+      "var",
+      "cvar",
+      "probabilityOfExceedance",
+      "exceedanceThreshold",
+    ] as const;
 
     for (const metric of riskMetricNames) {
-      riskComparison[metric] = results.map(r => r.riskMetrics[metric] ?? 0);
+      riskComparison[metric] = results.map((r) => r.riskMetrics[metric] ?? 0);
     }
 
     // Output variable comparison
-    const outputComparison: ComparisonMetrics['outputComparison'] = {};
+    const outputComparison: ComparisonMetrics["outputComparison"] = {};
 
     // Assume all scenarios have same output structure
     const firstOutput = results[0].results.outputs;
     for (const outputVar of firstOutput) {
       const varId = outputVar.variableId;
-      const values: number[][] = results.map(r => {
-        const out = r.results.outputs.find(o => o.variableId === varId);
+      const values: number[][] = results.map((r) => {
+        const out = r.results.outputs.find((o) => o.variableId === varId);
         return out?.samples ?? [];
       });
 
       outputComparison[varId] = {
-        mean: values.map(v => v.length > 0 ? v.reduce((a, b) => a + b, 0) / v.length : 0),
-        std: values.map(v => this.calculateStd(v)),
-        min: values.map(v => v.length > 0 ? Math.min(...v) : 0),
-        max: values.map(v => v.length > 0 ? Math.max(...v) : 0),
-        var95: values.map(v => this.riskAnalyzer.calculateVaR(v, 0.95)),
-        cvar95: values.map(v => this.riskAnalyzer.calculateCVaR(v, 0.95)),
+        mean: values.map((v) =>
+          v.length > 0 ? v.reduce((a, b) => a + b, 0) / v.length : 0,
+        ),
+        std: values.map((v) => this.calculateStd(v)),
+        min: values.map((v) => (v.length > 0 ? Math.min(...v) : 0)),
+        max: values.map((v) => (v.length > 0 ? Math.max(...v) : 0)),
+        var95: values.map((v) => this.riskAnalyzer.calculateVaR(v, 0.95)),
+        cvar95: values.map((v) => this.riskAnalyzer.calculateCVaR(v, 0.95)),
       };
     }
 
     // Rank correlations between scenarios (using first output variable)
     const firstVarId = firstOutput[0]?.variableId;
     if (firstVarId) {
-      const valueArrays = results.map(r => {
-        const out = r.results.outputs.find(o => o.variableId === firstVarId);
+      const valueArrays = results.map((r) => {
+        const out = r.results.outputs.find((o) => o.variableId === firstVarId);
         return out?.samples ?? [];
       });
       const rankCorrelations = this.calculateRankCorrelationMatrix(valueArrays);
@@ -232,7 +268,11 @@ export class ScenarioEngine {
         riskComparison,
         outputComparison,
         rankCorrelations,
-        worstCase: this.findWorstCase(results, riskComparison, outputComparison),
+        worstCase: this.findWorstCase(
+          results,
+          riskComparison,
+          outputComparison,
+        ),
         bestCase: this.findBestCase(results, riskComparison, outputComparison),
       };
     }
@@ -252,14 +292,18 @@ export class ScenarioEngine {
    */
   async runStressTests(
     baseConfig: SimulationConfig,
-    stressScenarios: Array<{ name: string; shocks?: Record<string, number>; parameterOverrides?: Record<string, number> }>
+    stressScenarios: Array<{
+      name: string;
+      shocks?: Record<string, number>;
+      parameterOverrides?: Record<string, number>;
+    }>,
   ): Promise<ScenarioOutput[]> {
-    const scenarioConfigs: ScenarioConfig[] = stressScenarios.map(s => ({
+    const scenarioConfigs: ScenarioConfig[] = stressScenarios.map((s) => ({
       name: s.name,
       description: `Stress test: ${s.name}`,
       parameterOverrides: s.shocks || s.parameterOverrides || {},
       simulationConfig: baseConfig,
-      tags: ['stress-test'],
+      tags: ["stress-test"],
     }));
 
     return this.runScenarios(scenarioConfigs);
@@ -270,14 +314,19 @@ export class ScenarioEngine {
    */
   async runHistoricalScenarios(
     baseConfig: SimulationConfig,
-    historicalPeriods: Array<{ name: string; startDate: string; endDate: string; parameterValues: Record<string, number> }>
+    historicalPeriods: Array<{
+      name: string;
+      startDate: string;
+      endDate: string;
+      parameterValues: Record<string, number>;
+    }>,
   ): Promise<ScenarioOutput[]> {
-    const scenarioConfigs: ScenarioConfig[] = historicalPeriods.map(p => ({
+    const scenarioConfigs: ScenarioConfig[] = historicalPeriods.map((p) => ({
       name: p.name,
       description: `Historical period: ${p.startDate} to ${p.endDate}`,
       parameterOverrides: p.parameterValues,
       simulationConfig: baseConfig,
-      tags: ['historical'],
+      tags: ["historical"],
     }));
 
     return this.runScenarios(scenarioConfigs);
@@ -286,48 +335,59 @@ export class ScenarioEngine {
   /**
    * Generates a scenario report with key findings
    */
-  generateReport(results: ScenarioOutput[], comparison: ComparisonMetrics): string {
+  generateReport(
+    results: ScenarioOutput[],
+    comparison: ComparisonMetrics,
+  ): string {
     const lines: string[] = [
-      '# Scenario Analysis Report',
-      '',
+      "# Scenario Analysis Report",
+      "",
       `Generated: ${new Date().toISOString()}`,
       `Scenarios Analyzed: ${results.length}`,
-      '',
-      '## Summary',
-      '',
+      "",
+      "## Summary",
+      "",
     ];
 
     // Risk metric summary table
-    lines.push('| Scenario | VaR (95%) | CVaR (95%) | Max Loss | P(Exceedance) |');
-    lines.push('|----------|-----------|------------|----------|---------------|');
+    lines.push(
+      "| Scenario | VaR (95%) | CVaR (95%) | Max Loss | P(Exceedance) |",
+    );
+    lines.push(
+      "|----------|-----------|------------|----------|---------------|",
+    );
 
     for (const result of results) {
       const { riskMetrics } = result;
       lines.push(
-        `| ${result.config.name} | ${riskMetrics.var.toFixed(2)} | ${riskMetrics.cvar.toFixed(2)} | ${riskMetrics.tailRisk.maxLoss.toFixed(2)} | ${riskMetrics.probabilityOfExceedance.toFixed(4)} |`
+        `| ${result.config.name} | ${riskMetrics.var.toFixed(2)} | ${riskMetrics.cvar.toFixed(2)} | ${riskMetrics.tailRisk.maxLoss.toFixed(2)} | ${riskMetrics.probabilityOfExceedance.toFixed(4)} |`,
       );
     }
 
-    lines.push('', '## Key Findings', '');
+    lines.push("", "## Key Findings", "");
 
     // Worst-case analysis
     for (const [metric, worst] of Object.entries(comparison.worstCase)) {
-      lines.push(`- **Worst ${metric}**: ${worst.scenario} (${worst.value.toFixed(2)})`);
+      lines.push(
+        `- **Worst ${metric}**: ${worst.scenario} (${worst.value.toFixed(2)})`,
+      );
     }
 
-    lines.push('');
+    lines.push("");
     for (const [metric, best] of Object.entries(comparison.bestCase)) {
-      lines.push(`- **Best ${metric}**: ${best.scenario} (${best.value.toFixed(2)})`);
+      lines.push(
+        `- **Best ${metric}**: ${best.scenario} (${best.value.toFixed(2)})`,
+      );
     }
 
-    lines.push('', '## Scenario Details', '');
+    lines.push("", "## Scenario Details", "");
 
     for (const result of results) {
       lines.push(`### ${result.config.name}`);
       if (result.config.description) {
         lines.push(result.config.description);
       }
-      lines.push('');
+      lines.push("");
       lines.push(`- Execution time: ${result.executionTimeMs}ms`);
       lines.push(`- Iterations: ${result.results.iterationsCompleted}`);
       lines.push(`- VaR (95%): ${result.riskMetrics.var.toFixed(2)}`);
@@ -335,10 +395,10 @@ export class ScenarioEngine {
       if (result.error) {
         lines.push(`- **Error**: ${result.error}`);
       }
-      lines.push('');
+      lines.push("");
     }
 
-    return lines.join('\n');
+    return lines.join("\n");
   }
 
   /**
@@ -361,23 +421,26 @@ export class ScenarioEngine {
     return {
       iterations: 10000,
       seed: null,
-      samplingMethod: 'monte-carlo',
+      samplingMethod: "monte-carlo",
       confidenceLevel: 0.95,
       batchSize: 1000,
-      executionMode: 'worker',
+      executionMode: "worker",
     };
   }
 
   private calculateStd(values: number[]): number {
     if (values.length < 2) return 0;
     const mean = values.reduce((a, b) => a + b, 0) / values.length;
-    const variance = values.reduce((sum, x) => sum + (x - mean) ** 2, 0) / (values.length - 1);
+    const variance =
+      values.reduce((sum, x) => sum + (x - mean) ** 2, 0) / (values.length - 1);
     return Math.sqrt(variance);
   }
 
   private calculateRankCorrelationMatrix(arrays: number[][]): number[][] {
     const n = arrays.length;
-    const matrix: number[][] = Array.from({ length: n }, () => Array(n).fill(1));
+    const matrix: number[][] = Array.from({ length: n }, () =>
+      Array(n).fill(1),
+    );
 
     for (let i = 0; i < n; i++) {
       for (let j = i + 1; j < n; j++) {
@@ -415,9 +478,9 @@ export class ScenarioEngine {
   private findWorstCase(
     results: ScenarioOutput[],
     riskComparison: Record<string, number[]>,
-    outputComparison: ComparisonMetrics['outputComparison']
-  ): ComparisonMetrics['worstCase'] {
-    const worstCase: ComparisonMetrics['worstCase'] = {};
+    outputComparison: ComparisonMetrics["outputComparison"],
+  ): ComparisonMetrics["worstCase"] {
+    const worstCase: ComparisonMetrics["worstCase"] = {};
 
     // For risk metrics, higher is worse (more risk)
     for (const [metric, values] of Object.entries(riskComparison)) {
@@ -451,9 +514,9 @@ export class ScenarioEngine {
   private findBestCase(
     results: ScenarioOutput[],
     riskComparison: Record<string, number[]>,
-    outputComparison: ComparisonMetrics['outputComparison']
-  ): ComparisonMetrics['bestCase'] {
-    const bestCase: ComparisonMetrics['bestCase'] = {};
+    outputComparison: ComparisonMetrics["outputComparison"],
+  ): ComparisonMetrics["bestCase"] {
+    const bestCase: ComparisonMetrics["bestCase"] = {};
 
     // For risk metrics, lower is better
     for (const [metric, values] of Object.entries(riskComparison)) {
@@ -489,65 +552,65 @@ export class ScenarioEngine {
 export const SCENARIO_TEMPLATES = {
   /** 2008 Financial Crisis approximation */
   financialCrisis2008: {
-    name: '2008 Financial Crisis',
-    description: 'Equity -50%, Credit spreads +300bps, Volatility 3x',
+    name: "2008 Financial Crisis",
+    description: "Equity -50%, Credit spreads +300bps, Volatility 3x",
     parameterOverrides: {
       equityReturn: -0.5,
       creditSpread: 0.03,
       volatilityMultiplier: 3,
       correlationIncrease: 0.3,
     },
-    tags: ['historical', 'crisis'],
+    tags: ["historical", "crisis"],
   } as ScenarioConfig,
 
   /** COVID-19 Market Shock */
   covidShock2020: {
-    name: 'COVID-19 Shock (2020)',
-    description: 'Equity -35%, Volatility 4x, Liquidity crunch',
+    name: "COVID-19 Shock (2020)",
+    description: "Equity -35%, Volatility 4x, Liquidity crunch",
     parameterOverrides: {
       equityReturn: -0.35,
       volatilityMultiplier: 4,
       liquidityPremium: 0.02,
       correlationIncrease: 0.4,
     },
-    tags: ['historical', 'pandemic'],
+    tags: ["historical", "pandemic"],
   } as ScenarioConfig,
 
   /** Interest Rate Shock */
   rateShock: {
-    name: 'Interest Rate Shock (+200bps)',
-    description: 'Parallel yield curve shift up 200bps',
+    name: "Interest Rate Shock (+200bps)",
+    description: "Parallel yield curve shift up 200bps",
     parameterOverrides: {
       rateShift: 0.02,
       bondDurationImpact: -0.1,
       equityDiscountRate: 0.02,
     },
-    tags: ['rates', 'stress'],
+    tags: ["rates", "stress"],
   } as ScenarioConfig,
 
   /** High Inflation Scenario */
   highInflation: {
-    name: 'High Inflation (5%+)',
-    description: 'Persistent inflation, rising rates, real returns negative',
+    name: "High Inflation (5%+)",
+    description: "Persistent inflation, rising rates, real returns negative",
     parameterOverrides: {
       inflationRate: 0.05,
       realRateShift: -0.02,
       commodityReturn: 0.15,
       equityReturn: -0.1,
     },
-    tags: ['inflation', 'macro'],
+    tags: ["inflation", "macro"],
   } as ScenarioConfig,
 
   /** Liquidity Crisis */
   liquidityCrisis: {
-    name: 'Liquidity Crisis',
-    description: 'Bid-ask spreads widen 10x, funding costs spike',
+    name: "Liquidity Crisis",
+    description: "Bid-ask spreads widen 10x, funding costs spike",
     parameterOverrides: {
       bidAskSpreadMultiplier: 10,
       fundingCostIncrease: 0.03,
       redemptionPressure: 0.2,
     },
-    tags: ['liquidity', 'stress'],
+    tags: ["liquidity", "stress"],
   } as ScenarioConfig,
 };
 
@@ -556,7 +619,7 @@ export const SCENARIO_TEMPLATES = {
  */
 export function createScenarioFromTemplate(
   template: ScenarioConfig,
-  overrides: Partial<ScenarioConfig> = {}
+  overrides: Partial<ScenarioConfig> = {},
 ): ScenarioConfig {
   return {
     ...template,

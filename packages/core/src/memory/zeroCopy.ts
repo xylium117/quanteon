@@ -291,7 +291,19 @@ export class RingBuffer {
     const nextHead = (head + 1) & this.mask;
 
     if (nextHead === tail) {
-      await Atomics.waitAsync(this.view, 1, tail).value;
+      await new Promise<void>((resolve) => {
+        const check = () => {
+          const currentHead = Atomics.load(this.view, 0);
+          const currentTail = Atomics.load(this.view, 1);
+          const next = (currentHead + 1) & this.mask;
+          if (next !== currentTail) {
+            resolve();
+          } else {
+            setTimeout(check, 1);
+          }
+        };
+        check();
+      });
     }
   }
 
@@ -300,7 +312,18 @@ export class RingBuffer {
     const tail = Atomics.load(this.view, 1);
 
     if (head === tail) {
-      await Atomics.waitAsync(this.view, 0, head).value;
+      await new Promise<void>((resolve) => {
+        const check = () => {
+          const currentHead = Atomics.load(this.view, 0);
+          const currentTail = Atomics.load(this.view, 1);
+          if (currentHead !== currentTail) {
+            resolve();
+          } else {
+            setTimeout(check, 1);
+          }
+        };
+        check();
+      });
     }
   }
 
@@ -393,14 +416,18 @@ export function int32View(
 /**
  * Reinterpret a buffer as a different type (zero-copy cast)
  */
-export function reinterpretCast<T extends ArrayBufferView>(
+export function reinterpretCast(
   source: ArrayBufferView,
-  constructor: new (
-    buffer: ArrayBuffer | SharedArrayBuffer,
-    byteOffset: number,
-    length: number,
-  ) => T,
-): T {
+  constructor:
+    | Float64ArrayConstructor
+    | Float32ArrayConstructor
+    | Int32ArrayConstructor
+    | Uint8ArrayConstructor
+    | Int8ArrayConstructor
+    | Uint16ArrayConstructor
+    | Int16ArrayConstructor
+    | Uint32ArrayConstructor,
+): ArrayBufferView {
   return new constructor(
     source.buffer,
     source.byteOffset,
@@ -411,23 +438,95 @@ export function reinterpretCast<T extends ArrayBufferView>(
 /**
  * Slice a view without copying (returns new view into same buffer)
  */
-export function sliceView<T extends ArrayBufferView>(
-  view: T,
+export function sliceView(
+  view: ArrayBufferView,
   begin: number,
   end?: number,
-): T {
-  const constructor = view.constructor as new (
-    buffer: ArrayBuffer | SharedArrayBuffer,
-    byteOffset: number,
-    length: number,
-  ) => T;
-  const start = begin * view.BYTES_PER_ELEMENT;
-  const length = (end ?? view.length - begin) * view.BYTES_PER_ELEMENT;
+): ArrayBufferView {
+  const constructor = view.constructor as
+    | Float64ArrayConstructor
+    | Float32ArrayConstructor
+    | Int32ArrayConstructor
+    | Uint8ArrayConstructor
+    | Int8ArrayConstructor
+    | Uint16ArrayConstructor
+    | Int16ArrayConstructor
+    | Uint32ArrayConstructor;
+  const start = begin * constructor.BYTES_PER_ELEMENT;
+  const length =
+    (end ?? view.byteLength / constructor.BYTES_PER_ELEMENT - begin) *
+    constructor.BYTES_PER_ELEMENT;
   return new constructor(
     view.buffer,
     view.byteOffset + start,
-    length / view.BYTES_PER_ELEMENT,
+    length / constructor.BYTES_PER_ELEMENT,
   );
+}
+
+// Type aliases for typed array constructors
+interface Float64ArrayConstructor {
+  new (
+    buffer: ArrayBuffer | SharedArrayBuffer,
+    byteOffset: number,
+    length: number,
+  ): Float64Array;
+  BYTES_PER_ELEMENT: number;
+}
+interface Float32ArrayConstructor {
+  new (
+    buffer: ArrayBuffer | SharedArrayBuffer,
+    byteOffset: number,
+    length: number,
+  ): Float32Array;
+  BYTES_PER_ELEMENT: number;
+}
+interface Int32ArrayConstructor {
+  new (
+    buffer: ArrayBuffer | SharedArrayBuffer,
+    byteOffset: number,
+    length: number,
+  ): Int32Array;
+  BYTES_PER_ELEMENT: number;
+}
+interface Uint8ArrayConstructor {
+  new (
+    buffer: ArrayBuffer | SharedArrayBuffer,
+    byteOffset: number,
+    length: number,
+  ): Uint8Array;
+  BYTES_PER_ELEMENT: number;
+}
+interface Int8ArrayConstructor {
+  new (
+    buffer: ArrayBuffer | SharedArrayBuffer,
+    byteOffset: number,
+    length: number,
+  ): Int8Array;
+  BYTES_PER_ELEMENT: number;
+}
+interface Uint16ArrayConstructor {
+  new (
+    buffer: ArrayBuffer | SharedArrayBuffer,
+    byteOffset: number,
+    length: number,
+  ): Uint16Array;
+  BYTES_PER_ELEMENT: number;
+}
+interface Int16ArrayConstructor {
+  new (
+    buffer: ArrayBuffer | SharedArrayBuffer,
+    byteOffset: number,
+    length: number,
+  ): Int16Array;
+  BYTES_PER_ELEMENT: number;
+}
+interface Uint32ArrayConstructor {
+  new (
+    buffer: ArrayBuffer | SharedArrayBuffer,
+    byteOffset: number,
+    length: number,
+  ): Uint32Array;
+  BYTES_PER_ELEMENT: number;
 }
 
 // ============================================================================
@@ -559,11 +658,11 @@ export function readSimulationBatchHeader(
 ): SimulationBatchLayout["header"] {
   const headerView = new Float64Array(buffer, 0, 5);
   return {
-    iteration: headerView[0],
-    batchSize: headerView[1],
-    numVars: headerView[2],
-    numOutputs: headerView[3],
-    timestamp: headerView[4],
+    iteration: headerView[0] ?? 0,
+    batchSize: headerView[1] ?? 0,
+    numVars: headerView[2] ?? 0,
+    numOutputs: headerView[3] ?? 0,
+    timestamp: headerView[4] ?? 0,
   };
 }
 
@@ -637,14 +736,14 @@ export function readAccumulatorState(
   const headerView = new Float64Array(buffer, 0, 8);
   const samples = new Float64Array(buffer, 8 * 8, maxSamples);
   return {
-    count: headerView[0],
-    mean: headerView[1],
-    m2: headerView[2],
-    m3: headerView[3],
-    m4: headerView[4],
-    min: headerView[5],
-    max: headerView[6],
-    storedSamplesCount: headerView[7],
+    count: headerView[0] ?? 0,
+    mean: headerView[1] ?? 0,
+    m2: headerView[2] ?? 0,
+    m3: headerView[3] ?? 0,
+    m4: headerView[4] ?? 0,
+    min: headerView[5] ?? 0,
+    max: headerView[6] ?? 0,
+    storedSamplesCount: headerView[7] ?? 0,
     samples,
   };
 }
@@ -691,10 +790,4 @@ export async function mapFileRange(
 // Export all
 // ============================================================================
 
-export {
-  globalFloat64Pool,
-  globalFloat32Pool,
-  globalInt32Pool,
-  Float64ArrayPool,
-  RingBuffer,
-};
+// Classes are already exported via their declarations, no need to re-export
