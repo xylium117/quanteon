@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "declaration": true,
+    "declarationMap": true,
+    "paths": {
+      "@quanteon/core": ["./src"],
+      "@quanteon/core/*": ["./src/*"]
+    }
+  },
+  "include": ["src/**/*"],
+  "references": []
+}

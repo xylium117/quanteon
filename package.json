@@ -1,45 +1,23 @@
 {
   "name": "quanteon",
   "private": true,
-  "version": "0.0.0",
-  "type": "module",
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "lint": "oxlint",
-    "preview": "vite preview",
-    "test": "vitest run"
-  },
-  "dependencies": {
-    "@types/katex": "^0.16.8",
-    "@vercel/analytics": "^2.0.1",
-    "@vercel/speed-insights": "^2.1.1",
-    "clsx": "^2.1.1",
-    "framer-motion": "^14.14.0",
-    "idb": "^8.0.1",
-    "katex": "^0.19.1",
-    "lucide-react": "^1.79.0",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "recharts": "^3.11.1",
-    "tailwind-merge": "^3.7.1",
-    "zustand": "^5.1.0"
+    "dev": "pnpm --filter @quanteon/app dev",
+    "build": "pnpm -r run build",
+    "build:ts": "pnpm -r run typecheck",
+    "build:wasm": "pnpm --filter @quanteon/wasm run build:wasm",
+    "lint": "pnpm -r run lint",
+    "test": "pnpm -r run test",
+    "typecheck": "pnpm -r run typecheck"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
-    "@testing-library/jest-dom": "^8.0.0",
-    "@testing-library/react": "^16.3.3",
     "@types/node": "^24.19.2",
-    "@types/react": "^19.3.0",
-    "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.1.2",
-    "autoprefixer": "^10.7.0",
-    "jsdom": "^31.0.1",
-    "oxlint": "^1.90.0",
-    "postcss": "^8.5.33",
-    "tailwindcss": "^4.3.5",
-    "typescript": "~7.0.2",
-    "vite": "^8.3.6",
-    "vitest": "^5.1.1"
-  }
+    "typescript": "~7.0.2"
+  },
+  "packageManager": "pnpm@9.15.0"
 }

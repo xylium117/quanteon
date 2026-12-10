@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "jsx": "react-jsx",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@quanteon/core": ["../core/src"],
+      "@quanteon/core/*": ["../core/src/*"],
+      "@quanteon/gpu": ["../gpu/src"],
+      "@quanteon/gpu/*": ["../gpu/src/*"],
+      "@quanteon/ui": ["../ui/src"],
+      "@quanteon/ui/*": ["../ui/src/*"]
+    }
+  },
+  "include": ["src/**/*", "vite.config.ts"],
+  "references": [
+    { "path": "../core" },
+    { "path": "../gpu" },
+    { "path": "../ui" }
+  ]
+}

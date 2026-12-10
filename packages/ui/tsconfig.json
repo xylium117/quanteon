@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "declaration": true,
+    "declarationMap": true,
+    "jsx": "react-jsx",
+    "paths": {
+      "@quanteon/core": ["../core/src"],
+      "@quanteon/core/*": ["../core/src/*"],
+      "@quanteon/ui": ["./src"],
+      "@quanteon/ui/*": ["./src/*"]
+    }
+  },
+  "include": ["src/**/*"],
+  "references": [{ "path": "../core" }]
+}

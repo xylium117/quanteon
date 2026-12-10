@@ -1,0 +1,19 @@
+{
+  "name": "@quanteon/wasm",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "WASM SIMD kernels generated from crates/simd",
+  "main": "./pkg/quanteon_wasm.js",
+  "types": "./pkg/quanteon_wasm.d.ts",
+  "files": [
+    "pkg/"
+  ],
+  "scripts": {
+    "build:wasm": "cd ../../crates/simd && wasm-pack build --target web --out-dir ../../packages/wasm/pkg",
+    "build:wasm:node": "cd ../../crates/simd && wasm-pack build --target nodejs --out-dir ../../packages/wasm/pkg-node"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "typescript": "~7.0.2"
+  }
+}

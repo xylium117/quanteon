@@ -5,6 +5,7 @@ use std::env;
 use std::fs;
 use std::path::Path;
 use std::process::Command;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 fn main() {
     if !Path::new("osqp/README.md").exists() {
@@ -27,32 +28,22 @@ fn main() {
         ),
     };
 
-    // The CMake build script for OSQP generates files inside the source directory.
-    // The docs.rs builder does not like this, so we copy the OSQP source tree into `OUT_DIR`.
+    // Build OSQP in its source directory, using a unique build directory to avoid
+    // cmake crate's "home dir change" detection on Windows
     let out_dir = env::var("OUT_DIR").unwrap();
-    let src_dir = Path::new(&out_dir).join("src");
-    let build_dir = Path::new(&out_dir).join("build");
-    let build_dir = build_dir.to_str().unwrap();
+    let src_dir = Path::new("osqp");
 
-    fs::create_dir_all(&src_dir).expect("failed to create OSQP sources directory in `OUT_DIR`");
-    fs::remove_dir_all(&src_dir).expect("failed to delete old OSQP sources directory in `OUT_DIR`");
-    fs::create_dir_all(&src_dir).expect("failed to create OSQP sources directory in `OUT_DIR`");
+    // Use a unique build directory name to avoid cmake crate's cached state issues
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let build_dir = Path::new(&out_dir).join(format!("build_{}", timestamp));
+    let build_dir_str = build_dir.to_str().unwrap();
 
-    fs_extra::dir::copy(
-        "osqp",
-        &src_dir,
-        &fs_extra::dir::CopyOptions {
-            overwrite: true,
-            skip_exist: false,
-            content_only: true,
-            ..fs_extra::dir::CopyOptions::new()
-        },
-    )
-    .expect("failed to copy OSQP sources to `OUT_DIR`");
+    fs::create_dir_all(&build_dir).expect("failed to create OSQP build directory in `OUT_DIR`");
 
-    fs::create_dir_all(build_dir).expect("failed to create OSQP build directory in `OUT_DIR`");
-
-    let mut cfg = Config::new(&src_dir);
+    let mut cfg = Config::new(src_dir);
     cfg.define("OSQP_ENABLE_INTERRUPT", "OFF");
     cfg.define("OSQP_USE_FLOAT", "OFF");
     cfg.define("OSQP_USE_LONG", dlong_enabled);
@@ -60,11 +51,14 @@ fn main() {
     cfg.define("OSQP_ENABLE_PROFILING", "ON");
     cfg.define("OSQP_BUILD_UNITTESTS", "OFF");
     // Ensure build outputs are always in `build_dir` whichever generator CMake uses
-    cfg.define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY", &build_dir);
-    cfg.define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY_DEBUG", &build_dir);
-    cfg.define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE", &build_dir);
-    cfg.define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY_MINSIZEREL", &build_dir);
-    cfg.define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELWITHDEBINFO", &build_dir);
+    cfg.define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY", build_dir_str);
+    cfg.define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY_DEBUG", build_dir_str);
+    cfg.define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELEASE", build_dir_str);
+    cfg.define("CMAKE_ARCHIVE_OUTPUT_DIRECTORY_MINSIZEREL", build_dir_str);
+    cfg.define(
+        "CMAKE_ARCHIVE_OUTPUT_DIRECTORY_RELWITHDEBINFO",
+        build_dir_str,
+    );
     cfg.build_target("osqpstatic");
 
     // Fix for Visual Studio 2026 detection bug in cmake 0.1.28
@@ -76,6 +70,6 @@ fn main() {
 
     cfg.build();
 
-    println!("cargo:rustc-link-search=native={}", build_dir);
+    println!("cargo:rustc-link-search=native={}", build_dir_str);
     println!("cargo:rustc-link-lib=static=osqpstatic");
 }

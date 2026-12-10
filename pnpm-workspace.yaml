@@ -1,0 +1,7 @@
+packages:
+  - packages/core
+  - packages/gpu
+  - packages/backtest
+  - packages/ui
+  - packages/app
+  - packages/wasm

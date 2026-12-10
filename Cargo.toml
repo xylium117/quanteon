@@ -80,11 +80,10 @@ toml_edit = "=0.22"
 # Pin psm to 0.1.31 for Rust 1.75 MSRV compatibility (0.1.32+ pulls ar_archive_writer 0.5.5+)
 # ar_archive_writer is patched via [patch.crates-io] to use edition 2021 (0.5.4 was yanked with edition 2024)
 psm = "=0.1.31"
-# BLAS/LAPACK - use openblas-src with system feature (vcpkg on Windows, system packages on Linux/macOS)
-# This provides pre-built binaries and avoids compilation issues
-# Pin to exact versions for compatibility with "system" feature on Windows
+# BLAS/LAPACK - use openblas-src with default features (build from source)
+# This works on all platforms. CI should cache the build.
 # Note: openblas-src 0.10.0 is yanked, use 0.10.16
-openblas-src = { version = "=0.10.16", features = ["system"] }
+openblas-src = { version = "=0.10.16" }
 lapack-src = { version = "=0.13.0", features = ["openblas"] }
 
 [workspace.lints]
@@ -179,10 +178,6 @@ figment = { version = "0.10", features = ["toml"] }
 # Compression
 async-compression = { version = "0.4", features = ["tokio", "gzip", "brotli", "zstd"] }
 flate2 = "1.0"
-
-# BLAS/LAPACK - use openblas-src (system) and lapack-src (openblas) from workspace
-openblas-src = { workspace = true }
-lapack-src = { workspace = true }
 
 # Streaming
 futures = "0.3"

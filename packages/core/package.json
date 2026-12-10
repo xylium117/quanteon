@@ -1,0 +1,35 @@
+{
+  "name": "@quanteon/core",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./engine": "./src/engine/index.ts",
+    "./sampling": "./src/sampling/index.ts",
+    "./statistics": "./src/statistics/index.ts",
+    "./random": "./src/random/index.ts",
+    "./types": "./src/types/index.ts",
+    "./distributions": "./src/distributions/index.ts",
+    "./experiments": "./src/experiments/index.ts",
+    "./expression": "./src/expression/index.ts",
+    "./portfolio": "./src/portfolio/index.ts",
+    "./risk": "./src/risk/index.ts",
+    "./sensitivity": "./src/sensitivity/index.ts",
+    "./utils": "./src/utils/index.ts",
+    "./workers": "./src/workers/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.2",
+    "typescript": "~7.0.2",
+    "vitest": "^5.1.1"
+  }
+}
