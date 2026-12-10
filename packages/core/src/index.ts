@@ -82,6 +82,12 @@ export * from "./simd";
 // WASM SIMD Kernels
 export * from "@quanteon/wasm";
 
+// Zero-Copy Memory Architecture
+export * from "./memory";
+
+// JIT Compilation
+export * from "./jit";
+
 // Web Workers (simulation worker)
 export * from "./workers";
 

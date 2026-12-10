@@ -76,7 +76,11 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake libopenblas-dev liblapack-dev
+          # Ubuntu 26.04 (Noble) may need universe repository for some packages
+          sudo apt-get install -y software-properties-common
+          sudo add-apt-repository -y universe
+          sudo apt-get update
+          sudo apt-get install -y cmake libopenblas-dev liblapack-dev gfortran
           # Enable C++ exception handling and C++17 for libduckdb-sys (fmt library requires C++17)
           echo "CXXFLAGS=-std=c++17" >> $GITHUB_ENV
           echo "CFLAGS=" >> $GITHUB_ENV
