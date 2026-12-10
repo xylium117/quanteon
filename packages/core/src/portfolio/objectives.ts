@@ -122,37 +122,32 @@ export { createMaxReturnObjective };
 // Utility functions for objective evaluation
 // ============================================================================
 
+import { simdCovMatVecMul, simdQuadraticForm, simdDot } from "../simd";
+
 /**
- * Compute portfolio variance: w'Σw
+ * Compute portfolio variance: w'Σw - SIMD optimized
  */
 export function portfolioVariance(
   weights: Weights,
   covariance: CovarianceMatrix,
 ): number {
   const n = weights.length;
-  let variance = 0;
-  for (let i = 0; i < n; i++) {
-    let sum = 0;
-    for (let j = 0; j < n; j++) {
-      sum += covariance[i * n + j]! * weights[j]!;
-    }
-    variance += weights[i]! * sum;
-  }
-  return variance;
+  // Use SIMD-accelerated quadratic form
+  return simdQuadraticForm(
+    new Float64Array(weights),
+    new Float64Array(covariance),
+    n
+  );
 }
 
 /**
- * Compute portfolio expected return: w'μ
+ * Compute portfolio expected return: w'μ - SIMD optimized
  */
 export function portfolioReturn(
   weights: Weights,
   expectedReturns: ExpectedReturns,
 ): number {
-  let ret = 0;
-  for (let i = 0; i < weights.length; i++) {
-    ret += weights[i]! * expectedReturns[i]!;
-  }
-  return ret;
+  return simdDot(new Float64Array(weights), new Float64Array(expectedReturns));
 }
 
 /**
@@ -166,22 +161,24 @@ export function portfolioVolatility(
 }
 
 /**
- * Compute gradient of portfolio variance: 2 * Σw
+ * Compute gradient of portfolio variance: 2 * Σw - SIMD optimized
  */
 export function varianceGradient(
   weights: Weights,
   covariance: CovarianceMatrix,
 ): Float64Array {
   const n = weights.length;
-  const grad = new Float64Array(n);
+  // Use SIMD-accelerated covariance matrix-vector multiply
+  const result = simdCovMatVecMul(
+    new Float64Array(covariance),
+    new Float64Array(weights),
+    n
+  );
+  // Scale by 2
   for (let i = 0; i < n; i++) {
-    let sum = 0;
-    for (let j = 0; j < n; j++) {
-      sum += covariance[i * n + j]! * weights[j]!;
-    }
-    grad[i] = 2 * sum;
+    result[i] = 2 * result[i];
   }
-  return grad;
+  return result;
 }
 
 /**

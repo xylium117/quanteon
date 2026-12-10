@@ -2,7 +2,7 @@
   "name": "@quanteon/wasm",
   "version": "0.1.0",
   "type": "module",
-  "description": "WASM SIMD kernels generated from crates/simd",
+  "description": "WASM SIMD kernels for Quanteon Monte Carlo acceleration",
   "main": "./pkg/quanteon_wasm.js",
   "types": "./pkg/quanteon_wasm.d.ts",
   "files": [
@@ -10,7 +10,8 @@
   ],
   "scripts": {
     "build:wasm": "cd ../../crates/simd && wasm-pack build --target web --out-dir ../../packages/wasm/pkg",
-    "build:wasm:node": "cd ../../crates/simd && wasm-pack build --target nodejs --out-dir ../../packages/wasm/pkg-node"
+    "build:wasm:node": "cd ../../crates/simd && wasm-pack build --target nodejs --out-dir ../../packages/wasm/pkg-node",
+    "compile:wat": "wat2wasm ./simd.wat -o ./simd.wasm --enable-simd"
   },
   "devDependencies": {
     "@types/node": "^24.19.2",

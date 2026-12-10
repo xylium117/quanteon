@@ -11,7 +11,7 @@ import {
   lowerIncompleteGamma,
   incompleteBeta,
 } from "./mathUtils";
-import { boxMuller } from "../random/rng";
+import { boxMuller, generateNormalBatch } from "../random/rng";
 import type { DistributionDefinition } from "../types";
 
 /**
@@ -111,6 +111,16 @@ export const uniformDistribution: DistributionDefinition = {
     const max = p.max ?? 1;
     return min + rng() * (max - min);
   },
+  sampleBatch: (p, n, rng) => {
+    const min = p.min ?? 0;
+    const max = p.max ?? 1;
+    const range = max - min;
+    const out = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      out[i] = min + rng() * range;
+    }
+    return out;
+  },
 };
 
 // 2. Normal (Gaussian) Distribution
@@ -163,6 +173,16 @@ export const normalDistribution: DistributionDefinition = {
     const sigma = p.stdDev ?? 1;
     const [z] = boxMuller(rng);
     return mu + sigma * z;
+  },
+  sampleBatch: (p, n, rng) => {
+    const mu = p.mean ?? 0;
+    const sigma = p.stdDev ?? 1;
+    const z = generateNormalBatch(rng, n);
+    // Scale and shift in-place
+    for (let i = 0; i < n; i++) {
+      z[i] = mu + sigma * z[i];
+    }
+    return z;
   },
 };
 

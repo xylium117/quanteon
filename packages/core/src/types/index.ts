@@ -52,6 +52,7 @@ export interface DistributionDefinition {
   mean: (params: Record<string, number>) => number;
   variance: (params: Record<string, number>) => number;
   sample: (params: Record<string, number>, rng: () => number) => number;
+  sampleBatch?: (params: Record<string, number>, n: number, rng: () => number) => Float64Array;
 }
 
 // ============================================================================

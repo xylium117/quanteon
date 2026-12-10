@@ -76,6 +76,12 @@ export * from "./sensitivity";
 // Utilities
 export * from "./utils";
 
+// SIMD / WASM SIMD Acceleration
+export * from "./simd";
+
+// WASM SIMD Kernels
+export * from "@quanteon/wasm";
+
 // Web Workers (simulation worker)
 export * from "./workers";
 

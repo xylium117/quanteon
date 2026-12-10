@@ -11,6 +11,7 @@
 
 import type { SamplingMethod, SamplingStrategy } from "../types";
 import { shuffle } from "../random/rng";
+import { simdUniformBatch } from "../simd";
 import {
   sobolStrategy,
   haltonStrategy,
@@ -211,9 +212,9 @@ export const standardMonteCarloStrategy: SamplingStrategy = {
   generate(n: number, dims: number, rng: () => number): Float64Array {
     const total = n * dims;
     const data = new Float64Array(total);
-    for (let i = 0; i < total; i++) {
-      data[i] = rng();
-    }
+    // Use SIMD-accelerated batch generation
+    const batch = simdUniformBatch(total, rng);
+    data.set(batch);
     return data;
   },
 };

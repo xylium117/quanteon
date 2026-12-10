@@ -11,6 +11,7 @@
 
 import type { DescriptiveStatistics, HistogramData, ConvergenceData } from '../types';
 import { normalQuantile } from '../distributions/mathUtils';
+import { simdWelfordBatch, simdMin, simdMax } from '../simd';
 
 export class StatisticalAccumulator {
   private n: number = 0;
@@ -91,12 +92,40 @@ export class StatisticalAccumulator {
   }
 
   /**
-   * Pushes a batch of numbers
+   * Pushes a batch of numbers - SIMD accelerated
    */
   public pushBatch(values: ArrayLike<number>): void {
     const len = values.length;
+    if (len === 0) return;
+
+    // Convert to Float64Array for SIMD operations
+    const arr = values instanceof Float64Array ? values : new Float64Array(values);
+
+    // SIMD batch Welford update
+    const res = simdWelfordBatch(this.m1, this.m2, this.m3, this.m4, arr, this.n);
+    this.m1 = res.mean;
+    this.m2 = res.m2;
+    this.m3 = res.m3;
+    this.m4 = res.m4;
+    this.n = res.n;
+
+    // Update min/max using SIMD reduction
+    const batchMin = simdMin(arr);
+    const batchMax = simdMax(arr);
+    if (batchMin < this.minVal) this.minVal = batchMin;
+    if (batchMax > this.maxVal) this.maxVal = batchMax;
+
+    // Buffer samples for quantile estimation (reservoir sampling)
     for (let i = 0; i < len; i++) {
-      this.push(values[i]);
+      const x = arr[i];
+      if (this.samples.length < this.maxStoredSamples) {
+        this.samples.push(x);
+      } else {
+        const j = Math.floor(Math.random() * this.n);
+        if (j < this.maxStoredSamples) {
+          this.samples[j] = x;
+        }
+      }
     }
   }
 

@@ -5,6 +5,8 @@
  * Provides reproducible results across runs with the same seed.
  */
 
+import { simdUniformBatch, simdNormalBatch } from "../simd";
+
 export interface RNGState {
   s: [number, number, number, number];
 }
@@ -150,14 +152,17 @@ export function bernoulli(rng: () => number, p: number): number {
 }
 
 /**
- * Generates multiple random numbers at once (batch)
+ * Generates multiple random numbers at once (batch) - SIMD accelerated
  */
 export function generateBatch(rng: () => number, n: number): Float64Array {
-  const result = new Float64Array(n);
-  for (let i = 0; i < n; i++) {
-    result[i] = rng();
-  }
-  return result;
+  return simdUniformBatch(n, rng);
+}
+
+/**
+ * Generates multiple normal random numbers at once (batch) - SIMD accelerated
+ */
+export function generateNormalBatch(rng: () => number, n: number): Float64Array {
+  return simdNormalBatch(n, rng);
 }
 
 /**
