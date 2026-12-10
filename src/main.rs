@@ -2,7 +2,9 @@
 
 #![allow(unused_crate_dependencies)]
 
-extern crate lapack_src;
+// lapack-src provides BLAS/LAPACK linking for ndarray-linalg (used via ndarray-linalg transitive dep)
+#[allow(unused_imports)]
+use lapack_src;
 
 use chrono::Utc;
 use quanteon_api::api::auth::{AuthConfig, AuthService};

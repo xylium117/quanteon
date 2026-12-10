@@ -83,7 +83,8 @@ psm = "=0.1.31"
 # BLAS/LAPACK - use openblas-src with default features (build from source)
 # This works on all platforms. CI should cache the build.
 # Note: openblas-src 0.10.0 is yanked, use 0.10.16
-openblas-src = { version = "=0.10.16" }
+# On Windows, use 'system' feature to link against system OpenBLAS (vcpkg or manual install)
+openblas-src = { version = "=0.10.16", features = ["system"] }
 lapack-src = { version = "=0.13.0", features = ["openblas"] }
 
 [workspace.lints]
@@ -91,6 +92,11 @@ rust.unused_crate_dependencies = "warn"
 rust.unused_imports = "warn"
 
 [dependencies]
+# BLAS/LAPACK linking for ndarray-linalg
+# On Windows, openblas-src needs 'system' feature to link against system OpenBLAS
+openblas-src = { workspace = true, features = ["system"] }
+lapack-src = { workspace = true, features = ["openblas"] }
+
 # Quanteon domain crates
 quantcore = { path = "quantcore", version = "0.2.5", features = ["serde", "stats", "rayon"] }
 qdata = { path = "qdata", version = "0.1.3", features = ["storage-memory", "provider-yahoo", "mock"] }
