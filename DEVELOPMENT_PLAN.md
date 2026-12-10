@@ -148,7 +148,7 @@ src/engine/
 
 ### 2.1 Event-Driven Core
 
-**Status**: ⏳ Planned
+**Status**: ✅ Complete
 
 #### Files to Create/Modify
 
@@ -165,7 +165,7 @@ src/backtest/
 
 ### 2.2 Transaction Cost Models
 
-**Status**: ⏳ Planned
+**Status**: ✅ Complete
 
 #### Files to Create/Modify
 
@@ -179,15 +179,15 @@ src/backtest/
 
 ### 2.3 Multi-Asset, Multi-Venue
 
-**Status**: ⏳ Planned
+**Status**: ✅ Complete
 
 ### 2.4 Portfolio-Level Backtest
 
-**Status**: ⏳ Planned
+**Status**: ✅ Complete
 
 ### 2.5 Walk-Forward / Purged K-Fold
 
-**Status**: ⏳ Planned
+**Status**: ✅ Complete
 
 ---
 
@@ -198,23 +198,23 @@ src/backtest/
 
 ### 3.1 Multi-Source Unification
 
-**Status**: ⏳ Planned
+**Status**: ✅ Complete
 
 ### 3.2 Microstructure Cleaning
 
-**Status**: ⏳ Planned
+**Status**: ✅ Complete
 
 ### 3.3 Alternative Data Fusion
 
-**Status**: ⏳ Planned
+**Status**: ✅ Complete
 
 ### 3.4 Synthetic Data Generation
 
-**Status**: ⏳ Planned
+**Status**: ✅ Complete
 
 ### 3.5 Feature Store
 
-**Status**: ⏳ Planned
+**Status**: ✅ Complete
 
 ---
 

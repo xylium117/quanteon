@@ -14,20 +14,20 @@ import type {
   OutputResults,
   SamplingMethod,
   StoredExperiment,
-} from "../types";
+} from "./types";
 import {
   SimulationExecutor,
   type ProgressCallbackData,
-} from "../engine/executor";
-import { StatisticalAccumulator } from "../statistics/accumulator";
-import { getDistribution } from "../distributions";
-import { getSamplingStrategy } from "../sampling/strategies";
+} from "./engine/executor";
+import { StatisticalAccumulator } from "./statistics/accumulator";
+import { getDistribution } from "./distributions";
+import { getSamplingStrategy } from "./sampling/strategies";
 import {
   solveExpressionOrder,
   evaluateNode,
   parseExpression,
-} from "../expression/parser";
-import { createSeededRNG } from "../random/rng";
+} from "./expression/parser";
+import { createSeededRNG } from "./random/rng";
 
 // ============================================================================
 // Service Types

@@ -81,6 +81,8 @@ export interface ScenarioComparisonMetrics {
   bestCase: Record<string, { scenario: string; value: number }>;
 }
 
+type ComparisonMetrics = ScenarioComparisonMetrics;
+
 /**
  * Base model interface for scenario engine
  */
