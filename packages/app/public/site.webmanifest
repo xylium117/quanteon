@@ -1,0 +1,21 @@
+{
+  "name": "Quanteon",
+  "short_name": "Quanteon",
+  "description": "Quantitative computing, Monte Carlo simulation, portfolio optimization, and backtesting workbench.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#040711",
+  "theme_color": "#040711",
+  "icons": [
+    {
+      "src": "/favicon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
