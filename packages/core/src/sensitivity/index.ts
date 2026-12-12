@@ -159,39 +159,76 @@ export class SensitivityAnalyzer {
   }
 
   /**
-   * Runs One-At-A-Time sensitivity analysis on an ExperimentModel
+   * Runs One-At-A-Time sensitivity analysis on an ExperimentModel using
+   * Common Random Numbers (CRN) Monte Carlo expectation so both smooth
+   * and non-smooth / indicator models (e.g. step(), max(), Pi estimation)
+   * produce accurate expected output deltas.
    */
   async runOAT(model: ExperimentModel): Promise<OATResult[]> {
     const targetSymbol = this.config.targetOutputSymbol || model.outputVariables[0]?.symbol || '';
     const evaluate = this.compileModelEvaluator(model, targetSymbol);
     const factor = Math.max(0.01, this.config.perturbationFactor);
+    const nSamples = Math.max(400, Math.min(this.config.nSamples, 1500));
+    const rng = createRNG(this.config.seed);
 
+    const fixedParams: Record<string, number> = {};
     const baseParams: Record<string, number> = {};
     const paramMeta: { symbol: string; delta: number }[] = [];
 
     for (const p of model.parameters) {
+      fixedParams[p.symbol] = p.value;
       baseParams[p.symbol] = p.value;
       const delta = p.value !== 0 ? Math.abs(p.value) * factor : factor;
       paramMeta.push({ symbol: p.symbol, delta });
     }
 
-    for (const v of model.variables) {
+    const distSamplers = model.variables.map((v) => {
       const { mean, std } = this.getVariableStats(v);
       baseParams[v.symbol] = mean;
       const delta = mean !== 0 ? Math.abs(mean) * factor : std * factor;
       paramMeta.push({ symbol: v.symbol, delta });
+      return {
+        symbol: v.symbol,
+        dist: getDistribution(v.distribution),
+        params: v.parameters,
+      };
+    });
+
+    // Generate shared CRN sample realizations once
+    const realizations: Record<string, number>[] = new Array(nSamples);
+    let baseSum = 0;
+    for (let i = 0; i < nSamples; i++) {
+      const sample: Record<string, number> = { ...fixedParams };
+      for (const s of distSamplers) {
+        const draw = s.dist.sample(s.params, rng);
+        sample[s.symbol] = Number.isFinite(draw) ? draw : 0;
+      }
+      realizations[i] = sample;
+      baseSum += evaluate(sample);
     }
+    const baseOutput = baseSum / nSamples;
 
     const results: OATResult[] = [];
-    const baseOutput = evaluate(baseParams);
 
     for (const { symbol, delta } of paramMeta) {
       const baseValue = baseParams[symbol] ?? 0;
       const lowValue = baseValue - delta;
       const highValue = baseValue + delta;
 
-      const lowOutput = evaluate({ ...baseParams, [symbol]: lowValue });
-      const highOutput = evaluate({ ...baseParams, [symbol]: highValue });
+      let lowSum = 0;
+      let highSum = 0;
+      for (let i = 0; i < nSamples; i++) {
+        const sample = realizations[i]!;
+        const orig = sample[symbol] ?? 0;
+        sample[symbol] = orig - delta;
+        lowSum += evaluate(sample);
+        sample[symbol] = orig + delta;
+        highSum += evaluate(sample);
+        sample[symbol] = orig;
+      }
+
+      const lowOutput = lowSum / nSamples;
+      const highOutput = highSum / nSamples;
       const swing = Math.abs(highOutput - lowOutput);
 
       results.push({
