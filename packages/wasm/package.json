@@ -17,8 +17,8 @@
     "pkg/"
   ],
   "scripts": {
-    "build:wasm": "cd ../../crates/simd && wasm-pack build --target web --out-dir ../../packages/wasm/pkg",
-    "build:wasm:node": "cd ../../crates/simd && wasm-pack build --target nodejs --out-dir ../../packages/wasm/pkg-node",
+    "build:wasm": "node -e \"const fs=require('fs'),cp=require('child_process'); if(fs.existsSync('../../crates/simd')){cp.execSync('wasm-pack build --target web --out-dir ../../packages/wasm/pkg',{cwd:'../../crates/simd',stdio:'inherit'})}else{console.log('Skipping build:wasm (crates/simd not present)')}\"",
+    "build:wasm:node": "node -e \"const fs=require('fs'),cp=require('child_process'); if(fs.existsSync('../../crates/simd')){cp.execSync('wasm-pack build --target nodejs --out-dir ../../packages/wasm/pkg-node',{cwd:'../../crates/simd',stdio:'inherit'})}else{console.log('Skipping build:wasm:node (crates/simd not present)')}\"",
     "compile:wat": "wat2wasm ./simd.wat -o ./simd.wasm --enable-simd",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix"
