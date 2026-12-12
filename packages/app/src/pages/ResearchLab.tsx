@@ -37,6 +37,7 @@ import {
   GlassCard,
   StatTile,
   RangeControl,
+  GlassCheckbox,
   PillTabs,
   ChartFrame,
   GlassTooltip,
@@ -297,15 +298,11 @@ export const ResearchLabPage: React.FC = () => {
                 format={(v) => v.toFixed(2)}
                 onChange={setRho}
               />
-              <label className="flex items-center gap-2.5 text-xs font-medium text-[var(--q-text)] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={adaptiveHurst}
-                  onChange={(e) => setAdaptiveHurst(e.target.checked)}
-                  className="h-4 w-4 rounded"
-                />
-                Adaptive Stress Hurst H(v_t)
-              </label>
+              <GlassCheckbox
+                checked={adaptiveHurst}
+                onChange={setAdaptiveHurst}
+                label="Adaptive Stress Hurst H(v_t)"
+              />
             </div>
           </GlassCard>
 

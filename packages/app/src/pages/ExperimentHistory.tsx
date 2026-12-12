@@ -15,6 +15,7 @@ import {
   StatTile,
   NeonButton,
   FloatingModal,
+  GlassCheckbox,
 } from "../components/GlassPrimitives";
 
 export const ExperimentHistoryPage: React.FC = () => {
@@ -143,13 +144,11 @@ export const ExperimentHistoryPage: React.FC = () => {
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <label className="flex items-start gap-2.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleSelect(exp.id)}
-                        className="mt-1 h-4 w-4 rounded"
-                      />
+                    <GlassCheckbox
+                      checked={checked}
+                      onChange={() => toggleSelect(exp.id)}
+                      alignTop
+                    >
                       <div>
                         <div className="text-sm font-bold text-[var(--q-text)]">
                           {exp.model.name}
@@ -160,7 +159,7 @@ export const ExperimentHistoryPage: React.FC = () => {
                           {exp.results?.metadata.samplingMethod ?? "latin-hypercube"}
                         </div>
                       </div>
-                    </label>
+                    </GlassCheckbox>
                     <span className="rounded-full border border-[var(--q-border)] px-2 py-0.5 font-mono text-[10px] text-[var(--q-primary)]">
                       {mean !== undefined ? `μ = ${mean.toFixed(3)}` : "Saved"}
                     </span>

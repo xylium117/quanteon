@@ -45,6 +45,7 @@ import {
   FloatingModal,
   RangeControl,
   GlassSelect,
+  GlassNumberInput,
   PillTabs,
   ChartFrame,
   GlassTooltip,
@@ -399,17 +400,13 @@ export const SimulationStudioPage: React.FC = () => {
             onChange={(v) => updateConfig({ iterations: v })}
           />
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-[var(--q-text-muted)]">
-              PRNG Seed
-            </label>
-            <input
-              type="number"
-              value={config.seed ?? 42}
-              onChange={(e) => updateConfig({ seed: Number(e.target.value) || 42 })}
-              className="q-input rounded-xl px-3 py-2 text-xs font-mono"
-            />
-          </div>
+          <GlassNumberInput
+            label="PRNG Seed"
+            value={config.seed ?? 42}
+            min={1}
+            step={1}
+            onChange={(val) => updateConfig({ seed: Math.max(1, Math.round(val)) })}
+          />
         </div>
       </GlassCard>
 
@@ -781,13 +778,17 @@ export const SimulationStudioPage: React.FC = () => {
                 </div>
                 <div className="sm:col-span-3 flex flex-wrap gap-1.5">
                   {Object.entries(v.parameters).map(([pk, pv]) => (
-                    <label key={pk} className="flex items-center gap-1 text-[10px] font-mono text-[var(--q-text-muted)]">
-                      {pk}:
-                      <input
-                        type="number"
-                        step="0.1"
+                    <div key={pk} className="flex items-center gap-1.5">
+                      <span className="text-[10px] font-mono text-[var(--q-text-muted)]">
+                        {pk}:
+                      </span>
+                      <GlassNumberInput
+                        compact
+                        step={0.1}
                         value={pv}
-                        onChange={(e) =>
+                        ariaLabel={`${v.name} ${pk}`}
+                        className="w-28"
+                        onChange={(nextVal) =>
                           updateModel((m) => ({
                             ...m,
                             variables: m.variables.map((x) =>
@@ -796,16 +797,15 @@ export const SimulationStudioPage: React.FC = () => {
                                     ...x,
                                     parameters: {
                                       ...x.parameters,
-                                      [pk]: Number(e.target.value),
+                                      [pk]: nextVal,
                                     },
                                   }
                                 : x,
                             ),
                           }))
                         }
-                        className="q-input w-16 rounded px-1.5 py-0.5 text-[11px] font-mono"
                       />
-                    </label>
+                    </div>
                   ))}
                 </div>
                 <div className="sm:col-span-1 flex justify-end">
@@ -864,19 +864,20 @@ export const SimulationStudioPage: React.FC = () => {
                     className="q-input sm:col-span-3 rounded-lg px-2.5 py-1.5 text-xs font-mono"
                     placeholder="Symbol"
                   />
-                  <input
-                    type="number"
-                    step="0.1"
+                  <GlassNumberInput
+                    compact
+                    step={0.1}
                     value={param.value}
-                    onChange={(e) =>
+                    ariaLabel={param.name}
+                    className="sm:col-span-3"
+                    onChange={(nextVal) =>
                       updateModel((m) => ({
                         ...m,
                         parameters: m.parameters.map((p) =>
-                          p.id === param.id ? { ...p, value: Number(e.target.value) } : p,
+                          p.id === param.id ? { ...p, value: nextVal } : p,
                         ),
                       }))
                     }
-                    className="q-input sm:col-span-3 rounded-lg px-2.5 py-1.5 text-xs font-mono"
                   />
                   <div className="sm:col-span-1 flex justify-end">
                     <button

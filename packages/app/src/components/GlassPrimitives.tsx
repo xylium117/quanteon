@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, ChevronDown, X, type LucideIcon } from "lucide-react";
+import { Check, ChevronDown, Minus, Plus, X, type LucideIcon } from "lucide-react";
 
 export const CHART_COLORS = {
   primary: "var(--q-primary)",
@@ -516,6 +516,228 @@ export function PillTabs<T extends string>({
     </div>
   );
 }
+
+export interface GlassNumberInputProps {
+  label?: string;
+  value: number;
+  onChange: (value: number) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+  compact?: boolean;
+  prefix?: string;
+  suffix?: string;
+  className?: string;
+  ariaLabel?: string;
+}
+
+export const GlassNumberInput: React.FC<GlassNumberInputProps> = ({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+  compact = false,
+  prefix,
+  suffix,
+  className = "",
+  ariaLabel,
+}) => {
+  const [draft, setDraft] = useState(String(value));
+  const [focused, setFocused] = useState(false);
+
+  useEffect(() => {
+    if (!focused) {
+      setDraft(String(value));
+    }
+  }, [value, focused]);
+
+  const clampAndRound = (raw: number) => {
+    let next = raw;
+    if (min !== undefined && next < min) next = min;
+    if (max !== undefined && next > max) next = max;
+    return Number(next.toFixed(6));
+  };
+
+  const adjust = (delta: number) => {
+    const next = clampAndRound((Number.isFinite(value) ? value : 0) + delta);
+    onChange(next);
+    setDraft(String(next));
+  };
+
+  const handleInputChange = (raw: string) => {
+    setDraft(raw);
+    if (raw.trim() === "" || raw === "-" || raw === "." || raw === "-.") return;
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed)) {
+      onChange(clampAndRound(parsed));
+    }
+  };
+
+  const handleBlur = () => {
+    setFocused(false);
+    const parsed = Number(draft);
+    if (Number.isFinite(parsed) && draft.trim() !== "") {
+      const clean = clampAndRound(parsed);
+      onChange(clean);
+      setDraft(String(clean));
+    } else {
+      setDraft(String(value));
+    }
+  };
+
+  const atMin = min !== undefined && value <= min;
+  const atMax = max !== undefined && value >= max;
+
+  return (
+    <div className={`flex flex-col gap-1.5 ${className}`}>
+      {label && (
+        <span className="text-xs font-medium text-[var(--q-text-muted)]">
+          {label}
+        </span>
+      )}
+      <div
+        className={`q-input flex items-center overflow-hidden rounded-xl transition-all ${
+          focused
+            ? "border-[var(--q-primary)] shadow-[0_0_0_3px_rgba(var(--q-primary-rgb),0.18)]"
+            : "hover:border-[var(--q-border-strong)]"
+        }`}
+      >
+        <button
+          type="button"
+          onClick={() => adjust(-step)}
+          disabled={atMin}
+          aria-label={`Decrease ${label ?? ariaLabel ?? "value"}`}
+          className={`flex shrink-0 items-center justify-center border-r border-[var(--q-border)] text-[var(--q-text-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--q-primary)_14%,transparent)] hover:text-[var(--q-primary)] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer ${
+            compact ? "h-6 w-6" : "h-8 w-8"
+          }`}
+        >
+          <Minus className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} />
+        </button>
+
+        {prefix && (
+          <span className="pl-2 font-mono text-[10px] text-[var(--q-text-dim)] select-none">
+            {prefix}
+          </span>
+        )}
+
+        <input
+          type="text"
+          inputMode="decimal"
+          value={draft}
+          aria-label={ariaLabel ?? label}
+          onFocus={() => setFocused(true)}
+          onBlur={handleBlur}
+          onChange={(e) => handleInputChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowUp") {
+              e.preventDefault();
+              adjust(step);
+            } else if (e.key === "ArrowDown") {
+              e.preventDefault();
+              adjust(-step);
+            }
+          }}
+          className={`min-w-0 flex-1 bg-transparent text-center font-mono font-semibold text-[var(--q-text)] focus:outline-none ${
+            compact ? "px-1.5 py-0.5 text-[11px]" : "px-2 py-1.5 text-xs"
+          }`}
+        />
+
+        {suffix && (
+          <span className="pr-2 font-mono text-[10px] text-[var(--q-text-dim)] select-none">
+            {suffix}
+          </span>
+        )}
+
+        <button
+          type="button"
+          onClick={() => adjust(step)}
+          disabled={atMax}
+          aria-label={`Increase ${label ?? ariaLabel ?? "value"}`}
+          className={`flex shrink-0 items-center justify-center border-l border-[var(--q-border)] text-[var(--q-text-muted)] transition-colors hover:bg-[color-mix(in_srgb,var(--q-primary)_14%,transparent)] hover:text-[var(--q-primary)] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer ${
+            compact ? "h-6 w-6" : "h-8 w-8"
+          }`}
+        >
+          <Plus className={compact ? "h-3 w-3" : "h-3.5 w-3.5"} />
+        </button>
+      </div>
+    </div>
+  );
+};
+
+export interface GlassCheckboxProps {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  label?: string;
+  description?: string;
+  children?: React.ReactNode;
+  className?: string;
+  alignTop?: boolean;
+}
+
+export const GlassCheckbox: React.FC<GlassCheckboxProps> = ({
+  checked,
+  onChange,
+  label,
+  description,
+  children,
+  className = "",
+  alignTop = false,
+}) => (
+  <label
+    className={`group inline-flex ${
+      alignTop ? "items-start" : "items-center"
+    } gap-2.5 cursor-pointer select-none ${className}`}
+  >
+    <input
+      type="checkbox"
+      checked={checked}
+      onChange={(e) => onChange(e.target.checked)}
+      className="peer sr-only"
+    />
+    <span
+      className={`relative flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-md border transition-all duration-150 peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--q-primary)] peer-focus-visible:ring-offset-1 peer-focus-visible:ring-offset-[var(--q-bg)] ${
+        alignTop ? "mt-0.5" : ""
+      } ${
+        checked
+          ? "border-[var(--q-primary)] text-slate-950"
+          : "border-[var(--q-border-strong)] bg-[var(--q-bg-input)] group-hover:border-[var(--q-primary)]"
+      }`}
+      style={
+        checked
+          ? {
+              background:
+                "linear-gradient(135deg, var(--q-primary), color-mix(in srgb, var(--q-primary) 55%, var(--q-accent)))",
+              boxShadow: "0 0 12px rgba(var(--q-primary-rgb), 0.55)",
+            }
+          : undefined
+      }
+    >
+      <Check
+        className={`h-3 w-3 stroke-[3] transition-all duration-150 ${
+          checked ? "scale-100 opacity-100" : "scale-50 opacity-0"
+        }`}
+      />
+    </span>
+    {children ?? (
+      (label || description) && (
+        <span className="flex flex-col">
+          {label && (
+            <span className="text-xs font-medium text-[var(--q-text)] group-hover:text-[var(--q-primary)] transition-colors">
+              {label}
+            </span>
+          )}
+          {description && (
+            <span className="text-[11px] text-[var(--q-text-muted)]">
+              {description}
+            </span>
+          )}
+        </span>
+      )
+    )}
+  </label>
+);
 
 export const ChartFrame: React.FC<{
   height?: number;
