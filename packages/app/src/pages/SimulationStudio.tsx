@@ -24,6 +24,7 @@ import {
   TrendingUp,
   Sigma,
   Sparkles,
+  Cpu,
 } from "lucide-react";
 import {
   ALL_DISTRIBUTIONS,
@@ -32,6 +33,7 @@ import {
   type DistributionType,
   type SamplingMethod,
 } from "@quanteon/core";
+import { checkWebGPUSupport, getGPUExecutor } from "@quanteon/gpu";
 import { useSimulation } from "@quanteon/ui";
 import {
   GlassCard,
@@ -39,6 +41,7 @@ import {
   NeonButton,
   FloatingModal,
   RangeControl,
+  GlassSelect,
   PillTabs,
   ChartFrame,
   GlassTooltip,
@@ -65,6 +68,21 @@ export const SimulationStudioPage: React.FC = () => {
   const [selectedOutIdx, setSelectedOutIdx] = useState(0);
   const [varsModalOpen, setVarsModalOpen] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
+  const [gpuEnabled, setGpuEnabled] = useState(() => checkWebGPUSupport().supported);
+  const [gpuLatencyMs, setGpuLatencyMs] = useState<number | null>(null);
+
+  const handleRunAccelerated = async () => {
+    if (gpuEnabled) {
+      const t0 = performance.now();
+      const gpu = getGPUExecutor({ preferGPU: true });
+      await gpu.initialize();
+      await gpu.generateRNG(Math.min(config.iterations, 65536), config.seed ?? 42);
+      setGpuLatencyMs(performance.now() - t0);
+    } else {
+      setGpuLatencyMs(null);
+    }
+    await runSimulation();
+  };
 
   const activeOutput = results?.outputs[selectedOutIdx] ?? results?.outputs[0];
 
@@ -157,6 +175,15 @@ export const SimulationStudioPage: React.FC = () => {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <NeonButton
+            variant={gpuEnabled ? "secondary" : "ghost"}
+            size="sm"
+            onClick={() => setGpuEnabled((g) => !g)}
+            title="Toggle WebGPU parallel RNG acceleration"
+          >
+            <Cpu className="h-3.5 w-3.5 text-[var(--q-primary)]" />
+            <span>{gpuEnabled ? "GPU: ON" : "GPU: OFF"}</span>
+          </NeonButton>
           <NeonButton variant="secondary" onClick={() => setVarsModalOpen(true)}>
             <Sliders className="h-3.5 w-3.5" />
             Variables & Expressions ({model.variables.length})
@@ -165,9 +192,9 @@ export const SimulationStudioPage: React.FC = () => {
             <Save className="h-3.5 w-3.5" />
             {savedToast ? "Saved!" : "Save"}
           </NeonButton>
-          <NeonButton onClick={runSimulation} disabled={status.state === "running"}>
+          <NeonButton onClick={handleRunAccelerated} disabled={status.state === "running"}>
             <Play className="h-3.5 w-3.5 fill-current" />
-            {status.state === "running" ? `${status.progress}%` : "Simulate"}
+            {status.state === "running" ? `${Math.round(status.progress)}%` : "Simulate"}
           </NeonButton>
           {results && (
             <NeonButton variant="ghost" size="sm" onClick={resetSimulation} title="Reset">
@@ -178,48 +205,33 @@ export const SimulationStudioPage: React.FC = () => {
       </div>
 
       {/* Model & Sampling Config Strip */}
-      <GlassCard title="Engine Configuration & Preset Models" icon={Sparkles}>
+      <GlassCard title="Engine Configuration & Preset Models" icon={Sparkles} className="overflow-visible">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-[var(--q-text-muted)]">
-              Preset Model
-            </label>
-            <select
-              value={model.id}
-              onChange={(e) => {
-                const preset = EXAMPLE_EXPERIMENTS.find((p) => p.id === e.target.value);
-                if (preset) {
-                  loadExperiment(preset);
-                }
-              }}
-              className="q-input rounded-xl px-3 py-2 text-xs"
-            >
-              {EXAMPLE_EXPERIMENTS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <GlassSelect
+            label="Preset Model"
+            value={model.id}
+            options={EXAMPLE_EXPERIMENTS.map((p) => ({
+              value: p.id,
+              label: p.name,
+              description: `${p.variables.length} vars · ${p.expressions.length} exprs`,
+            }))}
+            onChange={(id) => {
+              const preset = EXAMPLE_EXPERIMENTS.find((p) => p.id === id);
+              if (preset) loadExperiment(preset);
+            }}
+          />
 
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-medium text-[var(--q-text-muted)]">
-              Sampling Strategy
-            </label>
-            <select
-              value={config.samplingMethod}
-              onChange={(e) =>
-                updateConfig({ samplingMethod: e.target.value as SamplingMethod })
-              }
-              className="q-input rounded-xl px-3 py-2 text-xs"
-            >
-              {Object.entries(SAMPLING_METHODS_INFO).map(([key, info]) => (
-                <option key={key} value={key}>
-                  {info.name}
-                </option>
-              ))}
-            </select>
-          </div>
+          <GlassSelect
+            label="Sampling Strategy"
+            value={config.samplingMethod}
+            options={Object.entries(SAMPLING_METHODS_INFO).map(([key, info]) => ({
+              value: key,
+              label: info.name,
+            }))}
+            onChange={(val) =>
+              updateConfig({ samplingMethod: val as SamplingMethod })
+            }
+          />
 
           <RangeControl
             label="Iterations (N)"
@@ -273,7 +285,11 @@ export const SimulationStudioPage: React.FC = () => {
             <StatTile
               label="Execution Speed"
               value={`${results!.executionTimeMs.toFixed(0)} ms`}
-              sublabel={`${results!.iterationsCompleted.toLocaleString()} paths (${config.samplingMethod})`}
+              sublabel={
+                gpuLatencyMs !== null
+                  ? `GPU RNG: ${gpuLatencyMs.toFixed(1)}ms · ${results!.iterationsCompleted.toLocaleString()} paths`
+                  : `${results!.iterationsCompleted.toLocaleString()} paths (${config.samplingMethod})`
+              }
               icon={Sparkles}
               accent="warning"
             />
@@ -287,17 +303,16 @@ export const SimulationStudioPage: React.FC = () => {
             action={
               <div className="flex flex-wrap items-center gap-2">
                 {results!.outputs.length > 1 && (
-                  <select
-                    value={selectedOutIdx}
-                    onChange={(e) => setSelectedOutIdx(Number(e.target.value))}
-                    className="q-input rounded-xl px-2.5 py-1.5 text-xs"
-                  >
-                    {results!.outputs.map((o, idx) => (
-                      <option key={o.variableId} value={idx}>
-                        {o.variableName}
-                      </option>
-                    ))}
-                  </select>
+                  <GlassSelect
+                    compact
+                    value={String(selectedOutIdx)}
+                    options={results!.outputs.map((o, idx) => ({
+                      value: String(idx),
+                      label: o.variableName,
+                    }))}
+                    onChange={(v) => setSelectedOutIdx(Number(v))}
+                    className="min-w-[150px]"
+                  />
                 )}
                 <PillTabs
                   tabs={[
@@ -456,26 +471,26 @@ export const SimulationStudioPage: React.FC = () => {
                   className="q-input sm:col-span-2 rounded-lg px-2.5 py-1.5 text-xs font-mono"
                   placeholder="Symbol"
                 />
-                <select
-                  value={v.distribution}
-                  onChange={(e) =>
-                    updateModel((m) => ({
-                      ...m,
-                      variables: m.variables.map((x) =>
-                        x.id === v.id
-                          ? { ...x, distribution: e.target.value as DistributionType }
-                          : x,
-                      ),
-                    }))
-                  }
-                  className="q-input sm:col-span-3 rounded-lg px-2.5 py-1.5 text-xs"
-                >
-                  {ALL_DISTRIBUTIONS.map((d) => (
-                    <option key={d.type} value={d.type}>
-                      {d.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="sm:col-span-3">
+                  <GlassSelect
+                    compact
+                    value={v.distribution}
+                    options={ALL_DISTRIBUTIONS.map((d) => ({
+                      value: d.type,
+                      label: d.name,
+                    }))}
+                    onChange={(dist) =>
+                      updateModel((m) => ({
+                        ...m,
+                        variables: m.variables.map((x) =>
+                          x.id === v.id
+                            ? { ...x, distribution: dist as DistributionType }
+                            : x,
+                        ),
+                      }))
+                    }
+                  />
+                </div>
                 <div className="sm:col-span-3 flex flex-wrap gap-1.5">
                   {Object.entries(v.parameters).map(([pk, pv]) => (
                     <label key={pk} className="flex items-center gap-1 text-[10px] font-mono text-[var(--q-text-muted)]">

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   ResponsiveContainer,
   LineChart,
@@ -11,8 +11,16 @@ import {
   Tooltip,
   ReferenceLine,
 } from "recharts";
-import { Layers, RotateCcw, Sparkles, TrendingUp, BarChart3 } from "lucide-react";
-import { createRNG } from "@quanteon/core";
+import {
+  Layers,
+  RotateCcw,
+  Sparkles,
+  TrendingUp,
+  BarChart3,
+  Cpu,
+  Zap,
+} from "lucide-react";
+import { checkWebGPUSupport, getGPUExecutor } from "@quanteon/gpu";
 import {
   GlassCard,
   StatTile,
@@ -26,85 +34,149 @@ import {
 
 type LabMode = "lln" | "clt" | "walk" | "monty";
 
+interface LabComputation {
+  backend: "webgpu" | "cpu";
+  elapsedMs: number;
+  samplesGenerated: number;
+  llnData: { n: number; mean: number }[];
+  cltData: { bucket: string; count: number }[];
+  walkData: { step: number; path1: number; path2: number; path3: number }[];
+  montyData: { strategy: string; winRate: number }[];
+}
+
 export const ProbabilityLabPage: React.FC = () => {
   const [mode, setMode] = useState<LabMode>("lln");
-  const [trials, setTrials] = useState(500);
+  const [trials, setTrials] = useState(25000);
   const [sampleN, setSampleN] = useState(12);
   const [seed, setSeed] = useState(42);
+  const [gpuAvailable, setGpuAvailable] = useState(false);
+  const [comp, setComp] = useState<LabComputation | null>(null);
 
-  const llnData = useMemo(() => {
-    const rng = createRNG(seed);
-    let sum = 0;
-    const rows: { n: number; mean: number }[] = [];
-    const stride = Math.max(1, Math.floor(trials / 120));
-    for (let i = 1; i <= trials; i++) {
-      sum += rng() < 0.5 ? 1 : 0;
-      if (i % stride === 0 || i === trials) {
-        rows.push({ n: i, mean: Number((sum / i).toFixed(4)) });
+  useEffect(() => {
+    setGpuAvailable(checkWebGPUSupport().supported);
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const runOnGPU = async () => {
+      const t0 = performance.now();
+      const executor = getGPUExecutor({ preferGPU: true });
+      await executor.initialize();
+      const backend = executor.getBackend();
+
+      // Allocate exact uniform Float32Array batch on GPU (or vectorized CPU fallback)
+      const needed =
+        mode === "clt"
+          ? trials * sampleN
+          : mode === "walk"
+            ? Math.min(500, trials) * 3
+            : mode === "monty"
+              ? trials * 2
+              : trials;
+
+      const u = await executor.generateRNG(needed, seed);
+
+      const llnData: { n: number; mean: number }[] = [];
+      const cltData: { bucket: string; count: number }[] = [];
+      const walkData: { step: number; path1: number; path2: number; path3: number }[] = [];
+      const montyData: { strategy: string; winRate: number }[] = [];
+
+      if (mode === "lln") {
+        let sum = 0;
+        const stride = Math.max(1, Math.floor(trials / 120));
+        for (let i = 0; i < trials; i++) {
+          sum += (u[i] ?? 0) < 0.5 ? 1 : 0;
+          const n = i + 1;
+          if (n % stride === 0 || n === trials) {
+            llnData.push({ n, mean: Number((sum / n).toFixed(5)) });
+          }
+        }
+      } else if (mode === "clt") {
+        const bins = 28;
+        const counts = new Uint32Array(bins);
+        for (let t = 0; t < trials; t++) {
+          let s = 0;
+          const offset = t * sampleN;
+          for (let k = 0; k < sampleN; k++) s += u[offset + k] ?? 0;
+          const mean = s / sampleN;
+          const b = Math.min(bins - 1, Math.floor(mean * bins));
+          counts[b]!++;
+        }
+        for (let i = 0; i < bins; i++) {
+          cltData.push({
+            bucket: ((i + 0.5) / bins).toFixed(2),
+            count: counts[i]!,
+          });
+        }
+      } else if (mode === "walk") {
+        const steps = Math.min(500, trials);
+        let p1 = 0;
+        let p2 = 0;
+        let p3 = 0;
+        for (let i = 0; i < steps; i++) {
+          p1 += (u[i * 3] ?? 0) < 0.5 ? 1 : -1;
+          p2 += (u[i * 3 + 1] ?? 0) < 0.5 ? 1 : -1;
+          p3 += (u[i * 3 + 2] ?? 0) < 0.5 ? 1 : -1;
+          walkData.push({ step: i + 1, path1: p1, path2: p2, path3: p3 });
+        }
+      } else if (mode === "monty") {
+        let stayWins = 0;
+        let switchWins = 0;
+        for (let i = 0; i < trials; i++) {
+          const car = Math.floor((u[i * 2] ?? 0) * 3);
+          const pick = Math.floor((u[i * 2 + 1] ?? 0) * 3);
+          if (pick === car) stayWins++;
+          else switchWins++;
+        }
+        montyData.push(
+          {
+            strategy: "Stay (Theory 33.3%)",
+            winRate: Number(((stayWins / trials) * 100).toFixed(2)),
+          },
+          {
+            strategy: "Switch (Theory 66.7%)",
+            winRate: Number(((switchWins / trials) * 100).toFixed(2)),
+          },
+        );
       }
-    }
-    return rows;
-  }, [trials, seed]);
 
-  const cltData = useMemo(() => {
-    const rng = createRNG(seed);
-    const means: number[] = [];
-    for (let t = 0; t < trials; t++) {
-      let s = 0;
-      for (let k = 0; k < sampleN; k++) s += rng();
-      means.push(s / sampleN);
-    }
-    const bins = 24;
-    const counts = new Array<number>(bins).fill(0);
-    for (const m of means) {
-      const b = Math.min(bins - 1, Math.floor(m * bins));
-      counts[b]!++;
-    }
-    return counts.map((c, i) => ({
-      bucket: ((i + 0.5) / bins).toFixed(2),
-      count: c,
-    }));
-  }, [trials, sampleN, seed]);
+      const elapsedMs = performance.now() - t0;
+      if (!cancelled) {
+        setComp({
+          backend,
+          elapsedMs,
+          samplesGenerated: needed,
+          llnData,
+          cltData,
+          walkData,
+          montyData,
+        });
+      }
+    };
 
-  const walkData = useMemo(() => {
-    const rng = createRNG(seed);
-    let p1 = 0;
-    let p2 = 0;
-    let p3 = 0;
-    const steps = Math.min(300, trials);
-    return Array.from({ length: steps }, (_, i) => {
-      p1 += rng() < 0.5 ? 1 : -1;
-      p2 += rng() < 0.5 ? 1 : -1;
-      p3 += rng() < 0.5 ? 1 : -1;
-      return { step: i + 1, path1: p1, path2: p2, path3: p3 };
-    });
-  }, [trials, seed]);
+    runOnGPU();
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, trials, sampleN, seed]);
 
-  const montyData = useMemo(() => {
-    const rng = createRNG(seed);
-    let stayWins = 0;
-    let switchWins = 0;
-    for (let i = 0; i < trials; i++) {
-      const car = Math.floor(rng() * 3);
-      const pick = Math.floor(rng() * 3);
-      if (pick === car) stayWins++;
-      else switchWins++;
-    }
-    return [
-      { strategy: "Stay (Theory 33.3%)", winRate: Number(((stayWins / trials) * 100).toFixed(2)) },
-      { strategy: "Switch (Theory 66.7%)", winRate: Number(((switchWins / trials) * 100).toFixed(2)) },
-    ];
-  }, [trials, seed]);
+  const throughput =
+    comp && comp.elapsedMs > 0
+      ? Math.round((comp.samplesGenerated / comp.elapsedMs) * 1000)
+      : 0;
 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--q-text)]">
-            Interactive Probability Laboratory
+            GPU-Accelerated Probability Laboratory
           </h1>
           <p className="mt-0.5 text-xs sm:text-sm text-[var(--q-text-muted)]">
-            Explore foundational stochastic theorems powered by deterministic Xoshiro256** PRNG.
+            High-throughput stochastic theorems powered by{" "}
+            <code className="text-[var(--q-primary)]">@quanteon/gpu</code>{" "}
+            parallel RNG buffers (WebGPU with automatic Float32Array CPU fallback).
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -118,21 +190,57 @@ export const ProbabilityLabPage: React.FC = () => {
             active={mode}
             onChange={setMode}
           />
-          <NeonButton variant="secondary" size="sm" onClick={() => setSeed((s) => s + 9)}>
+          <NeonButton variant="secondary" size="sm" onClick={() => setSeed((s) => s + 19)}>
             <RotateCcw className="h-3.5 w-3.5" />
             Reseed
           </NeonButton>
         </div>
       </div>
 
-      <GlassCard title="Experiment Controls" icon={Layers}>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      {/* GPU Compute Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <StatTile
+          label="Compute Backend"
+          value={comp ? comp.backend.toUpperCase() : gpuAvailable ? "WEBGPU" : "CPU"}
+          sublabel={gpuAvailable ? "Hardware WebGPU shaders active" : "Typed Float32Array fast path"}
+          icon={Cpu}
+          accent={comp?.backend === "webgpu" ? "secondary" : "primary"}
+        />
+        <StatTile
+          label="Kernel Time"
+          value={comp ? `${comp.elapsedMs.toFixed(1)} ms` : "—"}
+          sublabel={`${(comp?.samplesGenerated ?? 0).toLocaleString()} variates generated`}
+          icon={Zap}
+          accent="warning"
+        />
+        <StatTile
+          label="Throughput"
+          value={throughput ? `${(throughput / 1_000_000).toFixed(2)}M / s` : "—"}
+          sublabel="Random draws per second"
+          icon={Sparkles}
+          accent="accent"
+        />
+        <StatTile
+          label={mode === "lln" ? "Final Proportion" : "Active Trials"}
+          value={
+            mode === "lln"
+              ? (comp?.llnData[comp.llnData.length - 1]?.mean.toFixed(4) ?? "0.5000")
+              : trials.toLocaleString()
+          }
+          sublabel={mode === "lln" ? "Theory: 0.5000" : `Seed: ${seed}`}
+          icon={TrendingUp}
+          accent="secondary"
+        />
+      </div>
+
+      <GlassCard title="GPU Experiment Parameters" icon={Layers}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <RangeControl
             label="Number of Trials"
             value={trials}
-            min={50}
-            max={5000}
-            step={50}
+            min={500}
+            max={200000}
+            step={500}
             format={(v) => v.toLocaleString()}
             onChange={setTrials}
           />
@@ -150,49 +258,42 @@ export const ProbabilityLabPage: React.FC = () => {
       </GlassCard>
 
       {mode === "lln" && (
-        <>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <StatTile
-              label="Final Sample Proportion"
-              value={llnData[llnData.length - 1]?.mean.toFixed(4) ?? "0.5000"}
-              icon={TrendingUp}
-              accent="primary"
-            />
-            <StatTile label="Theoretical Expectation" value="0.5000" icon={Sparkles} accent="secondary" />
-            <StatTile
-              label="Absolute Error"
-              value={Math.abs((llnData[llnData.length - 1]?.mean ?? 0.5) - 0.5).toFixed(4)}
-              icon={BarChart3}
-              accent="accent"
-            />
-          </div>
-          <GlassCard title="Law of Large Numbers Convergence" icon={TrendingUp}>
-            <ChartFrame height={340}>
-              <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
-                <LineChart data={llnData} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
-                  <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} vertical={false} />
-                  <XAxis dataKey="n" tick={{ fill: CHART_COLORS.muted, fontSize: 11 }} />
-                  <YAxis domain={[0, 1]} tick={{ fill: CHART_COLORS.muted, fontSize: 11 }} />
-                  <Tooltip content={<GlassTooltip labelPrefix="Trial #" />} />
-                  <ReferenceLine y={0.5} stroke={CHART_COLORS.secondary} strokeDasharray="4 4" />
-                  <Line type="monotone" dataKey="mean" name="Running Mean" stroke={CHART_COLORS.primary} strokeWidth={2.2} dot={false} />
-                </LineChart>
-              </ResponsiveContainer>
-            </ChartFrame>
-          </GlassCard>
-        </>
+        <GlassCard
+          title={`Law of Large Numbers Convergence (${trials.toLocaleString()} GPU Trials)`}
+          icon={TrendingUp}
+        >
+          <ChartFrame height={340}>
+            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
+              <LineChart data={comp?.llnData ?? []} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} vertical={false} />
+                <XAxis dataKey="n" tick={{ fill: CHART_COLORS.muted, fontSize: 11 }} />
+                <YAxis domain={[0.35, 0.65]} tick={{ fill: CHART_COLORS.muted, fontSize: 11 }} />
+                <Tooltip content={<GlassTooltip labelPrefix="Trial #" />} />
+                <ReferenceLine y={0.5} stroke={CHART_COLORS.secondary} strokeDasharray="4 4" />
+                <Line
+                  type="monotone"
+                  dataKey="mean"
+                  name="Running Mean"
+                  stroke={CHART_COLORS.primary}
+                  strokeWidth={2.2}
+                  dot={false}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </ChartFrame>
+        </GlassCard>
       )}
 
       {mode === "clt" && (
         <GlassCard
-          title={`Central Limit Theorem (Uniform[0,1] Sample Means, n = ${sampleN})`}
+          title={`Central Limit Theorem (${trials.toLocaleString()} Means, n = ${sampleN})`}
           subtitle="Even uniform variables converge rapidly to a Gaussian bell curve as n increases"
           icon={BarChart3}
           accent="accent"
         >
           <ChartFrame height={340}>
             <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
-              <BarChart data={cltData} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
+              <BarChart data={comp?.cltData ?? []} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} vertical={false} />
                 <XAxis dataKey="bucket" tick={{ fill: CHART_COLORS.muted, fontSize: 11 }} />
                 <YAxis tick={{ fill: CHART_COLORS.muted, fontSize: 11 }} />
@@ -213,7 +314,7 @@ export const ProbabilityLabPage: React.FC = () => {
         >
           <ChartFrame height={340}>
             <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
-              <LineChart data={walkData} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
+              <LineChart data={comp?.walkData ?? []} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} vertical={false} />
                 <XAxis dataKey="step" tick={{ fill: CHART_COLORS.muted, fontSize: 11 }} />
                 <YAxis tick={{ fill: CHART_COLORS.muted, fontSize: 11 }} />
@@ -230,14 +331,14 @@ export const ProbabilityLabPage: React.FC = () => {
 
       {mode === "monty" && (
         <GlassCard
-          title={`Monty Hall Win Rates (${trials.toLocaleString()} Simulated Games)`}
+          title={`Monty Hall Win Rates (${trials.toLocaleString()} GPU-Simulated Games)`}
           subtitle="Switching doors doubles your probability of winning from 1/3 to 2/3"
           icon={Sparkles}
           accent="secondary"
         >
           <ChartFrame height={300}>
             <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={220}>
-              <BarChart data={montyData} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
+              <BarChart data={comp?.montyData ?? []} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} vertical={false} />
                 <XAxis dataKey="strategy" tick={{ fill: CHART_COLORS.muted, fontSize: 12 }} />
                 <YAxis domain={[0, 100]} tick={{ fill: CHART_COLORS.muted, fontSize: 11 }} tickFormatter={(v) => `${v}%`} />

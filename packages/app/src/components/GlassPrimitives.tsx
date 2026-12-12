@@ -1,6 +1,6 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { X, type LucideIcon } from "lucide-react";
+import { Check, ChevronDown, X, type LucideIcon } from "lucide-react";
 
 export const CHART_COLORS = {
   primary: "var(--q-primary)",
@@ -282,25 +282,200 @@ export const RangeControl: React.FC<RangeControlProps> = ({
   step,
   format = (v) => String(v),
   onChange,
-}) => (
-  <div className="flex flex-col gap-1.5">
-    <div className="flex items-center justify-between text-xs">
-      <span className="text-[var(--q-text-muted)] font-medium">{label}</span>
-      <span className="font-mono font-semibold text-[var(--q-primary)]">
-        {format(value)}
-      </span>
+}) => {
+  const [active, setActive] = useState(false);
+  const pct =
+    max > min ? Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100)) : 0;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="text-[var(--q-text-muted)] font-medium truncate">
+          {label}
+        </span>
+        <span className="rounded-lg border border-[var(--q-border)] bg-[var(--q-bg-input)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--q-primary)]">
+          {format(value)}
+        </span>
+      </div>
+      <div className="group relative flex h-6 w-full items-center select-none">
+        {/* Glass Track */}
+        <div className="relative h-2 w-full overflow-hidden rounded-full border border-[var(--q-border)] bg-[var(--q-bg-input)] shadow-inner">
+          {/* Glowing Neon Fill */}
+          <div
+            className="h-full rounded-full transition-[width] duration-75"
+            style={{
+              width: `${pct}%`,
+              background:
+                "linear-gradient(90deg, color-mix(in srgb, var(--q-primary) 70%, var(--q-accent)), var(--q-primary))",
+              boxShadow: "0 0 12px rgba(var(--q-primary-rgb), 0.6)",
+            }}
+          />
+        </div>
+
+        {/* Custom Neon Frosted Thumb */}
+        <div
+          className={`pointer-events-none absolute top-1/2 h-4 w-4 -translate-y-1/2 -translate-x-1/2 rounded-full border-2 border-[var(--q-primary)] bg-[var(--q-bg)] transition-transform duration-100 ${
+            active ? "scale-125" : "group-hover:scale-115"
+          }`}
+          style={{
+            left: `${pct}%`,
+            boxShadow: active
+              ? "0 0 0 5px rgba(var(--q-primary-rgb), 0.22), 0 0 16px rgba(var(--q-primary-rgb), 0.85)"
+              : "0 0 10px rgba(var(--q-primary-rgb), 0.55)",
+          }}
+        >
+          <span
+            className="absolute inset-1 rounded-full"
+            style={{ backgroundColor: "var(--q-primary)" }}
+          />
+        </div>
+
+        {/* Accessible Full-Area Range Input Overlay */}
+        <input
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onPointerDown={() => setActive(true)}
+          onPointerUp={() => setActive(false)}
+          onBlur={() => setActive(false)}
+          onChange={(e) => onChange(parseFloat(e.target.value))}
+          aria-label={label}
+          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+        />
+      </div>
     </div>
-    <input
-      type="range"
-      min={min}
-      max={max}
-      step={step}
-      value={value}
-      onChange={(e) => onChange(parseFloat(e.target.value))}
-      className="w-full cursor-pointer"
-    />
-  </div>
-);
+  );
+};
+
+export interface GlassSelectOption {
+  value: string;
+  label: string;
+  description?: string;
+}
+
+export interface GlassSelectProps {
+  label?: string;
+  value: string;
+  options: GlassSelectOption[];
+  onChange: (value: string) => void;
+  placeholder?: string;
+  className?: string;
+  compact?: boolean;
+}
+
+export const GlassSelect: React.FC<GlassSelectProps> = ({
+  label,
+  value,
+  options,
+  onChange,
+  placeholder = "Select...",
+  className = "",
+  compact = false,
+}) => {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+
+  const selectedOption = options.find((o) => o.value === value);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div ref={rootRef} className={`relative flex flex-col gap-1.5 ${className}`}>
+      {label && (
+        <span className="text-xs font-medium text-[var(--q-text-muted)]">
+          {label}
+        </span>
+      )}
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        className={`q-input flex w-full items-center justify-between gap-2 rounded-xl text-left transition-all cursor-pointer hover:border-[var(--q-border-strong)] ${
+          compact ? "px-2.5 py-1.5 text-xs" : "px-3 py-2 text-xs"
+        } ${open ? "border-[var(--q-primary)] shadow-[0_0_0_3px_rgba(var(--q-primary-rgb),0.16)]" : ""}`}
+      >
+        <span className="truncate font-medium text-[var(--q-text)]">
+          {selectedOption?.label ?? placeholder}
+        </span>
+        <ChevronDown
+          className={`h-3.5 w-3.5 shrink-0 text-[var(--q-primary)] transition-transform duration-200 ${
+            open ? "rotate-180" : ""
+          }`}
+        />
+      </button>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, y: -6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.14, ease: "easeOut" }}
+            role="listbox"
+            className="q-glass-modal absolute left-0 right-0 top-full z-50 mt-1.5 min-w-[180px] max-h-64 overflow-y-auto rounded-2xl p-1.5"
+          >
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-[1px]"
+              style={{
+                background:
+                  "linear-gradient(90deg, transparent, var(--q-primary), transparent)",
+              }}
+            />
+            {options.map((opt) => {
+              const isSelected = opt.value === value;
+              return (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  onClick={() => {
+                    onChange(opt.value);
+                    setOpen(false);
+                  }}
+                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-all cursor-pointer ${
+                    isSelected
+                      ? "bg-[color-mix(in_srgb,var(--q-primary)_18%,transparent)] text-[var(--q-primary)] font-semibold"
+                      : "text-[var(--q-text)] hover:bg-white/8"
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="truncate">{opt.label}</div>
+                    {opt.description && (
+                      <div className="truncate text-[10px] text-[var(--q-text-muted)]">
+                        {opt.description}
+                      </div>
+                    )}
+                  </div>
+                  {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
+                </button>
+              );
+            })}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
 
 export interface PillTab<T extends string> {
   id: T;

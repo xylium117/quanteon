@@ -98,7 +98,8 @@ export class SimulationExecutor {
     }
 
     const totalIterations = config.iterations;
-    const batchSize = Math.max(100, Math.min(config.batchSize || 1000, 5000));
+    const defaultBatch = Math.max(50, Math.ceil(totalIterations / 60));
+    const batchSize = Math.max(50, Math.min(config.batchSize || defaultBatch, 2000));
     let completed = 0;
 
     // Sampling strategy for multidimensional inputs

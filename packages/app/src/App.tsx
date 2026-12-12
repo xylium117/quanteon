@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -168,6 +168,50 @@ const AppShell: React.FC = () => {
   const [themeModalOpen, setThemeModalOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
 
+  // Smooth 60fps interpolated progress bar along bottom edge of top navbar
+  const [displayProgress, setDisplayProgress] = useState(0);
+  const [barVisible, setBarVisible] = useState(false);
+  const targetProgressRef = useRef(0);
+
+  useEffect(() => {
+    if (status.state === "running") {
+      setBarVisible(true);
+      targetProgressRef.current = Math.max(status.progress, 4);
+    } else if (status.state === "completed") {
+      targetProgressRef.current = 100;
+      const t = window.setTimeout(() => {
+        setBarVisible(false);
+        setDisplayProgress(0);
+        targetProgressRef.current = 0;
+      }, 650);
+      return () => window.clearTimeout(t);
+    } else if (status.state === "idle" || status.state === "cancelled" || status.state === "error") {
+      setBarVisible(false);
+      setDisplayProgress(0);
+      targetProgressRef.current = 0;
+    }
+  }, [status.state, status.progress]);
+
+  useEffect(() => {
+    if (!barVisible) return;
+    let rafId = 0;
+    const tick = () => {
+      setDisplayProgress((prev) => {
+        // Gently creep forward between backend progress ticks while running so it never feels stalled or jumpy
+        if (status.state === "running" && targetProgressRef.current < 94) {
+          targetProgressRef.current = Math.min(94, targetProgressRef.current + 0.18);
+        }
+        const target = targetProgressRef.current;
+        const diff = target - prev;
+        if (Math.abs(diff) < 0.08) return target;
+        return prev + diff * 0.14;
+      });
+      rafId = window.requestAnimationFrame(tick);
+    };
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [barVisible, status.state]);
+
   // Global Cmd+K / Ctrl+K shortcut
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -310,27 +354,34 @@ const AppShell: React.FC = () => {
         </nav>
       </aside>
 
-      {/* Mobile Slide-Over Glass Drawer */}
+      {/* Mobile Slide-Over Floating Rounded Glass Drawer */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 flex lg:hidden bg-black/65 backdrop-blur-sm"
+            className="fixed inset-0 z-40 flex lg:hidden bg-black/65 backdrop-blur-sm p-2.5"
             onClick={() => setMobileOpen(false)}
           >
             <motion.aside
-              initial={{ x: -280 }}
-              animate={{ x: 0 }}
-              exit={{ x: -280 }}
+              initial={{ x: -290, opacity: 0.7 }}
+              animate={{ x: 0, opacity: 1 }}
+              exit={{ x: -290, opacity: 0.7 }}
               transition={{ type: "spring", stiffness: 360, damping: 32 }}
-              className="q-glass-modal flex h-full w-72 flex-col border-r border-[var(--q-border-strong)]"
+              className="q-glass-modal flex h-full w-72 flex-col rounded-3xl border border-[var(--q-border-strong)] overflow-hidden shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
+              <div
+                className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px]"
+                style={{
+                  background:
+                    "linear-gradient(90deg, transparent, var(--q-primary), var(--q-accent), transparent)",
+                }}
+              />
               <div className="flex h-16 items-center justify-between border-b border-[var(--q-border)] px-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--q-primary)] text-slate-950">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--q-primary)] text-slate-950 q-neon-glow">
                     <Sparkles className="h-4 w-4" />
                   </div>
                   <span className="text-sm font-extrabold tracking-wider">QUANTEON</span>
@@ -339,7 +390,7 @@ const AppShell: React.FC = () => {
                   type="button"
                   onClick={() => setMobileOpen(false)}
                   aria-label="Close navigation menu"
-                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--q-border)] text-[var(--q-text-muted)]"
+                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--q-border)] text-[var(--q-text-muted)] hover:border-[var(--q-primary)] hover:text-[var(--q-text)] transition-colors cursor-pointer"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -405,9 +456,30 @@ const AppShell: React.FC = () => {
             >
               <Play className="h-3.5 w-3.5 fill-current" />
               <span className="hidden sm:inline">
-                {status.state === "running" ? `${status.progress}%` : "Simulate"}
+                {status.state === "running"
+                  ? `${Math.round(displayProgress)}%`
+                  : "Simulate"}
               </span>
             </NeonButton>
+          </div>
+
+          {/* Smooth 60fps Simulation Progress Bar along the bottom edge of the Top Bar */}
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-x-0 bottom-0 h-[3px] overflow-hidden transition-opacity duration-300 ${
+              barVisible ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <div
+              className="h-full rounded-r-full"
+              style={{
+                width: `${Math.min(100, Math.max(0, displayProgress))}%`,
+                background:
+                  "linear-gradient(90deg, var(--q-accent), var(--q-primary), var(--q-secondary))",
+                boxShadow:
+                  "0 0 12px rgba(var(--q-primary-rgb), 0.9), 0 0 4px rgba(var(--q-secondary-rgb), 0.7)",
+              }}
+            />
           </div>
         </header>
 
