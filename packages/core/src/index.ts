@@ -131,3 +131,6 @@ export * from "./telemetry";
 
 // Simulation service (local TS engine)
 export * from "./simulationService";
+
+// Advanced Computational Methods (Rough Volatility, Signatures, Neural Operators, Quantum-Inspired, Causal Inference)
+export * from "./advanced";

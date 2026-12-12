@@ -242,16 +242,6 @@ use tungstenite as _;
 #[cfg(feature = "provider-coinbase")]
 use figment as _;
 
-#[cfg(feature = "storage-parquet")]
-use arrow as _;
-#[cfg(feature = "storage-parquet")]
-use object_store as _;
-#[cfg(feature = "storage-parquet")]
-use parquet as _;
-
-#[cfg(feature = "storage-duckdb")]
-use duckdb as _;
-
 #[cfg(feature = "mock")]
 use rand as _;
 #[cfg(feature = "mock")]
@@ -266,9 +256,7 @@ pub mod config;
 
 #[cfg(test)]
 mod test_imports {
-    use proptest as _;
     use tokio_test as _;
-    use wiremock as _;
 }
 pub mod error;
 pub mod providers;

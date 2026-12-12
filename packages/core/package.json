@@ -27,10 +27,11 @@
     "lint:fix": "oxlint --fix"
   },
   "dependencies": {
+    "idb": "^8.0.2",
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@types/node": "^24.19.2",
+    "@types/node": "^22.13.0",
     "oxlint": "^1.90.0",
     "typescript": "~7.0.2",
     "vitest": "^5.1.1"

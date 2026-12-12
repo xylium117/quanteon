@@ -43,10 +43,7 @@ import {
   deepPortfolioAllocation,
 } from "../portfolio/deep/allocation";
 import type { DeepAllocationConfig } from "../portfolio/deep/deepTypes";
-import {
-  asCovarianceMatrix,
-  asExpectedReturns,
-} from "../utils/linearAlgebra";
+import { asCovarianceMatrix, asExpectedReturns } from "../utils/linearAlgebra";
 
 describe("Deep Learning Portfolio Allocation", () => {
   const nAssets = 5;
@@ -457,4 +454,4 @@ describe("Deep Learning Portfolio Allocation", () => {
 });
 
 // Re-export default config for tests
-import { DEFAULT_DEEP_CONFIG } from "./deepTypes";
+import { DEFAULT_DEEP_CONFIG } from "../portfolio/deep/deepTypes";

@@ -252,23 +252,23 @@ src/backtest/
 
 ### 5.1 Rough Volatility Engine
 
-**Status**: ⏳ Planned
+**Status**: ✅ Complete
 
 ### 5.2 Signature Methods
 
-**Status**: ⏳ Planned
+**Status**: ✅ Complete
 
 ### 5.3 Neural SDEs / Neural Operators
 
-**Status**: ⏳ Planned
+**Status**: ✅ Complete
 
 ### 5.4 Quantum-Inspired Algorithms
 
-**Status**: ⏳ Planned
+**Status**: ✅ Complete
 
 ### 5.5 Causal Inference for Finance
 
-**Status**: ⏳ Planned
+**Status**: ✅ Complete
 
 ---
 

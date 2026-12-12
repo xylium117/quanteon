@@ -16,7 +16,7 @@
     "lint:fix": "oxlint --fix"
   },
   "devDependencies": {
-    "@types/node": "^24.19.2",
+    "@types/node": "^22.13.0",
     "oxlint": "^1.90.0",
     "typescript": "~7.0.2"
   }

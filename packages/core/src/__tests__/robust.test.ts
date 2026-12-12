@@ -203,7 +203,7 @@ describe("Robust Portfolio Optimization", () => {
       expect(set.numAssets).toBe(numAssets);
       expect(set.config.type).toBe("wasserstein");
       expect(
-        (set.config as import("./robustTypes").WassersteinAmbiguitySetConfig)
+        (set.config as import("../portfolio/robust/robustTypes").WassersteinAmbiguitySetConfig)
           .order,
       ).toBe(2);
     });
