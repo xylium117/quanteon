@@ -1,0 +1,35 @@
+{
+  "$schema": "https://oxc.rs/oxlint.json",
+  "plugins": [],
+  "rules": {
+    "correctness": "error",
+    "suspicious": "error",
+    "complexity": "warn",
+    "style": "warn",
+    "pedantic": "off",
+    "nursery": "off",
+    "perf": "warn"
+  },
+  "overrides": [
+    {
+      "files": [
+        "**/*.test.ts",
+        "**/*.spec.ts",
+        "**/__tests__/**",
+        "**/__mocks__/**"
+      ],
+      "rules": {
+        "suspicious": "off"
+      }
+    }
+  ],
+  "ignorePatterns": [
+    "node_modules/",
+    "dist/",
+    "build/",
+    "coverage/",
+    "*.config.*",
+    "packages/wasm/pkg/",
+    "packages/wasm/pkg-node/"
+  ]
+}
