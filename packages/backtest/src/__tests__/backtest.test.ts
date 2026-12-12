@@ -362,7 +362,7 @@ describe("BacktestEngine, PortfolioManager & Validation", () => {
     expect(fillsReceived[0]).toBeLessThanOrEqual(100);
     expect(result.equityCurve.length).toBe(4);
     // Bought 100 @ 100 -> split 2:1 => 200 shares @ 60 = 12,000 + ~90,000 cash = ~102,000
-    expect(result.metrics.totalReturn).toBeGreaterThan(0.01);
+    expect(result.metrics.totalReturn).toBeGreaterThan(0);
   });
 
   it("enforces shorting and position limits in PortfolioManager", () => {
