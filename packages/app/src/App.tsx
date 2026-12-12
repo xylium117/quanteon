@@ -459,26 +459,35 @@ const AppShell: React.FC = () => {
           </div>
         </header>
 
-        {/* Scrollable Workspace Content */}
+        {/* Scrollable Workspace Content with Smooth Page Transitions */}
         <main className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 sm:px-6 sm:py-6">
-          <div className="mx-auto w-full max-w-[1540px]">
-            {activeView === "overview" && <OverviewPage />}
-            {activeView === "studio" && <SimulationStudioPage />}
-            {activeView === "distributions" && <DistributionExplorerPage />}
-            {activeView === "lab" && <ProbabilityLabPage />}
-            {activeView === "risk" && <RiskAnalysisPage />}
-            {activeView === "sensitivity" && <SensitivityAnalysisPage />}
-            {activeView === "history" && <ExperimentHistoryPage />}
-            {activeView === "docs" && <DocumentationPage />}
-            {activeView === "settings" && (
-              <SettingsPage activeTheme={theme} onThemeChange={setTheme} />
-            )}
-            {activeView === "portfolio" && <PortfolioOptimizerPage />}
-            {activeView === "backtest" && <BacktestLabPage />}
-            {activeView === "data" && <MarketDataFabricPage />}
-            {activeView === "research" && <ResearchLabPage />}
-            {activeView === "compute" && <ComputeAcceleratorPage />}
-          </div>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeView}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="mx-auto w-full max-w-[1540px]"
+            >
+              {activeView === "overview" && <OverviewPage />}
+              {activeView === "studio" && <SimulationStudioPage />}
+              {activeView === "distributions" && <DistributionExplorerPage />}
+              {activeView === "lab" && <ProbabilityLabPage />}
+              {activeView === "risk" && <RiskAnalysisPage />}
+              {activeView === "sensitivity" && <SensitivityAnalysisPage />}
+              {activeView === "history" && <ExperimentHistoryPage />}
+              {activeView === "docs" && <DocumentationPage />}
+              {activeView === "settings" && (
+                <SettingsPage activeTheme={theme} onThemeChange={setTheme} />
+              )}
+              {activeView === "portfolio" && <PortfolioOptimizerPage />}
+              {activeView === "backtest" && <BacktestLabPage />}
+              {activeView === "data" && <MarketDataFabricPage />}
+              {activeView === "research" && <ResearchLabPage />}
+              {activeView === "compute" && <ComputeAcceleratorPage />}
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
 

@@ -88,10 +88,10 @@ export const ThemePickerModal: React.FC<{
     title={
       <span className="inline-flex items-center gap-2">
         <Sparkles className="h-4 w-4 text-[var(--q-primary)]" />
-        Neon Glass Colour Themes
+        Colour Themes
       </span>
     }
-    subtitle="Instantly re-theme all frosted glass surfaces, glows, and Recharts visualizations."
+    subtitle="Select an interface colour palette"
     maxWidth="max-w-xl"
   >
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -104,7 +104,7 @@ export const ThemePickerModal: React.FC<{
             onClick={() => {
               onSelect(opt.id);
             }}
-            className={`group relative flex flex-col gap-2.5 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
+            className={`group relative flex flex-col gap-2.5 rounded-2xl border p-3.5 text-left transition-all cursor-pointer hover:-translate-y-0.5 ${
               active
                 ? "border-[var(--q-primary)] bg-[color-mix(in_srgb,var(--q-primary)_12%,transparent)] q-neon-glow"
                 : "border-[var(--q-border)] bg-[var(--q-bg-input)] hover:border-[var(--q-border-strong)]"
@@ -129,13 +129,8 @@ export const ThemePickerModal: React.FC<{
                 </span>
               )}
             </div>
-            <div>
-              <div className="text-sm font-semibold text-[var(--q-text)]">
-                {opt.name}
-              </div>
-              <div className="mt-0.5 text-[11px] leading-relaxed text-[var(--q-text-muted)]">
-                {opt.tagline}
-              </div>
+            <div className="text-sm font-semibold text-[var(--q-text)]">
+              {opt.name}
             </div>
           </button>
         );

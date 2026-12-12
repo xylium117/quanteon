@@ -20,17 +20,17 @@ export const SettingsPage: React.FC<{
     <div className="flex flex-col gap-5 max-w-4xl">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--q-text)]">
-          Laboratory Settings & Neon Themes
+          Laboratory Settings & Themes
         </h1>
         <p className="mt-0.5 text-xs sm:text-sm text-[var(--q-text-muted)]">
-          Customize your frosted glass colour theme, Monte Carlo engine defaults, and local workspace storage.
+          Configure colour themes, simulation defaults, and local workspace storage.
         </p>
       </div>
 
-      {/* 5 Neon Colour Themes */}
+      {/* Colour Themes */}
       <GlassCard
-        title="Neon Glassmorphic Colour Themes"
-        subtitle="Applies instantly across all panels, floating modals, and Recharts data visualizations"
+        title="Colour Themes"
+        subtitle="Select an interface colour palette"
         icon={Palette}
         accent="primary"
       >
@@ -42,7 +42,7 @@ export const SettingsPage: React.FC<{
                 key={opt.id}
                 type="button"
                 onClick={() => onThemeChange(opt.id)}
-                className={`flex flex-col gap-2.5 rounded-2xl border p-3.5 text-left transition-all cursor-pointer ${
+                className={`flex flex-col gap-2.5 rounded-2xl border p-3.5 text-left transition-all cursor-pointer hover:-translate-y-0.5 ${
                   active
                     ? "border-[var(--q-primary)] bg-[color-mix(in_srgb,var(--q-primary)_14%,transparent)] q-neon-glow"
                     : "border-[var(--q-border)] bg-[var(--q-bg-input)] hover:border-[var(--q-border-strong)]"
@@ -67,10 +67,7 @@ export const SettingsPage: React.FC<{
                     </span>
                   )}
                 </div>
-                <div>
-                  <div className="text-xs font-bold text-[var(--q-text)]">{opt.name}</div>
-                  <div className="mt-0.5 text-[11px] text-[var(--q-text-muted)]">{opt.tagline}</div>
-                </div>
+                <div className="text-xs font-bold text-[var(--q-text)]">{opt.name}</div>
               </button>
             );
           })}

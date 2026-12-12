@@ -1,4 +1,5 @@
 import React from "react";
+import { motion } from "framer-motion";
 import {
   ArrowRight,
   BookOpen,
@@ -27,6 +28,7 @@ interface EquationBlock {
 
 interface MechanismBlock {
   name: string;
+  latex?: string;
   detail: string;
 }
 
@@ -115,19 +117,51 @@ const PAGE_GUIDES: Record<string, PageGuideSpec> = {
     ],
     mechanisms: [
       {
-        name: "Sampling Strategies (Variance Reduction)",
+        name: "1. Standard Monte Carlo (IID Pseudo-Random Sampling)",
+        latex: "\\text{Var}(\\hat{\\mu}_N) = \\frac{\\sigma^2}{N}, \\qquad \\text{Error} = \\mathcal{O}\\!\\left(N^{-1/2}\\right)",
         detail:
-          "Standard Monte Carlo draws independent uniform points. Latin Hypercube Sampling (LHS) partitions each variable's range into N equal-probability strata and randomly permutes them so no region is undersampled. Antithetic Variates pairs each draw U with 1 − U to cancel noise on monotonic functions. Sobol and Halton sequences generate deterministic low-discrepancy points that fill space far more evenly than random draws.",
+          "Draws independent, identically distributed (IID) points uniformly across [0, 1)^d using Xoshiro128**. Its convergence rate O(1/√N) is completely independent of dimension d, avoiding the curse of dimensionality, though random clustering creates empty gaps and noisy variance.",
       },
       {
-        name: "Expression Parser & Dependency Ordering",
+        name: "2. Stratified Sampling",
+        latex: "\\text{Var}(\\hat{\\mu}_{\\text{strat}}) = \\sum_{k=1}^{K} \\frac{w_k^2\\,\\sigma_k^2}{n_k} \\le \\text{Var}(\\hat{\\mu}_{\\text{IID}})",
         detail:
-          "Formulas are tokenized into an Abstract Syntax Tree (AST) supporting arithmetic, powers, logarithms, trigonometric functions, step(x) indicators, and ifelse(cond, a, b) branching. Kahn's topological sort resolves intermediate variables before final outputs and detects circular dependencies.",
+          "Partitions the probability domain into K mutually exclusive strata of weight w_k and forces proportional draws inside each stratum. By the Law of Total Variance, this eliminates between-stratum variance completely, guaranteeing variance is never worse than IID.",
       },
       {
-        name: "Adaptive Histogram Binning",
+        name: "3. Latin Hypercube Sampling (LHS)",
+        latex: "U_{i,j} = \\frac{\\pi_j(i) - 1 + \\xi_{i,j}}{N}, \\quad \\xi_{i,j} \\sim \\mathcal{U}(0, 1)",
         detail:
-          "For continuous outputs, bin widths are chosen automatically via the Freedman-Diaconis rule (h = 2 · IQR · N^{-1/3}) to balance resolution and noise. For discrete or binary outputs (such as 0/4 indicators in Estimating π), observations are binned at their exact discrete values.",
+          "Divides each input dimension j into N equal-probability intervals and assigns a random permutation π_j so every 1D projection contains exactly one sample per interval. Achieves full marginal space-filling in arbitrary dimensions without exponential stratum explosion.",
+      },
+      {
+        name: "4. Antithetic Variates",
+        latex: "\\hat{\\mu}_{\\text{anti}} = \\frac{1}{2}\\big(f(U) + f(1 - U)\\big), \\quad \\text{Var}(\\hat{\\mu}_{\\text{anti}}) = \\frac{1}{2}\\big(\\text{Var}(f) + \\text{Cov}(f(U), f(1-U))\\big)",
+        detail:
+          "Pairs every uniform draw U with its mirror 1 − U. Whenever f is monotonic, f(U) and f(1 − U) are negatively correlated (Cov < 0), canceling out a large fraction of sampling noise at zero extra computational cost.",
+      },
+      {
+        name: "5. Importance Sampling (Rare-Event Tilt)",
+        latex: "\\mathbb{E}_p[f(X)] = \\int f(x)\\,\\frac{p(x)}{q(x)}\\,q(x)\\,dx = \\mathbb{E}_q\\!\\left[f(X)\\,w(X)\\right]",
+        detail:
+          "Samples from an alternative proposal distribution q(x) concentrated in high-impact or rare-event tail regions, then multiplies each outcome by the likelihood ratio weight w(x) = p(x)/q(x) to remain mathematically unbiased while dramatically reducing tail variance.",
+      },
+      {
+        name: "6. Quasi-Monte Carlo (Sobol, Halton, Faure) & Koksma-Hlawka",
+        latex: "\\left|\\frac{1}{N}\\sum_{i=1}^{N} f(x_i) - \\int_{[0,1]^d} f(x)\\,dx\\right| \\le V_{\\text{HK}}(f)\\,D_N^*(x_1, \\dots, x_N) = \\mathcal{O}\\!\\left(\\frac{(\\log N)^d}{N}\\right)",
+        detail:
+          "Replaces random numbers with deterministic low-discrepancy sequences (Sobol direction numbers, Halton prime-radical inverses, Faure Pascal matrices). By the Koksma-Hlawka inequality, integration error is bounded by total variation V_HK(f) times star discrepancy D_N*, yielding nearly O(1/N) convergence—up to 100× fewer samples than IID. Randomized QMC adds a digital shift so unbiased confidence intervals can still be computed.",
+      },
+      {
+        name: "7. Adaptive Sampling & Inverse-Transform / Box-Muller Generation",
+        latex: "Z_1 = \\sqrt{-2\\ln U_1}\\cos(2\\pi U_2), \\qquad Z_2 = \\sqrt{-2\\ln U_1}\\sin(2\\pi U_2)",
+        detail:
+          "Adaptive sampling concentrates new draws in high-variance subregions dynamically. Every uniform draw U ∈ (0, 1) is mapped into target distributions via exact inverse-CDF transforms (Exponential, Triangular, Uniform), Box-Muller polar transforms (Normal), or Marsaglia-Tsang rejection sampling (Gamma/Beta).",
+      },
+      {
+        name: "8. Expression AST, Topological DAG & Adaptive Binning",
+        detail:
+          "Formulas are parsed into an Abstract Syntax Tree (AST) and ordered via Kahn's topological sort so dependent expressions evaluate after their inputs. Histograms apply Freedman-Diaconis bin widths h = 2·IQR·N^{-1/3} for continuous outputs and exact discrete binning for binary/discrete indicators.",
       },
     ],
     interpretation: [
@@ -279,14 +313,20 @@ const PAGE_GUIDES: Record<string, PageGuideSpec> = {
     ],
     mechanisms: [
       {
-        name: "Non-Parametric Empirical Tail Estimation",
+        name: "Why CVaR Satisfies Artzner's Coherent Risk Axioms",
+        latex: "\\rho(X + Y) \\le \\rho(X) + \\rho(Y) \\quad \\text{(Subadditivity)}",
         detail:
-          "Rather than assuming outcomes follow a Gaussian bell curve (which severely underestimates market crashes), Quanteon computes VaR and CVaR directly from sorted empirical simulation samples, accurately capturing skewness, jumps, and fat tails.",
+          "A mathematically coherent risk measure must satisfy monotonicity, translation invariance, positive homogeneity, and subadditivity (merging two portfolios cannot create more risk than the sum of their individual risks). VaR can violate subadditivity on skewed or jump-prone assets; CVaR always satisfies all four axioms and is convex, making it directly optimizable.",
       },
       {
-        name: "Sensitivity to Confidence Level α",
+        name: "Non-Parametric Empirical Tail Estimation",
         detail:
-          "Moving from 90% to 99% confidence inspects the worst 1% of outcomes instead of the worst 10%. Accurate 99% tail estimation benefits from larger iteration counts (N ≥ 10,000) so at least 100 observations populate the extreme tail.",
+          "Rather than assuming Gaussian tails (which assign near-zero probability to 5-sigma market crashes), Quanteon evaluates VaR and CVaR directly from sorted empirical order statistics, faithfully capturing skewness, jumps, and fat tails.",
+      },
+      {
+        name: "Tail Sample Size Requirement",
+        detail:
+          "At α = 99%, only 1% of draws fall in the tail. Running N ≥ 10,000 iterations ensures at least 100 tail realizations contribute to the CVaR average, keeping estimation variance low.",
       },
     ],
     interpretation: [
@@ -438,14 +478,16 @@ const PAGE_GUIDES: Record<string, PageGuideSpec> = {
     ],
     mechanisms: [
       {
-        name: "Minimum Variance vs. Maximum Sharpe vs. Risk Parity",
+        name: "Markowitz Lagrangian & KKT Optimality",
+        latex: "\\mathcal{L}(\\mathbf{w}, \\lambda_1, \\lambda_2) = \\frac{1}{2}\\mathbf{w}^\\top\\boldsymbol{\\Sigma}\\mathbf{w} - \\lambda_1(\\mathbf{w}^\\top\\boldsymbol{\\mu} - \\mu^*) - \\lambda_2(\\mathbf{w}^\\top\\mathbf{1} - 1)",
         detail:
-          "Minimum Variance ignores expected returns completely and minimizes σ_p, making it robust to return-forecast errors. Maximum Sharpe maximizes excess return per unit risk but is sensitive to μ estimates. Risk Parity allocates inversely to volatility and correlation so every asset contributes equally to total risk.",
+          "At an optimal portfolio, the marginal variance contribution of every active asset is a linear combination of its expected return and the budget constraint. Long-only bounds (w_i ≥ 0) are enforced via Karush-Kuhn-Tucker (KKT) active-set / projected gradient conditions.",
       },
       {
-        name: "Efficient Frontier Construction",
+        name: "Euler Homogeneous Risk Decomposition (Risk Parity)",
+        latex: "\\sigma_p(\\mathbf{w}) = \\sum_{i=1}^{n} w_i \\frac{\\partial \\sigma_p}{\\partial w_i} = \\sum_{i=1}^{n} \\text{RC}_i",
         detail:
-          "The engine sweeps target returns across the feasible interval and solves for the minimum-variance portfolio at each level, tracing the upper boundary of achievable return-risk pairs.",
+          "Because portfolio volatility σ_p(w) is positively homogeneous of degree 1, Euler's theorem guarantees it decomposes additively into exact per-asset risk contributions RC_i. Equal Risk Contribution solves RC_1 = RC_2 = ... = RC_n so volatile assets cannot silently dominate portfolio drawdowns.",
       },
     ],
     interpretation: [
@@ -767,19 +809,27 @@ export const PageGuideModal: React.FC<{
             <Cpu className="h-3.5 w-3.5" />
             Algorithms & Computational Mechanics
           </div>
-          <div className="grid grid-cols-1 gap-2">
-            {guide.mechanisms.map((mech) => (
-              <div
+          <div className="grid grid-cols-1 gap-2.5">
+            {guide.mechanisms.map((mech, idx) => (
+              <motion.div
                 key={mech.name}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: Math.min(idx * 0.04, 0.25), duration: 0.2 }}
                 className="rounded-xl border border-[var(--q-border)] bg-[var(--q-bg-input)] px-3.5 py-2.5"
               >
                 <div className="text-xs font-semibold text-[var(--q-primary)]">
                   {mech.name}
                 </div>
+                {mech.latex && (
+                  <div className="my-2 overflow-x-auto rounded-lg border border-[var(--q-border)] bg-[color-mix(in_srgb,var(--q-primary)_5%,var(--q-bg))] px-2.5 py-1.5 text-center">
+                    <LatexRender latex={mech.latex} displayMode />
+                  </div>
+                )}
                 <div className="mt-0.5 text-[12px] text-[var(--q-text-muted)]">
                   {mech.detail}
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         </section>

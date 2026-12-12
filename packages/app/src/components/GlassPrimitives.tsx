@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, ChevronDown, Minus, Plus, X, type LucideIcon } from "lucide-react";
 
@@ -49,8 +49,11 @@ export const GlassCard: React.FC<GlassCardProps> = ({
 }) => {
   const accentColor = ACCENT_VAR[accent];
   return (
-    <section
-      className={`q-glass relative rounded-2xl p-4 sm:p-5 overflow-hidden transition-all duration-200 hover:border-[var(--q-border-strong)] ${className}`}
+    <motion.section
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      className={`q-glass relative rounded-2xl p-4 sm:p-5 overflow-hidden transition-colors duration-200 hover:border-[var(--q-border-strong)] ${className}`}
     >
       <div
         className="pointer-events-none absolute inset-x-0 top-0 h-[1px] opacity-75"
@@ -90,7 +93,7 @@ export const GlassCard: React.FC<GlassCardProps> = ({
         </div>
       )}
       {children}
-    </section>
+    </motion.section>
   );
 };
 
@@ -111,7 +114,13 @@ export const StatTile: React.FC<StatTileProps> = ({
 }) => {
   const accentColor = ACCENT_VAR[accent];
   return (
-    <div className="q-glass relative rounded-2xl p-4 overflow-hidden transition-all duration-200 hover:border-[var(--q-border-strong)]">
+    <motion.div
+      initial={{ opacity: 0, y: 10, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      whileHover={{ y: -2 }}
+      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+      className="q-glass relative rounded-2xl p-4 overflow-hidden transition-colors duration-200 hover:border-[var(--q-border-strong)]"
+    >
       <div
         className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full blur-2xl opacity-20"
         style={{ background: accentColor }}
@@ -135,7 +144,7 @@ export const StatTile: React.FC<StatTileProps> = ({
           {sublabel}
         </div>
       )}
-    </div>
+    </motion.div>
   );
 };
 
@@ -165,13 +174,16 @@ export const NeonButton: React.FC<NeonButtonProps> = ({
           : "q-glass text-[var(--q-text)] hover:border-[var(--q-primary)] font-medium";
 
   return (
-    <button
+    <motion.button
       type="button"
-      className={`inline-flex items-center justify-center gap-2 transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${sizeCls} ${variantCls} ${className}`}
-      {...props}
+      whileHover={props.disabled ? undefined : { y: -1 }}
+      whileTap={props.disabled ? undefined : { scale: 0.97 }}
+      transition={{ type: "spring", stiffness: 420, damping: 26 }}
+      className={`inline-flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${sizeCls} ${variantCls} ${className}`}
+      {...(props as React.ComponentProps<typeof motion.button>)}
     >
       {children}
-    </button>
+    </motion.button>
   );
 };
 
@@ -494,8 +506,9 @@ export function PillTabs<T extends string>({
   active: T;
   onChange: (id: T) => void;
 }) {
+  const pillGroupId = useId();
   return (
-    <div className="inline-flex flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--q-border)] bg-[var(--q-bg-input)] p-1">
+    <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl border border-[var(--q-border)] bg-[var(--q-bg-input)] p-1">
       {tabs.map((tab) => {
         const Icon = tab.icon;
         const isActive = tab.id === active;
@@ -504,14 +517,23 @@ export function PillTabs<T extends string>({
             key={tab.id}
             type="button"
             onClick={() => onChange(tab.id)}
-            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+            className={`relative inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               isActive
-                ? "bg-[var(--q-primary)] text-slate-950 q-neon-glow"
-                : "text-[var(--q-text-muted)] hover:text-[var(--q-text)] hover:bg-white/5"
+                ? "text-slate-950"
+                : "text-[var(--q-text-muted)] hover:text-[var(--q-text)]"
             }`}
           >
-            {Icon && <Icon className="h-3.5 w-3.5" />}
-            <span>{tab.label}</span>
+            {isActive && (
+              <motion.span
+                layoutId={`pill-active-${pillGroupId}`}
+                transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                className="absolute inset-0 rounded-xl bg-[var(--q-primary)] q-neon-glow"
+              />
+            )}
+            <span className="relative z-10 inline-flex items-center gap-1.5">
+              {Icon && <Icon className="h-3.5 w-3.5" />}
+              <span>{tab.label}</span>
+            </span>
           </button>
         );
       })}
