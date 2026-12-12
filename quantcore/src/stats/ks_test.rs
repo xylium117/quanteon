@@ -300,14 +300,15 @@ mod ks_test_impl {
     #[cfg(test)]
     mod tests {
         use super::*;
-        use rand::Rng;
+        use rand::rngs::StdRng;
+        use rand::{Rng, SeedableRng};
         use statrs::distribution::{ContinuousCDF, Normal, Uniform};
 
         #[test]
         fn test_ks_1sample_normal() {
             // Generate sample from N(0,1)
             let normal = Normal::new(0.0, 1.0).unwrap();
-            let mut rng = rand::thread_rng();
+            let mut rng = StdRng::seed_from_u64(42);
             let data: Vec<f64> = (0..100).map(|_| rng.sample(normal)).collect();
             let result = ks_test_1sample(&data, |x| normal.cdf(x), Alternative::TwoSided).unwrap();
             // Should not reject for data from the same distribution
@@ -317,7 +318,7 @@ mod ks_test_impl {
         #[test]
         fn test_ks_1sample_uniform() {
             let uniform = Uniform::new(0.0, 1.0).unwrap();
-            let mut rng = rand::thread_rng();
+            let mut rng = StdRng::seed_from_u64(42);
             let data: Vec<f64> = (0..100).map(|_| rng.sample(uniform)).collect();
             let result = ks_test_1sample(&data, |x| uniform.cdf(x), Alternative::TwoSided).unwrap();
             assert!(result.p_value > 0.01);
@@ -327,7 +328,7 @@ mod ks_test_impl {
         fn test_ks_1sample_reject() {
             // Sample from N(0,1), test against N(2,1) - should reject
             let normal = Normal::new(0.0, 1.0).unwrap();
-            let mut rng = rand::thread_rng();
+            let mut rng = StdRng::seed_from_u64(42);
             let data: Vec<f64> = (0..50).map(|_| rng.sample(normal)).collect();
             let shifted_normal = Normal::new(2.0, 1.0).unwrap();
             let result =
@@ -339,7 +340,7 @@ mod ks_test_impl {
         #[test]
         fn test_ks_1sample_one_sided() {
             let normal = Normal::new(0.0, 1.0).unwrap();
-            let mut rng = rand::thread_rng();
+            let mut rng = StdRng::seed_from_u64(42);
             let data: Vec<f64> = (0..50).map(|_| rng.sample(normal)).collect();
 
             // Test if data is stochastically less than N(0,1)
@@ -364,7 +365,7 @@ mod ks_test_impl {
         #[test]
         fn test_ks_2sample_same_distribution() {
             let normal = Normal::new(0.0, 1.0).unwrap();
-            let mut rng = rand::thread_rng();
+            let mut rng = StdRng::seed_from_u64(42);
             let x: Vec<f64> = (0..50).map(|_| rng.sample(normal)).collect();
             let y: Vec<f64> = (0..50).map(|_| rng.sample(normal)).collect();
             let result = ks_test_2sample(&x, &y, Alternative::TwoSided).unwrap();
@@ -375,7 +376,7 @@ mod ks_test_impl {
         fn test_ks_2sample_different_distribution() {
             let normal1 = Normal::new(0.0, 1.0).unwrap();
             let normal2 = Normal::new(2.0, 1.0).unwrap();
-            let mut rng = rand::thread_rng();
+            let mut rng = StdRng::seed_from_u64(42);
             let x: Vec<f64> = (0..50).map(|_| rng.sample(normal1)).collect();
             let y: Vec<f64> = (0..50).map(|_| rng.sample(normal2)).collect();
             let result = ks_test_2sample(&x, &y, Alternative::TwoSided).unwrap();
@@ -388,7 +389,7 @@ mod ks_test_impl {
             // Use larger sample size for more reliable variance difference detection
             let normal1 = Normal::new(0.0, 1.0).unwrap();
             let normal2 = Normal::new(0.0, 2.0).unwrap();
-            let mut rng = rand::thread_rng();
+            let mut rng = StdRng::seed_from_u64(42);
             let x: Vec<f64> = (0..200).map(|_| rng.sample(normal1)).collect();
             let y: Vec<f64> = (0..200).map(|_| rng.sample(normal2)).collect();
             let result = ks_test_2sample(&x, &y, Alternative::TwoSided).unwrap();
@@ -399,7 +400,7 @@ mod ks_test_impl {
         fn test_ks_2sample_one_sided() {
             let normal1 = Normal::new(0.0, 1.0).unwrap();
             let normal2 = Normal::new(1.0, 1.0).unwrap();
-            let mut rng = rand::thread_rng();
+            let mut rng = StdRng::seed_from_u64(42);
             let x: Vec<f64> = (0..50).map(|_| rng.sample(normal1)).collect();
             let y: Vec<f64> = (0..50).map(|_| rng.sample(normal2)).collect();
 
@@ -462,7 +463,7 @@ mod ks_test_impl {
         #[test]
         fn test_ks_d_statistic_bounds() {
             let normal = Normal::new(0.0, 1.0).unwrap();
-            let mut rng = rand::thread_rng();
+            let mut rng = StdRng::seed_from_u64(42);
             let data: Vec<f64> = (0..100).map(|_| rng.sample(normal)).collect();
             let result = ks_test_1sample(&data, |x| normal.cdf(x), Alternative::TwoSided).unwrap();
             // D statistic must be in [0, 1]
