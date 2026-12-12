@@ -161,7 +161,8 @@ export const SensitivityAnalysisPage: React.FC = () => {
                   <td className="py-2.5 pr-4 font-mono text-[var(--q-accent)]">{row.rankCorrelation}</td>
                   <td className="py-2.5 pr-4 font-mono text-[var(--q-secondary)]">{row.variancePct}%</td>
                   <td className="py-2.5 font-mono text-[var(--q-text-muted)]">
-                    {row.lowDelta} / +{row.highDelta}
+                    {row.lowDelta >= 0 ? `+${row.lowDelta}` : row.lowDelta} /{" "}
+                    {row.highDelta >= 0 ? `+${row.highDelta}` : row.highDelta}
                   </td>
                 </tr>
               ))}
