@@ -17,15 +17,11 @@
 //!   [`BlackLittermanEstimator`].
 //! - [`risk`]: Covariance and factor risk models ([`SampleCovariance`], [`LedoitWolf`],
 //!   [`OracleApproximatingShrinkage`], [`RobustCovariance`], [`FactorModelRisk`]).
-//! - [`solvers`]: Pluggable optimization backends ([`InteriorPointSolver`], plus
-//!   [`OSQPSolver`] and [`ADMMSolver`] when `feature = "osqp"` is enabled).
+//! - [`solvers`]: Pure-Rust optimization backends ([`ADMMSolver`],
+//!   [`InteriorPointSolver`], and [`GradientDescentSolver`]).
 //! - [`analytics`]: Post-optimization [`PortfolioAnalytics`], [`Diagnostics`], and
 //!   performance/risk [`AttributionResult`] reporting.
 //! - [`types`]: Canonical configuration, solution, and metric types.
-//!
-//! ## Feature Flags
-//!
-//! - `osqp` — Enables the [`OSQPSolver`] and [`ADMMSolver`] quadratic programming backends.
 //!
 //! ## License
 //!
@@ -41,12 +37,10 @@ use indexmap as _;
 use metrics as _;
 use metrics_exporter_prometheus as _;
 use ndarray as _;
-use ndarray_linalg as _;
 use once_cell as _;
 use parking_lot as _;
 use qdata as _;
 use serde_with as _;
-use statrs as _;
 use tokio as _;
 use tracing as _;
 use tracing_subscriber as _;
@@ -54,24 +48,43 @@ use tracing_subscriber as _;
 pub mod analytics;
 pub mod builder;
 pub mod constraints;
+pub mod deep;
+pub mod graph;
+pub mod greeks;
+pub mod mpc;
 pub mod objectives;
 pub mod returns;
 pub mod risk;
+pub mod risk_premia;
+pub mod robust;
 pub mod solvers;
 pub mod types;
 
 pub use analytics::{AttributionResult, DiagnosticReport, Diagnostics, PortfolioAnalytics};
 pub use builder::{quick, OptimizationResult, PortfolioBuilder};
 pub use constraints::ConstraintBuilder;
+pub use deep::{extract_return_features, softmax, DeepPortfolioAllocator, DenseLayer};
+pub use graph::{
+    correlation_distance_matrix, covariance_to_correlation, graph_centrality_allocation,
+    hrp_allocation, seriate_hierarchical,
+};
+pub use greeks::{
+    aggregate_portfolio_greeks, bs_greeks, bs_price, mc_lr_greeks_bs, mc_pathwise_greeks_bs,
+    GreeksResult, OptionParams, OptionPosition, PortfolioGreeks,
+};
+pub use mpc::{MpcConfig, MpcSolution, MpcSolver};
 pub use objectives::{create_objective, utils, ObjectiveFunction};
 pub use returns::{BlackLittermanEstimator, ReturnsEstimator, ReturnsEstimatorFactory};
 pub use risk::{
     FactorModelRisk, LedoitWolf, OracleApproximatingShrinkage, RiskModel, RiskModelFactory,
     RobustCovariance, SampleCovariance,
 };
-#[cfg(feature = "osqp")]
-pub use solvers::{ADMMSolver, OSQPSolver};
-pub use solvers::{InteriorPointSolver, Solver, SolverFactory};
+pub use risk_premia::{
+    build_factor_covariance, decompose_portfolio_risk, FactorModelSpec, FactorTimingSignal,
+    RiskPremiaConfig, RiskPremiaOptimizer, RiskPremiaResult, RiskPremiaStrategy,
+};
+pub use robust::{project_box_simplex, solve_robust_mean_variance, AmbiguitySet, RobustSolution};
+pub use solvers::{ADMMSolver, GradientDescentSolver, InteriorPointSolver, Solver, SolverFactory};
 pub use types::{
     BLView, BlackLittermanConfig, BlackLittermanResult, BoxConstraints, Constraint,
     ConstraintSense, ConstraintType, CovarianceType, ExpectedReturnsConfig, ExpectedReturnsMethod,

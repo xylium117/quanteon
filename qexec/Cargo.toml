@@ -15,7 +15,7 @@ qdata = { path = "../qdata", version = "0.1.3" }
 qallocation = { version = "0.1.3", path = "../qallocation", default-features = false }
 
 # Linear algebra
-nalgebra = { version = "0.32", features = ["serde", "rayon"] }
+nalgebra = { workspace = true }
 ndarray = { version = "0.16", features = ["serde"] }
 
 # Serialization
@@ -50,8 +50,7 @@ metrics = "0.21"
 metrics-exporter-prometheus = "0.14"
 log = "0.4"
 
-# Statistics
-statrs = "0.16"
+# Statistics (via quantcore)
 
 # Random number generation
 rand = { version = "0.9", features = ["std"] }

@@ -39,21 +39,19 @@ pub use strategy::*;
 pub use types::*;
 
 // Suppress unused crate dependencies
-use ::metrics as _;
-use ::metrics_exporter_prometheus as _;
-use ::nalgebra as _;
-use ::ndarray as _;
 use arc_swap as _;
 use config as _;
 use figment as _;
 use indexmap as _;
+use metrics_exporter_prometheus as _;
+use nalgebra as _;
+use ndarray as _;
 use once_cell as _;
 use parking_lot as _;
 use qallocation as _;
 use qdata as _;
 use quantcore as _;
 use serde_with as _;
-use statrs as _;
 use thiserror as _;
 use tokio as _;
 use tracing_subscriber as _;

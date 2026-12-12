@@ -82,6 +82,8 @@ pub struct QueryOptions {
 /// Statistics about stored data.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct StorageStats {
+    /// Storage backend type.
+    pub backend: String,
     /// Total number of bars stored.
     pub total_bars: u64,
     /// Total number of ticks stored.
@@ -92,6 +94,8 @@ pub struct StorageStats {
     pub unique_symbols: usize,
     /// Number of unique timeframes.
     pub unique_timeframes: usize,
+    /// Number of unique symbols (alias).
+    pub symbol_count: usize,
     /// Earliest timestamp.
     pub earliest_timestamp: Option<DateTime<Utc>>,
     /// Latest timestamp.
@@ -115,6 +119,11 @@ pub trait TimeSeriesStorage: Send + Sync {
     /// Get storage statistics.
     async fn stats(&self) -> Result<StorageStats>;
 
+    /// Get storage statistics (alias for stats).
+    async fn get_stats(&self) -> Result<StorageStats> {
+        self.stats().await
+    }
+
     // Bar operations
 
     /// Write bars (upsert by symbol, timeframe, timestamp).
@@ -127,6 +136,17 @@ pub trait TimeSeriesStorage: Send + Sync {
         timeframe: Timeframe,
         options: &QueryOptions,
     ) -> Result<Vec<Bar>>;
+
+    /// Read latest bar for a symbol and timeframe.
+    async fn read_latest_bar(&self, symbol: &str, timeframe: Timeframe) -> Result<Option<Bar>> {
+        let opts = QueryOptions {
+            ascending: false,
+            limit: Some(1),
+            ..Default::default()
+        };
+        let bars = self.read_bars(symbol, timeframe, &opts).await?;
+        Ok(bars.into_iter().next())
+    }
 
     /// Read bars for multiple symbols.
     async fn read_bars_multi(
@@ -149,6 +169,24 @@ pub trait TimeSeriesStorage: Send + Sync {
 
     /// Get available symbols.
     async fn get_symbols(&self) -> Result<Vec<String>>;
+
+    /// Get available symbols (alias for get_symbols).
+    async fn list_symbols(&self) -> Result<Vec<String>> {
+        self.get_symbols().await
+    }
+
+    /// Get date range for a symbol and timeframe.
+    async fn get_date_range(
+        &self,
+        symbol: &str,
+        timeframe: Timeframe,
+    ) -> Result<Option<(DateTime<Utc>, DateTime<Utc>)>> {
+        let bars = self.read_bars(symbol, timeframe, &QueryOptions::default()).await?;
+        if bars.is_empty() {
+            return Ok(None);
+        }
+        Ok(Some((bars.first().unwrap().timestamp, bars.last().unwrap().timestamp)))
+    }
 
     // Tick operations
 

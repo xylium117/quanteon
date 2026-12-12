@@ -48,12 +48,14 @@ async-compression = { version = "0.4", features = ["tokio", "gzip", "brotli", "z
 hmac = "0.12"
 sha2 = "0.10"
 
-# Workspace dependencies (Lru, Arrow, Parquet updated for security)
+# Workspace dependencies (pure-Rust storage backends)
 lru = { workspace = true }
-arrow = { workspace = true, optional = true }
-parquet = { workspace = true, optional = true, features = ["arrow"] }
-object_store = { workspace = true, optional = true }
-duckdb = { version = "1.3", features = ["bundled", "modern-full", "parquet", "json", "csv"], optional = true }
+
+# Storage backends - feature-gated
+arrow = { version = "=58.0", default-features = false, optional = true }
+parquet = { version = ">=58.4.2, <59.0.0", default-features = false, optional = true }
+object_store = { version = "0.11", features = ["aws", "azure", "gcp", "http"], optional = true }
+duckdb = { version = "1.20001", optional = true }
 
 [features]
 default = ["std", "provider-yahoo", "provider-binance", "provider-coinbase", "storage-memory"]
@@ -79,9 +81,9 @@ optional = true
 
 [dev-dependencies]
 tokio-test = "0.4"
-wiremock = "0.6"
-proptest = "1.0"
 tempfile = "3.0"
+proptest = "1.0"
+wiremock = "0.6"
 
 [profile.release]
 lto = true

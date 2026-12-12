@@ -49,6 +49,8 @@ indexmap = { version = "2.2", features = ["serde"] }
 chrono = { version = "0.4", features = ["serde"] }
 tracing = "0.1"
 rayon = "1.10"
+# Linear algebra - pin to 0.32 for serde compatibility
+nalgebra = { version = "=0.32", features = ["serde", "rayon"] }
 # Pin icu_provider for Rust 1.82 compatibility (2.4.0+ requires edition2024)
 icu_provider = "=2.3"
 # Pin arrow/parquet to 58.0 for Rust 1.75 MSRV compatibility (60.0+ requires edition2024 via arrow-ord)
@@ -80,10 +82,9 @@ toml_edit = "=0.22"
 # Pin psm to 0.1.31 for Rust 1.75 MSRV compatibility (0.1.32+ pulls ar_archive_writer 0.5.5+)
 # ar_archive_writer is patched via [patch.crates-io] to use edition 2021 (0.5.4 was yanked with edition 2024)
 psm = "=0.1.31"
-# BLAS/LAPACK - use openblas-src with default features (build from source)
-# This works on all platforms. CI should cache the build.
+# BLAS/LAPACK - use openblas-src with 'system' feature on Windows (links to system OpenBLAS via vcpkg)
+# On Linux/macOS, default features (build from source) works fine
 # Note: openblas-src 0.10.0 is yanked, use 0.10.16
-# On Windows, use 'system' feature to link against system OpenBLAS (vcpkg or manual install)
 openblas-src = { version = "=0.10.16", features = ["system"] }
 lapack-src = { version = "=0.13.0", features = ["openblas"] }
 
@@ -93,9 +94,8 @@ rust.unused_imports = "warn"
 
 [dependencies]
 # BLAS/LAPACK linking for ndarray-linalg
-# On Windows, openblas-src needs 'system' feature to link against system OpenBLAS
-openblas-src = { workspace = true, features = ["system"] }
-lapack-src = { workspace = true, features = ["openblas"] }
+openblas-src = { workspace = true }
+lapack-src = { workspace = true }
 
 # Quanteon domain crates
 quantcore = { path = "quantcore", version = "0.2.5", features = ["serde", "stats", "rayon"] }

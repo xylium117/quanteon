@@ -529,7 +529,7 @@ impl PortfolioBuilder {
         let objective = create_objective(self.objective_config);
 
         // Create solver
-        let solver = SolverFactory::create(self.solver_type.as_deref().unwrap_or("osqp"));
+        let solver = SolverFactory::create(self.solver_type.as_deref().unwrap_or("admm"));
 
         // Solve
         let solution = solver.solve(

@@ -241,7 +241,7 @@ src/backtest/
 
 ### 4.5 Alternative Risk Premia
 
-**Status**: ⏳ Planned
+**Status**: ✅ Complete
 
 ---
 
