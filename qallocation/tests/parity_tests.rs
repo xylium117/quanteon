@@ -12,6 +12,29 @@ use qallocation::risk_premia::{
 use qallocation::robust::{solve_robust_mean_variance, AmbiguitySet};
 use qallocation::solvers::SolverFactory;
 
+// Suppress unused crate dependencies warnings (these are pulled via qallocation's dependencies)
+use anyhow as _;
+use arc_swap as _;
+use chrono as _;
+use config as _;
+use figment as _;
+use indexmap as _;
+use metrics as _;
+use metrics_exporter_prometheus as _;
+use ndarray as _;
+use once_cell as _;
+use parking_lot as _;
+use qdata as _;
+use quantcore as _;
+use serde as _;
+use serde_json as _;
+use serde_with as _;
+use thiserror as _;
+use tokio as _;
+use tracing as _;
+use tracing_subscriber as _;
+use uuid as _;
+
 #[test]
 fn test_pure_rust_greeks_and_portfolio_aggregation() {
     let params = OptionParams {
