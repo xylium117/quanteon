@@ -101,39 +101,65 @@ class CPUExecutor implements ComputeBackend {
   }
 
   async executePathGen(params: PathGenParams): Promise<Float32Array> {
-    const { SimulationExecutor } = await import("@quanteon/core");
-    const executor = new SimulationExecutor();
-    const result = await executor.execute(
-      {
-        id: "gpu-pathgen",
-        name: "GPU Path Generation",
-        description: "GPU-accelerated path generation",
-        variables: [],
-        parameters: [],
-        expressions: [],
-        outputVariables: [],
-        createdAt: Date.now(),
-        updatedAt: Date.now(),
-        version: 1,
-      },
-      {
-        iterations: params.nPaths,
-        batchSize: 1000,
-        samplingMethod: "monte-carlo",
-        confidenceLevel: 0.95,
-        seed: 42,
-        executionMode: "async",
-      },
-    );
-    // For path generation, we just need terminal values
-    const terminalValues = new Float32Array(params.nPaths);
-    if (result.outputs.length > 0) {
-      const samples = result.outputs[0].samples;
-      for (let i = 0; i < Math.min(params.nPaths, samples.length); i++) {
-        terminalValues[i] = samples[i];
+    const { nPaths, nSteps, dt, drift, volatility, initialValue, model } = params;
+    const stride = nSteps + 1;
+    const paths = new Float32Array(nPaths * stride);
+    const sqrtDt = Math.sqrt(dt);
+
+    // Fast deterministic Mulberry32 PRNG + Box-Muller Gaussian draws
+    let state = ((params.seed ?? 42) >>> 0) || 1;
+    const nextUniform = (): number => {
+      state = (state + 0x6d2b79f5) | 0;
+      let t = Math.imul(state ^ (state >>> 15), 1 | state);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const nextNormal = (): number => {
+      const u1 = Math.max(1e-7, nextUniform());
+      const u2 = nextUniform();
+      return Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    };
+
+    if (model === "heston") {
+      const kappa = params.kappa ?? 2.0;
+      const theta = params.theta ?? volatility * volatility;
+      const xi = params.xi ?? 0.4;
+      const rho = params.rho ?? -0.6;
+      const sqrtOneMinusRho2 = Math.sqrt(Math.max(0, 1 - rho * rho));
+      const v0 = params.v0 ?? volatility * volatility;
+
+      for (let p = 0; p < nPaths; p++) {
+        const offset = p * stride;
+        let s = initialValue;
+        let v = v0;
+        paths[offset] = s;
+        for (let step = 1; step <= nSteps; step++) {
+          const z1 = nextNormal();
+          const z2 = rho * z1 + sqrtOneMinusRho2 * nextNormal();
+          const vPos = Math.max(v, 0);
+          const sqrtV = Math.sqrt(vPos);
+          s *= Math.exp((drift - 0.5 * vPos) * dt + sqrtV * sqrtDt * z1);
+          v = Math.max(0, v + kappa * (theta - vPos) * dt + xi * sqrtV * sqrtDt * z2);
+          paths[offset + step] = s;
+        }
+      }
+    } else {
+      // Exact Geometric Brownian Motion (also used as baseline for rough-bergomi fallback)
+      const driftStep = (drift - 0.5 * volatility * volatility) * dt;
+      const volStep = volatility * sqrtDt;
+
+      for (let p = 0; p < nPaths; p++) {
+        const offset = p * stride;
+        let s = initialValue;
+        paths[offset] = s;
+        for (let step = 1; step <= nSteps; step++) {
+          s *= Math.exp(driftStep + volStep * nextNormal());
+          paths[offset + step] = s;
+        }
       }
     }
-    return terminalValues;
+
+    return paths;
   }
 
   async executeReduction(data: Float32Array): Promise<ReductionResult> {
@@ -203,6 +229,9 @@ class WebGPUExecutor implements ComputeBackend {
 
   private async createPipelines(): Promise<void> {
     if (!this.context || !this.bindGroupLayout) return;
+    if (!pathgenShader.includes("@compute") || !rngShader.includes("@compute")) {
+      throw new Error("WGSL compute shaders are not bundled; falling back to CPU backend");
+    }
 
     const { device } = this.context;
 

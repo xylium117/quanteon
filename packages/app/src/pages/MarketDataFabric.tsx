@@ -151,7 +151,7 @@ async function fetchProviderBars(
           provider: "binance",
         }));
         if (bars.length > 0) {
-          return { bars, modeLabel: `Live Binance REST (${bars.length} daily bars)` };
+          return { bars, modeLabel: `Live · ${bars.length} daily bars` };
         }
       }
     }
@@ -176,7 +176,7 @@ async function fetchProviderBars(
             provider: "coinbase",
           }));
         if (bars.length > 0) {
-          return { bars, modeLabel: `Live Coinbase REST (${bars.length} daily bars)` };
+          return { bars, modeLabel: `Live · ${bars.length} daily bars` };
         }
       }
     }
@@ -198,7 +198,7 @@ async function fetchProviderBars(
             volume: Number(v.volume ?? 100000),
             provider: "twelve_data",
           }));
-          return { bars, modeLabel: `Live Twelve Data API (${bars.length} bars)` };
+          return { bars, modeLabel: `Live · ${bars.length} daily bars` };
         }
       }
     }
@@ -225,7 +225,7 @@ async function fetchProviderBars(
               provider: "alpha_vantage",
             }));
           if (bars.length > 0) {
-            return { bars, modeLabel: `Live Alpha Vantage API (${bars.length} bars)` };
+            return { bars, modeLabel: `Live · ${bars.length} daily bars` };
           }
         }
       }
@@ -250,7 +250,7 @@ async function fetchProviderBars(
             volume: r.v!,
             provider: "polygon",
           }));
-          return { bars, modeLabel: `Live Polygon.io API (${bars.length} bars)` };
+          return { bars, modeLabel: `Live · ${bars.length} daily bars` };
         }
       }
     }
@@ -279,10 +279,10 @@ async function fetchProviderBars(
 
   const reason =
     provider.id === "mock"
-      ? "MockProvider Deterministic Feed"
+      ? `Mock feed · ${bars.length} bars`
       : provider.requiresKey && !apiKey
-        ? `${provider.name} · Add API key for live REST (calibrated preview active)`
-        : `${provider.name} · Browser CORS fallback (calibrated preview active)`;
+        ? `Preview · Add API key for live data`
+        : `Preview · ${bars.length} calibrated bars`;
 
   return { bars, modeLabel: reason };
 }
@@ -438,11 +438,10 @@ export const MarketDataFabricPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--q-text)]">
-            Market Data Fabric & Live Provider Hub
+            Market Data
           </h1>
           <p className="mt-0.5 text-xs sm:text-sm text-[var(--q-text-muted)]">
-            Click any connected provider below to switch from synthetic data to live provider bars, automatically piped through{" "}
-            <code className="text-[var(--q-primary)]">@quanteon/data</code> FeatureStore.
+            Switch between live market providers and synthetic stochastic generators with automatic feature computation.
           </p>
         </div>
 
@@ -588,8 +587,8 @@ export const MarketDataFabricPage: React.FC = () => {
         </GlassCard>
       ) : (
         <GlassCard
-          title="Stochastic Generator Controls (Synthetic Mode)"
-          subtitle="Adjust drift, volatility, and jump intensity — or click any provider card below for live provider data"
+          title="Generator Controls"
+          subtitle="Adjust drift, volatility, and jump intensity — or select a provider below for live data"
           icon={Radio}
           action={
             <button
@@ -642,13 +641,13 @@ export const MarketDataFabricPage: React.FC = () => {
         </GlassCard>
       )}
 
-      {/* Price + VWAP + Volume */}
+      {/* Price, VWAP & Volume */}
       <GlassCard
-        title={`${activeSymbol} Price Series + Rolling VWAP(14) & Volume`}
+        title={`${activeSymbol} Price & Volume`}
         subtitle={
           selectedProviderMeta
-            ? `Source: ${selectedProviderMeta.name} (${providerStatus})`
-            : "Source: SyntheticDataGenerator + FeatureStore"
+            ? `${selectedProviderMeta.name} · ${providerStatus}`
+            : `Synthetic ${mode.toUpperCase()} · ${steps} bars`
         }
         icon={TrendingUp}
         accent="primary"
@@ -694,8 +693,8 @@ export const MarketDataFabricPage: React.FC = () => {
       {/* RSI + Interactive Clickable Provider Matrix */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
         <GlassCard
-          title="RSI(14) Feature Stream"
-          subtitle="Point-in-time momentum indicator materialized in FeatureStore"
+          title="14-Day RSI"
+          subtitle="Relative Strength Index momentum oscillator"
           icon={Activity}
           accent="accent"
         >
@@ -722,8 +721,8 @@ export const MarketDataFabricPage: React.FC = () => {
         </GlassCard>
 
         <GlassCard
-          title="Connected Providers (Click to Switch Data Source)"
-          subtitle="Select any provider to load its market bars directly into the charts above"
+          title="Data Providers"
+          subtitle="Click any provider to switch the active data feed"
           icon={Server}
           accent="secondary"
         >

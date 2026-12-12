@@ -431,45 +431,47 @@ export const GlassSelect: React.FC<GlassSelectProps> = ({
             exit={{ opacity: 0, y: -6, scale: 0.97 }}
             transition={{ duration: 0.14, ease: "easeOut" }}
             role="listbox"
-            className="q-glass-modal absolute left-0 right-0 top-full z-50 mt-1.5 min-w-[180px] max-h-64 overflow-y-auto rounded-2xl p-1.5"
+            className="q-glass-modal absolute left-0 right-0 top-full z-50 mt-1.5 min-w-[180px] overflow-hidden rounded-2xl"
           >
             <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-[1px]"
+              className="pointer-events-none absolute inset-x-0 top-0 h-[1px] z-10"
               style={{
                 background:
                   "linear-gradient(90deg, transparent, var(--q-primary), transparent)",
               }}
             />
-            {options.map((opt) => {
-              const isSelected = opt.value === value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="option"
-                  aria-selected={isSelected}
-                  onClick={() => {
-                    onChange(opt.value);
-                    setOpen(false);
-                  }}
-                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-all cursor-pointer ${
-                    isSelected
-                      ? "bg-[color-mix(in_srgb,var(--q-primary)_18%,transparent)] text-[var(--q-primary)] font-semibold"
-                      : "text-[var(--q-text)] hover:bg-white/8"
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="truncate">{opt.label}</div>
-                    {opt.description && (
-                      <div className="truncate text-[10px] text-[var(--q-text-muted)]">
-                        {opt.description}
-                      </div>
-                    )}
-                  </div>
-                  {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
-                </button>
-              );
-            })}
+            <div className="max-h-60 overflow-y-auto overscroll-contain p-1.5">
+              {options.map((opt) => {
+                const isSelected = opt.value === value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    role="option"
+                    aria-selected={isSelected}
+                    onClick={() => {
+                      onChange(opt.value);
+                      setOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-all cursor-pointer ${
+                      isSelected
+                        ? "bg-[color-mix(in_srgb,var(--q-primary)_18%,transparent)] text-[var(--q-primary)] font-semibold"
+                        : "text-[var(--q-text)] hover:bg-white/8"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate">{opt.label}</div>
+                      {opt.description && (
+                        <div className="truncate text-[10px] text-[var(--q-text-muted)]">
+                          {opt.description}
+                        </div>
+                      )}
+                    </div>
+                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

@@ -50,6 +50,7 @@ import {
 import { CommandModal, type NavItemDef } from "./components/CommandModal";
 import { NeonButton } from "./components/GlassPrimitives";
 import { useSmoothProgress } from "./components/useSmoothProgress";
+import { DOCS_URL, PageGuideModal } from "./components/PageGuideModal";
 
 const NAV_ITEMS: NavItemDef[] = [
   // Core Studio (all 9 original views)
@@ -119,7 +120,7 @@ const NAV_ITEMS: NavItemDef[] = [
   // Quant Engines (5 new backend workbenches)
   {
     id: "portfolio",
-    label: "Portfolio & Risk Premia",
+    label: "Portfolio",
     group: "Quant Engines",
     description: "Multi-factor optimizer, Risk Parity, ERC, and rolling backtest",
     icon: Briefcase,
@@ -127,7 +128,7 @@ const NAV_ITEMS: NavItemDef[] = [
   },
   {
     id: "backtest",
-    label: "Backtest & Execution",
+    label: "Backtesting",
     group: "Quant Engines",
     description: "Almgren-Chriss liquidation, L2 OrderBook, and strategy replay",
     icon: Activity,
@@ -135,7 +136,7 @@ const NAV_ITEMS: NavItemDef[] = [
   },
   {
     id: "data",
-    label: "Market Data Fabric",
+    label: "Market Data",
     group: "Quant Engines",
     description: "GBM/Heston/Merton/Hawkes generators, FeatureStore & 7 providers",
     icon: Database,
@@ -168,6 +169,17 @@ const AppShell: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [themeModalOpen, setThemeModalOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+
+  const handleNavigate = (id: NavItemDef["id"]) => {
+    if (id === "docs") {
+      window.open(DOCS_URL, "_blank", "noopener,noreferrer");
+      setMobileOpen(false);
+      return;
+    }
+    setActiveView(id);
+    setMobileOpen(false);
+  };
 
   const { displayProgress, roundedProgress, visible: barVisible } =
     useSmoothProgress(status);
@@ -206,10 +218,7 @@ const AppShell: React.FC = () => {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {
-                  setActiveView(item.id);
-                  setMobileOpen(false);
-                }}
+                onClick={() => handleNavigate(item.id)}
                 title={isCompact ? item.label : undefined}
                 className={`group flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-all cursor-pointer ${
                   active
@@ -246,10 +255,7 @@ const AppShell: React.FC = () => {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {
-                  setActiveView(item.id);
-                  setMobileOpen(false);
-                }}
+                onClick={() => handleNavigate(item.id)}
                 title={isCompact ? item.label : undefined}
                 className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-all cursor-pointer ${
                   active
@@ -404,6 +410,16 @@ const AppShell: React.FC = () => {
               </kbd>
             </button>
 
+            <button
+              type="button"
+              onClick={() => setGuideOpen(true)}
+              aria-label="Open page guide and mathematical documentation"
+              title={`Guide: ${currentItem.label}`}
+              className="q-glass flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl text-[var(--q-primary)] hover:border-[var(--q-primary)] hover:bg-[color-mix(in_srgb,var(--q-primary)_14%,transparent)] transition-all cursor-pointer"
+            >
+              <BookOpen className="h-4 w-4" />
+            </button>
+
             <ThemeButton
               currentTheme={currentTheme}
               onClick={() => setThemeModalOpen(true)}
@@ -478,7 +494,12 @@ const AppShell: React.FC = () => {
         onClose={() => setCmdOpen(false)}
         items={NAV_ITEMS}
         activeView={activeView}
-        onSelect={setActiveView}
+        onSelect={handleNavigate}
+      />
+      <PageGuideModal
+        open={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        activeView={activeView}
       />
     </div>
   );
