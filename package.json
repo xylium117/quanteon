@@ -12,7 +12,7 @@
     "build:wasm": "npm run build:wasm -w @quanteon/wasm",
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "tsc -b packages/core && npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {
     "@types/node": "^22.13.0",
