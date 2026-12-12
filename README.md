@@ -10,7 +10,7 @@
 [![Rust 1.82+](https://img.shields.io/badge/rust-1.82%2B-orange.svg)](https://www.rust-lang.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Documentation Portal](https://xylium117.github.io/quanteon/) &bull; [Scientific Wiki (12 Chapters)](./docs/ts/index.html) &bull; [Architecture](./ARCHITECTURE.md) &bull; [Changelog](./CHANGELOG.md)
+[Documentation Portal](https://xylium117.github.io/quanteon/) &bull; [Documentation](./docs/ts/index.html) &bull; [Architecture](./ARCHITECTURE.md) &bull; [Changelog](./CHANGELOG.md)
 
 </div>
 
@@ -29,7 +29,7 @@
 9. [Usage Examples](#9-usage-examples)
 10. [Performance & Numerical Reliability](#10-performance-and-numerical-reliability)
 11. [Testing & Validation](#11-testing-and-validation)
-12. [Documentation & Scientific Wiki](#12-documentation-and-scientific-wiki)
+12. [Documentation](#12-documentation)
 13. [Roadmap](#13-roadmap)
 14. [Contributing](#14-contributing)
 15. [License](#15-license)
@@ -275,7 +275,7 @@ const schedule = ac.computeOptimalSchedule(10_000, 10);
 console.log("Optimal liquidation slices:", schedule);
 ```
 
-For full worked derivations and additional API examples, see [Chapter 6 (Portfolio Optimization)](./docs/ts/content/06-portfolio.md) and [Chapter 8 (Event-Driven Backtesting)](./docs/ts/content/08-backtesting.md).
+For full worked derivations and additional API examples, see [Portfolio Optimization](./docs/ts/content/06-portfolio.md) and [Event-Driven Backtesting](./docs/ts/content/08-backtesting.md).
 
 ---
 
@@ -310,11 +310,11 @@ The TypeScript workspace currently passes `288` Vitest unit and integration test
 
 ---
 
-## 12. Documentation & Scientific Wiki
+## 12. Documentation
 
-The complete 12-chapter mathematical textbook and technical specification is hosted on GitHub Pages at **[https://xylium117.github.io/quanteon/](https://xylium117.github.io/quanteon/)** and stored locally under [`docs/`](./docs/index.html):
+The complete mathematical and technical documentation is hosted on GitHub Pages at **[https://xylium117.github.io/quanteon/](https://xylium117.github.io/quanteon/)** and stored locally under [`docs/`](./docs/index.html):
 
-| Chapter | Topic | Link |
+| Section | Topic | Link |
 | :--- | :--- | :--- |
 | **Ch. 1** | System Architecture & Computational Philosophy | [`01-overview.md`](./docs/ts/content/01-overview.md) |
 | **Ch. 2** | Probability Foundations, PRNG Theory, Distributions & Online Statistics | [`02-probability-and-rng.md`](./docs/ts/content/02-probability-and-rng.md) |
@@ -352,7 +352,7 @@ Contributions are welcome. Before opening a pull request, please review [CONTRIB
 
 ## 15. License
 
-Licensed under the **MIT License** (see [LICENSE](LICENSE)) or **Apache License, Version 2.0**, as specified in the workspace manifests.
+Licensed under the **MIT License** (see [LICENSE](LICENSE)).
 
 ---
 
