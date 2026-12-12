@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>@quanteon/* — Scientific Documentation</title>
+  <title>@quanteon/* — Mathematical Textbook &amp; Technical Specification</title>
 
   <!-- KaTeX for LaTeX math rendering -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
@@ -22,15 +22,15 @@
 
   <style>
     :root {
-      --bg: #0b0f19;
-      --sidebar-bg: #0f1524;
-      --surface: #141c2f;
+      --bg: #070b14;
+      --sidebar-bg: #0c1220;
+      --surface: #121a2d;
       --border: #23304c;
       --text: #e6edf7;
-      --muted: #93a4c3;
+      --muted: #94a3b8;
       --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.14);
-      --code-bg: #111827;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --code-bg: #0e1525;
     }
     [data-theme="light"] {
       --bg: #f8fafc;
@@ -40,7 +40,7 @@
       --text: #0f172a;
       --muted: #475569;
       --accent: #0284c7;
-      --accent-soft: rgba(2, 132, 199, 0.1);
+      --accent-soft: rgba(2, 132, 199, 0.09);
       --code-bg: #f1f5f9;
     }
     * { box-sizing: border-box; }
@@ -52,25 +52,24 @@
       display: flex;
       min-height: 100vh;
     }
-    aside {
-      width: 280px;
+    aside.left-nav {
+      width: 288px;
       flex-shrink: 0;
       background: var(--sidebar-bg);
       border-right: 1px solid var(--border);
-      padding: 1.5rem 1rem;
+      padding: 1.35rem 1rem 2rem;
       position: sticky;
       top: 0;
       height: 100vh;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
-      gap: 1rem;
+      gap: 0.9rem;
     }
     .brand {
-      font-size: 1.2rem;
+      font-size: 1.1rem;
       font-weight: 800;
       color: var(--accent);
-      text-decoration: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -79,10 +78,11 @@
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
-      border-radius: 6px;
-      padding: 0.25rem 0.5rem;
+      border-radius: 8px;
+      padding: 0.25rem 0.55rem;
       cursor: pointer;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
+      font-weight: 600;
     }
     .search-box {
       width: 100%;
@@ -91,17 +91,17 @@
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text);
-      font-size: 0.88rem;
+      font-size: 0.85rem;
     }
     nav ul { list-style: none; padding: 0; margin: 0; }
-    nav li { margin-bottom: 0.35rem; }
+    nav li { margin-bottom: 0.22rem; }
     nav a {
       display: block;
-      padding: 0.55rem 0.75rem;
+      padding: 0.45rem 0.7rem;
       border-radius: 8px;
       color: var(--muted);
       text-decoration: none;
-      font-size: 0.92rem;
+      font-size: 0.86rem;
       font-weight: 500;
       transition: background 0.15s, color 0.15s;
     }
@@ -110,30 +110,66 @@
       color: var(--accent);
     }
     .nav-section {
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       text-transform: uppercase;
       letter-spacing: 0.08em;
       color: var(--muted);
-      margin: 0.85rem 0 0.35rem 0.75rem;
+      margin: 0.9rem 0 0.3rem 0.7rem;
       font-weight: 700;
+    }
+    .workspace-shell {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      min-width: 0;
     }
     main {
       flex: 1;
-      max-width: 980px;
-      margin: 0 auto;
-      padding: 2.5rem 3rem 5rem;
-      overflow-x: hidden;
+      max-width: 900px;
+      padding: 2.5rem 2.75rem 5rem;
+      min-width: 0;
     }
-    article h1 { font-size: 2.3rem; border-bottom: 1px solid var(--border); padding-bottom: 0.6rem; margin-bottom: 1.25rem; }
-    article h2 { font-size: 1.6rem; margin-top: 2.25rem; border-bottom: 1px solid var(--border); padding-bottom: 0.35rem; }
-    article h3 { font-size: 1.22rem; margin-top: 1.5rem; color: var(--accent); }
-    article p, article li { line-height: 1.72; font-size: 0.98rem; }
+    aside.right-toc {
+      width: 235px;
+      flex-shrink: 0;
+      padding: 2.5rem 1.25rem 2rem 0.5rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      display: none;
+    }
+    @media (min-width: 1340px) {
+      aside.right-toc { display: block; }
+    }
+    .toc-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 0.6rem;
+    }
+    .toc-list { list-style: none; padding: 0; margin: 0; border-left: 1px solid var(--border); }
+    .toc-list a {
+      display: block;
+      padding: 0.28rem 0 0.28rem 0.75rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-decoration: none;
+    }
+    .toc-list a.toc-h3 { padding-left: 1.35rem; font-size: 0.76rem; }
+    .toc-list a:hover { color: var(--accent); }
+    article h1 { font-size: 2.15rem; border-bottom: 1px solid var(--border); padding-bottom: 0.65rem; margin-bottom: 1.25rem; letter-spacing: -0.02em; }
+    article h2 { font-size: 1.5rem; margin-top: 2.35rem; border-bottom: 1px solid var(--border); padding-bottom: 0.35rem; }
+    article h3 { font-size: 1.18rem; margin-top: 1.65rem; color: var(--accent); }
+    article p, article li { line-height: 1.74; font-size: 0.97rem; }
     article code {
       background: var(--code-bg);
-      padding: 0.15rem 0.4rem;
-      border-radius: 4px;
+      padding: 0.14rem 0.38rem;
+      border-radius: 5px;
       font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
-      font-size: 0.88em;
+      font-size: 0.87em;
     }
     article pre {
       background: var(--code-bg);
@@ -147,107 +183,177 @@
       width: 100%;
       border-collapse: collapse;
       margin: 1.25rem 0;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
     }
     article th, article td {
       border: 1px solid var(--border);
-      padding: 0.6rem 0.8rem;
+      padding: 0.58rem 0.8rem;
       text-align: left;
+      vertical-align: top;
     }
-    article th { background: var(--surface); }
+    article th { background: var(--surface); font-weight: 600; }
     article blockquote {
       border-left: 4px solid var(--accent);
       background: var(--accent-soft);
-      margin: 1.25rem 0;
-      padding: 0.75rem 1.1rem;
-      border-radius: 0 8px 8px 0;
+      margin: 1.35rem 0;
+      padding: 0.8rem 1.15rem;
+      border-radius: 0 10px 10px 0;
     }
     .mermaid {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 10px;
+      border-radius: 12px;
       padding: 1.25rem;
       margin: 1.5rem 0;
       text-align: center;
       overflow-x: auto;
     }
-    .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.5rem 0; }
-    @media (max-width: 900px) {
+    .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.45rem 0; }
+    .chapter-pager {
+      margin-top: 3.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .pager-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.7rem 1rem;
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: border-color 0.15s;
+    }
+    .pager-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .pager-btn span { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 500; }
+    @media (max-width: 960px) {
       body { flex-direction: column; }
-      aside { width: 100%; height: auto; position: static; }
-      main { padding: 1.5rem; }
+      aside.left-nav { width: 100%; height: auto; position: static; }
+      main { padding: 1.5rem 1.25rem 3.5rem; }
     }
   </style>
 </head>
 <body>
-  <aside>
+  <aside class="left-nav">
     <div class="brand">
-      <a href="../index.html" style="color:inherit;text-decoration:none;">← Quanteon Docs</a>
+      <a href="../index.html" style="color:inherit;text-decoration:none;">&larr; Quanteon Docs</a>
       <button class="theme-btn" id="themeToggle">Theme</button>
     </div>
-    <input class="search-box" id="searchInput" type="search" placeholder="Filter sections..." />
+    <input class="search-box" id="searchInput" type="search" placeholder="Filter chapters..." />
     <nav id="sidebarNav">
-      <div class="nav-section">Architecture</div>
+      <div class="nav-section">Foundations &amp; Audit</div>
       <ul>
-        <li><a href="#overview" data-doc="overview">System Overview</a></li>
+        <li><a href="#audit" data-doc="audit">Ch. 0: Audit &amp; Truth Matrix</a></li>
+        <li><a href="#overview" data-doc="overview">Ch. 1: System Architecture</a></li>
       </ul>
-      <div class="nav-section">@quanteon/core</div>
+      <div class="nav-section">Probability, MC &amp; Stochastic Calculus</div>
       <ul>
-        <li><a href="#core" data-doc="core">Core Simulation &amp; Math</a></li>
-        <li><a href="#portfolio" data-doc="portfolio">Portfolio Optimization</a></li>
-        <li><a href="#advanced" data-doc="advanced">Advanced Methods (Research)</a></li>
+        <li><a href="#probability" data-doc="probability">Ch. 2: Probability, PRNG &amp; Moments</a></li>
+        <li><a href="#monte-carlo" data-doc="monte-carlo">Ch. 3: Monte Carlo &amp; QMC</a></li>
+        <li><a href="#sde-aad" data-doc="sde-aad">Ch. 4: Exact SDEs &amp; Reverse AAD</a></li>
+        <li><a href="#risk-sensitivity" data-doc="risk-sensitivity">Ch. 5: Tail Risk &amp; Sensitivity</a></li>
       </ul>
-      <div class="nav-section">Execution &amp; Data</div>
+      <div class="nav-section">Optimization &amp; Frontier Research</div>
       <ul>
-        <li><a href="#backtest" data-doc="backtest">@quanteon/backtest</a></li>
-        <li><a href="#data" data-doc="data">@quanteon/data</a></li>
+        <li><a href="#portfolio" data-doc="portfolio">Ch. 6: Portfolio Optimization</a></li>
+        <li><a href="#advanced" data-doc="advanced">Ch. 7: Frontier Research Methods</a></li>
       </ul>
-      <div class="nav-section">Compute &amp; UI</div>
+      <div class="nav-section">Execution, Data &amp; Systems</div>
       <ul>
-        <li><a href="#platform" data-doc="platform">GPU, WASM, UI &amp; App</a></li>
+        <li><a href="#backtest" data-doc="backtest">Ch. 8: Event-Driven Backtesting</a></li>
+        <li><a href="#data" data-doc="data">Ch. 9: Market Data Fabric</a></li>
+        <li><a href="#platform" data-doc="platform">Ch. 10: Systems, GPU, WASM &amp; Studio</a></li>
+      </ul>
+      <div class="nav-section">References</div>
+      <ul>
+        <li><a href="#references" data-doc="references">Ch. 11: Master Bibliography (APA)</a></li>
       </ul>
       <div class="nav-section">Rust Crates (rustdoc)</div>
       <ul>
-        <li><a href="../docs/quantcore/index.html">quantcore ↗</a></li>
-        <li><a href="../docs/qallocation/index.html">qallocation ↗</a></li>
-        <li><a href="../docs/qdata/index.html">qdata ↗</a></li>
-        <li><a href="../docs/qexec/index.html">qexec ↗</a></li>
+        <li><a href="../docs/quantcore/index.html">quantcore &nearr;</a></li>
+        <li><a href="../docs/qallocation/index.html">qallocation &nearr;</a></li>
+        <li><a href="../docs/qdata/index.html">qdata &nearr;</a></li>
+        <li><a href="../docs/qexec/index.html">qexec &nearr;</a></li>
       </ul>
     </nav>
   </aside>
 
-  <main>
-    <article id="content">Loading scientific documentation...</article>
-  </main>
+  <div class="workspace-shell">
+    <main>
+      <article id="content">Loading scientific documentation...</article>
+      <div class="chapter-pager" id="chapterPager"></div>
+    </main>
+    <aside class="right-toc">
+      <div class="toc-title">On This Page</div>
+      <ul class="toc-list" id="pageToc"></ul>
+    </aside>
+  </div>
 
   <script>
-    const DOC_MAP = {
-      overview: "./content/overview.md",
-      core: "./content/core.md",
-      portfolio: "./content/portfolio.md",
-      advanced: "./content/advanced.md",
-      backtest: "./content/backtest.md",
-      data: "./content/data.md",
-      platform: "./content/platform.md",
-    };
+    const CHAPTER_ORDER = [
+      { key: "audit", label: "Ch. 0: Audit & Truth Matrix", file: "./content/00-audit.md" },
+      { key: "overview", label: "Ch. 1: System Architecture", file: "./content/01-overview.md" },
+      { key: "probability", label: "Ch. 2: Probability, PRNG & Moments", file: "./content/02-probability-and-rng.md" },
+      { key: "monte-carlo", label: "Ch. 3: Monte Carlo & QMC", file: "./content/03-monte-carlo-and-qmc.md" },
+      { key: "sde-aad", label: "Ch. 4: Exact SDEs & Reverse AAD", file: "./content/04-sde-and-differentiable-mc.md" },
+      { key: "risk-sensitivity", label: "Ch. 5: Tail Risk & Sensitivity", file: "./content/05-risk-and-sensitivity.md" },
+      { key: "portfolio", label: "Ch. 6: Portfolio Optimization", file: "./content/06-portfolio.md" },
+      { key: "advanced", label: "Ch. 7: Frontier Research Methods", file: "./content/07-advanced-research.md" },
+      { key: "backtest", label: "Ch. 8: Event-Driven Backtesting", file: "./content/08-backtesting.md" },
+      { key: "data", label: "Ch. 9: Market Data Fabric", file: "./content/09-data-fabric.md" },
+      { key: "platform", label: "Ch. 10: Systems, GPU, WASM & Studio", file: "./content/10-systems-and-platform.md" },
+      { key: "references", label: "Ch. 11: Master Bibliography (APA)", file: "./content/11-references.md" },
+    ];
+
+    const DOC_MAP = Object.fromEntries(CHAPTER_ORDER.map((c) => [c.key, c.file]));
+    // Backward-compatible hash aliases
+    DOC_MAP.core = "./content/02-probability-and-rng.md";
 
     mermaid.initialize({ startOnLoad: false, theme: "dark", securityLevel: "loose" });
 
-    async function loadDoc(key) {
-      const docKey = DOC_MAP[key] ? key : "overview";
+    function slugify(str) {
+      return str.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    }
+
+    async function loadDoc(rawKey) {
+      const resolvedKey = rawKey === "core" ? "probability" : (DOC_MAP[rawKey] ? rawKey : "overview");
+      const fileUrl = DOC_MAP[resolvedKey];
+
       document.querySelectorAll("nav a[data-doc]").forEach((a) => {
-        a.classList.toggle("active", a.dataset.doc === docKey);
+        a.classList.toggle("active", a.dataset.doc === resolvedKey);
       });
 
       const container = document.getElementById("content");
+      const tocEl = document.getElementById("pageToc");
+      const pagerEl = document.getElementById("chapterPager");
+
       try {
-        const res = await fetch(DOC_MAP[docKey]);
+        const res = await fetch(fileUrl);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const md = await res.text();
 
-        // Protect LaTeX blocks before marked parses underscores/backslashes
+        // Protect fenced code blocks FIRST so `$` inside TypeScript/bash never triggers math mode
+        const codeBlocks = [];
+        let protectedMd = md.replace(/```[\s\S]*?```/g, (block) => {
+          codeBlocks.push(block);
+          return `@@CODE_${codeBlocks.length - 1}@@`;
+        });
+
+        // Protect inline code spans
+        const inlineCodes = [];
+        protectedMd = protectedMd.replace(/`[^`\n]+?`/g, (span) => {
+          inlineCodes.push(span);
+          return `@@ICODE_${inlineCodes.length - 1}@@`;
+        });
+
+        // Protect LaTeX display & inline math blocks before marked parses underscores/backslashes
         const mathBlocks = [];
-        let protectedMd = md
+        protectedMd = protectedMd
           .replace(/\$\$([\s\S]*?)\$\$/g, (_, m) => {
             mathBlocks.push(`$$${m}$$`);
             return `@@MATH_${mathBlocks.length - 1}@@`;
@@ -256,6 +362,11 @@
             mathBlocks.push(`$${m}$`);
             return `@@MATH_${mathBlocks.length - 1}@@`;
           });
+
+        // Restore code tokens prior to marked parsing so marked emits proper <pre><code> blocks
+        protectedMd = protectedMd
+          .replace(/@@ICODE_(\d+)@@/g, (_, idx) => inlineCodes[Number(idx)])
+          .replace(/@@CODE_(\d+)@@/g, (_, idx) => codeBlocks[Number(idx)]);
 
         let html = marked.parse(protectedMd);
         html = html.replace(/@@MATH_(\d+)@@/g, (_, idx) => mathBlocks[Number(idx)]);
@@ -284,6 +395,36 @@
             throwOnError: false,
           });
         }
+
+        // Build per-page Table of Contents from h2/h3 headings
+        tocEl.innerHTML = "";
+        container.querySelectorAll("h2, h3").forEach((h) => {
+          const id = slugify(h.textContent);
+          h.id = id;
+          const li = document.createElement("li");
+          const link = document.createElement("a");
+          link.href = `#${resolvedKey}`;
+          link.textContent = h.textContent;
+          if (h.tagName === "H3") link.className = "toc-h3";
+          link.addEventListener("click", (ev) => {
+            ev.preventDefault();
+            h.scrollIntoView({ behavior: "smooth" });
+          });
+          li.appendChild(link);
+          tocEl.appendChild(li);
+        });
+
+        // Render Previous / Next Chapter links
+        const chIdx = CHAPTER_ORDER.findIndex((c) => c.key === resolvedKey);
+        const prev = chIdx > 0 ? CHAPTER_ORDER[chIdx - 1] : null;
+        const next = chIdx >= 0 && chIdx < CHAPTER_ORDER.length - 1 ? CHAPTER_ORDER[chIdx + 1] : null;
+        pagerEl.innerHTML =
+          (prev
+            ? `<a class="pager-btn" href="#${prev.key}"><span>&larr; Previous Chapter</span>${prev.label}</a>`
+            : `<span></span>`) +
+          (next
+            ? `<a class="pager-btn" href="#${next.key}" style="text-align:right"><span>Next Chapter &rarr;</span>${next.label}</a>`
+            : `<span></span>`);
 
         // Render Mermaid diagrams
         await mermaid.run({ nodes: container.querySelectorAll(".mermaid") });

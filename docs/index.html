@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quanteon — Scientific &amp; API Documentation Portal</title>
+  <title>Quanteon — Mathematical Reference &amp; API Documentation Portal</title>
   <style>
     :root {
-      --bg: #0b0f19;
-      --surface: #131a2a;
+      --bg: #070b14;
+      --surface: rgba(19, 26, 42, 0.85);
       --border: #24304a;
       --text: #e6edf7;
       --muted: #93a4c3;
@@ -18,33 +18,38 @@
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: radial-gradient(circle at top right, #172038 0%, var(--bg) 55%);
+      background:
+        radial-gradient(ellipse 65% 45% at 15% 5%, rgba(56, 189, 248, 0.14), transparent 70%),
+        radial-gradient(ellipse 55% 40% at 85% 12%, rgba(167, 139, 250, 0.12), transparent 70%),
+        var(--bg);
       color: var(--text);
       min-height: 100vh;
       line-height: 1.6;
     }
-    .container { max-width: 1120px; margin: 0 auto; padding: 4rem 1.5rem; }
+    .container { max-width: 1160px; margin: 0 auto; padding: 4rem 1.5rem; }
     header { text-align: center; margin-bottom: 3.5rem; }
     .badge {
       display: inline-block;
-      padding: 0.25rem 0.75rem;
+      padding: 0.28rem 0.85rem;
       border-radius: 999px;
       background: rgba(56, 189, 248, 0.12);
       border: 1px solid rgba(56, 189, 248, 0.35);
       color: var(--accent);
-      font-size: 0.8rem;
+      font-size: 0.78rem;
+      font-weight: 600;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       margin-bottom: 1rem;
     }
-    h1 { font-size: 3rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 0.75rem; }
+    h1 { font-size: clamp(2.1rem, 4vw, 3.1rem); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 0.75rem; }
     h1 span { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .subtitle { color: var(--muted); font-size: 1.15rem; max-width: 720px; margin: 0 auto; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 1.5rem; margin-bottom: 3rem; }
+    .subtitle { color: var(--muted); font-size: 1.08rem; max-width: 780px; margin: 0 auto; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 3rem; }
     .card {
       background: var(--surface);
+      backdrop-filter: blur(16px);
       border: 1px solid var(--border);
-      border-radius: 14px;
+      border-radius: 16px;
       padding: 1.75rem;
       text-decoration: none;
       color: inherit;
@@ -56,61 +61,65 @@
     .card:hover {
       transform: translateY(-4px);
       border-color: var(--accent);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
     }
     .card-tag { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.5rem; }
     .tag-ts { color: var(--accent); }
     .tag-rust { color: var(--accent-3); }
     .card h2 { font-size: 1.35rem; margin-bottom: 0.6rem; }
-    .card p { color: var(--muted); font-size: 0.95rem; margin-bottom: 1.25rem; }
+    .card p { color: var(--muted); font-size: 0.94rem; margin-bottom: 1.25rem; }
     .card-link { color: var(--accent); font-weight: 600; font-size: 0.9rem; }
-    .section-title { font-size: 1.25rem; font-weight: 700; margin-bottom: 1.25rem; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
-    .crate-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 1rem; }
+    .section-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 1.15rem; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
+    .crate-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 0.9rem; }
     .crate-pill {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1rem;
+      border-radius: 12px;
+      padding: 0.95rem 1rem;
       text-decoration: none;
       color: var(--text);
-      transition: border-color 0.15s ease;
+      transition: border-color 0.15s ease, transform 0.15s ease;
     }
-    .crate-pill:hover { border-color: var(--accent-3); }
-    .crate-pill strong { display: block; font-size: 1rem; color: var(--accent-3); margin-bottom: 0.25rem; }
-    .crate-pill span { font-size: 0.82rem; color: var(--muted); }
-    footer { text-align: center; margin-top: 4rem; color: var(--muted); font-size: 0.85rem; }
+    .crate-pill:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .crate-pill strong { display: block; font-size: 0.95rem; color: var(--accent); margin-bottom: 0.25rem; }
+    .crate-pill.rust strong { color: var(--accent-3); }
+    .crate-pill.rust:hover { border-color: var(--accent-3); }
+    .crate-pill span { font-size: 0.81rem; color: var(--muted); }
+    footer { text-align: center; margin-top: 4rem; color: var(--muted); font-size: 0.84rem; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <div class="badge">Quantitative Finance Platform &amp; Research Engine</div>
-      <h1><span>Quanteon</span> Documentation</h1>
+      <div class="badge">Quantitative Finance Platform &amp; Research Textbook</div>
+      <h1><span>Quanteon</span> Scientific Documentation</h1>
       <p class="subtitle">
-        Unified scientific documentation, mathematical derivations (LaTeX), architectural flowcharts,
-        and API references for both the TypeScript <code>@quanteon/*</code> monorepo and Rust crates.
+        Comprehensive 12-chapter mathematical monograph, APA 7th edition literature citations,
+        KaTeX derivations, Mermaid architecture diagrams, and API references spanning both the
+        6-package <code>@quanteon/*</code> TypeScript monorepo and Rust workspace crates.
       </p>
     </header>
 
     <div class="grid">
-      <a class="card" href="./ts/index.html">
+      <a class="card" href="./ts/index.html#overview">
         <div>
-          <div class="card-tag tag-ts">TypeScript Monorepo • LaTeX &amp; Mermaid</div>
-          <h2>@quanteon/* Scientific Docs</h2>
+          <div class="card-tag tag-ts">TypeScript Monorepo &bull; 12 Chapters &bull; LaTeX &amp; Mermaid</div>
+          <h2>@quanteon/* Mathematical Textbook &amp; Spec</h2>
           <p>
-            Complete mathematical &amp; architectural reference for <code>@quanteon/core</code>,
-            <code>@quanteon/backtest</code>, <code>@quanteon/data</code>, <code>@quanteon/gpu</code>,
-            <code>@quanteon/wasm</code>, <code>@quanteon/ui</code>, and <code>@quanteon/app</code>.
-            Covers Spectral-Markovian Rough Volatility, Path Signatures, Fourier Neural Operators,
-            Quantum-Inspired QUBO Annealing, Causal Inference, and Event-Driven Backtesting.
+            Graduate-level mathematical &amp; computational reference covering
+            <code>@quanteon/core</code>, <code>@quanteon/backtest</code>,
+            <code>@quanteon/data</code>, <code>@quanteon/gpu</code>,
+            <code>@quanteon/wasm</code>, and <code>@quanteon/app</code>—from probability axioms,
+            Xoshiro128**, QMC, Broadie–Kaya &amp; AAD to Rough Volatility, Path Signatures,
+            FNO/Neural SDEs, QUBO Annealing, Causal DAGs, and L2 Backtesting.
           </p>
         </div>
-        <div class="card-link">Open Scientific Documentation →</div>
+        <div class="card-link">Open Mathematical Reference &rarr;</div>
       </a>
 
       <a class="card" href="./docs/quantcore/index.html">
         <div>
-          <div class="card-tag tag-rust">Rust Workspace • rustdoc</div>
+          <div class="card-tag tag-rust">Rust Workspace &bull; rustdoc</div>
           <h2>Rust Crates API Reference</h2>
           <p>
             Generated <code>rustdoc</code> documentation for the high-performance Rust quantitative
@@ -118,32 +127,38 @@
             <code>qexec</code>, <code>qalibrate</code>, and <code>qvizz</code>.
           </p>
         </div>
-        <div class="card-link">Open Rust API Docs →</div>
+        <div class="card-link">Open Rust API Docs &rarr;</div>
       </a>
     </div>
 
-    <h3 class="section-title">Quick Jump — TypeScript Packages</h3>
+    <h3 class="section-title">Quick Jump &mdash; Mathematical Textbook &amp; Architecture Chapters</h3>
     <div class="crate-grid" style="margin-bottom: 2.5rem;">
-      <a class="crate-pill" href="./ts/index.html#core"><strong>@quanteon/core</strong><span>Simulation, QMC, AD, Risk</span></a>
-      <a class="crate-pill" href="./ts/index.html#portfolio"><strong>Portfolio Engine</strong><span>Robust, HRP, Deep, MPC, Premia</span></a>
-      <a class="crate-pill" href="./ts/index.html#advanced"><strong>Advanced Methods</strong><span>Rough Vol, Sig, FNO, SQA, Causal</span></a>
-      <a class="crate-pill" href="./ts/index.html#backtest"><strong>@quanteon/backtest</strong><span>L2 Book, Almgren-Chriss, CPCV</span></a>
-      <a class="crate-pill" href="./ts/index.html#data"><strong>@quanteon/data</strong><span>7 Providers, Cleaning, Feature Store</span></a>
-      <a class="crate-pill" href="./ts/index.html#platform"><strong>GPU / WASM / UI</strong><span>WebGPU WGSL, SIMD, React Charts</span></a>
+      <a class="crate-pill" href="./ts/index.html#audit"><strong>Ch. 0: Audit &amp; Truth Matrix</strong><span>Implementation vs. Planned</span></a>
+      <a class="crate-pill" href="./ts/index.html#overview"><strong>Ch. 1: System Overview</strong><span>Architecture &amp; Standards</span></a>
+      <a class="crate-pill" href="./ts/index.html#probability"><strong>Ch. 2: Probability &amp; PRNG</strong><span>Xoshiro128**, 18 Distributions, Moments</span></a>
+      <a class="crate-pill" href="./ts/index.html#monte-carlo"><strong>Ch. 3: Monte Carlo &amp; QMC</strong><span>Sobol, LHS, Control Variates, CE-IS</span></a>
+      <a class="crate-pill" href="./ts/index.html#sde-aad"><strong>Ch. 4: SDEs &amp; Reverse AAD</strong><span>GBM, CIR, Broadie–Kaya, Greeks</span></a>
+      <a class="crate-pill" href="./ts/index.html#risk-sensitivity"><strong>Ch. 5: Risk &amp; Sensitivity</strong><span>Artzner CVaR, EVT GPD, CRN &amp; Sobol</span></a>
+      <a class="crate-pill" href="./ts/index.html#portfolio"><strong>Ch. 6: Portfolio Engine</strong><span>KKT, Robust DRO, HRP, Deep, MPC</span></a>
+      <a class="crate-pill" href="./ts/index.html#advanced"><strong>Ch. 7: Frontier Research</strong><span>rBergomi, Signatures, FNO, SQA, Causal</span></a>
+      <a class="crate-pill" href="./ts/index.html#backtest"><strong>Ch. 8: Backtesting</strong><span>Min-Heap, L2 Book, Almgren–Chriss, CPCV</span></a>
+      <a class="crate-pill" href="./ts/index.html#data"><strong>Ch. 9: Data Fabric</strong><span>7 Providers, Brownlees–Gallo, Storage</span></a>
+      <a class="crate-pill" href="./ts/index.html#platform"><strong>Ch. 10: Systems &amp; Studio</strong><span>AST/JIT, SIMD, SAB, GPU/WASM, 14 Pages</span></a>
+      <a class="crate-pill" href="./ts/index.html#references"><strong>Ch. 11: APA Bibliography</strong><span>Primary Textbooks &amp; Papers</span></a>
     </div>
 
-    <h3 class="section-title">Quick Jump — Rust Crates</h3>
+    <h3 class="section-title">Quick Jump &mdash; Rust Workspace Crates</h3>
     <div class="crate-grid">
-      <a class="crate-pill" href="./docs/quantcore/index.html"><strong>quantcore</strong><span>Core math &amp; statistics</span></a>
-      <a class="crate-pill" href="./docs/qdata/index.html"><strong>qdata</strong><span>Market data ingestion</span></a>
-      <a class="crate-pill" href="./docs/qallocation/index.html"><strong>qallocation</strong><span>Portfolio optimization &amp; Greeks</span></a>
-      <a class="crate-pill" href="./docs/qexec/index.html"><strong>qexec</strong><span>Event-driven execution</span></a>
-      <a class="crate-pill" href="./docs/qalibrate/index.html"><strong>qalibrate</strong><span>Model calibration</span></a>
-      <a class="crate-pill" href="./docs/qvizz/index.html"><strong>qvizz</strong><span>Visualization engine</span></a>
+      <a class="crate-pill rust" href="./docs/quantcore/index.html"><strong>quantcore</strong><span>Core math &amp; statistics</span></a>
+      <a class="crate-pill rust" href="./docs/qdata/index.html"><strong>qdata</strong><span>Market data ingestion</span></a>
+      <a class="crate-pill rust" href="./docs/qallocation/index.html"><strong>qallocation</strong><span>Portfolio optimization &amp; Greeks</span></a>
+      <a class="crate-pill rust" href="./docs/qexec/index.html"><strong>qexec</strong><span>Event-driven execution</span></a>
+      <a class="crate-pill rust" href="./docs/qalibrate/index.html"><strong>qalibrate</strong><span>Model calibration</span></a>
+      <a class="crate-pill rust" href="./docs/qvizz/index.html"><strong>qvizz</strong><span>Visualization engine</span></a>
     </div>
 
     <footer>
-      Quanteon Quantitative Finance Platform • Hosted on GitHub Pages
+      Quanteon Quantitative Finance Platform &bull; Hosted on GitHub Pages
     </footer>
   </div>
 </body>
