@@ -15,7 +15,6 @@
     "typecheck": "pnpm -r run typecheck"
   },
   "devDependencies": {
-    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.19.2",
     "oxlint": "^1.90.0",
     "typescript": "~7.0.2"
