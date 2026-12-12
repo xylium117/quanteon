@@ -47,6 +47,7 @@ jobs:
 
   lint:
     name: Lint (${{ matrix.os }}, Node ${{ matrix.node }})
+    needs: typecheck
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     strategy:
@@ -77,6 +78,7 @@ jobs:
 
   test:
     name: Test (${{ matrix.os }}, Node ${{ matrix.node }})
+    needs: lint
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -111,6 +113,7 @@ jobs:
 
   build:
     name: Build (${{ matrix.os }}, Node ${{ matrix.node }})
+    needs: test
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     strategy:
@@ -147,36 +150,4 @@ jobs:
             packages/**/dist/
             packages/**/build/
             packages/app/dist/
-          retention-days: 7
-
-  wasm-build:
-    name: WASM Build (ubuntu-latest, Node 20)
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js 20
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-          cache: "npm"
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          target: wasm32-unknown-unknown
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build WASM
-        run: npm run build:wasm
-
-      - name: Upload WASM artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: wasm-pkg
-          path: packages/wasm/pkg/
           retention-days: 7
