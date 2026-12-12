@@ -69,7 +69,7 @@ Recommended extensions:
 Before starting work, please:
 - Check [existing issues](https://github.com/quanteon/quanteon/issues)
 - Create a new issue if none exists
-- Discuss the approach with maintainers
+- Discuss the approach in a GitHub Issue or Discussion
 
 ### 2. Branch Naming
 
@@ -290,7 +290,7 @@ Fill out the [PR template](.github/pull_request_template.md):
 2. **Code review** by at least one maintainer
 3. **Domain expert review** for specialized areas
 4. **Address feedback** - resolve all conversations
-5. **Squash and merge** - maintainers will merge
+5. **Squash and merge** once checks pass
 
 ### Review Criteria
 
@@ -317,7 +317,7 @@ Pre-1.0: Minor versions may have breaking changes.
 
 ### Release Workflow
 
-1. Maintainers create a release PR with version bump
+1. Create a release PR with the version bump
 2. CI runs full test suite + publishes to crates.io
 3. GitHub Release created with changelog
 4. Docker images published
@@ -348,8 +348,7 @@ We maintain `CHANGELOG.md` following [Keep a Changelog](https://keepachangelog.c
 
 - **GitHub Discussions**: Questions, ideas, showcases
 - **GitHub Issues**: Bugs, feature requests
-- **Discord**: [quanteon](https://discord.gg/quanteon) (real-time chat)
-- **Mailing List**: announce@quanteon.org (releases only)
+- **GitHub Discussions**: [xylium117/quanteon/discussions](https://github.com/xylium117/quanteon/discussions)
 
 ### Getting Help
 
@@ -368,7 +367,7 @@ Contributors are recognized in:
 
 ## License
 
-By contributing, you agree that your contributions will be licensed under the project's dual license: **MIT OR Apache-2.0**.
+By contributing, you agree that your contributions will be licensed under the project's **MIT License**.
 
 See [LICENSE](LICENSE) for details.
 

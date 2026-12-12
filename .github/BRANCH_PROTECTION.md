@@ -18,14 +18,14 @@ This document defines the branch protection rules that should be configured in G
 
 #### Pull Request Requirements
 - ✅ **Require a pull request before merging**
-- ✅ **Require approvals**: 2 approvals from maintainers
+- ✅ **Require status checks to pass before merging**
 - ✅ **Dismiss stale PR approvals when new commits are pushed**
 - ✅ **Require review from CODEOWNERS**
 - ✅ **Require linear history** (squash merge only)
 - ✅ **Require status checks to pass before merging**
 - ✅ **Require branches to be up to date before merging**
 - ✅ **Do not allow bypassing the above settings**
-- ✅ **Restrict who can push to matching branches**: Only maintainers
+- ✅ **Restrict direct pushes** (use PRs for significant changes)
 - ✅ **Allow force pushes**: No
 - ✅ **Allow deletions**: No
 
@@ -90,7 +90,7 @@ gh api repos/:owner/:repo/branches/main/protection \
   --field required_status_checks='{"strict":true,"contexts":["CI / fmt","CI / clippy","CI / test","CI / test-no-default-features","CI / security-audit","CI / docs"]}' \
   --field enforce_admins=true \
   --field required_pull_request_reviews='{"required_approving_review_count":2,"dismiss_stale_reviews":true,"require_code_owner_reviews":true}' \
-  --field restrictions='{"users":[],"teams":["maintainers"]}' \
+  --field restrictions='{"users":["xylium117"],"teams":[]}' \
   --field required_linear_history=true \
   --field allow_force_pushes=false \
   --field allow_deletions=false

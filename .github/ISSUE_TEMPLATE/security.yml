@@ -9,7 +9,7 @@ body:
       value: |
         **⚠️ IMPORTANT: Do not report security vulnerabilities in public issues.**
 
-        Please report security vulnerabilities privately via our [Security Advisory](https://github.com/quanteon/quanteon/security/advisories/new) or email us at security@quanteon.org.
+- [GitHub Security Advisories](https://github.com/xylium117/quanteon/security/advisories/new)
 
         This form is for tracking purposes only. Do not include sensitive details here.
 
