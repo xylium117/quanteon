@@ -177,7 +177,9 @@ jobs:
           fi
 
       - name: Run unit tests
-        run: cargo nextest run --workspace ${{ steps.features.outputs.features }} --lib --bins --no-fail-fast --junit-file target/nextest/junit.xml
+        env:
+          NEXTEST_JUNIT_FILE: target/nextest/junit.xml
+        run: cargo nextest run --workspace ${{ steps.features.outputs.features }} --lib --bins --no-fail-fast
 
       - name: Upload test results (JUnit)
         uses: actions/upload-artifact@v4
@@ -242,7 +244,9 @@ jobs:
         run: cargo install cargo-nextest --locked
 
       - name: Run integration tests
-        run: cargo nextest run --workspace --all-features --tests --no-fail-fast --junit-file target/nextest/junit.xml
+        env:
+          NEXTEST_JUNIT_FILE: target/nextest/junit.xml
+        run: cargo nextest run --workspace --all-features --tests --no-fail-fast
 
       - name: Upload test results (JUnit)
         uses: actions/upload-artifact@v4
@@ -307,7 +311,9 @@ jobs:
         run: cargo install cargo-nextest --locked
 
       - name: Run property tests
-        run: cargo nextest run --workspace --all-features --test-threads=4 --no-fail-fast --junit-file target/nextest/junit.xml
+        env:
+          NEXTEST_JUNIT_FILE: target/nextest/junit.xml
+        run: cargo nextest run --workspace --all-features --test-threads=4 --no-fail-fast
 
       - name: Upload test results (JUnit)
         uses: actions/upload-artifact@v4
@@ -437,7 +443,9 @@ jobs:
         run: cargo install cargo-nextest --locked --version 0.9.85
 
       - name: Run tests with MSRV
-        run: cargo nextest run --workspace --all-features --no-fail-fast --junit-file target/nextest/junit.xml
+        env:
+          NEXTEST_JUNIT_FILE: target/nextest/junit.xml
+        run: cargo nextest run --workspace --all-features --no-fail-fast
 
       - name: Upload test results (JUnit)
         uses: actions/upload-artifact@v4
