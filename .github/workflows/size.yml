@@ -166,20 +166,23 @@ jobs:
                 break;
             }
 
-            const comment = `
-
-**Statistics:**
-- **Total changes:** ${totalChanges} (${additions} additions, ${deletions} deletions)
-- **Files changed:** ${fileCount}
-- **Binary files:** ${binaryFiles}
-- **Renamed files:** ${movedFiles}
-- **Deleted files:** ${deletedFiles}
-
-**Review Requirements:** ${reviewRequirements}
-
----
-
-*This label is automatically updated on each push. [Learn more about PR size categories](https://github.com/${{ github.repository }}/blob/main/.github/PR_SIZE_GUIDE.md)*`;
+            const comment = [
+              '',
+              '**PR Size: ' + sizeLabel + ' (' + sizeCategory + ')** ' + reviewEmoji,
+              '',
+              '**Statistics:**',
+              '- **Total changes:** ' + totalChanges + ' (' + additions + ' additions, ' + deletions + ' deletions)',
+              '- **Files changed:** ' + fileCount,
+              '- **Binary files:** ' + binaryFiles,
+              '- **Renamed files:** ' + movedFiles,
+              '- **Deleted files:** ' + deletedFiles,
+              '',
+              '**Review Requirements:** ' + reviewRequirements,
+              '',
+              '---',
+              '',
+              '*This label is automatically updated on each push. [Learn more about PR size categories](https://github.com/${{ github.repository }}/blob/main/.github/PR_SIZE_GUIDE.md)*'
+            ].join('\n');
 
             // Check if we already posted a size comment
             const { data: comments } = await github.rest.issues.listComments({
