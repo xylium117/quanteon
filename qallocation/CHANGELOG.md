@@ -1,83 +1,80 @@
-# Changelog
+# Changelog — qallocation
 
-All notable changes to this project will be documented in this file.
+All notable changes to **qallocation** are documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [Unreleased]
 
-## [0.1.1] - 2026-12-02
+### Bug Fixes
 
-### Changed
+- fix: suppress unused crate dependencies in parity_tests (`1dda12f4`)
+- fix(clippy): replace useless vec! with arrays (`afb810c9`)
+- fix: Pin transitive deps for Rust 1.75 MSRV; patch ar_archive_writer to edition 2021 (`b3b8c9f2`)
+- fix: Use from_column_iter for upper triangular P matrix in OSQP (`2a07d464`)
+- fix: Fix test workflow issues (`8a07d2f6`)
+- fix: Fix clippy errors in qallocation/solvers.rs (`5e0ecf7f`)
+- fix: Add allow(dead_code) to build_constraint_matrices in qallocation (`ad9d1b8a`)
+- fix: Fix OSQP 1.0.1 API - lifetime and borrow issues for documentation build (`d932b46c`)
+- fix: Fix OSQP 1.0.1 API for documentation build (`907c9fe6`)
+- fix: OSQP 1.0.1 API compatibility for documentation build (`76bda9bb`)
+- fix: OSQP API compatibility and Windows CI environment variables (`6222be87`)
+- fix: CI workflow fixes for Windows builds (`5ab933c8`)
+- fix: multiple CI fixes - ADMMSolver from_rows, Axum routes, WASM wasm-opt, cargo-audit ignore, Windows OpenBLAS (`d6a95f32`)
+- fix: update OSQPSolver for osqp 1.0.1 API; fix Windows CI cmake generator (`430d8dff`)
+- fix: update OSQPSolver for osqp 1.0.1 API (`60c677e6`)
+- fix: resolve osqp CscMatrix API for full feature builds (`0da28689`)
+- fix: resolve osqp feature compilation errors in ADMMSolver and OSQPSolver (`125caf3a`)
+- fix: resolve type mismatch in ADMMSolver build_standard_constraints for osqp feature (`18b975e9`)
+- fix: resolve duplicate method definitions in ADMMSolver for osqp feature (`67ef17d8`)
+- fix: all CI issues - clippy, fmt, dependencies, security, workflows (`8bac7ef8`)
+- fix: all CI issues (`9dcc52c6`)
+- fix: syntax error in parquet.rs cfg attributes and formatting (`d2c9c244`)
 
-- Updated workspace dependency compatibility and verified clean `cargo check` / `cargo test` builds
+### Documentation
 
-## [0.1.0] - 2026-12-01
+- docs: publish to docs/quantcore and expand crate-level documentation (`add209c7`)
 
-### Added
+### Refactoring & Chores
 
-- **8 Objective Functions** implementing `ObjectiveFunction` trait:
-  - `MeanVariance` — Classic Markowitz optimization with configurable risk aversion
-  - `CVaR` — Conditional Value-at-Risk minimization with confidence level
-  - `MaxDiversification` — Maximum Diversification Ratio (Choueifaty et al.)
-  - `Entropy` — Entropy maximization for diversification
-  - `MaxSharpe` — Sharpe ratio maximization (with optional target risk constraint)
-  - `MinVariance` — Minimum variance portfolio (with optional target return)
-  - `MaxReturn` — Maximum return subject to risk budget
-  - `RiskParity` — Equal risk contributions with budgeting support
+- refactor(portfolio): remove OSQP dependency, use pure-Rust solvers (`fe874dd5`)
 
-- **Comprehensive Constraint System**:
-  - Linear constraints (equality/inequality)
-  - Box constraints (min/max weight per asset)
-  - Cardinality constraints (max number of assets)
-  - Turnover constraints (max portfolio turnover)
-  - Sector constraints (max exposure per sector)
-  - Factor exposure constraints (factor neutrality/tilts)
-  - Transaction cost modeling (linear + quadratic)
-  - Group constraints (custom asset groups with limits)
-  - Fluent `ConstraintBuilder` API
+### Other
 
-- **6 Risk Models** implementing `RiskModel` trait:
-  - `SampleCov` — Sample covariance matrix
-  - `LedoitWolf` — Ledoit-Wolf optimal shrinkage
-  - `OAS` — Oracle Approximating Shrinkage
-  - `ConstantCorrelation` — Constant correlation structure
-  - `FactorModel` — PCA-based factor model
-  - `RobustCov` — Minimum Covariance Determinant (MCD)
+- qallocation: remove OSQP dependency, use pure-Rust solvers (`caa2038b`)
 
-- **5 Returns Estimators** implementing `ReturnsEstimator` trait:
-  - `SampleMean` — Arithmetic mean of historical returns
-  - `CAPM` — Capital Asset Pricing Model
-  - `FactorModel` — PCA factor model expected returns
-  - `BlackLitterman` — Black-Litterman with views (portfolio, expected return, confidence)
-  - `Shrinkage` — James-Stein shrinkage estimator
+## [v0.5.0] - 2026-12-03
 
-- **4 Solvers** implementing `Solver` trait + `SolverFactory`:
-  - `OSQP` — Operator Splitting QP Solver (optional `osqp` feature)
-  - `ADMM` — Alternating Direction Method of Multipliers (first-order)
-  - `InteriorPoint` — Primal-dual interior point method
-  - `GradientDescent` — Projected gradient descent
+### Features
 
-- **Builder API** — Fluent `PortfolioBuilder` with:
-  - Chainable configuration for objective, risk model, returns estimator, constraints, solver
-  - `quick()` helper for one-liner optimization
-  - Asset management (add/remove, bulk from symbols)
+- feat(qallocation): rewrite README; fix solver warnings; edition 2021 (`8589425b`)
 
-- **Analytics Module** — `PortfolioAnalytics` with:
-  - Risk decomposition (marginal, component, percentage contributions)
-  - Efficient frontier computation
-  - Performance metrics: Sharpe, Sortino, Calmar, Omega, Information Ratio, Treynor, M², Kappa
-  - Drawdown analysis (max drawdown, average drawdown, drawdown duration)
-  - Diagnostics: condition number, effective rank, concentration (HHI), correlation stats
+### Refactoring & Chores
 
-- **Manual Serde Support** — Custom serialization for nalgebra types:
-  - `DVectorSerializable` / `DMatrixSerializable` wrappers
-  - Full support for `OptimizationResult`, `ObjectiveConfig`, `BlackLittermanConfig`, etc.
+- chore(release): v0.5.0 — publish all crates to crates.io (`b3d56c1c`)
 
-- **Core Types** — Complete type system:
-  - `Weights`, `CovarianceMatrix`, `ExpectedReturns`, `ObjectiveConfig`
-  - `Constraint`, `ConstraintType`, `ConstraintBuilder`
-  - `RiskModelType`, `ReturnsEstimatorType`, `SolverType`
-  - `BLView`, `BlackLittermanConfig`, `BlackLittermanResult`
-  - `OptimizationResult`, `PortfolioDiagnostics`, `EfficientFrontierPoint`
+## [v0.4.2] - 2026-12-02
 
+### Refactoring & Chores
 
+- chore(release): v0.4.2 - rename qsim to qexec and pin crate versions (`805bd8c5`)
+
+## [v0.4.1] - 2026-12-02
+
+### Documentation
+
+- docs: update READMEs for qsim, qnt, qallocation (`cc2fdd45`)
+
+## [v0.4.0] - 2026-12-02
+
+### Bug Fixes
+
+- fix: update categories for crates.io (`b9b7f1df`)
+
+### Refactoring & Chores
+
+- chore(release): v0.4.0 — add qnt CLI & qsim backtester, fix quantcore tests, bump versions (`c1dd99cb`)
+
+## [v0.3.0] - 2026-12-01
+
+### Features
+
+- feat: add qallocation crate v0.1.0 (`a0777139`)

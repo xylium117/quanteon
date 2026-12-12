@@ -1,17 +1,41 @@
-# Changelog
+# Changelog — qexec
 
-All notable changes to this project will be documented in this file.
+All notable changes to **qexec** are documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [Unreleased]
 
-## [0.1.0] - 2026-12-02
+### Bug Fixes
 
-### Added
+- fix(clippy): replace useless vec! with arrays (`afb810c9`)
+- fix: all CI issues - clippy, fmt, dependencies, security, workflows (`8bac7ef8`)
+- fix: all CI issues (`9dcc52c6`)
+- fix: syntax error in parquet.rs cfg attributes and formatting (`d2c9c244`)
 
-- **Event-Driven Backtesting Engine**: Virtual clock, deterministic bar/tick replay, event sourcing, and checkpointing
-- **Execution Models**: Perfect, Next-Bar, VWAP, and Realistic slippage/commission models
-- **Portfolio & Position Management**: Cash, margin, positions, order book, and risk limits
-- **Strategy Framework**: Position sizing (Fixed Fractional, Kelly, Volatility Target, Risk Parity, ATR) and risk rules (Stop Loss, Take Profit, Max Position, Drawdown, Correlation)
-- **Parallel Backtesting**: Monte Carlo paths, parameter sweeps, grid search, and walk-forward optimization
-- **Performance Analytics**: Returns, risk metrics (Sharpe, Sortino, Calmar, VaR, CVaR), drawdown, trade analysis, rolling metrics, and attribution
+### Documentation
+
+- docs: publish to docs/quantcore and expand crate-level documentation (`add209c7`)
+
+### Refactoring & Chores
+
+- ci: fix nextest JUnit XML generation, remove workflow comments (`30753d8c`)
+- refactor(portfolio): remove OSQP dependency, use pure-Rust solvers (`fe874dd5`)
+
+### Other
+
+- qallocation: remove OSQP dependency, use pure-Rust solvers (`caa2038b`)
+
+## [v0.5.0] - 2026-12-03
+
+### Features
+
+- feat(qexec): rewrite README; fix unused imports; simplify Cargo.toml (`df8909a8`)
+
+### Refactoring & Chores
+
+- chore(release): v0.5.0 — publish all crates to crates.io (`b3d56c1c`)
+
+## [v0.4.2] - 2026-12-02
+
+### Refactoring & Chores
+
+- chore(release): v0.4.2 - rename qsim to qexec and pin crate versions (`805bd8c5`)

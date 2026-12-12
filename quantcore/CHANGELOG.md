@@ -1,129 +1,90 @@
-# Changelog
+# Changelog — quantcore
 
-All notable changes to this project will be documented in this file.
+All notable changes to **quantcore** are documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [Unreleased]
 
-## [0.2.4] - 2026-12-02
+### Bug Fixes
 
-### Fixed
+- fix(quantcore): seed ks_test RNG and gate serde import behind feature (`d0962cea`)
+- fix(quantcore): allow unknown_lints for clippy::chunks_exact_to_as_chunks on Rust 1.89 (`f1eb147d`)
+- fix(quantcore): resolve clippy::needless_range_loop in chacha.rs (`a2e4b230`)
+- fix: CI workflow fixes for Windows builds (`5ab933c8`)
+- fix: remove unused serde_json optional dependency from quantcore (`2d4d7d86`)
+- fix: export RNG State types for serialization bench; remove unused imports; fix cargo deny --workspace flag (`4242cb48`)
+- fix: move dev-dependency imports to test-only cfg in quantcore (`1bd7bf1a`)
+- fix: convert let chains to nested ifs for Rust 2021 compatibility (`e30db351`)
+- fix: change quantcore edition to 2021 for Rust 1.80 compatibility (`f478c151`)
+- fix: all CI issues - clippy, fmt, dependencies, security, workflows (`8bac7ef8`)
+- fix: formatting after clippy fixes (`19bc3583`)
+- fix: all CI issues (`9dcc52c6`)
+- fix: syntax error in parquet.rs cfg attributes and formatting (`d2c9c244`)
 
-- Replaced Abramowitz & Stegun `erf` approximation in `stats::distributions::Normal::cdf` with `libm::erf` for full `f64` precision
-- Fixed Region 2 tail scale factor in `stats::distributions::Normal::quantile`
-- Added `buffer_pos` to `ChaChaState` so `ChaCha8` and `ChaCha12` state serialization restores exact buffered stream position
-- Cleaned up unused imports, unused test variables, and dead-code warnings across `compute` and `tests`
+### Documentation
 
-## [0.2.3] - 2026-11-30
+- docs: publish to docs/quantcore and expand crate-level documentation (`add209c7`)
 
-### Fixed
+### Refactoring & Chores
 
-- Fix compilation error in `rng::seed::Seed::from_entropy()` on Linux/macOS
-  - Variable naming bug: `_bytes` → `bytes` (was unused due to underscore prefix)
-  - Missing `use std::io::Read;` import for `File::read_exact()` calls
-- Fix compilation error in `EntropySource` impl for `SystemEntropy`
-  - Added missing `use std::io::Read;` for `read_exact()` on Linux/macOS
+- refactor(portfolio): remove OSQP dependency, use pure-Rust solvers (`fe874dd5`)
 
-## [0.2.2] - 2026-11-29
+### Other
 
-### Changed
+- qallocation: remove OSQP dependency, use pure-Rust solvers (`caa2038b`)
 
-- Removed CI badge from README
+## [v0.5.0] - 2026-12-03
 
-## [0.2.1] - 2026-11-29
+### Features
 
-### Added
+- feat(quantcore): rewrite README in unified format; fix test compilation; edition 2021 (`bb94b6a3`)
 
-- Added MIT LICENSE
-- Added CHANGELOG.md
-- Added README.md
+### Refactoring & Chores
 
-## [0.2.0] - 2026-11-29
+- chore(release): v0.5.0 — publish all crates to crates.io (`b3d56c1c`)
 
-### Added
+## [v0.4.0] - 2026-12-02
 
-- **RNG Module**: Complete random number generation suite
-  - `Pcg64` — PCG64 with 128-bit state, jump-ahead, stream splitting
-  - `XorShift64Star` — XorShift64* with fast generation
-  - `SplitMix64` — SplitMix64 for high-quality seeding
-  - `ChaCha8` / `ChaCha12` — ChaCha reduced-round variants
-  - `Philox4x32` / `Philox4x64` — Counter-based Philox RNGs
-  - Stream splitting and jump-ahead functionality for parallel execution
-  - Deterministic entropy source for reproducible seeding
+### Refactoring & Chores
 
-- **Distributions Module**: Comprehensive probability distributions
-  - Continuous: Normal, Gamma, Beta, Exponential, Uniform
-  - Discrete: Poisson, Binomial
-  - Full API: sampling, PDF, CDF, quantile (inverse CDF)
-  - Parameter validation with descriptive errors
+- chore(release): v0.4.0 — add qnt CLI & qsim backtester, fix quantcore tests, bump versions (`c1dd99cb`)
 
-- **Statistics Module** (feature-gated `stats`):
-  - Descriptive: mean, variance, std dev, quantiles, IQR, MAD, CV, skewness, kurtosis
-  - Correlation: Pearson, Spearman, Kendall tau-b (with tie correction)
-  - Hypothesis tests: one/two-sample t-tests (equal/unequal variance), KS tests
-  - Effect sizes: Cohen's d, Hedge's g
-  - Online algorithms: Welford (variance), Kahan (summation), online correlation
+## [v0.2.1] - 2026-11-30
 
-- **Compute Module**: Monte Carlo and analytical pricing
-  - Monte Carlo engine with configurable paths, seeds, variance reduction
-  - Variance reduction: Antithetic, Control Variates, Importance Sampling, Stratification, Latin Hypercube
-  - Quasi-Monte Carlo: Sobol, Halton, Niederreiter sequences
-  - Analytical pricing: Black-Scholes, Asian, Barrier, Lookback, Binary, Cliquet options
-  - GBM path simulation with drift/diffusion
+### Bug Fixes
 
-- **Benchmark Suite**: Four comprehensive Criterion benchmarks
-  - `rng_bench` — RNG throughput, sampling, serialization, jump-ahead
-  - `distribution_bench` — All distribution operations
-  - `stats_bench` — Statistics, correlation, hypothesis tests, online algorithms
-  - `compute_bench` — Monte Carlo engine, GBM, variance reduction, analytical pricing
-  - Visual PowerShell runner (`benches/run.ps1`) with progress bars, colored output
+- fix: quantcore 0.2.3 - fix compilation errors in rng/seed.rs (`4cdb1b11`)
 
-- **Documentation**: Complete API documentation for all public items (398+ items documented)
+### Refactoring & Chores
 
-### Changed
+- chore: remove qdata_old, update quantcore LICENSE (`23a948e5`)
 
-- **MSRV**: Updated to Rust 1.75+
-- **Edition**: Updated to Rust 2024
-- **License**: MIT
-- **Repository**: https://github.com/xylium117/quanteon
-- **Keywords**: quantitative, finance, statistics, distributions, monte-carlo
+## [v0.2.0] - 2026-11-30
 
-### Fixed
+### Bug Fixes
 
-- Kendall's tau-b tie handling bug (incorrect tie counting for pairs tied on both variables)
-- All 398+ compiler warnings resolved (missing docs, dead code, unused variables/imports)
-- Non-snake_case variable names (e.g., `dFdS` → `d_fd_s`)
+- fix: reduce keywords to 5 for crates.io (`5add0938`)
 
-### Infrastructure
+### Documentation
 
-- GitHub Actions CI/CD pipeline (test, lint, docs, security, bench, container, WASM)
-- Automated crate publishing workflow
-- Dependabot, Renovate, auto-merge, labeler, stale bot
-- CODEOWNERS, PR templates, issue templates, security policy
+- docs: add README, LICENSE, CHANGELOG for quantcore v0.2.0 (`f8b7290a`)
 
-## [0.1.0] - 2024-XX-XX
+### Refactoring & Chores
 
-### Added
+- chore: release v0.2.2 - remove CI badge from README (`f2b3e2be`)
+- chore: release v0.2.1 - add README, LICENSE, CHANGELOG (`49650e4a`)
 
-- Initial release
-- Core RNG implementations
-- Basic distributions
-- Preliminary Monte Carlo framework
+## [v0.1.1] - 2026-11-29
 
----
+### Features
 
-## Release Process
+- feat(quantcore): finalize v0.2.0 with benchmarks, docs, and warning fixes (`3e23a823`)
 
-Releases are automated via GitHub Actions:
+### Bug Fixes
 
-1. Version bump in `Cargo.toml`
-2. Update `CHANGELOG.md`
-3. Create git tag: `git tag v0.2.0`
-4. Push tag: `git push origin v0.2.0`
-5. GitHub Actions `release.yml` triggers:
-   - Runs full CI matrix
-   - Creates GitHub Release with artifacts
-   - Calls `publish-crates.yml` to publish to crates.io
-   - Deploys documentation to docs.rs
+- fix: use edition 2024 (2026 not yet available) (`346bb0d6`)
 
-See [GitHub Actions workflows](../.github/workflows/) for details.
+## [v0.1.0] - 2026-11-29
+
+### Features
+
+- feat: rename quanteon-core to quantcore and restructure test suite (`0176698f`)

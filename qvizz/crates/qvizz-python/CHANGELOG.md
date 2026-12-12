@@ -1,17 +1,9 @@
-# Changelog
+# Changelog — qvizz-python
 
-All notable changes to this project will be documented in this file.
+All notable changes to **qvizz-python** are documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [v0.5.0] - 2026-12-03
 
-## [0.1.0] - 2026-12-02
+### Features
 
-### Added
-
-- Python bindings via `PyO3` and `maturin`
-- `ChartConfig`, `ChartData`, `ChartType`, `BackendKind`, `Theme`, `Palette` as Python classes
-- `Chart` class with `render()` method returning `str` (SVG/HTML)
-- NumPy array support for `ChartData` input
-- `pip install qvizz` distribution via PyPI
-- SVG and Plotly backend support
+- feat: add qvizz visualization crate (`7c157a64`)

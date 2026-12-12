@@ -1,52 +1,25 @@
-# Changelog
+# Changelog — qvizz
 
-All notable changes to this project will be documented in this file.
+All notable changes to **qvizz** are documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [Unreleased]
 
-## [0.1.0] - 2026-12-02
+### Bug Fixes
 
-### Added
+- fix(qvizz-core): resolve clippy::manual_range_contains in layout/mod.rs (`13738430`)
+- fix: WASM wasm-bindgen-test, WS Axum routes, cargo-audit ignore list (`ad7c45b1`)
+- fix: multiple CI fixes - ADMMSolver from_rows, Axum routes, WASM wasm-opt, cargo-audit ignore, Windows OpenBLAS (`d6a95f32`)
 
-- **Canonical Types** (`qvizz-core`): `ChartConfig`, `ChartData`, `Theme`, `Palette`, `RenderSpec`, unified traits, registries, errors
-- **33 Chart Types** (`qvizz-charts`): Histogram, Density, ECDF, QQ Plot, Ridge, Scatter, Hexbin, Marginal, Pairs, Line, Area, Step, Candlestick, OHLC, Bar, Grouped Bar, Stacked Bar, Diverging Bar, Box, Violin, Boxen, Letter Value, Heatmap, Correlogram, Network, Surface, Contour, Wireframe, Equity Curve, Drawdown, Greeks Surface, Payoff Diagram, Sankey, Chord, Treemap, Sunburst, Parallel Coordinates
-- **4 Render Backends** (`qvizz-backends`): SVG, Plotly JSON/HTML, Canvas 2D, WebGL2
-- **Multiple Frontends**:
-  - Rust library facade (`qvizz`)
-  - CLI (`qvizz-cli`) — standalone binary
-  - Python (`qvizz-python`) — PyO3 / maturin package
-  - WebAssembly (`qvizz-wasm`) — wasm-bindgen browser bindings
-- **Theme System**: Light/dark themes, custom palettes, accessibility-aware color schemes (ColorblindSafe, Viridis, Plasma, Cividis, Category10, Tableau10)
-- **Quanteon Adapters** (`qvizz-adapters`): Native adapters for `quantcore`, `qdata`, `qallocation`, `qexec` data structures
+### Documentation
 
-### Architecture
+- docs: publish to docs/quantcore and expand crate-level documentation (`add209c7`)
 
-```
-qvizz/
-├── crates/
-│   ├── qvizz/              # Public facade
-│   ├── qvizz-core/         # Canonical types, traits, registries
-│   ├── qvizz-adapters/     # Quanteon crate adapters
-│   ├── qvizz-charts/       # 33 chart types & RenderSpec builders
-│   ├── qvizz-backends/     # SVG, Plotly, Canvas, WebGL2
-│   ├── qvizz-cli/          # CLI frontend
-│   ├── qvizz-python/       # PyO3 Python package
-│   └── qvizz-wasm/         # wasm-bindgen browser bindings
-```
+## [v0.5.0] - 2026-12-03
 
-### Dependencies
+### Features
 
-- `qvizz-core`: `serde`, `thiserror`, `schemars`, `smol_str`, `tinyvec`
-- `qvizz-charts`: `qvizz-core`, `nalgebra`, `statrs`, `kurbo`
-- `qvizz-backends`: `qvizz-core`, `qvizz-charts`, `plotly`, `resvg`, `lyon`, `wasm-bindgen`
-- `qvizz-adapters`: `quantcore`, `qdata`, `qallocation`, `qexec`
-- `qvizz-python`: `pyo3`, `maturin`
-- `qvizz-wasm`: `wasm-bindgen`, `web-sys`
+- feat: add qvizz visualization crate (`7c157a64`)
 
-### Infrastructure
+### Refactoring & Chores
 
-- MSRV: Rust 1.75+
-- Edition: 2024
-- License: MIT
-- Repository: https://github.com/xylium117/quanteon
+- chore(release): v0.5.0 — publish all crates to crates.io (`b3d56c1c`)
