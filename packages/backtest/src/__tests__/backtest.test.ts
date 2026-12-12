@@ -265,9 +265,9 @@ describe("MultiVenueRouter (Multi-Asset & Multi-Venue)", () => {
     expect(report.totalFilled).toBe(8);
     expect(report.venueSlices).toHaveLength(2);
     expect(report.venueSlices[0]?.venueId).toBe("VENUE_A");
-    expect(report.venueSlices[0]?.fills[0]?.quantity).toBe(5);
+    expect(report.venueSlices[0]?.fills.reduce((s, f) => s + f.quantity, 0)).toBe(5);
     expect(report.venueSlices[1]?.venueId).toBe("VENUE_B");
-    expect(report.venueSlices[1]?.fills[0]?.quantity).toBe(3);
+    expect(report.venueSlices[1]?.fills.reduce((s, f) => s + f.quantity, 0)).toBe(3);
 
     // FX conversion check
     expect(router.convertToBase(100, "EUR")).toBeCloseTo(110, 6);

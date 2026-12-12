@@ -2,7 +2,7 @@ import type {
   DistributionType,
   DistributionParameter,
   DistributionDefinition,
-} from "@/types";
+} from "@quanteon/core";
 
 function gamma(z: number): number {
   const g = 7;

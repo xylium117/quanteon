@@ -30,6 +30,7 @@ export {
   type OutputVariable,
   type Constraint,
   // Simulation Config & Results
+  DEFAULT_SIMULATION_CONFIG,
   type SamplingMethod,
   type SimulationConfig,
   type SimulationResults,
@@ -37,6 +38,10 @@ export {
   type HistogramData,
   type ConvergenceData,
   type DescriptiveStatistics,
+  type RiskMetrics,
+  type TailRiskMetrics,
+  type ScenarioResult,
+  type SensitivityResult,
   // Experiment Model
   type ExperimentModel,
   // Experiment Comparison

@@ -19,7 +19,7 @@ import type {
   ExperimentModel,
   OutputResults,
   DescriptiveStatistics,
-} from "@/types";
+} from "@quanteon/core";
 import {
   Card,
   CardHeader,
@@ -102,31 +102,6 @@ export const ExperimentComparison = forwardRef<
   );
   const [sortColumn, setSortColumn] = useState<string>("metric");
   const [sortDirection, setSortDirection] = useState<SortDirection>("asc");
-
-  if (experiments.length < 2) {
-    return (
-      <Card variant="elevated" className={cn("max-w-4xl mx-auto", className)}>
-        <CardHeader
-          title="Experiment Comparison"
-          subtitle="Select at least 2 experiments to compare"
-        />
-        <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-          <Layers className="h-12 w-12 text-quanteon-text-secondary/50 mb-4" />
-          <p className="text-quanteon-text-secondary mb-4">
-            Please select at least 2 experiments from the list to compare their
-            results and configurations.
-          </p>
-          <Button
-            variant="secondary"
-            onClick={onClose}
-            leftIcon={<X className="h-4 w-4" />}
-          >
-            Close
-          </Button>
-        </CardContent>
-      </Card>
-    );
-  }
 
   const experimentsWithResults = experiments.filter((e) => e.results);
   const hasResults = experimentsWithResults.length > 0;
@@ -350,6 +325,31 @@ export const ExperimentComparison = forwardRef<
 
     return cols;
   }, [experiments, activeTab]);
+
+  if (experiments.length < 2) {
+    return (
+      <Card variant="elevated" className={cn("max-w-4xl mx-auto", className)}>
+        <CardHeader
+          title="Experiment Comparison"
+          subtitle="Select at least 2 experiments to compare"
+        />
+        <CardContent className="flex flex-col items-center justify-center py-16 text-center">
+          <Layers className="h-12 w-12 text-quanteon-text-secondary/50 mb-4" />
+          <p className="text-quanteon-text-secondary mb-4">
+            Please select at least 2 experiments from the list to compare their
+            results and configurations.
+          </p>
+          <Button
+            variant="secondary"
+            onClick={onClose}
+            leftIcon={<X className="h-4 w-4" />}
+          >
+            Close
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
 
   const handleSort = (column: string, direction: SortDirection) => {
     setSortColumn(column);

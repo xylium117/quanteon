@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { ThemeSwitcher } from '../ui/ThemeSwitcher';
-import type { ViewMode, SimulationStatus } from '../../types';
+import type { ViewMode, SimulationStatus } from '@quanteon/core';
 
 interface TopNavbarProps {
   workspaceName: string;

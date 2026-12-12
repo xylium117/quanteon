@@ -39,7 +39,7 @@ import type {
   StoredExperiment,
   ExperimentModel,
   SimulationConfig,
-} from "@/types";
+} from "@quanteon/core";
 import {
   Modal,
   Button,

@@ -275,3 +275,4 @@ export const DISTRIBUTION_MATH: Record<DistributionType, DistributionMathFormula
 };
 
 export { CONTINUOUS_DISTRIBUTIONS, DISCRETE_DISTRIBUTIONS };
+export { normalQuantile } from "./mathUtils";

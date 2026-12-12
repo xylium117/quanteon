@@ -1,5 +1,5 @@
 import React from 'react';
-import type { RiskMetrics } from '../../types';
+import type { RiskMetrics } from '@quanteon/core';
 
 export interface VaRCardProps {
   metrics: RiskMetrics;

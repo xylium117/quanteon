@@ -16,7 +16,7 @@ import {
   Download,
   Upload,
 } from 'lucide-react';
-import type { StoredExperiment } from '@/types';
+import type { StoredExperiment } from '@quanteon/core';
 import {
   Button,
   Input,

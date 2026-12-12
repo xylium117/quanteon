@@ -5,7 +5,7 @@ import { TopNav } from './TopNav';
 import { PanelLayout } from './PanelLayout';
 import { CommandPalette } from '../navigation/CommandPalette';
 import { Breadcrumb } from '../navigation/Breadcrumb';
-import { ViewMode, SimulationStatus } from '../../types';
+import { ViewMode, SimulationStatus } from '@quanteon/core';
 import { clsx } from 'clsx';
 
 interface AppShellProps {

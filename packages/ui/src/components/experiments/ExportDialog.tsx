@@ -30,7 +30,7 @@ import type {
   SimulationResults,
   ExportFormat,
   ExportOptions,
-} from "@/types";
+} from "@quanteon/core";
 import {
   Modal,
   Button,

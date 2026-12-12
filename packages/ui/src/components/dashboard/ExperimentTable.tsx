@@ -18,7 +18,7 @@ import {
   Eye,
   AlertCircle,
 } from "lucide-react";
-import type { ExperimentModel } from "@/types";
+import type { ExperimentModel } from "@quanteon/core";
 
 export interface ExperimentTableRow {
   id: string;

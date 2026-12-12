@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useEffect, useState } from 'react';
-import type { HistogramData } from '../../types';
+import type { HistogramData } from '@quanteon/core';
 
 export interface ExceedanceChartProps {
   histogram: HistogramData;

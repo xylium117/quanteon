@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useEffect } from 'react';
-import type { HistogramData, TailRiskMetrics } from '../../types';
+import type { HistogramData, TailRiskMetrics } from '@quanteon/core';
 
 export interface TailRiskChartProps {
   histogram: HistogramData;

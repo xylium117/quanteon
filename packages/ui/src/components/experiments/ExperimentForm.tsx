@@ -28,7 +28,7 @@ import type {
   OutputVariable,
   DistributionType,
   DistributionParameter,
-} from "@/types";
+} from "@quanteon/core";
 import {
   Button,
   Input,

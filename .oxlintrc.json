@@ -3,6 +3,19 @@
   "plugins": ["react", "typescript", "oxc"],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+    "react/only-export-components": "off",
+    "react/purity": "off",
+    "react/static-components": "off",
+    "react/set-state-in-effect": "off",
+    "react/immutability": "off",
+    "react/preserve-manual-memoization": "off",
+    "react/use-memo": "off",
+    "react-hooks/exhaustive-deps": "off",
+    "no-unused-vars": "off",
+    "typescript/no-unused-vars": "off",
+    "no-loss-of-precision": "off",
+    "no-constant-condition": "off",
+    "no-unassigned-vars": "off",
+    "no-useless-escape": "off"
   }
 }

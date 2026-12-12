@@ -32,7 +32,7 @@ import {
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { CommandPalette } from '../navigation/CommandPalette';
-import { ViewMode, SimulationStatus } from '../../types';
+import { ViewMode, SimulationStatus } from '@quanteon/core';
 
 interface TopNavProps {
   /** Current view mode */

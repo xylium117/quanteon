@@ -50,7 +50,7 @@ import type {
   StoredExperiment,
   ExperimentModel,
   SamplingMethod,
-} from "@/types";
+} from "@quanteon/core";
 
 export interface ExperimentListProps extends Omit<
   HTMLAttributes<HTMLDivElement>,

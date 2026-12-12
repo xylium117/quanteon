@@ -13,7 +13,7 @@ import {
   CDFData,
   DistributionType
 } from '../types/chart';
-import { normalQuantile } from '../../distributions/mathUtils';
+import { normalQuantile } from '@quanteon/core';
 
 function getDistributionParams(dist: DistributionDefinition): Record<string, number> {
   if (Array.isArray(dist.parameters)) {

@@ -30,7 +30,7 @@ import {
   type DropdownProps,
   type DropdownItem,
 } from "@/components/ui/Dropdown";
-import type { StoredExperiment, ExperimentModel } from "@/types";
+import type { StoredExperiment, ExperimentModel } from "@quanteon/core";
 
 export interface ExperimentCardProps extends Omit<
   CardProps,
@@ -793,5 +793,5 @@ export function ExperimentCardList({
   );
 }
 
-import { DEFAULT_SIMULATION_CONFIG } from "@/types";
+import { DEFAULT_SIMULATION_CONFIG } from "@quanteon/core";
 const config = DEFAULT_SIMULATION_CONFIG;

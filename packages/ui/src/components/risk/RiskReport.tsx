@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import type { RiskMetrics, TailRiskMetrics, SimulationResults, OutputResults } from '../../types';
+import type { RiskMetrics, TailRiskMetrics, SimulationResults, OutputResults } from '@quanteon/core';
 import { VaRCard } from './VaRCard';
 import { CVaRCard } from './CVaRCard';
 import { TailRiskChart } from './TailRiskChart';
@@ -21,7 +21,7 @@ export interface RiskReportProps {
 
 interface ScenarioResult {
   name: string;
-  config: import('../../types').SimulationConfig;
+  config: import('@quanteon/core').SimulationConfig;
   results: SimulationResults;
   riskMetrics: RiskMetrics;
 }

@@ -36,7 +36,7 @@ import {
 } from "lucide-react";
 import { clsx } from "clsx";
 import { NavItem } from "../navigation/NavItem";
-import { ViewMode } from "../../types";
+import { ViewMode } from "@quanteon/core";
 
 interface NavItemConfig {
   id: ViewMode;

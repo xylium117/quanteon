@@ -31,7 +31,7 @@ import {
   GitCompare,
 } from 'lucide-react';
 import { clsx } from 'clsx';
-import type { ViewMode, SimulationStatus } from '../../types';
+import type { ViewMode, SimulationStatus } from '@quanteon/core';
 
 interface CommandItem {
   id: string;

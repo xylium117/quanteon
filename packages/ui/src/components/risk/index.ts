@@ -32,4 +32,4 @@ export type {
   OutputResults,
   DescriptiveStatistics,
   HistogramData,
-} from '../../types';
+} from '@quanteon/core';

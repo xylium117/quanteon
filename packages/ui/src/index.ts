@@ -23,7 +23,7 @@ export * from "./components/charts";
 export * from "./components/risk";
 
 // Sensitivity components
-export * from "./components/sensitivity";
+export { TornadoChart as SensitivityTornadoChart } from "./components/sensitivity";
 
 // Experiment components
 export * from "./components/experiments";
@@ -41,7 +41,11 @@ export * from "./visualization/core";
 export * from "./visualization/adapters";
 
 // Visualization types
-export * from "./visualization/types";
+export type {
+  AxisConfig,
+  LegendConfig,
+  TooltipConfig,
+} from "./visualization/types";
 
 // Themes
 export { defaultLightTheme } from "./visualization/themes/defaultLight";
