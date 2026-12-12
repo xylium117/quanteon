@@ -111,13 +111,11 @@ jobs:
       - name: Apply size label
         if: steps.draft.outputs.is_draft == 'false' && steps.size.outputs.sizeLabel != ''
         run: |
-          # Remove existing size labels
           EXISTING_LABELS=$(gh pr view ${{ github.event.pull_request.number }} --json labels --jq '.labels[].name' | grep '^size/' || true)
           for label in $EXISTING_LABELS; do
             gh pr edit ${{ github.event.pull_request.number }} --remove-label "$label"
           done
 
-          # Add new size label
           gh pr edit ${{ github.event.pull_request.number }} --add-label "${{ steps.size.outputs.sizeLabel }}"
           echo "Applied label: ${{ steps.size.outputs.sizeLabel }}"
         env:
@@ -168,7 +166,7 @@ jobs:
                 break;
             }
 
-            const comment = `## ${reviewEmoji} PR Size: ${sizeCategory} (${sizeLabel})
+            const comment = `
 
 **Statistics:**
 - **Total changes:** ${totalChanges} (${additions} additions, ${deletions} deletions)

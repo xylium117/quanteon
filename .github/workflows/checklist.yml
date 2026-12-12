@@ -48,76 +48,61 @@ jobs:
           REQUIRED_REVIEWS=1
           BLOCKING_LABELS=""
 
-          # Security-related labels require security review
           if echo "$LABELS" | grep -qE "security|auth|vulnerability|security-patch"; then
             REQUIRED_CHECKS+=("security-review")
             REQUIRED_REVIEWS=2
             BLOCKING_LABELS="${BLOCKING_LABELS}security-review,"
           fi
 
-          # Dependencies need dependency review
           if echo "$LABELS" | grep -qE "dependencies|rust|npm|docker|github-actions"; then
             REQUIRED_CHECKS+=("dependency-review")
-            # Dependencies don't block merge if auto-merge is enabled
           fi
 
-          # Large PRs need more reviewers
           if echo "$LABELS" | grep -qE "size/L|size/XL"; then
             REQUIRED_REVIEWS=2
             BLOCKING_LABELS="${BLOCKING_LABELS}large-pr-review,"
           fi
 
-          # Breaking changes need extra review
           if echo "$LABELS" | grep -qE "breaking-change|major"; then
             REQUIRED_REVIEWS=2
             BLOCKING_LABELS="${BLOCKING_LABELS}breaking-change-review,"
           fi
 
-          # API changes need API review
           if echo "$LABELS" | grep -qE "api|rest|graphql|grpc|websocket"; then
             REQUIRED_CHECKS+=("api-review")
             BLOCKING_LABELS="${BLOCKING_LABELS}api-review,"
           fi
 
-          # Database/migrations need migration review
           if echo "$LABELS" | grep -qE "migration|database|schema"; then
             REQUIRED_CHECKS+=("migration-review")
             REQUIRED_REVIEWS=2
             BLOCKING_LABELS="${BLOCKING_LABELS}migration-review,"
           fi
 
-          # Performance-critical changes
           if echo "$LABELS" | grep -qE "performance|benchmark|optimization"; then
             REQUIRED_CHECKS+=("performance-review")
             BLOCKING_LABELS="${BLOCKING_LABELS}performance-review,"
           fi
 
-          # Documentation-only changes
           if echo "$LABELS" | grep -qE "^documentation$|^docs$" && ! echo "$LABELS" | grep -qvE "documentation|docs"; then
             REQUIRED_REVIEWS=1
-            # Allow faster merge for docs-only
           fi
 
-          # Good first issues - be more lenient
           if echo "$LABELS" | grep -qE "good-first-issue"; then
             REQUIRED_REVIEWS=1
           fi
 
-          # Priority labels
           if echo "$LABELS" | grep -qE "priority/high|priority/critical"; then
             REQUIRED_REVIEWS=2
             BLOCKING_LABELS="${BLOCKING_LABELS}priority-review,"
           fi
 
-          # Default minimum checks
-          if [ ${#REQUIRED_CHECKS[@]} -eq 0 ]; then
+          if [ ${
             REQUIRED_CHECKS=("ci" "test" "lint")
           fi
 
-          # Always require these base checks
           REQUIRED_CHECKS+=("ci" "test" "lint" "security")
 
-          # Deduplicate
           UNIQUE_CHECKS=$(printf "%s\n" "${REQUIRED_CHECKS[@]}" | sort -u | tr '\n' ',' | sed 's/,$//')
           UNIQUE_BLOCKING=$(printf "%s\n" $(echo "$BLOCKING_LABELS" | tr ',' '\n' | sort -u) | tr '\n' ',' | sed 's/,$//')
 
@@ -139,10 +124,10 @@ jobs:
             const labels = '${{ steps.labels.outputs.labels }}'.split(',').filter(l => l);
 
             // Build checklist
-            let checklist = '## ✅ Required Checks for this PR\n\n';
+            let checklist = '
             checklist += '**PR Labels:** ' + labels.map(l => `\`${l}\``).join(', ') + '\n\n';
             checklist += '**Required Reviews:** ' + requiredReviews + '\n\n';
-            checklist += '### Status Checks\n\n';
+            checklist += '
 
             for (const check of requiredChecks) {
               let description = '';
@@ -301,14 +286,10 @@ jobs:
       - name: Fail if blocking checks missing (for branch protection)
         if: github.event_name == 'pull_request' && github.event.action != 'closed'
         run: |
-          # This job will be used as a required status check in branch protection
-          # It passes when all blocking checks are satisfied
           REQUIRED="${{ steps.required.outputs.required_checks }}"
           BLOCKING="${{ steps.required.outputs.blocking_labels }}"
 
           echo "Required checks: $REQUIRED"
           echo "Blocking labels: $BLOCKING"
 
-          # The actual validation happens in the check_run above
-          # This step ensures the job reports success/failure correctly
           exit 0

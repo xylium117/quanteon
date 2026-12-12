@@ -98,7 +98,6 @@ jobs:
       - name: Check sources
         run: cargo deny check sources
 
-  # Check for TODO/FIXME comments
   todo-check:
     name: TODO/FIXME Check
     runs-on: ubuntu-latest
@@ -109,7 +108,6 @@ jobs:
 
       - name: Check for TODO/FIXME
         run: |
-          # Allow TODOs in test files and examples, but warn on main code
           echo "Checking for TODO/FIXME in source code..."
           TODO_COUNT=$(grep -r "TODO\|FIXME" --include="*.rs" \
             --exclude-dir=target \
@@ -123,7 +121,6 @@ jobs:
             echo "::warning::High number of TODO/FIXME comments ($TODO_COUNT)"
           fi
 
-  # Check for common issues
   common-issues:
     name: Common Issues
     runs-on: ubuntu-latest

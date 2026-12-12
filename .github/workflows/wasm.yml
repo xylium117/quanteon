@@ -212,7 +212,6 @@ jobs:
           path: qvizz/crates/qvizz-wasm/playwright-report/
           retention-days: 30
 
-  # Publish to npm (if configured)
   wasm-publish:
     name: Publish to npm
     runs-on: ubuntu-latest

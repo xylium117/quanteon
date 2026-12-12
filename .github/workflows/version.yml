@@ -70,7 +70,6 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "type=${{ github.event.inputs.version_type }}" >> $GITHUB_OUTPUT
           else
-            # Auto-detect from PR labels
             LABELS=$(jq -r '.pull_request.labels[].name' "$GITHUB_EVENT_PATH" 2>/dev/null || echo "")
 
             if echo "$LABELS" | grep -q "version:major"; then
@@ -88,7 +87,6 @@ jobs:
             elif echo "$LABELS" | grep -q "version:release"; then
               echo "type=release" >> $GITHUB_OUTPUT
             else
-              # Default to patch for merged PRs
               echo "type=patch" >> $GITHUB_OUTPUT
             fi
           fi
@@ -105,7 +103,6 @@ jobs:
           TYPE="${{ steps.version_type.outputs.type }}"
           echo "Bumping version: $TYPE"
 
-          # Run version script
           NEW_VERSION=$(bash scripts/version.sh $TYPE)
 
           echo "new_version=$NEW_VERSION" >> $GITHUB_OUTPUT
@@ -125,13 +122,10 @@ jobs:
         if: steps.check_version.outputs.changed == 'true' && github.event.inputs.skip_changelog != 'true'
         id: changelog
         run: |
-          # Build changelog generator
           cargo build --manifest-path scripts/Cargo.toml --release
 
-          # Generate changelog
           ./target/release/changelog CHANGELOG.md "https://github.com/${{ github.repository }}"
 
-          # Check if changelog changed
           if git diff --quiet CHANGELOG.md; then
             echo "changed=false" >> $GITHUB_OUTPUT
           else
@@ -176,10 +170,8 @@ jobs:
         if: success()
         run: |
           echo "Version bump completed successfully"
-          # Add notification logic here (Slack, Discord, etc.)
 
       - name: Failure notification
         if: failure()
         run: |
           echo "Version bump failed"
-          # Add notification logic here

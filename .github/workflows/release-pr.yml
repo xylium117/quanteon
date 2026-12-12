@@ -43,7 +43,7 @@ jobs:
         id: branch
         run: |
           VERSION="${{ github.event.inputs.version }}"
-          VERSION_NO_V="${VERSION#v}"
+          VERSION_NO_V="${VERSION
           BRANCH_NAME="release/${VERSION}"
           git checkout -b "$BRANCH_NAME" "${{ github.event.inputs.target_branch }}"
           echo "branch_name=$BRANCH_NAME" >> $GITHUB_OUTPUT
@@ -51,19 +51,16 @@ jobs:
       - name: Update version in Cargo.toml files
         run: |
           VERSION="${{ github.event.inputs.version }}"
-          VERSION_NO_V="${VERSION#v}"
+          VERSION_NO_V="${VERSION
 
-          # Update root Cargo.toml (quanteon-api)
           sed -i "s/^version = \".*\"/version = \"$VERSION_NO_V\"/" Cargo.toml
 
-          # Update workspace member Cargo.toml files
           for crate in quanteon-core quanteon-data quanteon-portfolio quanteon-model-calibration quanteon-cli; do
             if [ -f "$crate/Cargo.toml" ]; then
               sed -i "s/^version = \".*\"/version = \"$VERSION_NO_V\"/" "$crate/Cargo.toml"
             fi
           done
 
-          # Update quanteon-viz workspace
           if [ -f "quanteon-viz/Cargo.toml" ]; then
             sed -i "s/^version = \".*\"/version = \"$VERSION_NO_V\"/" "quanteon-viz/Cargo.toml"
           fi
@@ -71,27 +68,21 @@ jobs:
       - name: Update changelog
         run: |
           VERSION="${{ github.event.inputs.version }}"
-          VERSION_NO_V="${VERSION#v}"
+          VERSION_NO_V="${VERSION
           DATE=$(date +%Y-%m-%d)
 
-          # Prepend new version section to CHANGELOG.md
           if [ -f "CHANGELOG.md" ]; then
-            # Create new changelog entry
             cat > CHANGELOG_NEW.md << EOF
-# Changelog
 
 All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [$VERSION_NO_V] - $DATE
 
-### Added
 - Release $VERSION
 
 EOF
-            # Append existing changelog (skip the header)
             tail -n +5 CHANGELOG.md >> CHANGELOG_NEW.md
             mv CHANGELOG_NEW.md CHANGELOG.md
           fi
@@ -121,21 +112,17 @@ EOF
           base: ${{ github.event.inputs.target_branch }}
           title: "chore(release): ${{ github.event.inputs.version }}"
           body: |
-            ## Release ${{ github.event.inputs.version }}
 
             This PR prepares the release ${{ github.event.inputs.version }}.
 
-            ### Changes
             - Updated version in all Cargo.toml files
             - Updated CHANGELOG.md
 
-            ### Release Checklist
             - [ ] All CI checks pass
             - [ ] Version numbers are correct
             - [ ] Changelog is accurate
             - [ ] Ready to merge and tag
 
-            ### Post-merge
             After merging, a tag will be created automatically, triggering the release workflow.
           labels: release, chore
           draft: false

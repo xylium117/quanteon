@@ -152,7 +152,6 @@ jobs:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
 
-  # Create versioned docs archive for releases
   archive-docs:
     name: Archive Release Documentation
     needs: build-docs
@@ -168,7 +167,7 @@ jobs:
 
       - name: Create release docs archive
         run: |
-          VERSION=${GITHUB_REF#refs/tags/v}
+          VERSION=${GITHUB_REF
           tar -czf quanteon-docs-${VERSION}.tar.gz -C docs .
 
       - name: Upload release documentation

@@ -22,19 +22,16 @@ on:
         type: string
         default: 'k8s'
     secrets:
-      # Kubernetes
       KUBECONFIG_STAGING:
         required: false
       KUBECONFIG_PRODUCTION:
         required: false
-      # Railway
       RAILWAY_TOKEN:
         required: false
       RAILWAY_PROJECT_ID:
         required: false
       RAILWAY_SERVICE_ID:
         required: false
-      # Fly.io
       FLY_API_TOKEN:
         required: false
       FLY_APP_NAME:
@@ -65,7 +62,7 @@ jobs:
         id: vars
         run: |
           VERSION="${{ inputs.version }}"
-          VERSION_NO_V="${VERSION#v}"
+          VERSION_NO_V="${VERSION
           echo "image_tag=$VERSION_NO_V" >> $GITHUB_OUTPUT
 
       - name: Update deployment manifests
@@ -89,14 +86,12 @@ jobs:
 
       - name: Run smoke tests
         run: |
-          # Get service URL
           if [ "${{ inputs.environment }}" = "production" ]; then
             SERVICE_URL="https://api.quanteon.io"
           else
             SERVICE_URL="https://staging-api.quanteon.io"
           fi
 
-          # Wait for service to be ready
           for i in {1..30}; do
             if curl -f -s "$SERVICE_URL/health" > /dev/null; then
               echo "Service is healthy"
@@ -106,7 +101,6 @@ jobs:
             sleep 10
           done
 
-          # Run basic API tests
           curl -f -s "$SERVICE_URL/health" | jq -e '.status == "ok"'
           curl -f -s "$SERVICE_URL/api/v1/info" | jq -e '.version == "${{ steps.vars.outputs.image_tag }}"'
 
@@ -130,7 +124,7 @@ jobs:
         id: vars
         run: |
           VERSION="${{ inputs.version }}"
-          VERSION_NO_V="${VERSION#v}"
+          VERSION_NO_V="${VERSION
           echo "image_tag=$VERSION_NO_V" >> $GITHUB_OUTPUT
 
       - name: Deploy to Railway
@@ -168,7 +162,7 @@ jobs:
         id: vars
         run: |
           VERSION="${{ inputs.version }}"
-          VERSION_NO_V="${VERSION#v}"
+          VERSION_NO_V="${VERSION
           echo "image_tag=$VERSION_NO_V" >> $GITHUB_OUTPUT
 
       - name: Deploy to Fly.io

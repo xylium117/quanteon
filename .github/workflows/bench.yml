@@ -7,7 +7,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: '0 2 * * 0'  # Weekly on Sunday
+    - cron: '0 2 * * 0'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -26,7 +26,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          fetch-depth: 0  # Need history for baseline comparison
+          fetch-depth: 0
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -62,21 +62,17 @@ jobs:
       - name: Compare with baseline
         if: github.event_name == 'pull_request'
         run: |
-          # Find the baseline from main branch
           BASELINE_SHA=$(git merge-base origin/main HEAD)
           echo "Comparing against baseline from $BASELINE_SHA"
 
           if [ -d "target/criterion" ] && [ -d ".criterion-baselines/$BASELINE_SHA" ]; then
-            # Install criterion-compare for comparison
             cargo install criterion-compare --locked || true
 
-            # Run comparison
             criterion-compare \
               --baseline .criterion-baselines/$BASELINE_SHA \
               --current target/criterion \
               --output markdown > benchmark-comparison.md || true
 
-            # Display comparison
             cat benchmark-comparison.md
           else
             echo "No baseline found for comparison"
@@ -123,7 +119,6 @@ jobs:
               });
             }
 
-  # Microbenchmarks for specific hot paths
   microbenchmarks:
     name: Microbenchmarks
     runs-on: ubuntu-latest
@@ -148,7 +143,6 @@ jobs:
 
       - name: Run microbenchmarks
         run: |
-          # Run quick benchmarks for CI
           cargo bench --workspace --all-features -- --quick
 
       - name: Upload microbenchmark results

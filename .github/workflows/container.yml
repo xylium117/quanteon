@@ -58,7 +58,6 @@ jobs:
           docker run --rm --platform ${{ matrix.platform }} quanteon-api:test-${{ matrix.arch }} \
             cargo run --bin quanteon-api -- --help
 
-  # Multi-arch build and push
   multiarch-build:
     name: Multi-arch Build and Push
     runs-on: ubuntu-latest
@@ -111,7 +110,6 @@ jobs:
           COSIGN_PRIVATE_KEY: ${{ secrets.COSIGN_PRIVATE_KEY }}
           COSIGN_PASSWORD: ${{ secrets.COSIGN_PASSWORD }}
 
-  # Security scan for container
   container-scan:
     name: Container Security Scan
     runs-on: ubuntu-latest

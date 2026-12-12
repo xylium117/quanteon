@@ -62,7 +62,6 @@ jobs:
 
       - name: Generate README from docs
         run: |
-          # Create a simple index page
           cat > target/doc/index.html << 'EOF'
           <!DOCTYPE html>
           <html>
@@ -128,7 +127,6 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@v4
 
-  # Generate API reference for releases
   release-docs:
     name: Release Documentation
     needs: build-docs
@@ -144,7 +142,7 @@ jobs:
 
       - name: Create release docs archive
         run: |
-          VERSION=${GITHUB_REF#refs/tags/v}
+          VERSION=${GITHUB_REF
           tar -czf quanteon-docs-${VERSION}.tar.gz -C docs .
 
       - name: Upload release documentation
