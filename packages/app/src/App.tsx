@@ -274,13 +274,20 @@ const AppShell: React.FC = () => {
   );
 
   return (
-    <div className="q-mesh-bg flex h-screen w-screen overflow-hidden text-[var(--q-text)]">
-      {/* Desktop Glassmorphic Sidebar */}
+    <div className="q-mesh-bg flex h-screen w-screen overflow-hidden text-[var(--q-text)] p-2 sm:p-3 gap-2.5 sm:gap-3">
+      {/* Desktop Floating Rounded Glass Sidebar */}
       <aside
-        className={`q-glass-elevated hidden lg:flex h-full flex-col border-r border-[var(--q-border)] transition-all duration-200 shrink-0 ${
-          collapsed ? "w-[70px]" : "w-[258px]"
+        className={`q-glass-modal relative hidden lg:flex h-full flex-col rounded-3xl border border-[var(--q-border-strong)] overflow-hidden transition-all duration-200 shrink-0 ${
+          collapsed ? "w-[72px]" : "w-[260px]"
         }`}
       >
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px]"
+          style={{
+            background:
+              "linear-gradient(90deg, transparent, var(--q-primary), var(--q-accent), transparent)",
+          }}
+        />
         <div className="flex h-16 items-center justify-between border-b border-[var(--q-border)] px-3.5">
           {!collapsed && (
             <button
@@ -370,9 +377,16 @@ const AppShell: React.FC = () => {
       </AnimatePresence>
 
       {/* Main Column */}
-      <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
-        {/* Top Glassmorphic Bar */}
-        <header className="q-glass-elevated sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--q-border)] px-3 sm:px-6 shrink-0">
+      <div className="flex flex-1 flex-col min-w-0 overflow-hidden gap-2.5 sm:gap-3">
+        {/* Floating Rounded Glass Top Bar */}
+        <header className="q-glass-modal relative z-30 flex h-16 items-center justify-between gap-3 rounded-2xl border border-[var(--q-border-strong)] px-3 sm:px-5 shrink-0 overflow-hidden">
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 h-[1px] opacity-80"
+            style={{
+              background:
+                "linear-gradient(90deg, transparent, var(--q-primary), var(--q-secondary), transparent)",
+            }}
+          />
           <div className="flex items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -460,7 +474,7 @@ const AppShell: React.FC = () => {
         </header>
 
         {/* Scrollable Workspace Content with Smooth Page Transitions */}
-        <main className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 sm:px-6 sm:py-6">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden px-1 py-1 sm:px-2 sm:py-2">
           <AnimatePresence mode="wait">
             <motion.div
               key={activeView}
