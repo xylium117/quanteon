@@ -1,153 +1,552 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="cyber-cyan">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quanteon — Mathematical Reference &amp; API Documentation Portal</title>
+  <title>Quanteon — Documentation Portal</title>
+  <meta name="description" content="Mathematical reference, architecture guide, and API documentation for the Quanteon Rust & TypeScript quantitative computing platform." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
-    :root {
-      --bg: #070b14;
-      --surface: rgba(19, 26, 42, 0.85);
-      --border: #24304a;
-      --text: #e6edf7;
-      --muted: #93a4c3;
-      --accent: #38bdf8;
-      --accent-2: #a78bfa;
-      --accent-3: #34d399;
+    /* ==========================================================================
+       QUANTEON — Neon Glassmorphic Multi-Theme Design System
+       ========================================================================== */
+    :root,
+    [data-theme="cyber-cyan"] {
+      --q-bg: #040711;
+      --q-bg-elevated: rgba(11, 18, 34, 0.72);
+      --q-bg-card: rgba(13, 21, 40, 0.62);
+      --q-bg-input: rgba(6, 11, 24, 0.75);
+      --q-border: rgba(56, 189, 248, 0.16);
+      --q-border-strong: rgba(56, 189, 248, 0.38);
+      --q-text: #f0f6ff;
+      --q-text-muted: #94a3b8;
+      --q-text-dim: #64748b;
+      --q-primary: #22d3ee;
+      --q-primary-rgb: 34, 211, 238;
+      --q-secondary: #34d399;
+      --q-secondary-rgb: 52, 211, 153;
+      --q-accent: #a78bfa;
+      --q-accent-rgb: 167, 139, 250;
+      --q-mesh-1: rgba(34, 211, 238, 0.14);
+      --q-mesh-2: rgba(167, 139, 250, 0.12);
+      --q-mesh-3: rgba(52, 211, 153, 0.08);
     }
+
+    [data-theme="plasma-violet"] {
+      --q-bg: #070412;
+      --q-bg-elevated: rgba(19, 12, 38, 0.74);
+      --q-bg-card: rgba(24, 15, 48, 0.62);
+      --q-bg-input: rgba(11, 6, 24, 0.78);
+      --q-border: rgba(192, 132, 252, 0.18);
+      --q-border-strong: rgba(192, 132, 252, 0.42);
+      --q-text: #f5f3ff;
+      --q-text-muted: #b4a9d6;
+      --q-text-dim: #7c6f9f;
+      --q-primary: #c084fc;
+      --q-primary-rgb: 192, 132, 252;
+      --q-secondary: #f472b6;
+      --q-secondary-rgb: 244, 114, 182;
+      --q-accent: #38bdf8;
+      --q-accent-rgb: 56, 189, 248;
+      --q-mesh-1: rgba(192, 132, 252, 0.16);
+      --q-mesh-2: rgba(244, 114, 182, 0.12);
+      --q-mesh-3: rgba(56, 189, 248, 0.08);
+    }
+
+    [data-theme="emerald-matrix"] {
+      --q-bg: #030b08;
+      --q-bg-elevated: rgba(8, 26, 20, 0.74);
+      --q-bg-card: rgba(10, 32, 24, 0.62);
+      --q-bg-input: rgba(4, 15, 11, 0.78);
+      --q-border: rgba(52, 211, 153, 0.18);
+      --q-border-strong: rgba(52, 211, 153, 0.42);
+      --q-text: #ecfdf5;
+      --q-text-muted: #86b8a5;
+      --q-text-dim: #527e6e;
+      --q-primary: #10b981;
+      --q-primary-rgb: 16, 185, 129;
+      --q-secondary: #22d3ee;
+      --q-secondary-rgb: 34, 211, 238;
+      --q-accent: #a3e635;
+      --q-accent-rgb: 163, 230, 53;
+      --q-mesh-1: rgba(16, 185, 129, 0.16);
+      --q-mesh-2: rgba(34, 211, 238, 0.11);
+      --q-mesh-3: rgba(163, 230, 53, 0.08);
+    }
+
+    [data-theme="solar-amber"] {
+      --q-bg: #0d0804;
+      --q-bg-elevated: rgba(30, 19, 10, 0.74);
+      --q-bg-card: rgba(36, 22, 12, 0.62);
+      --q-bg-input: rgba(16, 10, 5, 0.8);
+      --q-border: rgba(251, 191, 36, 0.18);
+      --q-border-strong: rgba(251, 191, 36, 0.42);
+      --q-text: #fffbeb;
+      --q-text-muted: #c9b296;
+      --q-text-dim: #8c7355;
+      --q-primary: #f59e0b;
+      --q-primary-rgb: 245, 158, 11;
+      --q-secondary: #fb7185;
+      --q-secondary-rgb: 251, 113, 133;
+      --q-accent: #38bdf8;
+      --q-accent-rgb: 56, 189, 248;
+      --q-mesh-1: rgba(245, 158, 11, 0.15);
+      --q-mesh-2: rgba(251, 113, 133, 0.11);
+      --q-mesh-3: rgba(56, 189, 248, 0.07);
+    }
+
+    [data-theme="arctic-glass"] {
+      --q-bg: #eef4fb;
+      --q-bg-elevated: rgba(255, 255, 255, 0.78);
+      --q-bg-card: rgba(255, 255, 255, 0.68);
+      --q-bg-input: rgba(241, 245, 249, 0.9);
+      --q-border: rgba(14, 116, 144, 0.16);
+      --q-border-strong: rgba(14, 116, 144, 0.36);
+      --q-text: #0f172a;
+      --q-text-muted: #475569;
+      --q-text-dim: #64748b;
+      --q-primary: #0284c7;
+      --q-primary-rgb: 2, 132, 199;
+      --q-secondary: #059669;
+      --q-secondary-rgb: 5, 150, 105;
+      --q-accent: #7c3aed;
+      --q-accent-rgb: 124, 58, 237;
+      --q-mesh-1: rgba(2, 132, 199, 0.14);
+      --q-mesh-2: rgba(124, 58, 237, 0.11);
+      --q-mesh-3: rgba(5, 150, 105, 0.09);
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background:
-        radial-gradient(ellipse 65% 45% at 15% 5%, rgba(56, 189, 248, 0.14), transparent 70%),
-        radial-gradient(ellipse 55% 40% at 85% 12%, rgba(167, 139, 250, 0.12), transparent 70%),
-        var(--bg);
-      color: var(--text);
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background-color: var(--q-bg);
+      background-image:
+        radial-gradient(ellipse 60% 45% at 15% 10%, var(--q-mesh-1), transparent 70%),
+        radial-gradient(ellipse 50% 40% at 85% 18%, var(--q-mesh-2), transparent 70%),
+        radial-gradient(ellipse 55% 45% at 50% 95%, var(--q-mesh-3), transparent 70%),
+        linear-gradient(rgba(var(--q-primary-rgb), 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(var(--q-primary-rgb), 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+      background-attachment: fixed;
+      color: var(--q-text);
       min-height: 100vh;
       line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
-    .container { max-width: 1160px; margin: 0 auto; padding: 4rem 1.5rem; }
-    header { text-align: center; margin-bottom: 3.5rem; }
-    .badge {
-      display: inline-block;
-      padding: 0.28rem 0.85rem;
+
+    code, .mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.88em;
+      background: rgba(var(--q-primary-rgb), 0.1);
+      border: 1px solid rgba(var(--q-primary-rgb), 0.18);
+      padding: 0.1rem 0.38rem;
+      border-radius: 6px;
+      color: var(--q-primary);
+    }
+
+    /* Floating Glass Topbar */
+    .topbar-wrap {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      padding: 0.85rem 1.25rem 0;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.65rem 1.15rem;
+      border-radius: 16px;
+      background: var(--q-bg-elevated);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid var(--q-border);
+      box-shadow:
+        0 12px 36px -14px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      color: var(--q-text);
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-logo {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(var(--q-primary-rgb), 0.25), rgba(var(--q-accent-rgb), 0.25));
+      border: 1px solid var(--q-border-strong);
+      color: var(--q-primary);
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 700;
+      font-size: 0.9rem;
+      box-shadow: 0 0 16px -3px rgba(var(--q-primary-rgb), 0.45);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .nav-pill {
+      text-decoration: none;
+      color: var(--q-text-muted);
+      font-size: 0.84rem;
+      font-weight: 500;
+      padding: 0.35rem 0.7rem;
+      border-radius: 9px;
+      transition: color 0.16s, background 0.16s;
+    }
+    .nav-pill:hover {
+      color: var(--q-primary);
+      background: rgba(var(--q-primary-rgb), 0.1);
+    }
+
+    /* 5-Theme Swatch Switcher */
+    .theme-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.28rem 0.45rem;
       border-radius: 999px;
-      background: rgba(56, 189, 248, 0.12);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      color: var(--accent);
-      font-size: 0.78rem;
+      background: var(--q-bg-input);
+      border: 1px solid var(--q-border);
+    }
+
+    .theme-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .theme-dot:hover { transform: scale(1.14); }
+    .theme-dot.active {
+      border-color: var(--q-text);
+      box-shadow: 0 0 10px rgba(var(--q-primary-rgb), 0.7);
+      transform: scale(1.12);
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 3.25rem 1.25rem 4.5rem;
+    }
+
+    header.hero {
+      text-align: center;
+      margin-bottom: 3.25rem;
+      animation: fadeUp 0.45s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.32rem 0.9rem;
+      border-radius: 999px;
+      background: rgba(var(--q-primary-rgb), 0.12);
+      border: 1px solid var(--q-border-strong);
+      color: var(--q-primary);
+      font-size: 0.75rem;
       font-weight: 600;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      margin-bottom: 1rem;
+      margin-bottom: 1.15rem;
+      box-shadow: 0 0 22px -6px rgba(var(--q-primary-rgb), 0.45);
     }
-    h1 { font-size: clamp(2.1rem, 4vw, 3.1rem); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 0.75rem; }
-    h1 span { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-    .subtitle { color: var(--muted); font-size: 1.08rem; max-width: 780px; margin: 0 auto; }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.5rem; margin-bottom: 3rem; }
+
+    h1 {
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      font-size: clamp(2.2rem, 4.4vw, 3.35rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      margin-bottom: 0.85rem;
+    }
+
+    h1 span {
+      background: linear-gradient(95deg, var(--q-primary), var(--q-accent), var(--q-secondary));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      color: var(--q-text-muted);
+      font-size: 1.05rem;
+      max-width: 740px;
+      margin: 0 auto;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.35rem;
+      margin-bottom: 3rem;
+    }
+
     .card {
-      background: var(--surface);
-      backdrop-filter: blur(16px);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 1.75rem;
+      position: relative;
+      background: var(--q-bg-card);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid var(--q-border);
+      border-radius: 18px;
+      padding: 1.85rem;
       text-decoration: none;
       color: inherit;
-      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      box-shadow:
+        0 12px 36px -14px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
     }
+
     .card:hover {
       transform: translateY(-4px);
-      border-color: var(--accent);
-      box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+      border-color: var(--q-border-strong);
+      box-shadow:
+        0 20px 44px -16px rgba(0, 0, 0, 0.6),
+        0 0 28px -6px rgba(var(--q-primary-rgb), 0.32),
+        inset 0 1px 0 rgba(255, 255, 255, 0.1);
     }
-    .card-tag { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.5rem; }
-    .tag-ts { color: var(--accent); }
-    .tag-rust { color: var(--accent-3); }
-    .card h2 { font-size: 1.35rem; margin-bottom: 0.6rem; }
-    .card p { color: var(--muted); font-size: 0.94rem; margin-bottom: 1.25rem; }
-    .card-link { color: var(--accent); font-weight: 600; font-size: 0.9rem; }
-    .section-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 1.15rem; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 0.5rem; }
-    .crate-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 0.9rem; }
+
+    .card-tag {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.6rem;
+    }
+    .tag-ts { color: var(--q-primary); }
+    .tag-rust { color: var(--q-secondary); }
+
+    .card h2 {
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      font-size: 1.4rem;
+      margin-bottom: 0.65rem;
+      letter-spacing: -0.02em;
+    }
+
+    .card p {
+      color: var(--q-text-muted);
+      font-size: 0.93rem;
+      margin-bottom: 1.35rem;
+    }
+
+    .card-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      color: var(--q-primary);
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    .card.rust-card .card-link { color: var(--q-secondary); }
+
+    .section-title {
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      margin-bottom: 1.1rem;
+      color: var(--q-text);
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding-bottom: 0.55rem;
+      border-bottom: 1px solid var(--q-border);
+    }
+    .section-title::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--q-primary);
+      box-shadow: 0 0 10px rgba(var(--q-primary-rgb), 0.8);
+    }
+    .section-title.rust-title::before {
+      background: var(--q-secondary);
+      box-shadow: 0 0 10px rgba(var(--q-secondary-rgb), 0.8);
+    }
+
+    .crate-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+      gap: 0.9rem;
+    }
+
     .crate-pill {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 0.95rem 1rem;
+      background: var(--q-bg-card);
+      backdrop-filter: blur(16px) saturate(140%);
+      -webkit-backdrop-filter: blur(16px) saturate(140%);
+      border: 1px solid var(--q-border);
+      border-radius: 14px;
+      padding: 1rem 1.05rem;
       text-decoration: none;
-      color: var(--text);
-      transition: border-color 0.15s ease, transform 0.15s ease;
+      color: var(--q-text);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
     }
-    .crate-pill:hover { border-color: var(--accent); transform: translateY(-2px); }
-    .crate-pill strong { display: block; font-size: 0.95rem; color: var(--accent); margin-bottom: 0.25rem; }
-    .crate-pill.rust strong { color: var(--accent-3); }
-    .crate-pill.rust:hover { border-color: var(--accent-3); }
-    .crate-pill span { font-size: 0.81rem; color: var(--muted); }
-    footer { text-align: center; margin-top: 4rem; color: var(--muted); font-size: 0.84rem; }
+
+    .crate-pill:hover {
+      border-color: var(--q-border-strong);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.45), 0 0 18px -6px rgba(var(--q-primary-rgb), 0.3);
+    }
+
+    .crate-pill strong {
+      display: block;
+      font-size: 0.93rem;
+      font-weight: 600;
+      color: var(--q-primary);
+      margin-bottom: 0.25rem;
+    }
+
+    .crate-pill.rust strong { color: var(--q-secondary); }
+    .crate-pill.rust:hover {
+      border-color: rgba(var(--q-secondary-rgb), 0.45);
+      box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.45), 0 0 18px -6px rgba(var(--q-secondary-rgb), 0.3);
+    }
+
+    .crate-pill span {
+      font-size: 0.8rem;
+      color: var(--q-text-muted);
+      display: block;
+    }
+
+    footer {
+      text-align: center;
+      margin-top: 4rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--q-border);
+      color: var(--q-text-dim);
+      font-size: 0.84rem;
+    }
+    footer a { color: var(--q-primary); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(var(--q-primary-rgb), 0.22); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(var(--q-primary-rgb), 0.45); }
+
+    @media (max-width: 640px) {
+      .topbar { flex-direction: column; align-items: stretch; gap: 0.65rem; }
+      .topbar-actions { justify-content: space-between; }
+    }
   </style>
 </head>
 <body>
+  <div class="topbar-wrap">
+    <nav class="topbar" aria-label="Primary Navigation">
+      <a class="brand" href="./index.html">
+        <span class="brand-logo">Q</span>
+        <span>Quanteon Docs</span>
+      </a>
+      <div class="topbar-actions">
+        <a class="nav-pill" href="./ts/index.html#overview">TypeScript Docs</a>
+        <a class="nav-pill" href="./docs/quantcore/index.html">Rust API</a>
+        <a class="nav-pill" href="https://github.com/xylium117/quanteon" target="_blank" rel="noopener">GitHub &nearr;</a>
+        <div class="theme-bar" role="group" aria-label="Colour Themes">
+          <button class="theme-dot" data-set-theme="cyber-cyan" title="Cyber Cyan" style="background:#22d3ee"></button>
+          <button class="theme-dot" data-set-theme="plasma-violet" title="Plasma Violet" style="background:#c084fc"></button>
+          <button class="theme-dot" data-set-theme="emerald-matrix" title="Emerald Matrix" style="background:#10b981"></button>
+          <button class="theme-dot" data-set-theme="solar-amber" title="Solar Amber" style="background:#f59e0b"></button>
+          <button class="theme-dot" data-set-theme="arctic-glass" title="Arctic Glass" style="background:#e2e8f0; border-color:#0284c7"></button>
+        </div>
+      </div>
+    </nav>
+  </div>
+
   <div class="container">
-    <header>
-      <div class="badge">Quantitative Finance Platform &amp; Research Textbook</div>
-      <h1><span>Quanteon</span> Scientific Documentation</h1>
+    <header class="hero">
+      <div class="badge">Quantitative Computing &bull; Rust &amp; TypeScript</div>
+      <h1><span>Quanteon</span> Documentation</h1>
       <p class="subtitle">
-        Comprehensive 12-chapter mathematical monograph, APA 7th edition literature citations,
-        KaTeX derivations, Mermaid architecture diagrams, and API references spanning both the
-        6-package <code>@quanteon/*</code> TypeScript monorepo and Rust workspace crates.
+        Mathematical foundations, KaTeX derivations, Mermaid architecture diagrams, and API
+        references spanning both the <code>@quanteon/*</code> TypeScript monorepo and the Rust
+        workspace crates.
       </p>
     </header>
 
     <div class="grid">
       <a class="card" href="./ts/index.html#overview">
         <div>
-          <div class="card-tag tag-ts">TypeScript Monorepo &bull; 12 Chapters &bull; LaTeX &amp; Mermaid</div>
-          <h2>@quanteon/* Mathematical Textbook &amp; Spec</h2>
+          <div class="card-tag tag-ts">TypeScript Monorepo &bull; LaTeX &amp; Mermaid</div>
+          <h2>@quanteon/* Documentation &amp; Spec</h2>
           <p>
-            Graduate-level mathematical &amp; computational reference covering
-            <code>@quanteon/core</code>, <code>@quanteon/backtest</code>,
-            <code>@quanteon/data</code>, <code>@quanteon/gpu</code>,
-            <code>@quanteon/wasm</code>, and <code>@quanteon/app</code>—from probability axioms,
-            Xoshiro128**, QMC, Broadie–Kaya &amp; AAD to Rough Volatility, Path Signatures,
-            FNO/Neural SDEs, QUBO Annealing, Causal DAGs, and L2 Backtesting.
+            Complete technical and mathematical reference covering <code>@quanteon/core</code>,
+            <code>@quanteon/backtest</code>, <code>@quanteon/data</code>,
+            <code>@quanteon/gpu</code>, <code>@quanteon/wasm</code>, and
+            <code>@quanteon/app</code>—from probability axioms, Xoshiro128**, QMC, Broadie–Kaya
+            &amp; AAD to Rough Volatility, Path Signatures, FNO/Neural SDEs, QUBO Annealing,
+            Causal DAGs, and L2 Backtesting.
           </p>
         </div>
-        <div class="card-link">Open Mathematical Reference &rarr;</div>
+        <div class="card-link">Open TypeScript Documentation &rarr;</div>
       </a>
 
-      <a class="card" href="./docs/quantcore/index.html">
+      <a class="card rust-card" href="./docs/quantcore/index.html">
         <div>
           <div class="card-tag tag-rust">Rust Workspace &bull; rustdoc</div>
           <h2>Rust Crates API Reference</h2>
           <p>
             Generated <code>rustdoc</code> documentation for the high-performance Rust quantitative
-            finance workspace: <code>quantcore</code>, <code>qdata</code>, <code>qallocation</code>,
-            <code>qexec</code>, <code>qalibrate</code>, and <code>qvizz</code>.
+            computing workspace: <code>quantcore</code>, <code>qdata</code>,
+            <code>qallocation</code>, <code>qexec</code>, <code>qalibrate</code>, and
+            <code>qvizz</code>.
           </p>
         </div>
         <div class="card-link">Open Rust API Docs &rarr;</div>
       </a>
     </div>
 
-    <h3 class="section-title">Quick Jump &mdash; Mathematical Textbook &amp; Architecture Chapters</h3>
-    <div class="crate-grid" style="margin-bottom: 2.5rem;">
-      <a class="crate-pill" href="./ts/index.html#audit"><strong>Ch. 0: Audit &amp; Truth Matrix</strong><span>Implementation vs. Planned</span></a>
-      <a class="crate-pill" href="./ts/index.html#overview"><strong>Ch. 1: System Overview</strong><span>Architecture &amp; Standards</span></a>
-      <a class="crate-pill" href="./ts/index.html#probability"><strong>Ch. 2: Probability &amp; PRNG</strong><span>Xoshiro128**, 18 Distributions, Moments</span></a>
-      <a class="crate-pill" href="./ts/index.html#monte-carlo"><strong>Ch. 3: Monte Carlo &amp; QMC</strong><span>Sobol, LHS, Control Variates, CE-IS</span></a>
-      <a class="crate-pill" href="./ts/index.html#sde-aad"><strong>Ch. 4: SDEs &amp; Reverse AAD</strong><span>GBM, CIR, Broadie–Kaya, Greeks</span></a>
-      <a class="crate-pill" href="./ts/index.html#risk-sensitivity"><strong>Ch. 5: Risk &amp; Sensitivity</strong><span>Artzner CVaR, EVT GPD, CRN &amp; Sobol</span></a>
-      <a class="crate-pill" href="./ts/index.html#portfolio"><strong>Ch. 6: Portfolio Engine</strong><span>KKT, Robust DRO, HRP, Deep, MPC</span></a>
-      <a class="crate-pill" href="./ts/index.html#advanced"><strong>Ch. 7: Frontier Research</strong><span>rBergomi, Signatures, FNO, SQA, Causal</span></a>
-      <a class="crate-pill" href="./ts/index.html#backtest"><strong>Ch. 8: Backtesting</strong><span>Min-Heap, L2 Book, Almgren–Chriss, CPCV</span></a>
-      <a class="crate-pill" href="./ts/index.html#data"><strong>Ch. 9: Data Fabric</strong><span>7 Providers, Brownlees–Gallo, Storage</span></a>
-      <a class="crate-pill" href="./ts/index.html#platform"><strong>Ch. 10: Systems &amp; Studio</strong><span>AST/JIT, SIMD, SAB, GPU/WASM, 14 Pages</span></a>
-      <a class="crate-pill" href="./ts/index.html#references"><strong>Ch. 11: APA Bibliography</strong><span>Primary Textbooks &amp; Papers</span></a>
+    <h3 class="section-title">Quick Jump &mdash; Documentation Sections</h3>
+    <div class="crate-grid" style="margin-bottom: 2.75rem;">
+      <a class="crate-pill" href="./ts/index.html#overview"><strong>1. System Overview</strong><span>Architecture &amp; Standards</span></a>
+      <a class="crate-pill" href="./ts/index.html#probability"><strong>2. Probability &amp; PRNG</strong><span>Xoshiro128**, 18 Distributions, Moments</span></a>
+      <a class="crate-pill" href="./ts/index.html#monte-carlo"><strong>3. Monte Carlo &amp; QMC</strong><span>Sobol, LHS, Control Variates, CE-IS</span></a>
+      <a class="crate-pill" href="./ts/index.html#sde-aad"><strong>4. SDEs &amp; Reverse AAD</strong><span>GBM, CIR, Broadie–Kaya, Greeks</span></a>
+      <a class="crate-pill" href="./ts/index.html#risk-sensitivity"><strong>5. Risk &amp; Sensitivity</strong><span>Artzner CVaR, EVT GPD, CRN &amp; Sobol</span></a>
+      <a class="crate-pill" href="./ts/index.html#portfolio"><strong>6. Portfolio Engine</strong><span>KKT, Robust DRO, HRP, Deep, MPC</span></a>
+      <a class="crate-pill" href="./ts/index.html#advanced"><strong>7. Frontier Research</strong><span>rBergomi, Signatures, FNO, SQA, Causal</span></a>
+      <a class="crate-pill" href="./ts/index.html#backtest"><strong>8. Backtesting</strong><span>Min-Heap, L2 Book, Almgren–Chriss, CPCV</span></a>
+      <a class="crate-pill" href="./ts/index.html#data"><strong>9. Data Fabric</strong><span>7 Providers, Brownlees–Gallo, Storage</span></a>
+      <a class="crate-pill" href="./ts/index.html#platform"><strong>10. Systems &amp; Studio</strong><span>AST/JIT, SIMD, SAB, GPU/WASM, Studio</span></a>
+      <a class="crate-pill" href="./ts/index.html#references"><strong>11. References</strong><span>Primary Textbooks &amp; Papers</span></a>
     </div>
 
-    <h3 class="section-title">Quick Jump &mdash; Rust Workspace Crates</h3>
+    <h3 class="section-title rust-title">Quick Jump &mdash; Rust Workspace Crates</h3>
     <div class="crate-grid">
       <a class="crate-pill rust" href="./docs/quantcore/index.html"><strong>quantcore</strong><span>Core math &amp; statistics</span></a>
       <a class="crate-pill rust" href="./docs/qdata/index.html"><strong>qdata</strong><span>Market data ingestion</span></a>
@@ -158,8 +557,26 @@
     </div>
 
     <footer>
-      Quanteon Quantitative Finance Platform &bull; Hosted on GitHub Pages
+      Quanteon &mdash; Created by Ayushman Sarkar &bull; Licensed under <a href="https://github.com/xylium117/quanteon/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a>
     </footer>
   </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "quanteon-docs-theme";
+      function applyTheme(theme) {
+        document.documentElement.dataset.theme = theme;
+        try { localStorage.setItem(STORAGE_KEY, theme); } catch (_) {}
+        document.querySelectorAll("[data-set-theme]").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.setTheme === theme);
+        });
+      }
+      const saved = (() => { try { return localStorage.getItem(STORAGE_KEY); } catch (_) { return null; } })();
+      applyTheme(saved || "cyber-cyan");
+      document.querySelectorAll("[data-set-theme]").forEach((btn) => {
+        btn.addEventListener("click", () => applyTheme(btn.dataset.setTheme));
+      });
+    })();
+  </script>
 </body>
 </html>

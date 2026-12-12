@@ -1,9 +1,14 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="cyber-cyan">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>@quanteon/* — Mathematical Textbook &amp; Technical Specification</title>
+  <title>Quanteon — Documentation</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
 
   <!-- KaTeX for LaTeX math rendering -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
@@ -13,7 +18,7 @@
   <!-- Marked for Markdown parsing -->
   <script src="https://cdn.jsdelivr.net/npm/marked@14.1.2/marked.min.js"></script>
 
-  <!-- Highlight.js for TypeScript/WGSL syntax highlighting -->
+  <!-- Highlight.js for TypeScript/Rust/WGSL syntax highlighting -->
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
   <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/highlight.min.js"></script>
 
@@ -21,298 +26,650 @@
   <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.min.js"></script>
 
   <style>
-    :root {
-      --bg: #070b14;
-      --sidebar-bg: #0c1220;
-      --surface: #121a2d;
-      --border: #23304c;
-      --text: #e6edf7;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-soft: rgba(56, 189, 248, 0.12);
-      --code-bg: #0e1525;
+    /* ==========================================================================
+       QUANTEON — Neon Glassmorphic Multi-Theme Design System
+       ========================================================================== */
+    :root,
+    [data-theme="cyber-cyan"] {
+      --q-bg: #040711;
+      --q-bg-elevated: rgba(11, 18, 34, 0.74);
+      --q-bg-card: rgba(13, 21, 40, 0.62);
+      --q-bg-input: rgba(6, 11, 24, 0.78);
+      --q-code-bg: rgba(7, 12, 24, 0.88);
+      --q-border: rgba(56, 189, 248, 0.16);
+      --q-border-strong: rgba(56, 189, 248, 0.38);
+      --q-text: #f0f6ff;
+      --q-text-muted: #94a3b8;
+      --q-text-dim: #64748b;
+      --q-primary: #22d3ee;
+      --q-primary-rgb: 34, 211, 238;
+      --q-secondary: #34d399;
+      --q-secondary-rgb: 52, 211, 153;
+      --q-accent: #a78bfa;
+      --q-accent-rgb: 167, 139, 250;
+      --q-mesh-1: rgba(34, 211, 238, 0.14);
+      --q-mesh-2: rgba(167, 139, 250, 0.12);
+      --q-mesh-3: rgba(52, 211, 153, 0.08);
     }
-    [data-theme="light"] {
-      --bg: #f8fafc;
-      --sidebar-bg: #ffffff;
-      --surface: #ffffff;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --muted: #475569;
-      --accent: #0284c7;
-      --accent-soft: rgba(2, 132, 199, 0.09);
-      --code-bg: #f1f5f9;
+
+    [data-theme="plasma-violet"] {
+      --q-bg: #070412;
+      --q-bg-elevated: rgba(19, 12, 38, 0.76);
+      --q-bg-card: rgba(24, 15, 48, 0.62);
+      --q-bg-input: rgba(11, 6, 24, 0.8);
+      --q-code-bg: rgba(12, 7, 26, 0.9);
+      --q-border: rgba(192, 132, 252, 0.18);
+      --q-border-strong: rgba(192, 132, 252, 0.42);
+      --q-text: #f5f3ff;
+      --q-text-muted: #b4a9d6;
+      --q-text-dim: #7c6f9f;
+      --q-primary: #c084fc;
+      --q-primary-rgb: 192, 132, 252;
+      --q-secondary: #f472b6;
+      --q-secondary-rgb: 244, 114, 182;
+      --q-accent: #38bdf8;
+      --q-accent-rgb: 56, 189, 248;
+      --q-mesh-1: rgba(192, 132, 252, 0.16);
+      --q-mesh-2: rgba(244, 114, 182, 0.12);
+      --q-mesh-3: rgba(56, 189, 248, 0.08);
     }
+
+    [data-theme="emerald-matrix"] {
+      --q-bg: #030b08;
+      --q-bg-elevated: rgba(8, 26, 20, 0.76);
+      --q-bg-card: rgba(10, 32, 24, 0.62);
+      --q-bg-input: rgba(4, 15, 11, 0.8);
+      --q-code-bg: rgba(4, 16, 12, 0.9);
+      --q-border: rgba(52, 211, 153, 0.18);
+      --q-border-strong: rgba(52, 211, 153, 0.42);
+      --q-text: #ecfdf5;
+      --q-text-muted: #86b8a5;
+      --q-text-dim: #527e6e;
+      --q-primary: #10b981;
+      --q-primary-rgb: 16, 185, 129;
+      --q-secondary: #22d3ee;
+      --q-secondary-rgb: 34, 211, 238;
+      --q-accent: #a3e635;
+      --q-accent-rgb: 163, 230, 53;
+      --q-mesh-1: rgba(16, 185, 129, 0.16);
+      --q-mesh-2: rgba(34, 211, 238, 0.11);
+      --q-mesh-3: rgba(163, 230, 53, 0.08);
+    }
+
+    [data-theme="solar-amber"] {
+      --q-bg: #0d0804;
+      --q-bg-elevated: rgba(30, 19, 10, 0.76);
+      --q-bg-card: rgba(36, 22, 12, 0.62);
+      --q-bg-input: rgba(16, 10, 5, 0.82);
+      --q-code-bg: rgba(18, 11, 6, 0.9);
+      --q-border: rgba(251, 191, 36, 0.18);
+      --q-border-strong: rgba(251, 191, 36, 0.42);
+      --q-text: #fffbeb;
+      --q-text-muted: #c9b296;
+      --q-text-dim: #8c7355;
+      --q-primary: #f59e0b;
+      --q-primary-rgb: 245, 158, 11;
+      --q-secondary: #fb7185;
+      --q-secondary-rgb: 251, 113, 133;
+      --q-accent: #38bdf8;
+      --q-accent-rgb: 56, 189, 248;
+      --q-mesh-1: rgba(245, 158, 11, 0.15);
+      --q-mesh-2: rgba(251, 113, 133, 0.11);
+      --q-mesh-3: rgba(56, 189, 248, 0.07);
+    }
+
+    [data-theme="arctic-glass"] {
+      --q-bg: #eef4fb;
+      --q-bg-elevated: rgba(255, 255, 255, 0.8);
+      --q-bg-card: rgba(255, 255, 255, 0.72);
+      --q-bg-input: rgba(241, 245, 249, 0.92);
+      --q-code-bg: #0f172a;
+      --q-border: rgba(14, 116, 144, 0.16);
+      --q-border-strong: rgba(14, 116, 144, 0.36);
+      --q-text: #0f172a;
+      --q-text-muted: #475569;
+      --q-text-dim: #64748b;
+      --q-primary: #0284c7;
+      --q-primary-rgb: 2, 132, 199;
+      --q-secondary: #059669;
+      --q-secondary-rgb: 5, 150, 105;
+      --q-accent: #7c3aed;
+      --q-accent-rgb: 124, 58, 237;
+      --q-mesh-1: rgba(2, 132, 199, 0.14);
+      --q-mesh-2: rgba(124, 58, 237, 0.11);
+      --q-mesh-3: rgba(5, 150, 105, 0.09);
+    }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      display: flex;
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background-color: var(--q-bg);
+      background-image:
+        radial-gradient(ellipse 60% 45% at 15% 10%, var(--q-mesh-1), transparent 70%),
+        radial-gradient(ellipse 50% 40% at 85% 18%, var(--q-mesh-2), transparent 70%),
+        radial-gradient(ellipse 55% 45% at 50% 95%, var(--q-mesh-3), transparent 70%),
+        linear-gradient(rgba(var(--q-primary-rgb), 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(var(--q-primary-rgb), 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+      background-attachment: fixed;
+      color: var(--q-text);
       min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
     }
-    aside.left-nav {
-      width: 288px;
-      flex-shrink: 0;
-      background: var(--sidebar-bg);
-      border-right: 1px solid var(--border);
-      padding: 1.35rem 1rem 2rem;
+
+    /* Floating Glass Topbar */
+    .topbar-wrap {
       position: sticky;
       top: 0;
-      height: 100vh;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 0.9rem;
+      z-index: 50;
+      padding: 0.75rem 1rem 0;
     }
-    .brand {
-      font-size: 1.1rem;
-      font-weight: 800;
-      color: var(--accent);
+
+    .topbar {
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 0.85rem;
+      padding: 0.6rem 1.05rem;
+      border-radius: 16px;
+      background: var(--q-bg-elevated);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid var(--q-border);
+      box-shadow:
+        0 12px 36px -14px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
-    .theme-btn {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 8px;
-      padding: 0.25rem 0.55rem;
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .menu-btn {
+      display: none;
+      background: var(--q-bg-input);
+      border: 1px solid var(--q-border);
+      color: var(--q-text);
+      border-radius: 10px;
+      padding: 0.35rem 0.6rem;
       cursor: pointer;
-      font-size: 0.76rem;
-      font-weight: 600;
+      font-size: 0.9rem;
     }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      text-decoration: none;
+      color: var(--q-text);
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      font-weight: 700;
+      font-size: 1.02rem;
+    }
+
+    .brand-logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(var(--q-primary-rgb), 0.25), rgba(var(--q-accent-rgb), 0.25));
+      border: 1px solid var(--q-border-strong);
+      color: var(--q-primary);
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 700;
+      font-size: 0.85rem;
+      box-shadow: 0 0 14px -3px rgba(var(--q-primary-rgb), 0.45);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+    }
+
+    .nav-pill {
+      text-decoration: none;
+      color: var(--q-text-muted);
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 0.32rem 0.65rem;
+      border-radius: 9px;
+      transition: color 0.16s, background 0.16s;
+    }
+    .nav-pill:hover {
+      color: var(--q-primary);
+      background: rgba(var(--q-primary-rgb), 0.1);
+    }
+
+    .theme-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.32rem;
+      padding: 0.25rem 0.42rem;
+      border-radius: 999px;
+      background: var(--q-bg-input);
+      border: 1px solid var(--q-border);
+    }
+
+    .theme-dot {
+      width: 17px;
+      height: 17px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .theme-dot:hover { transform: scale(1.14); }
+    .theme-dot.active {
+      border-color: var(--q-text);
+      box-shadow: 0 0 10px rgba(var(--q-primary-rgb), 0.7);
+      transform: scale(1.12);
+    }
+
+    /* Main 3-Column Glass Layout */
+    .layout {
+      display: flex;
+      gap: 1rem;
+      padding: 1rem;
+      align-items: flex-start;
+    }
+
+    aside.left-nav {
+      width: 280px;
+      flex-shrink: 0;
+      background: var(--q-bg-elevated);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid var(--q-border);
+      border-radius: 18px;
+      padding: 1.15rem 0.9rem 1.5rem;
+      position: sticky;
+      top: 5.15rem;
+      max-height: calc(100vh - 6.15rem);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      box-shadow:
+        0 12px 36px -14px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
     .search-box {
       width: 100%;
       padding: 0.5rem 0.75rem;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 0.85rem;
+      border-radius: 10px;
+      border: 1px solid var(--q-border);
+      background: var(--q-bg-input);
+      color: var(--q-text);
+      font-size: 0.84rem;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
     }
+    .search-box:focus {
+      outline: none;
+      border-color: var(--q-primary);
+      box-shadow: 0 0 0 3px rgba(var(--q-primary-rgb), 0.18);
+    }
+
     nav ul { list-style: none; padding: 0; margin: 0; }
-    nav li { margin-bottom: 0.22rem; }
+    nav li { margin-bottom: 0.18rem; }
     nav a {
       display: block;
-      padding: 0.45rem 0.7rem;
-      border-radius: 8px;
-      color: var(--muted);
+      padding: 0.44rem 0.7rem;
+      border-radius: 10px;
+      color: var(--q-text-muted);
       text-decoration: none;
-      font-size: 0.86rem;
+      font-size: 0.84rem;
       font-weight: 500;
-      transition: background 0.15s, color 0.15s;
+      border: 1px solid transparent;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
     }
-    nav a:hover, nav a.active {
-      background: var(--accent-soft);
-      color: var(--accent);
+    nav a:hover {
+      background: rgba(var(--q-primary-rgb), 0.08);
+      color: var(--q-text);
     }
+    nav a.active {
+      background: rgba(var(--q-primary-rgb), 0.14);
+      border-color: rgba(var(--q-primary-rgb), 0.28);
+      color: var(--q-primary);
+      box-shadow: 0 0 16px -6px rgba(var(--q-primary-rgb), 0.45);
+    }
+
     .nav-section {
-      font-size: 0.7rem;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.68rem;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: var(--muted);
-      margin: 0.9rem 0 0.3rem 0.7rem;
-      font-weight: 700;
+      color: var(--q-text-dim);
+      margin: 0.85rem 0 0.3rem 0.65rem;
+      font-weight: 600;
     }
+
     .workspace-shell {
       flex: 1;
       display: flex;
+      gap: 1rem;
       justify-content: center;
       min-width: 0;
     }
+
     main {
       flex: 1;
-      max-width: 900px;
-      padding: 2.5rem 2.75rem 5rem;
+      max-width: 920px;
       min-width: 0;
+      background: var(--q-bg-card);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid var(--q-border);
+      border-radius: 20px;
+      padding: 2.25rem 2.6rem 3.25rem;
+      box-shadow:
+        0 16px 44px -16px rgba(0, 0, 0, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.06);
     }
+
     aside.right-toc {
-      width: 235px;
+      width: 240px;
       flex-shrink: 0;
-      padding: 2.5rem 1.25rem 2rem 0.5rem;
+      background: var(--q-bg-elevated);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid var(--q-border);
+      border-radius: 18px;
+      padding: 1.15rem 1rem;
       position: sticky;
-      top: 0;
-      height: 100vh;
+      top: 5.15rem;
+      max-height: calc(100vh - 6.15rem);
       overflow-y: auto;
       display: none;
     }
-    @media (min-width: 1340px) {
+    @media (min-width: 1320px) {
       aside.right-toc { display: block; }
     }
+
     .toc-title {
-      font-size: 0.72rem;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.7rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: var(--muted);
-      margin-bottom: 0.6rem;
+      color: var(--q-text-dim);
+      margin-bottom: 0.65rem;
     }
-    .toc-list { list-style: none; padding: 0; margin: 0; border-left: 1px solid var(--border); }
+    .toc-list { list-style: none; padding: 0; margin: 0; border-left: 1px solid var(--q-border); }
     .toc-list a {
       display: block;
       padding: 0.28rem 0 0.28rem 0.75rem;
-      font-size: 0.8rem;
-      color: var(--muted);
+      font-size: 0.79rem;
+      color: var(--q-text-muted);
       text-decoration: none;
+      transition: color 0.15s;
     }
-    .toc-list a.toc-h3 { padding-left: 1.35rem; font-size: 0.76rem; }
-    .toc-list a:hover { color: var(--accent); }
-    article h1 { font-size: 2.15rem; border-bottom: 1px solid var(--border); padding-bottom: 0.65rem; margin-bottom: 1.25rem; letter-spacing: -0.02em; }
-    article h2 { font-size: 1.5rem; margin-top: 2.35rem; border-bottom: 1px solid var(--border); padding-bottom: 0.35rem; }
-    article h3 { font-size: 1.18rem; margin-top: 1.65rem; color: var(--accent); }
-    article p, article li { line-height: 1.74; font-size: 0.97rem; }
-    article code {
-      background: var(--code-bg);
-      padding: 0.14rem 0.38rem;
-      border-radius: 5px;
-      font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
-      font-size: 0.87em;
+    .toc-list a:hover { color: var(--q-primary); }
+    .toc-list a.toc-h3 { padding-left: 1.35rem; font-size: 0.75rem; color: var(--q-text-dim); }
+
+    /* Article Typography */
+    article h1 {
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      font-size: clamp(1.75rem, 3vw, 2.25rem);
+      letter-spacing: -0.025em;
+      margin: 0 0 1.25rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--q-border);
+      background: linear-gradient(95deg, var(--q-text), var(--q-primary));
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    article h2 {
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      font-size: 1.4rem;
+      margin: 2.25rem 0 0.85rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid var(--q-border);
+      color: var(--q-text);
+    }
+    article h3 {
+      font-family: "Space Grotesk", "Inter", sans-serif;
+      font-size: 1.12rem;
+      margin: 1.55rem 0 0.55rem;
+      color: var(--q-primary);
+    }
+    article p, article li { line-height: 1.74; color: var(--q-text); font-size: 0.96rem; }
+    article a { color: var(--q-primary); text-decoration: none; }
+    article a:hover { text-decoration: underline; }
+    article blockquote {
+      margin: 1.25rem 0;
+      padding: 0.85rem 1.15rem;
+      border-left: 3px solid var(--q-primary);
+      background: rgba(var(--q-primary-rgb), 0.08);
+      border-radius: 0 12px 12px 0;
+      color: var(--q-text-muted);
     }
     article pre {
-      background: var(--code-bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 1rem 1.2rem;
+      background: var(--q-code-bg);
+      border: 1px solid var(--q-border);
+      border-radius: 14px;
+      padding: 1rem 1.15rem;
       overflow-x: auto;
+      font-size: 0.86rem;
     }
-    article pre code { background: transparent; padding: 0; }
+    article code {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.86em;
+    }
+    article :not(pre) > code {
+      background: rgba(var(--q-primary-rgb), 0.11);
+      border: 1px solid rgba(var(--q-primary-rgb), 0.18);
+      color: var(--q-primary);
+      padding: 0.1rem 0.38rem;
+      border-radius: 6px;
+    }
     article table {
       width: 100%;
       border-collapse: collapse;
-      margin: 1.25rem 0;
+      margin: 1.35rem 0;
       font-size: 0.88rem;
+      overflow: hidden;
+      border-radius: 12px;
+      border: 1px solid var(--q-border);
     }
     article th, article td {
-      border: 1px solid var(--border);
-      padding: 0.58rem 0.8rem;
+      padding: 0.65rem 0.85rem;
+      border-bottom: 1px solid var(--q-border);
       text-align: left;
-      vertical-align: top;
     }
-    article th { background: var(--surface); font-weight: 600; }
-    article blockquote {
-      border-left: 4px solid var(--accent);
-      background: var(--accent-soft);
-      margin: 1.35rem 0;
-      padding: 0.8rem 1.15rem;
-      border-radius: 0 10px 10px 0;
+    article th {
+      background: rgba(var(--q-primary-rgb), 0.09);
+      color: var(--q-primary);
+      font-weight: 600;
     }
     .mermaid {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 1.25rem;
+      background: var(--q-bg-input);
+      border: 1px solid var(--q-border);
+      border-radius: 14px;
+      padding: 1.15rem;
       margin: 1.5rem 0;
       text-align: center;
       overflow-x: auto;
     }
-    .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.45rem 0; }
+    .katex-display {
+      overflow-x: auto;
+      padding: 0.5rem 0;
+    }
+
+    /* Previous / Next Section Pager */
     .chapter-pager {
-      margin-top: 3.5rem;
-      padding-top: 1.5rem;
-      border-top: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
       gap: 1rem;
-      flex-wrap: wrap;
+      margin-top: 3rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--q-border);
     }
     .pager-btn {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 0.7rem 1rem;
-      color: var(--text);
+      flex: 1;
+      max-width: 48%;
+      background: var(--q-bg-input);
+      border: 1px solid var(--q-border);
+      border-radius: 14px;
+      padding: 0.9rem 1.1rem;
       text-decoration: none;
+      color: var(--q-text);
       font-size: 0.88rem;
       font-weight: 600;
-      transition: border-color 0.15s;
+      transition: border-color 0.16s, transform 0.16s, box-shadow 0.16s;
     }
-    .pager-btn:hover { border-color: var(--accent); color: var(--accent); }
-    .pager-btn span { display: block; font-size: 0.72rem; color: var(--muted); font-weight: 500; }
+    .pager-btn:hover {
+      border-color: var(--q-border-strong);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.45), 0 0 18px -6px rgba(var(--q-primary-rgb), 0.3);
+    }
+    .pager-btn span {
+      display: block;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--q-primary);
+      margin-bottom: 0.25rem;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(var(--q-primary-rgb), 0.22); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(var(--q-primary-rgb), 0.45); }
+
     @media (max-width: 960px) {
-      body { flex-direction: column; }
-      aside.left-nav { width: 100%; height: auto; position: static; }
-      main { padding: 1.5rem 1.25rem 3.5rem; }
+      .menu-btn { display: inline-flex; align-items: center; }
+      aside.left-nav {
+        position: fixed;
+        top: 4.8rem;
+        left: 0.75rem;
+        z-index: 60;
+        width: min(300px, calc(100vw - 1.5rem));
+        max-height: calc(100vh - 5.6rem);
+        transform: translateX(-115%);
+        transition: transform 0.22s ease;
+      }
+      aside.left-nav.open { transform: translateX(0); }
+      main { padding: 1.5rem 1.25rem 2.5rem; }
+      .chapter-pager { flex-direction: column; }
+      .pager-btn { max-width: 100%; }
     }
   </style>
 </head>
 <body>
-  <aside class="left-nav">
-    <div class="brand">
-      <a href="../index.html" style="color:inherit;text-decoration:none;">&larr; Quanteon Docs</a>
-      <button class="theme-btn" id="themeToggle">Theme</button>
-    </div>
-    <input class="search-box" id="searchInput" type="search" placeholder="Filter chapters..." />
-    <nav id="sidebarNav">
-      <div class="nav-section">Foundations</div>
-      <ul>
-        <li><a href="#overview" data-doc="overview">Ch. 1: System Architecture</a></li>
-      </ul>
-      <div class="nav-section">Probability, MC &amp; Stochastic Calculus</div>
-      <ul>
-        <li><a href="#probability" data-doc="probability">Ch. 2: Probability, PRNG &amp; Moments</a></li>
-        <li><a href="#monte-carlo" data-doc="monte-carlo">Ch. 3: Monte Carlo &amp; QMC</a></li>
-        <li><a href="#sde-aad" data-doc="sde-aad">Ch. 4: Exact SDEs &amp; Reverse AAD</a></li>
-        <li><a href="#risk-sensitivity" data-doc="risk-sensitivity">Ch. 5: Tail Risk &amp; Sensitivity</a></li>
-      </ul>
-      <div class="nav-section">Next-Gen Quant Methods</div>
-      <ul>
-        <li><a href="#portfolio" data-doc="portfolio">Ch. 6: Portfolio Optimization</a></li>
-        <li><a href="#advanced" data-doc="advanced">Ch. 7: rBergomi, Signatures, FNO, SQA, Causal</a></li>
-      </ul>
-      <div class="nav-section">Execution, Data &amp; Systems</div>
-      <ul>
-        <li><a href="#backtest" data-doc="backtest">Ch. 8: Event-Driven Backtesting</a></li>
-        <li><a href="#data" data-doc="data">Ch. 9: Market Data Fabric</a></li>
-        <li><a href="#platform" data-doc="platform">Ch. 10: Systems, GPU, WASM &amp; Studio</a></li>
-      </ul>
-      <div class="nav-section">References</div>
-      <ul>
-        <li><a href="#references" data-doc="references">Ch. 11: Bibliography</a></li>
-      </ul>
-      <div class="nav-section">Rust Crates (rustdoc)</div>
-      <ul>
-        <li><a href="../docs/quantcore/index.html">quantcore &nearr;</a></li>
-        <li><a href="../docs/qallocation/index.html">qallocation &nearr;</a></li>
-        <li><a href="../docs/qdata/index.html">qdata &nearr;</a></li>
-        <li><a href="../docs/qexec/index.html">qexec &nearr;</a></li>
-      </ul>
-    </nav>
-  </aside>
+  <div class="topbar-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-btn" id="menuToggle" aria-label="Toggle Navigation">&#9776;</button>
+        <a class="brand" href="../index.html">
+          <span class="brand-logo">Q</span>
+          <span>Quanteon Docs</span>
+        </a>
+      </div>
+      <div class="topbar-right">
+        <a class="nav-pill" href="../index.html">Portal</a>
+        <a class="nav-pill" href="../docs/quantcore/index.html">Rust API</a>
+        <div class="theme-bar" role="group" aria-label="Colour Themes">
+          <button class="theme-dot" data-set-theme="cyber-cyan" title="Cyber Cyan" style="background:#22d3ee"></button>
+          <button class="theme-dot" data-set-theme="plasma-violet" title="Plasma Violet" style="background:#c084fc"></button>
+          <button class="theme-dot" data-set-theme="emerald-matrix" title="Emerald Matrix" style="background:#10b981"></button>
+          <button class="theme-dot" data-set-theme="solar-amber" title="Solar Amber" style="background:#f59e0b"></button>
+          <button class="theme-dot" data-set-theme="arctic-glass" title="Arctic Glass" style="background:#e2e8f0; border-color:#0284c7"></button>
+        </div>
+      </div>
+    </header>
+  </div>
 
-  <div class="workspace-shell">
-    <main>
-      <article id="content">Loading scientific documentation...</article>
-      <div class="chapter-pager" id="chapterPager"></div>
-    </main>
-    <aside class="right-toc">
-      <div class="toc-title">On This Page</div>
-      <ul class="toc-list" id="pageToc"></ul>
+  <div class="layout">
+    <aside class="left-nav" id="leftNav">
+      <input id="searchInput" class="search-box" type="search" placeholder="Filter sections..." aria-label="Filter sections" />
+      <nav>
+        <div class="nav-section">Architecture</div>
+        <ul>
+          <li><a href="#overview" data-doc="overview">1. System Architecture</a></li>
+        </ul>
+        <div class="nav-section">Probability, MC &amp; Stochastic Calculus</div>
+        <ul>
+          <li><a href="#probability" data-doc="probability">2. Probability, PRNG &amp; Moments</a></li>
+          <li><a href="#monte-carlo" data-doc="monte-carlo">3. Monte Carlo &amp; QMC</a></li>
+          <li><a href="#sde-aad" data-doc="sde-aad">4. Exact SDEs &amp; Reverse AAD</a></li>
+          <li><a href="#risk-sensitivity" data-doc="risk-sensitivity">5. Tail Risk &amp; Sensitivity</a></li>
+        </ul>
+        <div class="nav-section">Quant Methods</div>
+        <ul>
+          <li><a href="#portfolio" data-doc="portfolio">6. Portfolio Optimization</a></li>
+          <li><a href="#advanced" data-doc="advanced">7. rBergomi, Signatures, FNO, SQA, Causal</a></li>
+        </ul>
+        <div class="nav-section">Execution, Data &amp; Systems</div>
+        <ul>
+          <li><a href="#backtest" data-doc="backtest">8. Event-Driven Backtesting</a></li>
+          <li><a href="#data" data-doc="data">9. Market Data Fabric</a></li>
+          <li><a href="#platform" data-doc="platform">10. Systems, GPU, WASM &amp; Studio</a></li>
+        </ul>
+        <div class="nav-section">References</div>
+        <ul>
+          <li><a href="#references" data-doc="references">11. Bibliography</a></li>
+        </ul>
+        <div class="nav-section">Rust Crates (rustdoc)</div>
+        <ul>
+          <li><a href="../docs/quantcore/index.html">quantcore &nearr;</a></li>
+          <li><a href="../docs/qallocation/index.html">qallocation &nearr;</a></li>
+          <li><a href="../docs/qdata/index.html">qdata &nearr;</a></li>
+          <li><a href="../docs/qexec/index.html">qexec &nearr;</a></li>
+        </ul>
+      </nav>
     </aside>
+
+    <div class="workspace-shell">
+      <main>
+        <article id="content">Loading documentation...</article>
+        <div class="chapter-pager" id="chapterPager"></div>
+      </main>
+      <aside class="right-toc">
+        <div class="toc-title">On This Page</div>
+        <ul class="toc-list" id="pageToc"></ul>
+      </aside>
+    </div>
   </div>
 
   <script>
+    const STORAGE_KEY = "quanteon-docs-theme";
     const CHAPTER_ORDER = [
-      { key: "overview", label: "Ch. 1: System Architecture", file: "./content/01-overview.md" },
-      { key: "probability", label: "Ch. 2: Probability, PRNG & Moments", file: "./content/02-probability-and-rng.md" },
-      { key: "monte-carlo", label: "Ch. 3: Monte Carlo & QMC", file: "./content/03-monte-carlo-and-qmc.md" },
-      { key: "sde-aad", label: "Ch. 4: Exact SDEs & Reverse AAD", file: "./content/04-sde-and-differentiable-mc.md" },
-      { key: "risk-sensitivity", label: "Ch. 5: Tail Risk & Sensitivity", file: "./content/05-risk-and-sensitivity.md" },
-      { key: "portfolio", label: "Ch. 6: Portfolio Optimization", file: "./content/06-portfolio.md" },
-      { key: "advanced", label: "Ch. 7: rBergomi, Signatures, FNO, SQA, Causal", file: "./content/07-advanced-research.md" },
-      { key: "backtest", label: "Ch. 8: Event-Driven Backtesting", file: "./content/08-backtesting.md" },
-      { key: "data", label: "Ch. 9: Market Data Fabric", file: "./content/09-data-fabric.md" },
-      { key: "platform", label: "Ch. 10: Systems, GPU, WASM & Studio", file: "./content/10-systems-and-platform.md" },
-      { key: "references", label: "Ch. 11: Bibliography", file: "./content/11-references.md" },
+      { key: "overview", label: "1. System Architecture", file: "./content/01-overview.md" },
+      { key: "probability", label: "2. Probability, PRNG & Moments", file: "./content/02-probability-and-rng.md" },
+      { key: "monte-carlo", label: "3. Monte Carlo & QMC", file: "./content/03-monte-carlo-and-qmc.md" },
+      { key: "sde-aad", label: "4. Exact SDEs & Reverse AAD", file: "./content/04-sde-and-differentiable-mc.md" },
+      { key: "risk-sensitivity", label: "5. Tail Risk & Sensitivity", file: "./content/05-risk-and-sensitivity.md" },
+      { key: "portfolio", label: "6. Portfolio Optimization", file: "./content/06-portfolio.md" },
+      { key: "advanced", label: "7. rBergomi, Signatures, FNO, SQA, Causal", file: "./content/07-advanced-research.md" },
+      { key: "backtest", label: "8. Event-Driven Backtesting", file: "./content/08-backtesting.md" },
+      { key: "data", label: "9. Market Data Fabric", file: "./content/09-data-fabric.md" },
+      { key: "platform", label: "10. Systems, GPU, WASM & Studio", file: "./content/10-systems-and-platform.md" },
+      { key: "references", label: "11. Bibliography", file: "./content/11-references.md" },
     ];
 
     const DOC_MAP = Object.fromEntries(CHAPTER_ORDER.map((c) => [c.key, c.file]));
-    // Backward-compatible hash aliases
     DOC_MAP.core = "./content/02-probability-and-rng.md";
 
-    mermaid.initialize({ startOnLoad: false, theme: "dark", securityLevel: "loose" });
+    function applyTheme(theme, reloadDiagrams = false) {
+      document.documentElement.dataset.theme = theme;
+      try { localStorage.setItem(STORAGE_KEY, theme); } catch (_) {}
+      document.querySelectorAll("[data-set-theme]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.setTheme === theme);
+      });
+      const isLight = theme === "arctic-glass";
+      mermaid.initialize({ startOnLoad: false, theme: isLight ? "default" : "dark", securityLevel: "loose" });
+      if (reloadDiagrams) {
+        loadDoc(location.hash.replace("#", "") || "overview");
+      }
+    }
 
     function slugify(str) {
       return str.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -325,6 +682,7 @@
       document.querySelectorAll("nav a[data-doc]").forEach((a) => {
         a.classList.toggle("active", a.dataset.doc === resolvedKey);
       });
+      document.getElementById("leftNav").classList.remove("open");
 
       const container = document.getElementById("content");
       const tocEl = document.getElementById("pageToc");
@@ -335,21 +693,18 @@
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const md = await res.text();
 
-        // Protect fenced code blocks FIRST so `$` inside TypeScript/bash never triggers math mode
         const codeBlocks = [];
         let protectedMd = md.replace(/```[\s\S]*?```/g, (block) => {
           codeBlocks.push(block);
           return `@@CODE_${codeBlocks.length - 1}@@`;
         });
 
-        // Protect inline code spans
         const inlineCodes = [];
         protectedMd = protectedMd.replace(/`[^`\n]+?`/g, (span) => {
           inlineCodes.push(span);
           return `@@ICODE_${inlineCodes.length - 1}@@`;
         });
 
-        // Protect LaTeX display & inline math blocks before marked parses underscores/backslashes
         const mathBlocks = [];
         protectedMd = protectedMd
           .replace(/\$\$([\s\S]*?)\$\$/g, (_, m) => {
@@ -361,7 +716,6 @@
             return `@@MATH_${mathBlocks.length - 1}@@`;
           });
 
-        // Restore code tokens prior to marked parsing so marked emits proper <pre><code> blocks
         protectedMd = protectedMd
           .replace(/@@ICODE_(\d+)@@/g, (_, idx) => inlineCodes[Number(idx)])
           .replace(/@@CODE_(\d+)@@/g, (_, idx) => codeBlocks[Number(idx)]);
@@ -370,7 +724,6 @@
         html = html.replace(/@@MATH_(\d+)@@/g, (_, idx) => mathBlocks[Number(idx)]);
         container.innerHTML = html;
 
-        // Convert mermaid code blocks to <div class="mermaid">
         container.querySelectorAll("pre code.language-mermaid").forEach((block) => {
           const div = document.createElement("div");
           div.className = "mermaid";
@@ -378,12 +731,10 @@
           block.parentElement.replaceWith(div);
         });
 
-        // Syntax highlight remaining code blocks
         container.querySelectorAll("pre code").forEach((block) => {
           hljs.highlightElement(block);
         });
 
-        // Render LaTeX via KaTeX
         if (window.renderMathInElement) {
           renderMathInElement(container, {
             delimiters: [
@@ -394,7 +745,6 @@
           });
         }
 
-        // Build per-page Table of Contents from h2/h3 headings
         tocEl.innerHTML = "";
         container.querySelectorAll("h2, h3").forEach((h) => {
           const id = slugify(h.textContent);
@@ -412,19 +762,17 @@
           tocEl.appendChild(li);
         });
 
-        // Render Previous / Next Chapter links
         const chIdx = CHAPTER_ORDER.findIndex((c) => c.key === resolvedKey);
         const prev = chIdx > 0 ? CHAPTER_ORDER[chIdx - 1] : null;
         const next = chIdx >= 0 && chIdx < CHAPTER_ORDER.length - 1 ? CHAPTER_ORDER[chIdx + 1] : null;
         pagerEl.innerHTML =
           (prev
-            ? `<a class="pager-btn" href="#${prev.key}"><span>&larr; Previous Chapter</span>${prev.label}</a>`
+            ? `<a class="pager-btn" href="#${prev.key}"><span>&larr; Previous</span>${prev.label}</a>`
             : `<span></span>`) +
           (next
-            ? `<a class="pager-btn" href="#${next.key}" style="text-align:right"><span>Next Chapter &rarr;</span>${next.label}</a>`
+            ? `<a class="pager-btn" href="#${next.key}" style="text-align:right"><span>Next &rarr;</span>${next.label}</a>`
             : `<span></span>`);
 
-        // Render Mermaid diagrams
         await mermaid.run({ nodes: container.querySelectorAll(".mermaid") });
         window.scrollTo({ top: 0, behavior: "instant" });
       } catch (err) {
@@ -436,11 +784,12 @@
       loadDoc(location.hash.replace("#", ""));
     });
 
-    document.getElementById("themeToggle").addEventListener("click", () => {
-      const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-      document.documentElement.dataset.theme = next;
-      mermaid.initialize({ startOnLoad: false, theme: next === "light" ? "default" : "dark", securityLevel: "loose" });
-      loadDoc(location.hash.replace("#", "") || "overview");
+    document.getElementById("menuToggle").addEventListener("click", () => {
+      document.getElementById("leftNav").classList.toggle("open");
+    });
+
+    document.querySelectorAll("[data-set-theme]").forEach((btn) => {
+      btn.addEventListener("click", () => applyTheme(btn.dataset.setTheme, true));
     });
 
     document.getElementById("searchInput").addEventListener("input", (e) => {
@@ -451,6 +800,8 @@
     });
 
     window.addEventListener("DOMContentLoaded", () => {
+      const saved = (() => { try { return localStorage.getItem(STORAGE_KEY); } catch (_) { return null; } })();
+      applyTheme(saved || "cyber-cyan", false);
       loadDoc(location.hash.replace("#", "") || "overview");
     });
   </script>
