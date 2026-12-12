@@ -1,457 +1,247 @@
-/**
- * Experiment History, Management & Comparison Module
- */
-
-import React, { useState, useMemo } from "react";
-import {
-  useSimulation,
-  MetricCard,
-  QuickActionCard,
-  ExperimentTable,
-} from "@quanteon/ui";
+import React, { useMemo, useState } from "react";
 import {
   History,
-  GitCompare,
-  Search,
-  Plus,
-  CheckCircle2,
   Play,
-  Clock,
+  Trash2,
+  Download,
+  Search,
+  GitCompare,
+  Sparkles,
 } from "lucide-react";
 import type { StoredExperiment } from "@quanteon/core";
+import { useSimulation } from "@quanteon/ui";
 import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-} from "recharts";
+  GlassCard,
+  StatTile,
+  NeonButton,
+  FloatingModal,
+} from "../components/GlassPrimitives";
 
 export const ExperimentHistoryPage: React.FC = () => {
   const {
     savedExperiments,
     loadExperiment,
     deleteExperiment,
-    duplicateExperiment,
     setActiveView,
   } = useSimulation();
 
-  const [searchTerm, setSearchTerm] = useState<string>("");
+  const [query, setQuery] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
-  const [isComparing, setIsComparing] = useState<boolean>(false);
+  const [compareOpen, setCompareOpen] = useState(false);
 
-  // Filtered experiments
-  const filteredExperiments = useMemo(() => {
-    const term = searchTerm.toLowerCase();
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return savedExperiments;
     return savedExperiments.filter(
-      (exp) =>
-        exp.model.name.toLowerCase().includes(term) ||
-        exp.model.description.toLowerCase().includes(term) ||
-        exp.tags.some((t) => t.toLowerCase().includes(term)),
+      (e) =>
+        e.model.name.toLowerCase().includes(q) ||
+        e.model.description?.toLowerCase().includes(q),
     );
-  }, [savedExperiments, searchTerm]);
+  }, [savedExperiments, query]);
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+      prev.includes(id)
+        ? prev.filter((x) => x !== id)
+        : prev.length < 2
+          ? [...prev, id]
+          : [prev[1]!, id],
     );
   };
 
-  // Export JSON
-  const handleExportJSON = (exp: StoredExperiment) => {
-    const dataStr =
-      "data:text/json;charset=utf-8," +
-      encodeURIComponent(JSON.stringify(exp, null, 2));
-    const downloadAnchor = document.createElement("a");
-    downloadAnchor.setAttribute("href", dataStr);
-    downloadAnchor.setAttribute(
-      "download",
-      `${exp.model.name.replace(/\s+/g, "_")}_quanteon.json`,
-    );
-    document.body.appendChild(downloadAnchor);
-    downloadAnchor.click();
-    downloadAnchor.remove();
-  };
-
-  // Export CSV
-  const handleExportCSV = (exp: StoredExperiment) => {
-    const out = exp.results?.outputs[0];
-    if (!out || !out.samples || out.samples.length === 0) {
-      alert(
-        "This experiment has not been executed yet. Run simulation first to export sample data.",
-      );
-      return;
-    }
-
-    let csvContent = "data:text/csv;charset=utf-8,Iteration,Value\n";
-    out.samples.forEach((val, idx) => {
-      csvContent += `${idx + 1},${val}\n`;
-    });
-
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute(
-      "download",
-      `${exp.model.name.replace(/\s+/g, "_")}_samples.csv`,
-    );
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  };
-
-  // Export Report (Markdown / HTML Printable)
-  const handleExportReport = (exp: StoredExperiment) => {
-    const out = exp.results?.outputs[0];
-    const reportText = `
-# QUANTEON SCIENTIFIC SIMULATION REPORT
-Model: ${exp.model.name}
-Generated: ${new Date().toLocaleString()}
-Reproducible Seed: ${exp.results?.metadata.seed ?? "Random"}
-Sampling Method: ${exp.results?.metadata.samplingMethod ?? "monte-carlo"}
-Iterations Completed: ${exp.results?.iterationsCompleted ?? 0}
-Compute Runtime: ${exp.results?.executionTimeMs ?? 0} ms
-
---- MODEL FORMULATION ---
-Description: ${exp.model.description}
-Variables: ${exp.model.variables
-      .map(
-        (v) =>
-          `${v.symbol} ~ ${v.distribution}(${JSON.stringify(v.parameters)})`,
-      )
-      .join(", ")}
-Formulas: ${exp.model.expressions.map((e) => `${e.symbol} = ${e.formula}`).join("; ")}
-
---- STATISTICAL ESTIMATORS ---
-${
-  out
-    ? `
-Sample Count: ${out.statistics.count}
-Sample Mean (μ): ${out.statistics.mean.toFixed(5)}
-Median (Q2): ${out.statistics.median.toFixed(5)}
-Variance (σ²): ${out.statistics.variance.toFixed(5)}
-Std Deviation (σ): ${out.statistics.standardDeviation.toFixed(5)}
-Standard Error (SE): ${out.statistics.standardError.toFixed(6)}
-95% Confidence Interval: [${out.statistics.confidenceInterval.lower.toFixed(5)}, ${out.statistics.confidenceInterval.upper.toFixed(5)}]
-Interquartile Range (IQR): ${out.statistics.iqr.toFixed(5)}
-Skewness: ${out.statistics.skewness.toFixed(4)}
-Kurtosis: ${out.statistics.kurtosis.toFixed(4)}
-Min / Max: [${out.statistics.min.toFixed(4)}, ${out.statistics.max.toFixed(4)}]
-`
-    : "No simulation run data."
-}
-    `.trim();
-
-    const blob = new Blob([reportText], {
-      type: "text/markdown;charset=utf-8",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `${exp.model.name.replace(/\s+/g, "_")}_report.md`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  };
-
-  // Comparison Metrics for selected experiments
-  const comparedExperiments = useMemo(
+  const compared: StoredExperiment[] = useMemo(
     () => savedExperiments.filter((e) => selectedIds.includes(e.id)),
     [savedExperiments, selectedIds],
   );
 
-  const comparisonChartData = useMemo(
-    () =>
-      comparedExperiments.map((exp) => {
-        const out = exp.results?.outputs[0];
-        return {
-          name:
-            exp.model.name.length > 20
-              ? exp.model.name.slice(0, 18) + "..."
-              : exp.model.name,
-          mean: out ? out.statistics.mean : 0,
-          stdDev: out ? out.statistics.standardDeviation : 0,
-          iterations: (exp.results?.iterationsCompleted || 10000) / 1000,
-        };
-      }),
-    [comparedExperiments],
-  );
-
-  // Transform experiments to table rows
-  const experimentTableData = useMemo(
-    () =>
-      filteredExperiments.map((exp) => ({
-        id: exp.id,
-        name: exp.model.name,
-        description: exp.model.description,
-        variables: exp.model.variables.map((v) => v.symbol),
-        iterations: exp.results?.iterationsCompleted || 10000,
-        primaryOutput: exp.model.outputVariables[0]?.name || "Output",
-        mean: exp.results?.outputs[0]?.statistics?.mean ?? null,
-        status: exp.results ? ("computed" as const) : ("ready" as const),
-        executionTimeMs: exp.results?.executionTimeMs,
-        tags: exp.tags,
-        createdAt: exp.model.createdAt || Date.now(),
-        updatedAt: exp.model.updatedAt || Date.now(),
-      })),
-    [filteredExperiments],
-  );
-
-  // Summary metrics
-  const totalExperiments = savedExperiments.length;
-  const computedExperiments = savedExperiments.filter((e) => e.results).length;
-  const totalIterations = savedExperiments.reduce(
-    (sum, e) => sum + (e.results?.iterationsCompleted || 0),
-    0,
-  );
-  const avgExecutionTime =
-    computedExperiments > 0
-      ? Math.round(
-          savedExperiments.reduce(
-            (sum, e) => sum + (e.results?.executionTimeMs || 0),
-            0,
-          ) / computedExperiments,
-        )
-      : 0;
+  const handleExportJSON = () => {
+    const blob = new Blob([JSON.stringify(savedExperiments, null, 2)], {
+      type: "application/json",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `quanteon_experiments_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
-    <div className="flex flex-col gap-6 p-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-quanteon-border pb-4">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <History className="h-5 w-5 text-quanteon-primary" />
-            <h1 className="text-xl font-bold text-quanteon-text-primary">
-              Experiment History & Model Storage
-            </h1>
-          </div>
-          <p className="text-xs text-quanteon-text-secondary mt-1">
-            Reproducible simulation artifacts, parameters, execution metadata,
-            and comparative analysis.
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--q-text)]">
+            Experiment History & Comparison
+          </h1>
+          <p className="mt-0.5 text-xs sm:text-sm text-[var(--q-text-muted)]">
+            Manage saved stochastic runs, compare results side-by-side in floating glass modals, or export JSON archives.
           </p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <NeonButton
+            variant="secondary"
+            disabled={compared.length < 2}
+            onClick={() => setCompareOpen(true)}
+          >
+            <GitCompare className="h-3.5 w-3.5" />
+            Compare ({compared.length}/2)
+          </NeonButton>
+          <NeonButton variant="secondary" onClick={handleExportJSON}>
+            <Download className="h-3.5 w-3.5" />
+            Export JSON
+          </NeonButton>
+        </div>
+      </div>
 
-        <div className="flex items-center gap-3">
-          {/* Quick Actions */}
-          <QuickActionCard
-            icon={Plus}
-            title="New Experiment"
-            description="Create from scratch"
-            color="primary"
-            size="sm"
-            onClick={() => {
-              setActiveView("studio");
-            }}
-          />
-          {selectedIds.length >= 2 && (
-            <QuickActionCard
-              icon={GitCompare}
-              title={
-                isComparing
-                  ? "Close Comparison"
-                  : `Compare (${selectedIds.length})`
-              }
-              description="Statistical comparison"
-              color="secondary"
-              size="sm"
-              onClick={() => setIsComparing(!isComparing)}
-            />
-          )}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        <StatTile label="Total Saved Runs" value={savedExperiments.length} icon={History} accent="primary" />
+        <StatTile
+          label="Computed Runs"
+          value={savedExperiments.filter((e) => !!e.results).length}
+          icon={Sparkles}
+          accent="secondary"
+        />
+        <StatTile
+          label="Selected for Diff"
+          value={`${compared.length} / 2`}
+          icon={GitCompare}
+          accent="accent"
+        />
+      </div>
+
+      <GlassCard
+        title="Experiment Ledger"
+        icon={History}
+        action={
           <div className="relative">
-            <Search className="h-4 w-4 absolute left-3 top-2.5 text-quanteon-text-secondary" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[var(--q-text-muted)]" />
             <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search experiments..."
-              className="rounded-xl bg-quanteon-bg-elevated pl-9 pr-4 py-2 text-xs text-quanteon-text-primary border border-quanteon-border focus:border-quanteon-primary w-56"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter experiments..."
+              className="q-input rounded-xl py-1.5 pl-8 pr-3 text-xs"
             />
           </div>
-        </div>
-      </div>
-
-      {/* Summary Metrics */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <MetricCard
-          value={totalExperiments}
-          label="Total Experiments"
-          icon={History}
-          color="primary"
-        />
-        <MetricCard
-          value={computedExperiments}
-          label="Computed"
-          icon={CheckCircle2}
-          color="secondary"
-        />
-        <MetricCard
-          value={totalIterations.toLocaleString()}
-          label="Total Iterations"
-          icon={Play}
-          color="highlight"
-        />
-        <MetricCard
-          value={`${avgExecutionTime} ms`}
-          label="Avg Compute Time"
-          icon={Clock}
-          color="warning"
-        />
-      </div>
-
-      {/* Comparison View if toggled */}
-      {isComparing && comparedExperiments.length >= 2 && (
-        <div className="flex flex-col gap-4 rounded-xl bg-quanteon-bg-elevated p-5 border border-quanteon-secondary/40">
-          <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-quanteon-text-primary flex items-center gap-2">
-              <GitCompare className="h-4 w-4 text-quanteon-secondary" />
-              <span>Multi-Experiment Statistical Comparison</span>
-            </h3>
-            <span className="text-xs text-quanteon-text-secondary">
-              Comparing {comparedExperiments.length} simulation runs
-            </span>
+        }
+      >
+        {filtered.length === 0 ? (
+          <div className="py-12 text-center text-xs text-[var(--q-text-muted)]">
+            No saved experiments yet. Run a model in Simulation Studio and click Save.
           </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {filtered.map((exp) => {
+              const checked = selectedIds.includes(exp.id);
+              const mean = exp.results?.outputs[0]?.statistics.mean;
+              return (
+                <div
+                  key={exp.id}
+                  className={`flex flex-col justify-between rounded-2xl border p-4 transition-all ${
+                    checked
+                      ? "border-[var(--q-primary)] bg-[color-mix(in_srgb,var(--q-primary)_10%,transparent)]"
+                      : "border-[var(--q-border)] bg-[var(--q-bg-input)]"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <label className="flex items-start gap-2.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggleSelect(exp.id)}
+                        className="mt-1 h-4 w-4 rounded"
+                      />
+                      <div>
+                        <div className="text-sm font-bold text-[var(--q-text)]">
+                          {exp.model.name}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-[var(--q-text-muted)]">
+                          {exp.model.variables.length} vars ·{" "}
+                          {(exp.results?.iterationsCompleted ?? 10000).toLocaleString()} paths ·{" "}
+                          {exp.results?.metadata.samplingMethod ?? "latin-hypercube"}
+                        </div>
+                      </div>
+                    </label>
+                    <span className="rounded-full border border-[var(--q-border)] px-2 py-0.5 font-mono text-[10px] text-[var(--q-primary)]">
+                      {mean !== undefined ? `μ = ${mean.toFixed(3)}` : "Saved"}
+                    </span>
+                  </div>
 
-          <div className="h-64 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart
-                data={comparisonChartData}
-                margin={{ top: 10, right: 30, left: 10, bottom: 20 }}
+                  <div className="mt-4 flex items-center justify-end gap-2">
+                    <NeonButton
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        loadExperiment(exp);
+                        setActiveView("studio");
+                      }}
+                    >
+                      <Play className="h-3 w-3" />
+                      Load
+                    </NeonButton>
+                    <NeonButton
+                      size="sm"
+                      variant="danger"
+                      onClick={() => deleteExperiment(exp.id)}
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </NeonButton>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </GlassCard>
+
+      <FloatingModal
+        open={compareOpen}
+        onClose={() => setCompareOpen(false)}
+        title="Side-by-Side Experiment Comparison"
+        subtitle="Comparing configuration and output statistics across selected runs"
+        maxWidth="max-w-2xl"
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {compared.map((exp) => {
+            const s = exp.results?.outputs[0]?.statistics;
+            return (
+              <div
+                key={exp.id}
+                className="rounded-2xl border border-[var(--q-border)] bg-[var(--q-bg-input)] p-4"
               >
-                <CartesianGrid
-                  strokeDasharray="3 3"
-                  stroke="#253247"
-                  opacity={0.6}
-                />
-                <XAxis
-                  dataKey="name"
-                  stroke="#91A0B5"
-                  tick={{ fill: "#91A0B5", fontSize: 11 }}
-                />
-                <YAxis
-                  stroke="#91A0B5"
-                  tick={{ fill: "#91A0B5", fontSize: 11 }}
-                />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "#141C2A",
-                    borderColor: "#253247",
-                    borderRadius: "8px",
-                    color: "#EDF2FA",
-                    fontSize: "12px",
-                  }}
-                />
-                <Legend
-                  wrapperStyle={{ fontSize: "12px", paddingTop: "10px" }}
-                />
-                <Bar
-                  dataKey="mean"
-                  name="Sample Mean (μ)"
-                  fill="#6C8CFF"
-                  radius={[3, 3, 0, 0]}
-                />
-                <Bar
-                  dataKey="stdDev"
-                  name="Std Dev (σ)"
-                  fill="#32D6C0"
-                  radius={[3, 3, 0, 0]}
-                />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-quanteon-text-secondary">
-              <thead className="border-b border-quanteon-border bg-quanteon-bg/60 text-quanteon-text-primary">
-                <tr>
-                  <th className="py-2 px-3">Model</th>
-                  <th className="py-2 px-3">Mean</th>
-                  <th className="py-2 px-3">Median</th>
-                  <th className="py-2 px-3">Std Dev</th>
-                  <th className="py-2 px-3">95% Conf Interval</th>
-                  <th className="py-2 px-3">Seed</th>
-                  <th className="py-2 px-3">Compute Time</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-quanteon-border/60">
-                {comparedExperiments.map((exp) => {
-                  const out = exp.results?.outputs[0];
-                  return (
-                    <tr key={exp.id}>
-                      <td className="py-2.5 px-3 font-semibold text-quanteon-text-primary">
-                        {exp.model.name}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono text-quanteon-primary">
-                        {out ? out.statistics.mean.toFixed(4) : "—"}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono text-quanteon-secondary">
-                        {out ? out.statistics.median.toFixed(4) : "—"}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono">
-                        {out
-                          ? out.statistics.standardDeviation.toFixed(4)
-                          : "—"}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono text-quanteon-highlight">
-                        {out
-                          ? `[${out.statistics.confidenceInterval.lower.toFixed(3)}, ${out.statistics.confidenceInterval.upper.toFixed(3)}]`
-                          : "—"}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono">
-                        {exp.results?.metadata.seed ?? "—"}
-                      </td>
-                      <td className="py-2.5 px-3 font-mono">
-                        {exp.results?.executionTimeMs
-                          ? `${exp.results.executionTimeMs}ms`
-                          : "—"}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                <div className="text-sm font-bold text-[var(--q-primary)]">
+                  {exp.model.name}
+                </div>
+                <div className="mt-2 flex flex-col gap-1.5 text-xs font-mono">
+                  <div className="flex justify-between">
+                    <span className="text-[var(--q-text-muted)]">Iterations:</span>
+                    <span>{(exp.results?.iterationsCompleted ?? 10000).toLocaleString()}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--q-text-muted)]">Sampling:</span>
+                    <span>{exp.results?.metadata.samplingMethod ?? "latin-hypercube"}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--q-text-muted)]">Mean:</span>
+                    <span>{s ? s.mean.toFixed(4) : "—"}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--q-text-muted)]">StdDev:</span>
+                    <span>{s ? s.standardDeviation.toFixed(4) : "—"}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[var(--q-text-muted)]">P5 / P95:</span>
+                    <span>
+                      {s
+                        ? `${(s.percentiles[5] ?? s.min).toFixed(2)} / ${(s.percentiles[95] ?? s.max).toFixed(2)}`
+                        : "—"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
         </div>
-      )}
-
-      {/* Experiments Table */}
-      <div className="flex flex-col gap-3 rounded-xl bg-quanteon-bg-elevated p-5 border border-quanteon-border">
-        <ExperimentTable
-          data={experimentTableData}
-          onRowClick={(row) => {
-            const exp = savedExperiments.find((e) => e.id === row.id);
-            if (exp) {
-              loadExperiment(exp);
-              setActiveView("studio");
-            }
-          }}
-          onAction={(action, row) => {
-            const exp = savedExperiments.find((e) => e.id === row.id);
-            if (!exp) return;
-            switch (action) {
-              case "view":
-                loadExperiment(exp);
-                setActiveView("studio");
-                break;
-              case "duplicate":
-                duplicateExperiment(exp.id);
-                break;
-              case "export":
-                handleExportJSON(exp);
-                break;
-              case "delete":
-                deleteExperiment(exp.id);
-                break;
-            }
-          }}
-          searchable={true}
-          sortable={true}
-          selectable={true}
-          pageSize={10}
-        />
-      </div>
+      </FloatingModal>
     </div>
   );
 };

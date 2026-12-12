@@ -2,18 +2,22 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import path from "path";
 
+const rootDir = import.meta.dirname;
+
 export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      "@/utils": path.resolve(__dirname, "../ui/src/utils"),
-      "@/components": path.resolve(__dirname, "../ui/src/components"),
-      "@/api": path.resolve(__dirname, "../ui/src/api"),
-      "@/store": path.resolve(__dirname, "../ui/src/store"),
-      "@": path.resolve(__dirname, "./src"),
-      "@quanteon/core": path.resolve(__dirname, "../core/src"),
-      "@quanteon/gpu": path.resolve(__dirname, "../gpu/src"),
-      "@quanteon/ui": path.resolve(__dirname, "../ui/src"),
+      "@/utils": path.resolve(rootDir, "../ui/src/utils"),
+      "@/components": path.resolve(rootDir, "../ui/src/components"),
+      "@/api": path.resolve(rootDir, "../ui/src/api"),
+      "@/store": path.resolve(rootDir, "../ui/src/store"),
+      "@": path.resolve(rootDir, "./src"),
+      "@quanteon/core": path.resolve(rootDir, "../core/src"),
+      "@quanteon/backtest": path.resolve(rootDir, "../backtest/src"),
+      "@quanteon/data": path.resolve(rootDir, "../data/src"),
+      "@quanteon/gpu": path.resolve(rootDir, "../gpu/src"),
+      "@quanteon/ui": path.resolve(rootDir, "../ui/src"),
     },
     dedupe: ["react", "react-dom"],
   },

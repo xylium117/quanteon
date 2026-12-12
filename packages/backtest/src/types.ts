@@ -5,7 +5,16 @@
  * Mirrors the Rust qexec crate's type system.
  */
 
-import { randomUUID } from "crypto";
+function generateUUID(): string {
+  if (typeof globalThis !== "undefined" && typeof globalThis.crypto?.randomUUID === "function") {
+    return globalThis.crypto.randomUUID();
+  }
+  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === "x" ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
 
 // ============================================================================
 // Identifiers & Enums
@@ -16,7 +25,7 @@ export class BacktestId {
   private readonly id: string;
 
   constructor(id?: string) {
-    this.id = id ?? randomUUID();
+    this.id = id ?? generateUUID();
   }
 
   static new(): BacktestId {
@@ -131,7 +140,7 @@ export function createMarketOrder(
 ): Order {
   const now = new Date();
   return {
-    id: randomUUID(),
+    id: generateUUID(),
     backtestId,
     symbol,
     side,
@@ -158,7 +167,7 @@ export function createLimitOrder(
 ): Order {
   const now = new Date();
   return {
-    id: randomUUID(),
+    id: generateUUID(),
     backtestId,
     symbol,
     side,

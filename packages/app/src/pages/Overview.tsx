@@ -1,434 +1,372 @@
-/**
- * Overview Dashboard Page
- */
-
 import React, { useMemo } from "react";
 import {
-  FlaskConical,
-  BarChart3,
-  Layers,
-  Activity,
-  Play,
-  Clock,
-  Sparkles,
-  ArrowUpRight,
-  TrendingUp,
-  Cpu,
-  Layers3,
-  FolderOpen,
-  Zap,
-  Database,
-  Search,
-} from "lucide-react";
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Cell,
+} from "recharts";
 import {
-  useSimulation,
-  MetricCard,
-  ActivityFeed,
-  type ActivityItem,
-  DistributionDonut,
-  PerformanceScatter,
-  ExperimentTable,
-  QuickActionCard,
-} from "@quanteon/ui";
-import { EXAMPLE_EXPERIMENTS } from "@quanteon/core";
+  FlaskConical,
+  Briefcase,
+  Activity,
+  Database,
+  Atom,
+  Cpu,
+  Play,
+  ArrowUpRight,
+  Sparkles,
+  BarChart3,
+  Shield,
+  GitCompare,
+} from "lucide-react";
+import { EXAMPLE_EXPERIMENTS, type ViewMode } from "@quanteon/core";
+import { useSimulation } from "@quanteon/ui";
+import {
+  GlassCard,
+  StatTile,
+  NeonButton,
+  ChartFrame,
+  GlassTooltip,
+  CHART_COLORS,
+} from "../components/GlassPrimitives";
+
+const ENGINE_LAUNCHPAD: {
+  id: ViewMode;
+  title: string;
+  pkg: string;
+  desc: string;
+  icon: typeof FlaskConical;
+  accent: "primary" | "secondary" | "accent" | "warning" | "danger";
+}[] = [
+  {
+    id: "studio",
+    title: "Monte Carlo Studio",
+    pkg: "@quanteon/core",
+    desc: "Sobol/LHS/Halton simulation engine with floating variables & expression builder",
+    icon: FlaskConical,
+    accent: "primary",
+  },
+  {
+    id: "portfolio",
+    title: "Portfolio & Risk Premia",
+    pkg: "@quanteon/core",
+    desc: "Multi-factor risk parity, ERC, min-variance, and rolling rebalance backtester",
+    icon: Briefcase,
+    accent: "secondary",
+  },
+  {
+    id: "backtest",
+    title: "Event Backtest & Execution",
+    pkg: "@quanteon/backtest",
+    desc: "Almgren-Chriss optimal liquidation, L2 OrderBook depth, and strategy replay",
+    icon: Activity,
+    accent: "accent",
+  },
+  {
+    id: "data",
+    title: "Market Data Fabric",
+    pkg: "@quanteon/data",
+    desc: "GBM, Heston, Merton Jumps, Hawkes ticks, FeatureStore, and 7 providers",
+    icon: Database,
+    accent: "warning",
+  },
+  {
+    id: "research",
+    title: "Advanced Research Lab",
+    pkg: "@quanteon/core/advanced",
+    desc: "SM-rBergomi rough vol, Path Signatures, FNO/Neural SDE, SQA, Causal DAG",
+    icon: Atom,
+    accent: "primary",
+  },
+  {
+    id: "compute",
+    title: "WebGPU & Compute",
+    pkg: "@quanteon/gpu",
+    desc: "WGSL compute dispatch planner with automatic CPU fallback benchmarks",
+    icon: Cpu,
+    accent: "secondary",
+  },
+];
 
 export const OverviewPage: React.FC = () => {
   const {
     savedExperiments,
     results,
     model,
-    loadExperiment,
+    status,
     setActiveView,
     runSimulation,
+    loadExperiment,
   } = useSimulation();
 
-  // Summary Metrics
-  const totalExperiments = savedExperiments.length;
-  const totalIterations =
-    savedExperiments.reduce(
-      (sum, e) => sum + (e.results?.iterationsCompleted || 0),
-      0,
-    ) + (results?.iterationsCompleted || 0);
-  const totalSimulationsExecuted =
-    savedExperiments.filter((e) => !!e.results).length + (results ? 1 : 0);
-  const avgExecutionTime =
-    savedExperiments.length > 0
-      ? Math.round(
-          savedExperiments.reduce(
-            (sum, e) => sum + (e.results?.executionTimeMs || 0),
-            0,
-          ) / Math.max(1, totalSimulationsExecuted),
-        )
-      : 0;
+  const activeOutput = results?.outputs[0];
 
-  // Distribution usage data for donut chart
-  const distributionUsageData = useMemo(() => {
+  const previewHistogram = useMemo(() => {
+    if (activeOutput?.histogram?.bins?.length) {
+      return activeOutput.histogram.bins.map((bin, idx) => ({
+        x: Number(bin.toFixed(2)),
+        density: Number((activeOutput.histogram.density[idx] ?? 0).toFixed(4)),
+      }));
+    }
+    // Live bell preview when idle
+    return Array.from({ length: 28 }, (_, i) => {
+      const x = -3 + (i / 27) * 6;
+      return {
+        x: Number(x.toFixed(2)),
+        density: Number((Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI)).toFixed(4)),
+      };
+    });
+  }, [activeOutput]);
+
+  const distMix = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const exp of savedExperiments) {
       for (const v of exp.model.variables) {
         counts[v.distribution] = (counts[v.distribution] || 0) + 1;
       }
     }
-    return Object.entries(counts).map(([name, count]) => ({
-      name,
-      count,
-    }));
-  }, [savedExperiments]);
-
-  // Performance data for scatter plot
-  const performanceData = useMemo(() => {
-    return savedExperiments
-      .filter((e) => !!e.results)
-      .slice(0, 10)
-      .map((e) => ({
-        name:
-          e.model.name.length > 18
-            ? e.model.name.slice(0, 15) + "..."
-            : e.model.name,
-        iterations: e.results?.iterationsCompleted || 10000,
-        timeMs: e.results?.executionTimeMs || 50,
-      }));
-  }, [savedExperiments]);
-
-  // Experiment table data
-  const experimentTableData = useMemo(() => {
-    return savedExperiments.map((exp) => ({
-      id: exp.id,
-      name: exp.model.name,
-      description: `Model with ${exp.model.variables.length} variables`,
-      variables: exp.model.variables.map((v) => v.symbol),
-      iterations:
-        exp.results?.iterationsCompleted ||
-        (exp.model as { settings?: { iterations?: number } }).settings
-          ?.iterations ||
-        10000,
-      primaryOutput: exp.model.outputVariables[0]?.name || "Output",
-      mean: exp.results?.outputs[0]?.statistics?.mean ?? null,
-      status: exp.results ? ("computed" as const) : ("ready" as const),
-      executionTimeMs: exp.results?.executionTimeMs,
-      createdAt: exp.model.createdAt || Date.now(),
-      updatedAt: exp.model.updatedAt || Date.now(),
-    }));
-  }, [savedExperiments]);
-
-  // Activity feed items
-  const activityItems = useMemo(() => {
-    const items: ActivityItem[] = [];
-    for (const exp of savedExperiments.slice(0, 5)) {
-      if (exp.results) {
-        items.push({
-          id: `activity-${exp.id}`,
-          timestamp: exp.model.updatedAt || Date.now(),
-          title: `Simulation completed: ${exp.model.name}`,
-          description: `${exp.results.iterationsCompleted.toLocaleString()} iterations in ${exp.results.executionTimeMs}ms`,
-          status: "completed" as const,
-          metadata: {
-            variables: exp.model.variables.length,
-            output: exp.model.outputVariables[0]?.name || "Output",
-          },
-          onClick: () => {
-            loadExperiment(exp);
-            setActiveView("studio");
-          },
-        });
-      }
+    if (Object.keys(counts).length === 0) {
+      return [
+        { name: "normal", count: 4 },
+        { name: "lognormal", count: 3 },
+        { name: "uniform", count: 2 },
+        { name: "triangular", count: 2 },
+      ];
     }
-    if (results) {
-      items.unshift({
-        id: "activity-current",
-        timestamp: Date.now(),
-        title: "Current model ready",
-        description: `${model.variables.length} variables configured`,
-        status: "pending" as const,
-        metadata: {
-          iterations:
-            (model as { settings?: { iterations?: number } }).settings
-              ?.iterations || 10000,
-        },
-        onClick: () => setActiveView("studio"),
-      });
-    }
-    return items;
-  }, [savedExperiments, results, model, loadExperiment, setActiveView]);
+    return Object.entries(counts).map(([name, count]) => ({ name, count }));
+  }, [savedExperiments]);
 
   return (
-    <div className="flex flex-col gap-6 p-6 max-w-7xl mx-auto">
-      {/* Top Banner / Welcome */}
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-quanteon-bg-elevated via-quanteon-bg-elevated to-quanteon-primary/10 p-6 border border-quanteon-border shadow-lg">
-        <div className="flex flex-col gap-1.5 max-w-2xl">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-quanteon-primary">
-            <Sparkles className="h-4 w-4" />
-            <span>Probabilistic Computing Laboratory</span>
-          </div>
-          <h1 className="text-2xl font-bold text-quanteon-text-primary tracking-tight">
-            QUANTEON Simulation Laboratory
-          </h1>
-          <p className="text-sm text-quanteon-text-secondary leading-relaxed">
-            Construct multivariate stochastic models, configure non-parametric
-            distributions, execute high-throughput Monte Carlo experiments, and
-            analyze tail risk with mathematical precision.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={() => setActiveView("studio")}
-            className="btn-neon-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm"
-          >
-            <FlaskConical className="h-4 w-4" />
-            <span>Open Studio</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveView("lab")}
-            className="btn-neon-secondary inline-flex items-center gap-2 px-5 py-2.5 text-sm"
-          >
-            <Layers className="h-4 w-4" />
-            <span>Probability Lab</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Summary KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <MetricCard
-          value={totalExperiments}
-          label="Total Experiments"
-          icon={FolderOpen}
-          color="primary"
-          size="md"
-          onClick={() => setActiveView("history")}
+    <div className="flex flex-col gap-5">
+      {/* Hero Banner */}
+      <div className="q-glass relative overflow-hidden rounded-3xl p-5 sm:p-7">
+        <div
+          className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full blur-3xl opacity-25"
+          style={{ background: "var(--q-primary)" }}
         />
-        <MetricCard
-          value={totalIterations.toLocaleString()}
-          label="Iterations Executed"
-          icon={Cpu}
-          color="secondary"
-          size="md"
-          trend={{ value: 12.5, positive: true, label: "vs last session" }}
+        <div
+          className="pointer-events-none absolute -bottom-20 left-1/3 h-48 w-48 rounded-full blur-3xl opacity-20"
+          style={{ background: "var(--q-accent)" }}
         />
-        <MetricCard
-          value={totalSimulationsExecuted}
-          label="Simulations Run"
-          icon={Play}
-          color="highlight"
-          size="md"
-        />
-        <MetricCard
-          value={`${avgExecutionTime} ms`}
-          label="Avg Compute Time"
-          icon={Clock}
-          color="warning"
-          size="md"
-        />
-      </div>
 
-      {/* Visual Analytics Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* A. Distribution Types Overview */}
-        <div className="flex flex-col gap-3 rounded-xl bg-quanteon-bg-elevated p-5 border border-quanteon-border">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-semibold text-quanteon-text-primary">
-                Distribution Types Across Models
-              </h3>
-              <p className="text-xs text-quanteon-text-secondary">
-                Frequencies of random variable distributions configured
-              </p>
+        <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+          <div className="max-w-2xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[var(--q-border-strong)] bg-[color-mix(in_srgb,var(--q-primary)_12%,transparent)] px-3 py-1 text-[11px] font-mono font-semibold text-[var(--q-primary)]">
+              <Sparkles className="h-3 w-3" />
+              QUANTEON · FULL-STACK QUANTITATIVE ENGINE
             </div>
-            <button
-              type="button"
-              onClick={() => setActiveView("distributions")}
-              className="text-xs text-quanteon-primary hover:underline flex items-center gap-1"
-            >
-              <span>Explore all 18</span>
-              <ArrowUpRight className="h-3 w-3" />
-            </button>
-          </div>
-
-          <div className="h-56 w-full">
-            <DistributionDonut
-              data={distributionUsageData}
-              height={224}
-              innerRadius={50}
-              outerRadius={80}
-              showLegend={true}
-              showLabels={true}
-            />
-          </div>
-        </div>
-
-        {/* B. Execution Time vs Scale */}
-        <div className="flex flex-col gap-3 rounded-xl bg-quanteon-bg-elevated p-5 border border-quanteon-border">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-semibold text-quanteon-text-primary">
-                Experiment Computational Scaling
-              </h3>
-              <p className="text-xs text-quanteon-text-secondary">
-                Runtime vs iterations across simulated models
-              </p>
-            </div>
-            <span className="text-xs font-mono text-quanteon-secondary">
-              Multithreaded
-            </span>
-          </div>
-
-          <div className="h-56 w-full">
-            <PerformanceScatter
-              data={performanceData}
-              height={224}
-              logX={true}
-              logY={false}
-              showGrid={true}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Quick Actions & Activity Feed */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Quick Actions */}
-        <div className="flex flex-col gap-3 rounded-xl bg-quanteon-bg-elevated p-5 border border-quanteon-border lg:col-span-1">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-semibold text-quanteon-text-primary">
-                Quick Actions
-              </h3>
-              <p className="text-xs text-quanteon-text-secondary">
-                Common workflows and shortcuts
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <QuickActionCard
-              icon={Zap}
-              title="Run Simulation"
-              description="Execute Monte Carlo"
-              color="primary"
-              size="sm"
-              badge="Hot"
-              onClick={runSimulation}
-              disabled={!model.variables.length}
-              className="h-full"
-            />
-            <QuickActionCard
-              icon={Search}
-              title="Find Models"
-              description="Browse experiment library"
-              color="secondary"
-              size="sm"
-              onClick={() => setActiveView("history")}
-              className="h-full"
-            />
-            <QuickActionCard
-              icon={Layers3}
-              title="Probability Lab"
-              description="Configure distributions"
-              color="highlight"
-              size="sm"
-              onClick={() => setActiveView("lab")}
-              className="h-full"
-            />
-            <QuickActionCard
-              icon={Database}
-              title="View History"
-              description="Past experiments & results"
-              color="warning"
-              size="sm"
-              onClick={() => setActiveView("history")}
-              className="h-full"
-            />
-          </div>
-        </div>
-
-        {/* Activity Feed */}
-        <div className="flex flex-col gap-3 rounded-xl bg-quanteon-bg-elevated p-5 border border-quanteon-border lg:col-span-2">
-          <div className="flex items-center justify-between">
-            <div>
-              <h3 className="text-sm font-semibold text-quanteon-text-primary">
-                Recent Activity
-              </h3>
-              <p className="text-xs text-quanteon-text-secondary">
-                Latest simulations and model changes
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveView("history")}
-              className="text-xs text-quanteon-primary hover:underline flex items-center gap-1"
-            >
-              <span>View all</span>
-              <ArrowUpRight className="h-3 w-3" />
-            </button>
-          </div>
-
-          <ActivityFeed
-            items={activityItems}
-            maxItems={5}
-            showTimestamp={true}
-            compact={false}
-          />
-        </div>
-      </div>
-
-      {/* C. Recent Experiments Table */}
-      <div className="flex flex-col gap-3 rounded-xl bg-quanteon-bg-elevated p-5 border border-quanteon-border">
-        <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-sm font-semibold text-quanteon-text-primary">
-              Recent Experiment Library
-            </h3>
-            <p className="text-xs text-quanteon-text-secondary">
-              Quickly load, configure, or execute standard probabilistic models
+            <h1 className="mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--q-text)]">
+              Unified Stochastic, Portfolio, Backtest & Research Command Center
+            </h1>
+            <p className="mt-2 text-xs sm:text-sm leading-relaxed text-[var(--q-text-muted)]">
+              Every module in <code className="text-[var(--q-primary)]">@quanteon/core</code>,{" "}
+              <code className="text-[var(--q-secondary)]">@quanteon/backtest</code>,{" "}
+              <code className="text-[var(--q-accent)]">@quanteon/data</code>, and{" "}
+              <code className="text-[var(--q-warning)]">@quanteon/gpu</code> runs live in this workspace.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setActiveView("history")}
-            className="text-xs text-quanteon-primary hover:underline flex items-center gap-1"
-          >
-            <span>View all in History</span>
-            <ArrowUpRight className="h-3 w-3" />
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <NeonButton onClick={runSimulation} disabled={status.state === "running"}>
+              <Play className="h-3.5 w-3.5 fill-current" />
+              {status.state === "running" ? `Running (${status.progress}%)` : "Run Active Model"}
+            </NeonButton>
+            <NeonButton variant="secondary" onClick={() => setActiveView("research")}>
+              <Atom className="h-3.5 w-3.5" />
+              Open Research Lab
+            </NeonButton>
+          </div>
         </div>
+      </div>
 
-        <ExperimentTable
-          data={experimentTableData}
-          onRowClick={(row) => {
-            const exp = savedExperiments.find((e) => e.id === row.id);
-            if (exp) {
-              loadExperiment(exp);
-              setActiveView("studio");
-            }
-          }}
-          onAction={(action, row) => {
-            const exp = savedExperiments.find((e) => e.id === row.id);
-            if (!exp) return;
-            switch (action) {
-              case "view":
-                loadExperiment(exp);
-                setActiveView("studio");
-                break;
-              case "duplicate":
-                // Could implement duplication logic
-                break;
-              case "export":
-                // Could implement export logic
-                break;
-              case "delete":
-                // Could implement delete logic
-                break;
-            }
-          }}
-          searchable={true}
-          sortable={true}
-          selectable={false}
-          pageSize={5}
+      {/* KPI Strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <StatTile
+          label="Active Experiment"
+          value={model.name}
+          sublabel={`${model.variables.length} variables · ${model.outputVariables.length} outputs`}
+          icon={FlaskConical}
+          accent="primary"
+        />
+        <StatTile
+          label="Last Run Mean"
+          value={activeOutput ? activeOutput.statistics.mean.toFixed(3) : "Ready"}
+          sublabel={
+            results
+              ? `${results.iterationsCompleted.toLocaleString()} paths in ${results.executionTimeMs.toFixed(0)}ms`
+              : "Click Run Active Model"
+          }
+          icon={BarChart3}
+          accent="secondary"
+        />
+        <StatTile
+          label="Saved Models"
+          value={savedExperiments.length || EXAMPLE_EXPERIMENTS.length}
+          sublabel="Preserved in workspace history"
+          icon={Shield}
+          accent="accent"
+        />
+        <StatTile
+          label="Connected Engines"
+          value="6 / 6"
+          sublabel="Core · Portfolio · Backtest · Data · Research · GPU"
+          icon={Cpu}
+          accent="warning"
         />
       </div>
+
+      {/* Engine Launchpad Grid */}
+      <div>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-[var(--q-text-muted)]">
+            Interactive Backend Workbenches
+          </h2>
+          <span className="text-xs font-mono text-[var(--q-text-dim)]">
+            Press ⌘K to jump anywhere
+          </span>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+          {ENGINE_LAUNCHPAD.map((card) => {
+            const Icon = card.icon;
+            return (
+              <button
+                key={card.id}
+                type="button"
+                onClick={() => setActiveView(card.id)}
+                className="q-glass group relative flex flex-col justify-between rounded-2xl p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--q-primary)] cursor-pointer"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--q-border-strong)] bg-[color-mix(in_srgb,var(--q-primary)_12%,transparent)] text-[var(--q-primary)]">
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <div className="text-sm font-bold text-[var(--q-text)]">
+                        {card.title}
+                      </div>
+                      <div className="font-mono text-[10px] text-[var(--q-primary)]">
+                        {card.pkg}
+                      </div>
+                    </div>
+                  </div>
+                  <ArrowUpRight className="h-4 w-4 text-[var(--q-text-muted)] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--q-primary)]" />
+                </div>
+                <p className="mt-3 text-xs leading-relaxed text-[var(--q-text-muted)]">
+                  {card.desc}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Live Preview Charts */}
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-5">
+        <GlassCard
+          title={
+            activeOutput
+              ? `Active Output Distribution: ${activeOutput.variableName}`
+              : "Stochastic Output Density Preview"
+          }
+          subtitle="Real-time Recharts density surface bound to SimulationContext"
+          icon={BarChart3}
+          accent="primary"
+          className="xl:col-span-2"
+          action={
+            <NeonButton size="sm" variant="secondary" onClick={() => setActiveView("studio")}>
+              Open Studio
+            </NeonButton>
+          }
+        >
+          <ChartFrame height={280}>
+            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={220}>
+              <AreaChart data={previewHistogram} margin={{ top: 10, right: 16, left: 0, bottom: 10 }}>
+                <defs>
+                  <linearGradient id="ovDensityGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="var(--q-primary)" stopOpacity={0.45} />
+                    <stop offset="95%" stopColor="var(--q-primary)" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} vertical={false} />
+                <XAxis dataKey="x" tick={{ fill: CHART_COLORS.muted, fontSize: 11 }} />
+                <YAxis tick={{ fill: CHART_COLORS.muted, fontSize: 11 }} />
+                <Tooltip content={<GlassTooltip labelPrefix="x = " />} />
+                <Area
+                  type="monotone"
+                  dataKey="density"
+                  name="Density"
+                  stroke={CHART_COLORS.primary}
+                  strokeWidth={2.2}
+                  fill="url(#ovDensityGrad)"
+                />
+              </AreaChart>
+            </ResponsiveContainer>
+          </ChartFrame>
+        </GlassCard>
+
+        <GlassCard
+          title="Distribution Usage"
+          subtitle="Variables across saved experiments"
+          icon={GitCompare}
+          accent="accent"
+        >
+          <ChartFrame height={280}>
+            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={220}>
+              <BarChart data={distMix} layout="vertical" margin={{ top: 5, right: 16, left: 10, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} horizontal={false} />
+                <XAxis type="number" tick={{ fill: CHART_COLORS.muted, fontSize: 11 }} />
+                <YAxis type="category" dataKey="name" width={80} tick={{ fill: CHART_COLORS.muted, fontSize: 11 }} />
+                <Tooltip content={<GlassTooltip valueFormatter={(v) => `${v} vars`} />} />
+                <Bar dataKey="count" name="Variables" radius={[0, 6, 6, 0]}>
+                  {distMix.map((_, idx) => (
+                    <Cell key={idx} fill={CHART_COLORS.series[idx % CHART_COLORS.series.length]} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </ChartFrame>
+        </GlassCard>
+      </div>
+
+      {/* Quick Presets */}
+      <GlassCard
+        title="Ready-to-Run Quantitative Presets"
+        subtitle="Load any canonical Monte Carlo model directly into Simulation Studio"
+        icon={FlaskConical}
+        accent="secondary"
+      >
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          {EXAMPLE_EXPERIMENTS.slice(0, 6).map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              onClick={() => {
+                loadExperiment(preset);
+                setActiveView("studio");
+              }}
+              className="flex flex-col justify-between rounded-xl border border-[var(--q-border)] bg-[var(--q-bg-input)] p-3.5 text-left hover:border-[var(--q-primary)] transition-all cursor-pointer"
+            >
+              <div>
+                <div className="text-xs font-bold text-[var(--q-text)]">
+                  {preset.name}
+                </div>
+                <p className="mt-1 text-[11px] text-[var(--q-text-muted)] line-clamp-2">
+                  {preset.description}
+                </p>
+              </div>
+              <div className="mt-3 flex items-center justify-between text-[10px] font-mono text-[var(--q-primary)]">
+                <span>{preset.variables.length} vars · {preset.expressions.length} exprs</span>
+                <span>Load →</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      </GlassCard>
     </div>
   );
 };

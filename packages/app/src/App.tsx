@@ -1,19 +1,31 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  SimulationProvider,
-  useSimulation,
-  useNavigationStore,
-  useSidebarCollapsed,
-  useCommandPaletteOpen,
-  useSetCommandPaletteOpen,
-  useQuanteonTheme,
-  Sidebar,
-  TopNavbar,
-  CommandPalette,
-  useGlobalShortcuts,
-} from "@quanteon/ui";
+  LayoutDashboard,
+  FlaskConical,
+  BarChart3,
+  Layers,
+  Shield,
+  GitCompare,
+  History,
+  BookOpen,
+  Settings,
+  Briefcase,
+  Activity,
+  Database,
+  Atom,
+  Cpu,
+  Menu,
+  X,
+  Search,
+  Play,
+  ChevronLeft,
+  ChevronRight,
+  Sparkles,
+} from "lucide-react";
+import { SimulationProvider, useSimulation } from "@quanteon/ui";
 import {
   OverviewPage,
   SimulationStudioPage,
@@ -24,76 +36,384 @@ import {
   ExperimentHistoryPage,
   DocumentationPage,
   SettingsPage,
+  PortfolioOptimizerPage,
+  BacktestLabPage,
+  MarketDataFabricPage,
+  ResearchLabPage,
+  ComputeAcceleratorPage,
 } from "./pages";
+import {
+  ThemeButton,
+  ThemePickerModal,
+  useQuanteonAppTheme,
+} from "./components/ThemeModal";
+import { CommandModal, type NavItemDef } from "./components/CommandModal";
+import { NeonButton } from "./components/GlassPrimitives";
 
-const AppContent: React.FC = () => {
-  const {
-    activeView,
-    setActiveView,
-    model,
-    status,
-    runSimulation,
-    pauseSimulation,
-    resumeSimulation,
-    cancelSimulation,
-    resetSimulation,
-    settings,
-  } = useSimulation();
+const NAV_ITEMS: NavItemDef[] = [
+  // Core Studio (all 9 original views)
+  {
+    id: "overview",
+    label: "Overview",
+    group: "Core Studio",
+    description: "Unified executive dashboard across all 6 backend engines",
+    icon: LayoutDashboard,
+  },
+  {
+    id: "studio",
+    label: "Simulation Studio",
+    group: "Core Studio",
+    description: "Monte Carlo & Quasi-MC modeling with floating variable editor",
+    icon: FlaskConical,
+  },
+  {
+    id: "distributions",
+    label: "Distributions",
+    group: "Core Studio",
+    description: "Interactive PDF/CDF explorer for 15+ probability families",
+    icon: BarChart3,
+  },
+  {
+    id: "lab",
+    label: "Probability Lab",
+    group: "Core Studio",
+    description: "LLN, CLT, Random Walk, and Monty Hall stochastic labs",
+    icon: Layers,
+  },
+  {
+    id: "risk",
+    label: "Risk Analysis",
+    group: "Core Studio",
+    description: "VaR, CVaR (Expected Shortfall), and tail exceedance analytics",
+    icon: Shield,
+  },
+  {
+    id: "sensitivity",
+    label: "Sensitivity",
+    group: "Core Studio",
+    description: "OAT Tornado shocks and Pearson/Spearman variance attribution",
+    icon: GitCompare,
+  },
+  {
+    id: "history",
+    label: "History",
+    group: "Core Studio",
+    description: "Saved experiments, JSON export, and side-by-side comparison",
+    icon: History,
+  },
+  {
+    id: "docs",
+    label: "Docs",
+    group: "Core Studio",
+    description: "Scientific architecture reference and package guide",
+    icon: BookOpen,
+  },
+  {
+    id: "settings",
+    label: "Settings",
+    group: "Core Studio",
+    description: "Neon glass themes, engine defaults, and local storage",
+    icon: Settings,
+  },
+  // Quant Engines (5 new backend workbenches)
+  {
+    id: "portfolio",
+    label: "Portfolio & Risk Premia",
+    group: "Quant Engines",
+    description: "Multi-factor optimizer, Risk Parity, ERC, and rolling backtest",
+    icon: Briefcase,
+    badge: "CORE",
+  },
+  {
+    id: "backtest",
+    label: "Backtest & Execution",
+    group: "Quant Engines",
+    description: "Almgren-Chriss liquidation, L2 OrderBook, and strategy replay",
+    icon: Activity,
+    badge: "EXEC",
+  },
+  {
+    id: "data",
+    label: "Market Data Fabric",
+    group: "Quant Engines",
+    description: "GBM/Heston/Merton/Hawkes generators, FeatureStore & 7 providers",
+    icon: Database,
+    badge: "DATA",
+  },
+  {
+    id: "research",
+    label: "Research Lab",
+    group: "Quant Engines",
+    description: "SM-rBergomi, Path Signatures, FNO/Neural SDE, SQA & Causal DAG",
+    icon: Atom,
+    badge: "NEW",
+  },
+  {
+    id: "compute",
+    label: "GPU & Compute",
+    group: "Quant Engines",
+    description: "WebGPU WGSL dispatch & parallel Monte Carlo kernel benchmark",
+    icon: Cpu,
+    badge: "GPU",
+  },
+];
 
-  // Initialize persisted neon glass theme on document root
-  useQuanteonTheme();
+const AppShell: React.FC = () => {
+  const { activeView, setActiveView, model, status, runSimulation } =
+    useSimulation();
+  const { theme, setTheme, currentTheme } = useQuanteonAppTheme();
 
-  const [mobileNavOpen, setMobileNavOpen] = useState(false);
-  const isSidebarCollapsed = useSidebarCollapsed();
-  const setIsSidebarCollapsed = useNavigationStore(
-    (state) => state.setSidebarCollapsed,
+  const [collapsed, setCollapsed] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [themeModalOpen, setThemeModalOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
+
+  // Global Cmd+K / Ctrl+K shortcut
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const currentItem =
+    NAV_ITEMS.find((i) => i.id === activeView) ?? NAV_ITEMS[0]!;
+
+  const coreNav = NAV_ITEMS.filter((i) => i.group === "Core Studio");
+  const engineNav = NAV_ITEMS.filter((i) => i.group === "Quant Engines");
+
+  const renderSidebarLinks = (isCompact: boolean) => (
+    <div className="flex flex-col gap-5 py-2">
+      <div>
+        {!isCompact && (
+          <div className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-widest text-[var(--q-text-dim)]">
+            Quant Engines
+          </div>
+        )}
+        <div className="flex flex-col gap-1">
+          {engineNav.map((item) => {
+            const Icon = item.icon;
+            const active = item.id === activeView;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActiveView(item.id);
+                  setMobileOpen(false);
+                }}
+                title={isCompact ? item.label : undefined}
+                className={`group flex items-center justify-between gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-all cursor-pointer ${
+                  active
+                    ? "bg-[color-mix(in_srgb,var(--q-primary)_16%,transparent)] text-[var(--q-primary)] border border-[color-mix(in_srgb,var(--q-primary)_40%,transparent)] q-neon-glow"
+                    : "border border-transparent text-[var(--q-text-muted)] hover:bg-white/5 hover:text-[var(--q-text)]"
+                }`}
+              >
+                <span className="flex items-center gap-2.5 min-w-0">
+                  <Icon className="h-4 w-4 shrink-0" />
+                  {!isCompact && <span className="truncate">{item.label}</span>}
+                </span>
+                {!isCompact && item.badge && (
+                  <span className="rounded-md bg-[color-mix(in_srgb,var(--q-primary)_16%,transparent)] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[var(--q-primary)]">
+                    {item.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div>
+        {!isCompact && (
+          <div className="mb-1.5 px-3 text-[10px] font-bold uppercase tracking-widest text-[var(--q-text-dim)]">
+            Core Studio
+          </div>
+        )}
+        <div className="flex flex-col gap-1">
+          {coreNav.map((item) => {
+            const Icon = item.icon;
+            const active = item.id === activeView;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  setActiveView(item.id);
+                  setMobileOpen(false);
+                }}
+                title={isCompact ? item.label : undefined}
+                className={`flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition-all cursor-pointer ${
+                  active
+                    ? "bg-[color-mix(in_srgb,var(--q-primary)_16%,transparent)] text-[var(--q-primary)] border border-[color-mix(in_srgb,var(--q-primary)_40%,transparent)] q-neon-glow"
+                    : "border border-transparent text-[var(--q-text-muted)] hover:bg-white/5 hover:text-[var(--q-text)]"
+                }`}
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                {!isCompact && <span className="truncate">{item.label}</span>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
   );
-  const commandPaletteOpen = useCommandPaletteOpen();
-  const setCommandPaletteOpen = useSetCommandPaletteOpen();
-
-  // Register global keyboard shortcuts
-  useGlobalShortcuts();
 
   return (
-    <div
-      className={`ambient-mesh-bg flex h-screen w-screen overflow-hidden text-quanteon-text-primary ${settings.theme === "light" ? "light-mode" : ""}`}
-    >
-      {/* Responsive Glassmorphic Sidebar / Mobile Drawer */}
-      <Sidebar
-        activeView={activeView}
-        onViewChange={(view) => {
-          setActiveView(view);
-          setMobileNavOpen(false);
-        }}
-        collapsed={isSidebarCollapsed}
-        onCollapseChange={setIsSidebarCollapsed}
-        mobileOpen={mobileNavOpen}
-        onMobileOpenChange={setMobileNavOpen}
-        workspaceName="Quanteon Lab"
-        experimentName={model.name}
-      />
+    <div className="q-mesh-bg flex h-screen w-screen overflow-hidden text-[var(--q-text)]">
+      {/* Desktop Glassmorphic Sidebar */}
+      <aside
+        className={`q-glass-elevated hidden lg:flex h-full flex-col border-r border-[var(--q-border)] transition-all duration-200 shrink-0 ${
+          collapsed ? "w-[70px]" : "w-[258px]"
+        }`}
+      >
+        <div className="flex h-16 items-center justify-between border-b border-[var(--q-border)] px-3.5">
+          {!collapsed && (
+            <button
+              type="button"
+              onClick={() => setActiveView("overview")}
+              className="flex items-center gap-2.5 text-left cursor-pointer"
+            >
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--q-primary)] text-slate-950 q-neon-glow">
+                <Sparkles className="h-4 w-4" />
+              </div>
+              <div>
+                <div className="text-sm font-extrabold tracking-wider text-[var(--q-text)]">
+                  QUANTEON
+                </div>
+                <div className="font-mono text-[10px] text-[var(--q-primary)]">
+                  QUANT STUDIO v2
+                </div>
+              </div>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className="mx-auto lg:mx-0 flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--q-border)] text-[var(--q-text-muted)] hover:border-[var(--q-primary)] hover:text-[var(--q-text)] transition-colors cursor-pointer"
+          >
+            {collapsed ? (
+              <ChevronRight className="h-4 w-4" />
+            ) : (
+              <ChevronLeft className="h-4 w-4" />
+            )}
+          </button>
+        </div>
 
-      {/* Main Content Area */}
+        <nav className="flex-1 overflow-y-auto px-2.5 py-2" aria-label="Primary navigation">
+          {renderSidebarLinks(collapsed)}
+        </nav>
+      </aside>
+
+      {/* Mobile Slide-Over Glass Drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-40 flex lg:hidden bg-black/65 backdrop-blur-sm"
+            onClick={() => setMobileOpen(false)}
+          >
+            <motion.aside
+              initial={{ x: -280 }}
+              animate={{ x: 0 }}
+              exit={{ x: -280 }}
+              transition={{ type: "spring", stiffness: 360, damping: 32 }}
+              className="q-glass-modal flex h-full w-72 flex-col border-r border-[var(--q-border-strong)]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex h-16 items-center justify-between border-b border-[var(--q-border)] px-4">
+                <div className="flex items-center gap-2.5">
+                  <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--q-primary)] text-slate-950">
+                    <Sparkles className="h-4 w-4" />
+                  </div>
+                  <span className="text-sm font-extrabold tracking-wider">QUANTEON</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileOpen(false)}
+                  aria-label="Close navigation menu"
+                  className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--q-border)] text-[var(--q-text-muted)]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <nav className="flex-1 overflow-y-auto px-3 py-2">
+                {renderSidebarLinks(false)}
+              </nav>
+            </motion.aside>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Main Column */}
       <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
-        {/* Glassmorphic Top Navbar */}
-        <TopNavbar
-          workspaceName="Quanteon Lab"
-          experimentName={model.name}
-          simulationStatus={status}
-          activeView={activeView}
-          onViewChange={setActiveView}
-          onRunSimulation={runSimulation}
-          onPauseSimulation={pauseSimulation}
-          onResumeSimulation={resumeSimulation}
-          onCancelSimulation={cancelSimulation}
-          onResetSimulation={resetSimulation}
-          onOpenSearch={() => setCommandPaletteOpen(true)}
-          onToggleMobileMenu={() => setMobileNavOpen((prev) => !prev)}
-        />
+        {/* Top Glassmorphic Bar */}
+        <header className="q-glass-elevated sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--q-border)] px-3 sm:px-6 shrink-0">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open navigation menu"
+              className="flex lg:hidden h-9 w-9 items-center justify-center rounded-xl border border-[var(--q-border)] text-[var(--q-text-muted)] hover:border-[var(--q-primary)] hover:text-[var(--q-text)] cursor-pointer"
+            >
+              <Menu className="h-4 w-4" />
+            </button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-bold text-[var(--q-text)] truncate">
+                  {currentItem.label}
+                </span>
+                <span className="hidden sm:inline-flex rounded-full border border-[var(--q-border)] px-2 py-0.5 font-mono text-[10px] text-[var(--q-primary)]">
+                  {currentItem.group}
+                </span>
+              </div>
+              <div className="hidden md:block text-[11px] text-[var(--q-text-muted)] truncate">
+                Active Model: {model.name}
+              </div>
+            </div>
+          </div>
 
-        {/* Dynamic Route View */}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCmdOpen(true)}
+              className="q-glass hidden md:inline-flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs text-[var(--q-text-muted)] hover:border-[var(--q-primary)] hover:text-[var(--q-text)] transition-all cursor-pointer"
+            >
+              <Search className="h-3.5 w-3.5 text-[var(--q-primary)]" />
+              <span>Jump to engine...</span>
+              <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px]">
+                ⌘K
+              </kbd>
+            </button>
+
+            <ThemeButton
+              currentTheme={currentTheme}
+              onClick={() => setThemeModalOpen(true)}
+            />
+
+            <NeonButton
+              size="sm"
+              onClick={runSimulation}
+              disabled={status.state === "running"}
+            >
+              <Play className="h-3.5 w-3.5 fill-current" />
+              <span className="hidden sm:inline">
+                {status.state === "running" ? `${status.progress}%` : "Simulate"}
+              </span>
+            </NeonButton>
+          </div>
+        </header>
+
+        {/* Scrollable Workspace Content */}
         <main className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 sm:px-6 sm:py-6">
-          <div className="mx-auto w-full max-w-[1600px]">
+          <div className="mx-auto w-full max-w-[1540px]">
             {activeView === "overview" && <OverviewPage />}
             {activeView === "studio" && <SimulationStudioPage />}
             {activeView === "distributions" && <DistributionExplorerPage />}
@@ -102,26 +422,32 @@ const AppContent: React.FC = () => {
             {activeView === "sensitivity" && <SensitivityAnalysisPage />}
             {activeView === "history" && <ExperimentHistoryPage />}
             {activeView === "docs" && <DocumentationPage />}
-            {activeView === "settings" && <SettingsPage />}
+            {activeView === "settings" && (
+              <SettingsPage activeTheme={theme} onThemeChange={setTheme} />
+            )}
+            {activeView === "portfolio" && <PortfolioOptimizerPage />}
+            {activeView === "backtest" && <BacktestLabPage />}
+            {activeView === "data" && <MarketDataFabricPage />}
+            {activeView === "research" && <ResearchLabPage />}
+            {activeView === "compute" && <ComputeAcceleratorPage />}
           </div>
         </main>
       </div>
 
-      {/* Floating Glass Command Palette (Cmd+K) */}
-      {commandPaletteOpen && (
-        <CommandPalette
-          isOpen={commandPaletteOpen}
-          onClose={() => setCommandPaletteOpen(false)}
-          activeView={activeView}
-          onViewChange={(view) => {
-            setActiveView(view);
-            setCommandPaletteOpen(false);
-          }}
-          workspaceName="Quanteon Lab"
-          experimentName={model.name}
-          simulationStatus={status}
-        />
-      )}
+      {/* Floating Glass Modals */}
+      <ThemePickerModal
+        open={themeModalOpen}
+        onClose={() => setThemeModalOpen(false)}
+        theme={theme}
+        onSelect={setTheme}
+      />
+      <CommandModal
+        open={cmdOpen}
+        onClose={() => setCmdOpen(false)}
+        items={NAV_ITEMS}
+        activeView={activeView}
+        onSelect={setActiveView}
+      />
     </div>
   );
 };
@@ -129,7 +455,7 @@ const AppContent: React.FC = () => {
 export default function App() {
   return (
     <SimulationProvider>
-      <AppContent />
+      <AppShell />
       <Analytics />
       <SpeedInsights />
     </SimulationProvider>

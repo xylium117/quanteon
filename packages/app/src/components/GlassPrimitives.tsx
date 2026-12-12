@@ -1,0 +1,401 @@
+import React, { useEffect } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { X, type LucideIcon } from "lucide-react";
+
+export const CHART_COLORS = {
+  primary: "var(--q-primary)",
+  secondary: "var(--q-secondary)",
+  accent: "var(--q-accent)",
+  warning: "var(--q-warning)",
+  danger: "var(--q-danger)",
+  muted: "var(--q-text-muted)",
+  grid: "var(--q-chart-grid)",
+  series: [
+    "var(--q-primary)",
+    "var(--q-secondary)",
+    "var(--q-accent)",
+    "var(--q-warning)",
+    "var(--q-danger)",
+    "#38bdf8",
+  ],
+} as const;
+
+export interface GlassCardProps {
+  title?: React.ReactNode;
+  subtitle?: React.ReactNode;
+  icon?: LucideIcon;
+  action?: React.ReactNode;
+  accent?: "primary" | "secondary" | "accent" | "warning" | "danger";
+  className?: string;
+  children: React.ReactNode;
+}
+
+const ACCENT_VAR: Record<NonNullable<GlassCardProps["accent"]>, string> = {
+  primary: "var(--q-primary)",
+  secondary: "var(--q-secondary)",
+  accent: "var(--q-accent)",
+  warning: "var(--q-warning)",
+  danger: "var(--q-danger)",
+};
+
+export const GlassCard: React.FC<GlassCardProps> = ({
+  title,
+  subtitle,
+  icon: Icon,
+  action,
+  accent = "primary",
+  className = "",
+  children,
+}) => {
+  const accentColor = ACCENT_VAR[accent];
+  return (
+    <section
+      className={`q-glass relative rounded-2xl p-4 sm:p-5 overflow-hidden transition-all duration-200 hover:border-[var(--q-border-strong)] ${className}`}
+    >
+      <div
+        className="pointer-events-none absolute inset-x-0 top-0 h-[1px] opacity-75"
+        style={{
+          background: `linear-gradient(90deg, transparent, ${accentColor}, transparent)`,
+        }}
+      />
+      {(title || action) && (
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-2.5 min-w-0">
+            {Icon && (
+              <div
+                className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border"
+                style={{
+                  borderColor: `color-mix(in srgb, ${accentColor} 35%, transparent)`,
+                  backgroundColor: `color-mix(in srgb, ${accentColor} 12%, transparent)`,
+                  color: accentColor,
+                }}
+              >
+                <Icon className="h-4 w-4" />
+              </div>
+            )}
+            <div className="min-w-0">
+              {title && (
+                <h3 className="text-sm sm:text-base font-semibold tracking-tight text-[var(--q-text)]">
+                  {title}
+                </h3>
+              )}
+              {subtitle && (
+                <p className="mt-0.5 text-xs text-[var(--q-text-muted)]">
+                  {subtitle}
+                </p>
+              )}
+            </div>
+          </div>
+          {action && <div className="shrink-0">{action}</div>}
+        </div>
+      )}
+      {children}
+    </section>
+  );
+};
+
+export interface StatTileProps {
+  label: string;
+  value: string | number;
+  sublabel?: string;
+  icon?: LucideIcon;
+  accent?: "primary" | "secondary" | "accent" | "warning" | "danger";
+}
+
+export const StatTile: React.FC<StatTileProps> = ({
+  label,
+  value,
+  sublabel,
+  icon: Icon,
+  accent = "primary",
+}) => {
+  const accentColor = ACCENT_VAR[accent];
+  return (
+    <div className="q-glass relative rounded-2xl p-4 overflow-hidden transition-all duration-200 hover:border-[var(--q-border-strong)]">
+      <div
+        className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full blur-2xl opacity-20"
+        style={{ background: accentColor }}
+      />
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-[var(--q-text-muted)]">
+          {label}
+        </span>
+        {Icon && (
+          <Icon className="h-4 w-4 shrink-0" style={{ color: accentColor }} />
+        )}
+      </div>
+      <div
+        className="mt-2 font-mono text-xl sm:text-2xl font-bold tracking-tight truncate"
+        style={{ color: accentColor }}
+      >
+        {value}
+      </div>
+      {sublabel && (
+        <div className="mt-1 text-[11px] text-[var(--q-text-muted)] truncate">
+          {sublabel}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export interface NeonButtonProps
+  extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: "primary" | "secondary" | "ghost" | "danger";
+  size?: "sm" | "md";
+}
+
+export const NeonButton: React.FC<NeonButtonProps> = ({
+  variant = "primary",
+  size = "md",
+  className = "",
+  children,
+  ...props
+}) => {
+  const sizeCls =
+    size === "sm" ? "px-3 py-1.5 text-xs rounded-xl" : "px-4 py-2 text-xs sm:text-sm rounded-xl";
+
+  const variantCls =
+    variant === "primary"
+      ? "bg-[var(--q-primary)] text-slate-950 font-semibold q-neon-glow hover:brightness-110 active:scale-[0.98]"
+      : variant === "danger"
+        ? "bg-[color-mix(in_srgb,var(--q-danger)_18%,transparent)] text-[var(--q-danger)] border border-[color-mix(in_srgb,var(--q-danger)_40%,transparent)] hover:bg-[color-mix(in_srgb,var(--q-danger)_28%,transparent)] font-medium"
+        : variant === "ghost"
+          ? "text-[var(--q-text-muted)] hover:text-[var(--q-text)] hover:bg-white/5 font-medium"
+          : "q-glass text-[var(--q-text)] hover:border-[var(--q-primary)] font-medium";
+
+  return (
+    <button
+      type="button"
+      className={`inline-flex items-center justify-center gap-2 transition-all duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${sizeCls} ${variantCls} ${className}`}
+      {...props}
+    >
+      {children}
+    </button>
+  );
+};
+
+export interface FloatingModalProps {
+  open: boolean;
+  onClose: () => void;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  maxWidth?: string;
+  footer?: React.ReactNode;
+  children: React.ReactNode;
+}
+
+export const FloatingModal: React.FC<FloatingModalProps> = ({
+  open,
+  onClose,
+  title,
+  subtitle,
+  maxWidth = "max-w-2xl",
+  footer,
+  children,
+}) => {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/65 backdrop-blur-md"
+          onClick={onClose}
+          role="dialog"
+          aria-modal="true"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.94, y: 18 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.94, y: 18 }}
+            transition={{ type: "spring", stiffness: 360, damping: 28 }}
+            className={`q-glass-modal relative w-full ${maxWidth} max-h-[90vh] flex flex-col rounded-2xl overflow-hidden`}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-[1.5px]"
+              style={{
+                background:
+                  "linear-gradient(90deg, transparent, var(--q-primary), var(--q-accent), transparent)",
+              }}
+            />
+            <div className="flex items-start justify-between gap-4 border-b border-[var(--q-border)] px-5 py-4 shrink-0">
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg font-bold text-[var(--q-text)]">
+                  {title}
+                </h2>
+                {subtitle && (
+                  <p className="mt-0.5 text-xs text-[var(--q-text-muted)]">
+                    {subtitle}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close modal"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[var(--q-border)] text-[var(--q-text-muted)] hover:border-[var(--q-primary)] hover:text-[var(--q-text)] transition-colors cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
+            {footer && (
+              <div className="flex items-center justify-end gap-2 border-t border-[var(--q-border)] px-5 py-3.5 shrink-0">
+                {footer}
+              </div>
+            )}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+};
+
+export interface RangeControlProps {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  format?: (v: number) => string;
+  onChange: (v: number) => void;
+}
+
+export const RangeControl: React.FC<RangeControlProps> = ({
+  label,
+  value,
+  min,
+  max,
+  step,
+  format = (v) => String(v),
+  onChange,
+}) => (
+  <div className="flex flex-col gap-1.5">
+    <div className="flex items-center justify-between text-xs">
+      <span className="text-[var(--q-text-muted)] font-medium">{label}</span>
+      <span className="font-mono font-semibold text-[var(--q-primary)]">
+        {format(value)}
+      </span>
+    </div>
+    <input
+      type="range"
+      min={min}
+      max={max}
+      step={step}
+      value={value}
+      onChange={(e) => onChange(parseFloat(e.target.value))}
+      className="w-full cursor-pointer"
+    />
+  </div>
+);
+
+export interface PillTab<T extends string> {
+  id: T;
+  label: string;
+  icon?: LucideIcon;
+}
+
+export function PillTabs<T extends string>({
+  tabs,
+  active,
+  onChange,
+}: {
+  tabs: PillTab<T>[];
+  active: T;
+  onChange: (id: T) => void;
+}) {
+  return (
+    <div className="inline-flex flex-wrap items-center gap-1.5 rounded-2xl border border-[var(--q-border)] bg-[var(--q-bg-input)] p-1">
+      {tabs.map((tab) => {
+        const Icon = tab.icon;
+        const isActive = tab.id === active;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => onChange(tab.id)}
+            className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+              isActive
+                ? "bg-[var(--q-primary)] text-slate-950 q-neon-glow"
+                : "text-[var(--q-text-muted)] hover:text-[var(--q-text)] hover:bg-white/5"
+            }`}
+          >
+            {Icon && <Icon className="h-3.5 w-3.5" />}
+            <span>{tab.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export const ChartFrame: React.FC<{
+  height?: number;
+  children: React.ReactNode;
+}> = ({ height = 320, children }) => (
+  <div className="w-full min-w-0" style={{ height }}>
+    {children}
+  </div>
+);
+
+export const GlassTooltip: React.FC<{
+  active?: boolean;
+  payload?: Array<{
+    name?: string;
+    value?: number | string;
+    color?: string;
+  }>;
+  label?: string | number;
+  labelPrefix?: string;
+  valueFormatter?: (v: number) => string;
+}> = ({
+  active,
+  payload,
+  label,
+  labelPrefix = "",
+  valueFormatter = (v) =>
+    Math.abs(v) >= 1000 ? v.toLocaleString(undefined, { maximumFractionDigits: 2 }) : v.toFixed(4),
+}) => {
+  if (!active || !payload || payload.length === 0) return null;
+  return (
+    <div className="q-glass-modal rounded-xl px-3 py-2.5 text-xs shadow-xl">
+      {label !== undefined && (
+        <div className="mb-1.5 font-mono text-[11px] font-semibold text-[var(--q-text-muted)]">
+          {labelPrefix}
+          {typeof label === "number" ? label.toFixed(3) : label}
+        </div>
+      )}
+      <div className="flex flex-col gap-1">
+        {payload.map((entry, idx) => (
+          <div key={idx} className="flex items-center justify-between gap-4">
+            <span className="flex items-center gap-1.5 text-[var(--q-text-muted)]">
+              <span
+                className="h-2 w-2 rounded-full shrink-0"
+                style={{ backgroundColor: entry.color || "var(--q-primary)" }}
+              />
+              {entry.name}
+            </span>
+            <span className="font-mono font-semibold text-[var(--q-text)]">
+              {typeof entry.value === "number"
+                ? valueFormatter(entry.value)
+                : entry.value}
+            </span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};

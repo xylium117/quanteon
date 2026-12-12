@@ -7,6 +7,10 @@
       "@/*": ["./src/*"],
       "@quanteon/core": ["../core/src"],
       "@quanteon/core/*": ["../core/src/*"],
+      "@quanteon/backtest": ["../backtest/src"],
+      "@quanteon/backtest/*": ["../backtest/src/*"],
+      "@quanteon/data": ["../data/src"],
+      "@quanteon/data/*": ["../data/src/*"],
       "@quanteon/gpu": ["../gpu/src"],
       "@quanteon/gpu/*": ["../gpu/src/*"],
       "@quanteon/ui": ["../ui/src"],
@@ -16,6 +20,8 @@
   "include": ["src/**/*", "vite.config.ts"],
   "references": [
     { "path": "../core" },
+    { "path": "../backtest" },
+    { "path": "../data" },
     { "path": "../gpu" },
     { "path": "../ui" }
   ]

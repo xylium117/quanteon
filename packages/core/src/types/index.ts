@@ -359,7 +359,12 @@ export type ViewMode =
   | "sensitivity"
   | "history"
   | "docs"
-  | "settings";
+  | "settings"
+  | "portfolio"
+  | "backtest"
+  | "data"
+  | "research"
+  | "compute";
 
 export interface PanelState {
   leftCollapsed: boolean;
