@@ -51,7 +51,7 @@ export type {
  * Check if GPU acceleration is available
  */
 export async function isGPUAccelerationAvailable(): Promise<boolean> {
-  if (!navigator.gpu) return false;
+  if (typeof navigator === "undefined" || !navigator.gpu) return false;
   try {
     const adapter = await navigator.gpu.requestAdapter({
       powerPreference: "high-performance",
@@ -72,7 +72,7 @@ export async function getGPUInfo(): Promise<{
   limits?: GPUSupportedLimits;
   features?: GPUSupportedFeatures;
 } | null> {
-  if (!navigator.gpu) return { available: false };
+  if (typeof navigator === "undefined" || !navigator.gpu) return { available: false };
 
   try {
     const adapter = await navigator.gpu.requestAdapter({
