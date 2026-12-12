@@ -94,14 +94,14 @@ class CPUExecutor implements ComputeBackend {
   }
 
   async executeRNG(count: number, seed: number): Promise<Float32Array> {
-    const { createRNG, generateBatch } = await import("../random/rng");
+    const { createRNG, generateBatch } = await import("@quanteon/core");
     const rng = createRNG(seed);
     const batch = generateBatch(rng, count);
     return new Float32Array(batch);
   }
 
   async executePathGen(params: PathGenParams): Promise<Float32Array> {
-    const { SimulationExecutor } = await import("../engine/executor");
+    const { SimulationExecutor } = await import("@quanteon/core");
     const executor = new SimulationExecutor();
     const result = await executor.execute(
       {
@@ -137,8 +137,7 @@ class CPUExecutor implements ComputeBackend {
   }
 
   async executeReduction(data: Float32Array): Promise<ReductionResult> {
-    const { StatisticalAccumulator } =
-      await import("../statistics/accumulator");
+    const { StatisticalAccumulator } = await import("@quanteon/core");
     const acc = new StatisticalAccumulator();
     for (const x of data) {
       acc.push(x);
@@ -459,8 +458,7 @@ class WebGPUExecutor implements ComputeBackend {
   async executeReduction(data: Float32Array): Promise<ReductionResult> {
     // For now, fall back to CPU reduction
     // TODO: Implement GPU reduction using reduce shaders
-    const { StatisticalAccumulator } =
-      await import("../statistics/accumulator");
+    const { StatisticalAccumulator } = await import("@quanteon/core");
     const acc = new StatisticalAccumulator();
     for (const x of data) {
       acc.push(x);
@@ -570,7 +568,7 @@ export class GPUAcceleratedExecutor implements GPUExecutor {
     const stride = config.nSteps + 1;
     const terminalValues = new Float32Array(config.nPaths);
     for (let i = 0; i < config.nPaths; i++) {
-      terminalValues[i] = paths[i * stride + config.nSteps];
+      terminalValues[i] = paths[i * stride + config.nSteps] ?? 0;
     }
 
     // Compute statistics on terminal values

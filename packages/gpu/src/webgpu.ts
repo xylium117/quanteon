@@ -448,7 +448,7 @@ export class GPUTimer {
     if (this.timestamps.length > endIndex) {
       // Timestamp is in nanoseconds
       return (
-        (this.timestamps[endIndex] - this.timestamps[beginIndex]) / 1_000_000
+        ((this.timestamps[endIndex] ?? 0) - (this.timestamps[beginIndex] ?? 0)) / 1_000_000
       );
     }
     return 0;

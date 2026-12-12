@@ -23,7 +23,7 @@ import {
   Legend,
 } from "recharts";
 import { motion, AnimatePresence } from "framer-motion";
-import type { TornadoPoint } from "../../types";
+import type { TornadoPoint } from "@quanteon/core";
 import {
   QUANTEON_COLORS,
   createValueFormatter,

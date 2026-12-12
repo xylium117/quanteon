@@ -9,7 +9,7 @@ import type {
   DescriptiveStatistics,
   SensitivityResult,
   TornadoPoint,
-} from "../../types";
+} from "@quanteon/core";
 
 export type {
   ChartConfig,

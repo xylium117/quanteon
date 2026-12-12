@@ -23,7 +23,7 @@ import {
   ReferenceLine,
 } from "recharts";
 import { motion, AnimatePresence } from "framer-motion";
-import type { ConvergenceData } from "../../types";
+import type { ConvergenceData } from "@quanteon/core";
 import {
   QUANTEON_COLORS,
   createValueFormatter,

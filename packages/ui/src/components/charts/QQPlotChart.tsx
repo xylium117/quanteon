@@ -21,7 +21,7 @@ import {
   ReferenceLine,
 } from "recharts";
 import { motion, AnimatePresence } from "framer-motion";
-import { normalQuantile } from "../../distributions/mathUtils";
+import { normalQuantile } from "@quanteon/core";
 import {
   QUANTEON_COLORS,
   createValueFormatter,

@@ -14,7 +14,7 @@ import type {
   DescriptiveStatistics,
   HistogramData,
   ConvergenceData,
-} from "@/types";
+} from "@quanteon/core";
 
 // ============================================================================
 // Types

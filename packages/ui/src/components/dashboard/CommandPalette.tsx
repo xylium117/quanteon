@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 import { useNavigationStore, useCommandPaletteOpen } from "@/store/navigation";
 import { useSimulation } from "@/store/SimulationContext";
-import type { StoredExperiment } from "@/types";
+import type { StoredExperiment } from "@quanteon/core";
 
 export interface CommandItem {
   id: string;

@@ -107,7 +107,7 @@ export async function benchmarkGPUvsCPU(
   gpuResult: import("./gpuExecutor").SimulationResult;
 }> {
   const { createGPUExecutor } = await import("./gpuExecutor");
-  const { SimulationExecutor } = await import("../engine/executor");
+  const { SimulationExecutor } = await import("@quanteon/core");
 
   const config = {
     nPaths,
