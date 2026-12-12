@@ -34,6 +34,20 @@ import {
 
 type LabMode = "lln" | "clt" | "walk" | "monty";
 
+const WEBGPU_THRESHOLD = 50_000;
+
+function generateFastCPU(count: number, seed: number): Float32Array {
+  const out = new Float32Array(count);
+  let state = (seed >>> 0) || 1;
+  for (let i = 0; i < count; i++) {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    out[i] = ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+  return out;
+}
+
 interface LabComputation {
   backend: "webgpu" | "cpu";
   elapsedMs: number;
@@ -49,23 +63,14 @@ export const ProbabilityLabPage: React.FC = () => {
   const [trials, setTrials] = useState(25000);
   const [sampleN, setSampleN] = useState(12);
   const [seed, setSeed] = useState(42);
-  const [gpuAvailable, setGpuAvailable] = useState(false);
   const [comp, setComp] = useState<LabComputation | null>(null);
-
-  useEffect(() => {
-    setGpuAvailable(checkWebGPUSupport().supported);
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
 
-    const runOnGPU = async () => {
+    const runAutoCompute = async () => {
       const t0 = performance.now();
-      const executor = getGPUExecutor({ preferGPU: true });
-      await executor.initialize();
-      const backend = executor.getBackend();
 
-      // Allocate exact uniform Float32Array batch on GPU (or vectorized CPU fallback)
       const needed =
         mode === "clt"
           ? trials * sampleN
@@ -75,7 +80,21 @@ export const ProbabilityLabPage: React.FC = () => {
               ? trials * 2
               : trials;
 
-      const u = await executor.generateRNG(needed, seed);
+      // Auto-select whichever is faster: synchronous typed-array CPU for small/medium
+      // batches or non-WebGPU devices, WebGPU compute shaders for large batches.
+      let u: Float32Array;
+      let backend: "webgpu" | "cpu" = "cpu";
+      if (checkWebGPUSupport().supported && needed >= WEBGPU_THRESHOLD) {
+        const executor = getGPUExecutor({ preferGPU: true });
+        await executor.initialize();
+        backend = executor.getBackend();
+        u =
+          backend === "webgpu"
+            ? await executor.generateRNG(needed, seed)
+            : generateFastCPU(needed, seed);
+      } else {
+        u = generateFastCPU(needed, seed);
+      }
 
       const llnData: { n: number; mean: number }[] = [];
       const cltData: { bucket: string; count: number }[] = [];
@@ -155,7 +174,7 @@ export const ProbabilityLabPage: React.FC = () => {
       }
     };
 
-    runOnGPU();
+    runAutoCompute();
     return () => {
       cancelled = true;
     };
@@ -171,12 +190,10 @@ export const ProbabilityLabPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--q-text)]">
-            GPU-Accelerated Probability Laboratory
+            Probability Laboratory
           </h1>
           <p className="mt-0.5 text-xs sm:text-sm text-[var(--q-text-muted)]">
-            High-throughput stochastic theorems powered by{" "}
-            <code className="text-[var(--q-primary)]">@quanteon/gpu</code>{" "}
-            parallel RNG buffers (WebGPU with automatic Float32Array CPU fallback).
+            Interactive stochastic theorems with automatic CPU / WebGPU compute dispatch for lowest latency.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -197,17 +214,21 @@ export const ProbabilityLabPage: React.FC = () => {
         </div>
       </div>
 
-      {/* GPU Compute Strip */}
+      {/* Compute Telemetry Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         <StatTile
-          label="Compute Backend"
-          value={comp ? comp.backend.toUpperCase() : gpuAvailable ? "WEBGPU" : "CPU"}
-          sublabel={gpuAvailable ? "Hardware WebGPU shaders active" : "Typed Float32Array fast path"}
+          label="Active Engine"
+          value={comp?.backend === "webgpu" ? "Auto · WebGPU" : "Auto · CPU"}
+          sublabel={
+            comp?.backend === "webgpu"
+              ? "Parallel shader batch (large workload)"
+              : "Synchronous typed-array fast path"
+          }
           icon={Cpu}
           accent={comp?.backend === "webgpu" ? "secondary" : "primary"}
         />
         <StatTile
-          label="Kernel Time"
+          label="Compute Time"
           value={comp ? `${comp.elapsedMs.toFixed(1)} ms` : "—"}
           sublabel={`${(comp?.samplesGenerated ?? 0).toLocaleString()} variates generated`}
           icon={Zap}
@@ -233,7 +254,7 @@ export const ProbabilityLabPage: React.FC = () => {
         />
       </div>
 
-      <GlassCard title="GPU Experiment Parameters" icon={Layers}>
+      <GlassCard title="Experiment Parameters" icon={Layers}>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <RangeControl
             label="Number of Trials"
@@ -259,7 +280,7 @@ export const ProbabilityLabPage: React.FC = () => {
 
       {mode === "lln" && (
         <GlassCard
-          title={`Law of Large Numbers Convergence (${trials.toLocaleString()} GPU Trials)`}
+          title={`Law of Large Numbers Convergence (${trials.toLocaleString()} Trials)`}
           icon={TrendingUp}
         >
           <ChartFrame height={340}>
@@ -331,7 +352,7 @@ export const ProbabilityLabPage: React.FC = () => {
 
       {mode === "monty" && (
         <GlassCard
-          title={`Monty Hall Win Rates (${trials.toLocaleString()} GPU-Simulated Games)`}
+          title={`Monty Hall Win Rates (${trials.toLocaleString()} Simulated Games)`}
           subtitle="Switching doors doubles your probability of winning from 1/3 to 2/3"
           icon={Sparkles}
           accent="secondary"

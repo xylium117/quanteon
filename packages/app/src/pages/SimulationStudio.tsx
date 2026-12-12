@@ -24,16 +24,19 @@ import {
   TrendingUp,
   Sigma,
   Sparkles,
-  Cpu,
+  FilePlus2,
+  AlertTriangle,
+  CheckCircle2,
 } from "lucide-react";
 import {
   ALL_DISTRIBUTIONS,
   EXAMPLE_EXPERIMENTS,
   SAMPLING_METHODS_INFO,
+  getDistribution,
   type DistributionType,
+  type ExperimentModel,
   type SamplingMethod,
 } from "@quanteon/core";
-import { checkWebGPUSupport, getGPUExecutor } from "@quanteon/gpu";
 import { useSimulation } from "@quanteon/ui";
 import {
   GlassCard,
@@ -47,6 +50,12 @@ import {
   GlassTooltip,
   CHART_COLORS,
 } from "../components/GlassPrimitives";
+import { useSmoothProgress } from "../components/useSmoothProgress";
+import {
+  LatexExpressionBuilder,
+  LatexRender,
+  formulaToLatex,
+} from "../components/LatexFormulaBuilder";
 
 type StudioChartTab = "histogram" | "cdf" | "convergence" | "percentiles";
 
@@ -68,21 +77,8 @@ export const SimulationStudioPage: React.FC = () => {
   const [selectedOutIdx, setSelectedOutIdx] = useState(0);
   const [varsModalOpen, setVarsModalOpen] = useState(false);
   const [savedToast, setSavedToast] = useState(false);
-  const [gpuEnabled, setGpuEnabled] = useState(() => checkWebGPUSupport().supported);
-  const [gpuLatencyMs, setGpuLatencyMs] = useState<number | null>(null);
 
-  const handleRunAccelerated = async () => {
-    if (gpuEnabled) {
-      const t0 = performance.now();
-      const gpu = getGPUExecutor({ preferGPU: true });
-      await gpu.initialize();
-      await gpu.generateRNG(Math.min(config.iterations, 65536), config.seed ?? 42);
-      setGpuLatencyMs(performance.now() - t0);
-    } else {
-      setGpuLatencyMs(null);
-    }
-    await runSimulation();
-  };
+  const { roundedProgress } = useSmoothProgress(status);
 
   const activeOutput = results?.outputs[selectedOutIdx] ?? results?.outputs[0];
 
@@ -138,6 +134,73 @@ export const SimulationStudioPage: React.FC = () => {
     ].map((d) => ({ ...d, value: Number(d.value.toFixed(3)) }));
   }, [activeOutput]);
 
+  const extractDeps = (formula: string, known: string[]): string[] => {
+    const tokens = new Set(formula.match(/\b[a-zA-Z_][a-zA-Z0-9_]*\b/g) ?? []);
+    return known.filter((sym) => sym && tokens.has(sym));
+  };
+
+  const handleCreateCustomModel = () => {
+    const now = Date.now();
+    const exprId = `expr-${now}`;
+    const customModel: ExperimentModel = {
+      id: `custom-${now}`,
+      name: "Custom Stochastic Model",
+      description: "User-defined variables, parameters, and mathematical expressions",
+      version: 1,
+      variables: [
+        {
+          id: `var-x-${now}`,
+          name: "Input X",
+          symbol: "x",
+          distribution: "normal",
+          parameters: { mean: 10, stdDev: 2 },
+          description: "Primary stochastic input",
+        },
+        {
+          id: `var-y-${now}`,
+          name: "Input Y",
+          symbol: "y",
+          distribution: "uniform",
+          parameters: { min: 0, max: 5 },
+          description: "Secondary stochastic input",
+        },
+      ],
+      parameters: [
+        {
+          id: `param-k-${now}`,
+          name: "Scale Factor",
+          symbol: "k",
+          value: 1.5,
+          description: "Deterministic multiplier",
+        },
+      ],
+      expressions: [
+        {
+          id: exprId,
+          name: "Combined Output",
+          symbol: "z",
+          formula: "k * (x + y)",
+          dependencies: ["k", "x", "y"],
+          description: "Derived model output",
+        },
+      ],
+      outputVariables: [
+        {
+          id: `out-${now}`,
+          name: "Combined Output",
+          symbol: "z",
+          expressionId: exprId,
+          description: "Tracked output variable",
+        },
+      ],
+      createdAt: now,
+      updatedAt: now,
+    };
+    loadExperiment(customModel);
+    setSelectedOutIdx(0);
+    setVarsModalOpen(true);
+  };
+
   const handleAddVar = () => {
     const idx = model.variables.length + 1;
     updateModel((m) => ({
@@ -156,6 +219,105 @@ export const SimulationStudioPage: React.FC = () => {
     }));
   };
 
+  const handleAddParam = () => {
+    const idx = model.parameters.length + 1;
+    updateModel((m) => ({
+      ...m,
+      parameters: [
+        ...m.parameters,
+        {
+          id: `param-${Date.now()}`,
+          name: `Parameter ${idx}`,
+          symbol: `c${idx}`,
+          value: 1,
+          description: "Fixed constant",
+        },
+      ],
+    }));
+  };
+
+  const handleAddExpr = () => {
+    const idx = model.expressions.length + 1;
+    const id = `expr-${Date.now()}`;
+    const symbol = `y${idx}`;
+    const name = `Expression ${idx}`;
+    const firstSym = model.variables[0]?.symbol ?? "1";
+    const known = [
+      ...model.variables.map((v) => v.symbol),
+      ...model.parameters.map((p) => p.symbol),
+      ...model.expressions.map((e) => e.symbol),
+    ];
+    updateModel((m) => ({
+      ...m,
+      expressions: [
+        ...m.expressions,
+        {
+          id,
+          name,
+          symbol,
+          formula: firstSym,
+          dependencies: extractDeps(firstSym, known),
+          description: "Derived formula",
+        },
+      ],
+      outputVariables: [
+        ...m.outputVariables,
+        {
+          id: `out-${Date.now()}`,
+          name,
+          symbol,
+          expressionId: id,
+          description: "Tracked output",
+        },
+      ],
+    }));
+  };
+
+  const toggleOutputExpr = (exprId: string) => {
+    updateModel((m) => {
+      const exists = m.outputVariables.some((o) => o.expressionId === exprId);
+      if (exists) {
+        const next = m.outputVariables.filter((o) => o.expressionId !== exprId);
+        return {
+          ...m,
+          outputVariables: next.length > 0 ? next : m.outputVariables,
+        };
+      }
+      const expr = m.expressions.find((e) => e.id === exprId);
+      if (!expr) return m;
+      return {
+        ...m,
+        outputVariables: [
+          ...m.outputVariables,
+          {
+            id: `out-${expr.id}`,
+            name: expr.name,
+            symbol: expr.symbol,
+            expressionId: expr.id,
+            description: expr.description ?? "Tracked output",
+          },
+        ],
+      };
+    });
+  };
+
+  const presetOptions = useMemo(() => {
+    const isPreset = EXAMPLE_EXPERIMENTS.some((p) => p.id === model.id);
+    const list = EXAMPLE_EXPERIMENTS.map((p) => ({
+      value: p.id,
+      label: p.name,
+      description: `${p.variables.length} vars · ${p.expressions.length} exprs`,
+    }));
+    if (!isPreset) {
+      list.unshift({
+        value: model.id,
+        label: `${model.name} (Custom)`,
+        description: `${model.variables.length} vars · ${model.expressions.length} exprs`,
+      });
+    }
+    return list;
+  }, [model.id, model.name, model.variables.length, model.expressions.length]);
+
   const handleSave = () => {
     saveCurrentExperiment();
     setSavedToast(true);
@@ -171,30 +333,25 @@ export const SimulationStudioPage: React.FC = () => {
             Monte Carlo Simulation Studio
           </h1>
           <p className="mt-0.5 text-xs sm:text-sm text-[var(--q-text-muted)]">
-            Configure stochastic models, Quasi-MC sampling strategies, and inspect full convergence diagnostics.
+            Build custom stochastic models with LaTeX equations, Quasi-MC sampling, and full convergence diagnostics.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <NeonButton
-            variant={gpuEnabled ? "secondary" : "ghost"}
-            size="sm"
-            onClick={() => setGpuEnabled((g) => !g)}
-            title="Toggle WebGPU parallel RNG acceleration"
-          >
-            <Cpu className="h-3.5 w-3.5 text-[var(--q-primary)]" />
-            <span>{gpuEnabled ? "GPU: ON" : "GPU: OFF"}</span>
+          <NeonButton variant="secondary" size="sm" onClick={handleCreateCustomModel}>
+            <FilePlus2 className="h-3.5 w-3.5" />
+            New Model
           </NeonButton>
           <NeonButton variant="secondary" onClick={() => setVarsModalOpen(true)}>
             <Sliders className="h-3.5 w-3.5" />
-            Variables & Expressions ({model.variables.length})
+            Model & Equations ({model.variables.length})
           </NeonButton>
           <NeonButton variant="secondary" onClick={handleSave}>
             <Save className="h-3.5 w-3.5" />
             {savedToast ? "Saved!" : "Save"}
           </NeonButton>
-          <NeonButton onClick={handleRunAccelerated} disabled={status.state === "running"}>
+          <NeonButton onClick={runSimulation} disabled={status.state === "running"}>
             <Play className="h-3.5 w-3.5 fill-current" />
-            {status.state === "running" ? `${Math.round(status.progress)}%` : "Simulate"}
+            {status.state === "running" ? `${roundedProgress}%` : "Simulate"}
           </NeonButton>
           {results && (
             <NeonButton variant="ghost" size="sm" onClick={resetSimulation} title="Reset">
@@ -205,19 +362,18 @@ export const SimulationStudioPage: React.FC = () => {
       </div>
 
       {/* Model & Sampling Config Strip */}
-      <GlassCard title="Engine Configuration & Preset Models" icon={Sparkles} className="overflow-visible">
+      <GlassCard title="Engine Configuration & Models" icon={Sparkles} className="overflow-visible">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
           <GlassSelect
-            label="Preset Model"
+            label="Active Model"
             value={model.id}
-            options={EXAMPLE_EXPERIMENTS.map((p) => ({
-              value: p.id,
-              label: p.name,
-              description: `${p.variables.length} vars · ${p.expressions.length} exprs`,
-            }))}
+            options={presetOptions}
             onChange={(id) => {
               const preset = EXAMPLE_EXPERIMENTS.find((p) => p.id === id);
-              if (preset) loadExperiment(preset);
+              if (preset) {
+                loadExperiment(preset);
+                setSelectedOutIdx(0);
+              }
             }}
           />
 
@@ -257,6 +413,88 @@ export const SimulationStudioPage: React.FC = () => {
         </div>
       </GlassCard>
 
+      {/* Error Alert Banner */}
+      {status.state === "error" && status.error && (
+        <div className="flex items-start gap-3 rounded-2xl border border-[color-mix(in_srgb,var(--q-danger)_55%,transparent)] bg-[color-mix(in_srgb,var(--q-danger)_12%,transparent)] px-4 py-3 text-xs text-[var(--q-text)]">
+          <AlertTriangle className="h-4 w-4 shrink-0 text-[var(--q-danger)] mt-0.5" />
+          <div className="min-w-0 flex-1">
+            <div className="font-semibold text-[var(--q-danger)]">Simulation Error</div>
+            <div className="mt-0.5 font-mono text-[11px] text-[var(--q-text-muted)] break-words">
+              {status.error}
+            </div>
+          </div>
+          <NeonButton variant="secondary" size="sm" onClick={() => setVarsModalOpen(true)}>
+            Fix Formula
+          </NeonButton>
+        </div>
+      )}
+
+      {/* Active Model Mathematical Specification (Live LaTeX) */}
+      <GlassCard
+        title={`Model Specification: ${model.name}`}
+        subtitle={model.description}
+        icon={Sigma}
+        action={
+          <NeonButton variant="ghost" size="sm" onClick={() => setVarsModalOpen(true)}>
+            <Sliders className="h-3.5 w-3.5" />
+            Edit LaTeX Equations
+          </NeonButton>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap gap-2">
+            {model.variables.map((v) => {
+              const pStr = Object.entries(v.parameters)
+                .map(([k, val]) => `${k}=${val}`)
+                .join(",\\ ");
+              return (
+                <div
+                  key={v.id}
+                  className="rounded-xl border border-[var(--q-border)] bg-[var(--q-bg-input)] px-3 py-1.5 text-xs"
+                >
+                  <LatexRender
+                    latex={`${formulaToLatex(v.symbol)} \\sim \\text{${v.distribution}}(${pStr})`}
+                  />
+                </div>
+              );
+            })}
+            {model.parameters.map((p) => (
+              <div
+                key={p.id}
+                className="rounded-xl border border-[var(--q-border)] bg-[var(--q-bg-input)] px-3 py-1.5 text-xs"
+              >
+                <LatexRender latex={`${formulaToLatex(p.symbol)} = ${p.value}`} />
+              </div>
+            ))}
+          </div>
+          {model.expressions.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+              {model.expressions.map((expr) => {
+                const isOutput = model.outputVariables.some(
+                  (o) => o.expressionId === expr.id,
+                );
+                return (
+                  <div
+                    key={expr.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-[var(--q-border)] bg-[color-mix(in_srgb,var(--q-primary)_5%,var(--q-bg-input))] px-3.5 py-2 overflow-x-auto"
+                  >
+                    <LatexRender
+                      latex={`${formulaToLatex(expr.symbol)} = ${formulaToLatex(expr.formula)}`}
+                      className="text-xs sm:text-sm text-[var(--q-text)]"
+                    />
+                    {isOutput && (
+                      <span className="shrink-0 rounded-full border border-[color-mix(in_srgb,var(--q-secondary)_45%,transparent)] bg-[color-mix(in_srgb,var(--q-secondary)_14%,transparent)] px-2 py-0.5 text-[10px] font-semibold text-[var(--q-secondary)]">
+                        Output
+                      </span>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </GlassCard>
+
       {/* Output KPIs */}
       {activeOutput ? (
         <>
@@ -285,11 +523,7 @@ export const SimulationStudioPage: React.FC = () => {
             <StatTile
               label="Execution Speed"
               value={`${results!.executionTimeMs.toFixed(0)} ms`}
-              sublabel={
-                gpuLatencyMs !== null
-                  ? `GPU RNG: ${gpuLatencyMs.toFixed(1)}ms · ${results!.iterationsCompleted.toLocaleString()} paths`
-                  : `${results!.iterationsCompleted.toLocaleString()} paths (${config.samplingMethod})`
-              }
+              sublabel={`${results!.iterationsCompleted.toLocaleString()} paths (${config.samplingMethod})`}
               icon={Sparkles}
               accent="warning"
             />
@@ -413,18 +647,26 @@ export const SimulationStudioPage: React.FC = () => {
         </GlassCard>
       )}
 
-      {/* Floating Glass Modal: Variables & Expressions */}
+      {/* Floating Glass Modal: Model, Variables & LaTeX Expression Builder */}
       <FloatingModal
         open={varsModalOpen}
         onClose={() => setVarsModalOpen(false)}
-        title="Variables & Expressions Editor"
-        subtitle="Edit stochastic input distributions and derived mathematical expressions"
-        maxWidth="max-w-3xl"
+        title="Model, Variables & LaTeX Expression Builder"
+        subtitle="Create or customize your stochastic model, distributions, constants, and LaTeX equations"
+        maxWidth="max-w-4xl"
         footer={
           <>
             <NeonButton variant="secondary" size="sm" onClick={handleAddVar}>
               <Plus className="h-3.5 w-3.5" />
               Add Variable
+            </NeonButton>
+            <NeonButton variant="secondary" size="sm" onClick={handleAddParam}>
+              <Plus className="h-3.5 w-3.5" />
+              Add Constant
+            </NeonButton>
+            <NeonButton variant="secondary" size="sm" onClick={handleAddExpr}>
+              <Plus className="h-3.5 w-3.5" />
+              Add Expression
             </NeonButton>
             <NeonButton
               size="sm"
@@ -438,8 +680,46 @@ export const SimulationStudioPage: React.FC = () => {
           </>
         }
       >
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-5">
+          {/* Model Identity */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-semibold text-[var(--q-text-muted)]">
+                Model Name
+              </label>
+              <input
+                value={model.name}
+                onChange={(e) =>
+                  updateModel((m) => ({ ...m, name: e.target.value, updatedAt: Date.now() }))
+                }
+                className="q-input rounded-xl px-3 py-2 text-xs font-medium"
+                placeholder="My Custom Experiment"
+              />
+            </div>
+            <div className="flex flex-col gap-1">
+              <label className="text-[11px] font-semibold text-[var(--q-text-muted)]">
+                Description
+              </label>
+              <input
+                value={model.description}
+                onChange={(e) =>
+                  updateModel((m) => ({
+                    ...m,
+                    description: e.target.value,
+                    updatedAt: Date.now(),
+                  }))
+                }
+                className="q-input rounded-xl px-3 py-2 text-xs"
+                placeholder="Short summary of what this model simulates"
+              />
+            </div>
+          </div>
+
+          {/* Stochastic Variables */}
           <div className="flex flex-col gap-2.5">
+            <div className="text-xs font-semibold text-[var(--q-text-muted)]">
+              Stochastic Variables ({model.variables.length})
+            </div>
             {model.variables.map((v) => (
               <div
                 key={v.id}
@@ -479,16 +759,24 @@ export const SimulationStudioPage: React.FC = () => {
                       value: d.type,
                       label: d.name,
                     }))}
-                    onChange={(dist) =>
+                    onChange={(dist) => {
+                      const distType = dist as DistributionType;
+                      const def = getDistribution(distType);
+                      const nextParams: Record<string, number> = {};
+                      for (const p of def.parameters) {
+                        if (typeof p.defaultValue === "number") {
+                          nextParams[p.name] = p.defaultValue;
+                        }
+                      }
                       updateModel((m) => ({
                         ...m,
                         variables: m.variables.map((x) =>
                           x.id === v.id
-                            ? { ...x, distribution: dist as DistributionType }
+                            ? { ...x, distribution: distType, parameters: nextParams }
                             : x,
                         ),
-                      }))
-                    }
+                      }));
+                    }}
                   />
                 </div>
                 <div className="sm:col-span-3 flex flex-wrap gap-1.5">
@@ -539,37 +827,209 @@ export const SimulationStudioPage: React.FC = () => {
             ))}
           </div>
 
-          {model.expressions.length > 0 && (
-            <div className="border-t border-[var(--q-border)] pt-3">
-              <div className="mb-2 text-xs font-semibold text-[var(--q-text-muted)]">
-                Model Expressions
+          {/* Deterministic Parameters */}
+          {model.parameters.length > 0 && (
+            <div className="border-t border-[var(--q-border)] pt-3 flex flex-col gap-2.5">
+              <div className="text-xs font-semibold text-[var(--q-text-muted)]">
+                Deterministic Constants ({model.parameters.length})
               </div>
-              <div className="flex flex-col gap-2">
-                {model.expressions.map((expr) => (
-                  <div
-                    key={expr.id}
-                    className="flex flex-wrap items-center gap-2 rounded-xl border border-[var(--q-border)] bg-[var(--q-bg-input)] p-2.5"
-                  >
-                    <span className="font-mono text-xs font-bold text-[var(--q-primary)] min-w-[70px]">
-                      {expr.symbol} =
-                    </span>
+              {model.parameters.map((param) => (
+                <div
+                  key={param.id}
+                  className="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center rounded-xl border border-[var(--q-border)] bg-[var(--q-bg-input)] p-2.5"
+                >
+                  <input
+                    value={param.name}
+                    onChange={(e) =>
+                      updateModel((m) => ({
+                        ...m,
+                        parameters: m.parameters.map((p) =>
+                          p.id === param.id ? { ...p, name: e.target.value } : p,
+                        ),
+                      }))
+                    }
+                    className="q-input sm:col-span-5 rounded-lg px-2.5 py-1.5 text-xs"
+                    placeholder="Constant Name"
+                  />
+                  <input
+                    value={param.symbol}
+                    onChange={(e) =>
+                      updateModel((m) => ({
+                        ...m,
+                        parameters: m.parameters.map((p) =>
+                          p.id === param.id ? { ...p, symbol: e.target.value } : p,
+                        ),
+                      }))
+                    }
+                    className="q-input sm:col-span-3 rounded-lg px-2.5 py-1.5 text-xs font-mono"
+                    placeholder="Symbol"
+                  />
+                  <input
+                    type="number"
+                    step="0.1"
+                    value={param.value}
+                    onChange={(e) =>
+                      updateModel((m) => ({
+                        ...m,
+                        parameters: m.parameters.map((p) =>
+                          p.id === param.id ? { ...p, value: Number(e.target.value) } : p,
+                        ),
+                      }))
+                    }
+                    className="q-input sm:col-span-3 rounded-lg px-2.5 py-1.5 text-xs font-mono"
+                  />
+                  <div className="sm:col-span-1 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateModel((m) => ({
+                          ...m,
+                          parameters: m.parameters.filter((p) => p.id !== param.id),
+                        }))
+                      }
+                      className="rounded-lg p-1.5 text-[var(--q-danger)] hover:bg-white/5 cursor-pointer"
+                      aria-label="Remove constant"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Expressions with LaTeX Display & Builder */}
+          <div className="border-t border-[var(--q-border)] pt-3 flex flex-col gap-3">
+            <div className="text-xs font-semibold text-[var(--q-text-muted)]">
+              Model Expressions & LaTeX Builder ({model.expressions.length})
+            </div>
+            {model.expressions.map((expr, exprIdx) => {
+              const isOutput = model.outputVariables.some(
+                (o) => o.expressionId === expr.id,
+              );
+              const availableSymbols = [
+                ...model.variables.map((v) => v.symbol),
+                ...model.parameters.map((p) => p.symbol),
+                ...model.expressions.slice(0, exprIdx).map((e) => e.symbol),
+              ].filter(Boolean);
+
+              return (
+                <div
+                  key={expr.id}
+                  className="flex flex-col gap-2.5 rounded-xl border border-[var(--q-border)] bg-[var(--q-bg-input)] p-3"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
                     <input
-                      value={expr.formula}
+                      value={expr.name}
                       onChange={(e) =>
                         updateModel((m) => ({
                           ...m,
                           expressions: m.expressions.map((ex) =>
-                            ex.id === expr.id ? { ...ex, formula: e.target.value } : ex,
+                            ex.id === expr.id ? { ...ex, name: e.target.value } : ex,
+                          ),
+                          outputVariables: m.outputVariables.map((o) =>
+                            o.expressionId === expr.id ? { ...o, name: e.target.value } : o,
                           ),
                         }))
                       }
-                      className="q-input flex-1 rounded-lg px-2.5 py-1.5 text-xs font-mono"
+                      className="q-input flex-1 min-w-[140px] rounded-lg px-2.5 py-1.5 text-xs"
+                      placeholder="Expression Name"
                     />
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] font-mono text-[var(--q-text-dim)]">
+                        Symbol:
+                      </span>
+                      <input
+                        value={expr.symbol}
+                        onChange={(e) =>
+                          updateModel((m) => ({
+                            ...m,
+                            expressions: m.expressions.map((ex) =>
+                              ex.id === expr.id ? { ...ex, symbol: e.target.value } : ex,
+                            ),
+                            outputVariables: m.outputVariables.map((o) =>
+                              o.expressionId === expr.id ? { ...o, symbol: e.target.value } : o,
+                            ),
+                          }))
+                        }
+                        className="q-input w-24 rounded-lg px-2.5 py-1.5 text-xs font-mono font-semibold text-[var(--q-primary)]"
+                        placeholder="y"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => toggleOutputExpr(expr.id)}
+                      className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                        isOutput
+                          ? "border-[var(--q-secondary)] bg-[color-mix(in_srgb,var(--q-secondary)_16%,transparent)] text-[var(--q-secondary)]"
+                          : "border-[var(--q-border)] text-[var(--q-text-muted)] hover:text-[var(--q-text)]"
+                      }`}
+                      title="Track this expression as a simulation output"
+                    >
+                      <CheckCircle2 className="h-3 w-3" />
+                      {isOutput ? "Tracked Output" : "Intermediate"}
+                    </button>
+                    {model.expressions.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateModel((m) => {
+                            const remaining = m.expressions.filter((ex) => ex.id !== expr.id);
+                            const remainingOutputs = m.outputVariables.filter(
+                              (o) => o.expressionId !== expr.id,
+                            );
+                            const fallback = remaining[0];
+                            return {
+                              ...m,
+                              expressions: remaining,
+                              outputVariables:
+                                remainingOutputs.length > 0
+                                  ? remainingOutputs
+                                  : fallback
+                                    ? [
+                                        {
+                                          id: `out-${fallback.id}`,
+                                          name: fallback.name,
+                                          symbol: fallback.symbol,
+                                          expressionId: fallback.id,
+                                          description: fallback.description ?? "Tracked output",
+                                        },
+                                      ]
+                                    : [],
+                            };
+                          })
+                        }
+                        className="rounded-lg p-1.5 text-[var(--q-danger)] hover:bg-white/5 cursor-pointer"
+                        aria-label="Remove expression"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
-                ))}
-              </div>
-            </div>
-          )}
+
+                  <LatexExpressionBuilder
+                    symbol={expr.symbol}
+                    formula={expr.formula}
+                    availableSymbols={availableSymbols}
+                    onChange={(nextFormula) =>
+                      updateModel((m) => ({
+                        ...m,
+                        expressions: m.expressions.map((ex) =>
+                          ex.id === expr.id
+                            ? {
+                                ...ex,
+                                formula: nextFormula,
+                                dependencies: extractDeps(nextFormula, availableSymbols),
+                              }
+                            : ex,
+                        ),
+                      }))
+                    }
+                  />
+                </div>
+              );
+            })}
+          </div>
         </div>
       </FloatingModal>
     </div>

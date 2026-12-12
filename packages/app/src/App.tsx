@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -49,6 +49,7 @@ import {
 } from "./components/ThemeModal";
 import { CommandModal, type NavItemDef } from "./components/CommandModal";
 import { NeonButton } from "./components/GlassPrimitives";
+import { useSmoothProgress } from "./components/useSmoothProgress";
 
 const NAV_ITEMS: NavItemDef[] = [
   // Core Studio (all 9 original views)
@@ -168,49 +169,8 @@ const AppShell: React.FC = () => {
   const [themeModalOpen, setThemeModalOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
 
-  // Smooth 60fps interpolated progress bar along bottom edge of top navbar
-  const [displayProgress, setDisplayProgress] = useState(0);
-  const [barVisible, setBarVisible] = useState(false);
-  const targetProgressRef = useRef(0);
-
-  useEffect(() => {
-    if (status.state === "running") {
-      setBarVisible(true);
-      targetProgressRef.current = Math.max(status.progress, 4);
-    } else if (status.state === "completed") {
-      targetProgressRef.current = 100;
-      const t = window.setTimeout(() => {
-        setBarVisible(false);
-        setDisplayProgress(0);
-        targetProgressRef.current = 0;
-      }, 650);
-      return () => window.clearTimeout(t);
-    } else if (status.state === "idle" || status.state === "cancelled" || status.state === "error") {
-      setBarVisible(false);
-      setDisplayProgress(0);
-      targetProgressRef.current = 0;
-    }
-  }, [status.state, status.progress]);
-
-  useEffect(() => {
-    if (!barVisible) return;
-    let rafId = 0;
-    const tick = () => {
-      setDisplayProgress((prev) => {
-        // Gently creep forward between backend progress ticks while running so it never feels stalled or jumpy
-        if (status.state === "running" && targetProgressRef.current < 94) {
-          targetProgressRef.current = Math.min(94, targetProgressRef.current + 0.18);
-        }
-        const target = targetProgressRef.current;
-        const diff = target - prev;
-        if (Math.abs(diff) < 0.08) return target;
-        return prev + diff * 0.14;
-      });
-      rafId = window.requestAnimationFrame(tick);
-    };
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [barVisible, status.state]);
+  const { displayProgress, roundedProgress, visible: barVisible } =
+    useSmoothProgress(status);
 
   // Global Cmd+K / Ctrl+K shortcut
   useEffect(() => {
@@ -457,7 +417,7 @@ const AppShell: React.FC = () => {
               <Play className="h-3.5 w-3.5 fill-current" />
               <span className="hidden sm:inline">
                 {status.state === "running"
-                  ? `${Math.round(displayProgress)}%`
+                  ? `${roundedProgress}%`
                   : "Simulate"}
               </span>
             </NeonButton>

@@ -53,7 +53,7 @@ export const EXAMPLE_EXPERIMENTS: ExperimentModel[] = [
         id: 'expr-pi-sample',
         name: 'Pi Estimator Indicator',
         symbol: 'pi_est',
-        formula: 'scale * (1 / (1 + exp((r2 - 1) * 1000)))', // Smooth indicator: 4 if r2 <= 1 else 0
+        formula: 'scale * step(1 - r2)', // Exact indicator: 4 if r2 <= 1 else 0
         dependencies: ['r2', 'scale'],
         description: 'Estimated contribution to π per sample',
       },

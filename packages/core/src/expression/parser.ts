@@ -372,7 +372,9 @@ export const BUILTIN_FUNCTIONS: Record<string, (...args: number[]) => number> =
         );
       return Math.log2(x);
     },
-    exp: Math.exp,
+    exp: (x: number) => Math.exp(Math.max(-700, Math.min(700, x))),
+    step: (x: number) => (x >= 0 ? 1 : 0),
+    ifelse: (cond: number, a: number, b: number) => (cond > 0 ? a : b),
     sin: Math.sin,
     cos: Math.cos,
     tan: Math.tan,
