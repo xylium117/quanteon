@@ -271,6 +271,36 @@ export class StatisticalAccumulator {
       return { bins: [], counts: [], density: [], binWidth: 0, binEdges: [] };
     }
 
+    // For discrete / binary outputs with few unique values (e.g. {0, 4} in Pi estimation),
+    // bin directly at the exact observed values instead of continuous midpoints like 0.12 / 3.88.
+    if (!requestedBins) {
+      const freq = new Map<number, number>();
+      let discrete = true;
+      for (let i = 0; i < n; i++) {
+        const v = samples[i]!;
+        freq.set(v, (freq.get(v) ?? 0) + 1);
+        if (freq.size > 12) {
+          discrete = false;
+          break;
+        }
+      }
+      if (discrete && freq.size > 0) {
+        const uniqueVals = Array.from(freq.keys()).sort((a, b) => a - b);
+        const counts = uniqueVals.map((v) => freq.get(v) ?? 0);
+        const density = counts.map((c) => c / n);
+        const binWidth =
+          uniqueVals.length > 1
+            ? (uniqueVals[uniqueVals.length - 1]! - uniqueVals[0]!) /
+              (uniqueVals.length - 1)
+            : 1;
+        const binEdges = [
+          ...uniqueVals.map((v) => v - binWidth / 2),
+          uniqueVals[uniqueVals.length - 1]! + binWidth / 2,
+        ];
+        return { bins: uniqueVals, counts, density, binWidth, binEdges };
+      }
+    }
+
     let min = this.minVal;
     let max = this.maxVal;
 
