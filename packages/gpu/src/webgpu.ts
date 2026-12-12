@@ -53,7 +53,7 @@ export const DEFAULT_WEBGPU_CONFIG = {
 export async function initWebGPU(
   config?: Partial<typeof DEFAULT_WEBGPU_CONFIG>,
 ): Promise<WebGPUContext | null> {
-  if (!navigator.gpu) {
+  if (typeof navigator === "undefined" || !navigator.gpu) {
     console.warn("WebGPU not supported in this browser");
     return null;
   }
@@ -337,7 +337,7 @@ export async function writeBufferAsync(
  * Check if WebGPU is available and suitable for compute
  */
 export function checkWebGPUSupport(): { supported: boolean; reason?: string } {
-  if (!navigator.gpu) {
+  if (typeof navigator === "undefined" || !navigator.gpu) {
     return { supported: false, reason: "WebGPU not available in this browser" };
   }
 
