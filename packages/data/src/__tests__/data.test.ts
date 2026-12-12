@@ -393,15 +393,22 @@ describe("Market Data Providers (Yahoo, Binance, Coinbase, AlphaVantage, Polygon
     expect(mQuotes).toHaveLength(2);
 
     // Verify .env key resolution without explicit apiKey
-    const avFromEnv = ProviderFactory.create("alpha_vantage", {
-      fetchFn: mockFetch({
-        "Time Series (Daily)": {
-          "2025-01-02": { "1. open": "10", "2. high": "11", "3. low": "9", "4. close": "10.5", "5. volume": "100" },
-        },
-      }),
-    });
-    const envBars = await avFromEnv.fetchBars!({ symbol: "AAPL", startDate, endDate });
-    expect(envBars[0]?.close).toBe(10.5);
+    const prevKey = process.env.ALPHA_VANTAGE_KEY;
+    process.env.ALPHA_VANTAGE_KEY ??= "test-env-key";
+    try {
+      const avFromEnv = ProviderFactory.create("alpha_vantage", {
+        fetchFn: mockFetch({
+          "Time Series (Daily)": {
+            "2025-01-02": { "1. open": "10", "2. high": "11", "4. close": "10.5", "3. low": "9", "5. volume": "100" },
+          },
+        }),
+      });
+      const envBars = await avFromEnv.fetchBars!({ symbol: "AAPL", startDate, endDate });
+      expect(envBars[0]?.close).toBe(10.5);
+    } finally {
+      if (prevKey === undefined) delete process.env.ALPHA_VANTAGE_KEY;
+      else process.env.ALPHA_VANTAGE_KEY = prevKey;
+    }
   });
 });
 
