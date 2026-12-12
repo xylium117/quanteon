@@ -1,6 +1,6 @@
-# Chapter 11 — Master Academic Bibliography (APA 7th Edition)
+# Chapter 11 - Bibliography
 
-This consolidated bibliography lists every primary mathematical textbook, peer-reviewed research paper, numerical algorithm specification, and technical standard cited across Chapters 0–10 of the `@quanteon/*` documentation, formatted in strict accordance with the *Publication Manual of the American Psychological Association* (7th ed.).
+This consolidated bibliography lists every primary mathematical textbook, peer-reviewed research paper, numerical algorithm specification, and technical standard cited across Chapters 1–10 of the `@quanteon/*` documentation, formatted in strict accordance with the *Publication Manual of the American Psychological Association* (7th ed.).
 
 ---
 

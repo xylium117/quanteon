@@ -246,9 +246,8 @@
     </div>
     <input class="search-box" id="searchInput" type="search" placeholder="Filter chapters..." />
     <nav id="sidebarNav">
-      <div class="nav-section">Foundations &amp; Audit</div>
+      <div class="nav-section">Foundations</div>
       <ul>
-        <li><a href="#audit" data-doc="audit">Ch. 0: Audit &amp; Truth Matrix</a></li>
         <li><a href="#overview" data-doc="overview">Ch. 1: System Architecture</a></li>
       </ul>
       <div class="nav-section">Probability, MC &amp; Stochastic Calculus</div>
@@ -258,10 +257,10 @@
         <li><a href="#sde-aad" data-doc="sde-aad">Ch. 4: Exact SDEs &amp; Reverse AAD</a></li>
         <li><a href="#risk-sensitivity" data-doc="risk-sensitivity">Ch. 5: Tail Risk &amp; Sensitivity</a></li>
       </ul>
-      <div class="nav-section">Optimization &amp; Frontier Research</div>
+      <div class="nav-section">Next-Gen Quant Methods</div>
       <ul>
         <li><a href="#portfolio" data-doc="portfolio">Ch. 6: Portfolio Optimization</a></li>
-        <li><a href="#advanced" data-doc="advanced">Ch. 7: Frontier Research Methods</a></li>
+        <li><a href="#advanced" data-doc="advanced">Ch. 7: rBergomi, Signatures, FNO, SQA, Causal</a></li>
       </ul>
       <div class="nav-section">Execution, Data &amp; Systems</div>
       <ul>
@@ -271,7 +270,7 @@
       </ul>
       <div class="nav-section">References</div>
       <ul>
-        <li><a href="#references" data-doc="references">Ch. 11: Master Bibliography (APA)</a></li>
+        <li><a href="#references" data-doc="references">Ch. 11: Bibliography</a></li>
       </ul>
       <div class="nav-section">Rust Crates (rustdoc)</div>
       <ul>
@@ -296,18 +295,17 @@
 
   <script>
     const CHAPTER_ORDER = [
-      { key: "audit", label: "Ch. 0: Audit & Truth Matrix", file: "./content/00-audit.md" },
       { key: "overview", label: "Ch. 1: System Architecture", file: "./content/01-overview.md" },
       { key: "probability", label: "Ch. 2: Probability, PRNG & Moments", file: "./content/02-probability-and-rng.md" },
       { key: "monte-carlo", label: "Ch. 3: Monte Carlo & QMC", file: "./content/03-monte-carlo-and-qmc.md" },
       { key: "sde-aad", label: "Ch. 4: Exact SDEs & Reverse AAD", file: "./content/04-sde-and-differentiable-mc.md" },
       { key: "risk-sensitivity", label: "Ch. 5: Tail Risk & Sensitivity", file: "./content/05-risk-and-sensitivity.md" },
       { key: "portfolio", label: "Ch. 6: Portfolio Optimization", file: "./content/06-portfolio.md" },
-      { key: "advanced", label: "Ch. 7: Frontier Research Methods", file: "./content/07-advanced-research.md" },
+      { key: "advanced", label: "Ch. 7: rBergomi, Signatures, FNO, SQA, Causal", file: "./content/07-advanced-research.md" },
       { key: "backtest", label: "Ch. 8: Event-Driven Backtesting", file: "./content/08-backtesting.md" },
       { key: "data", label: "Ch. 9: Market Data Fabric", file: "./content/09-data-fabric.md" },
       { key: "platform", label: "Ch. 10: Systems, GPU, WASM & Studio", file: "./content/10-systems-and-platform.md" },
-      { key: "references", label: "Ch. 11: Master Bibliography (APA)", file: "./content/11-references.md" },
+      { key: "references", label: "Ch. 11: Bibliography", file: "./content/11-references.md" },
     ];
 
     const DOC_MAP = Object.fromEntries(CHAPTER_ORDER.map((c) => [c.key, c.file]));
