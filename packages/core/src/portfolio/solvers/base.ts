@@ -16,7 +16,9 @@ import type {
   Weights,
   ExpectedReturns,
   CovarianceMatrix,
-} from '../types';
+} from "../types";
+
+import { asWeights } from "../../utils/linearAlgebra";
 
 /**
  * Default solver configuration
@@ -31,12 +33,20 @@ export const DEFAULT_SOLVER_CONFIG: SolverConfig = {
 /**
  * Validate solver configuration
  */
-export function validateSolverConfig(config: Partial<SolverConfig>): SolverConfig {
+export function validateSolverConfig(
+  config: Partial<SolverConfig>,
+): SolverConfig {
   return {
     ...DEFAULT_SOLVER_CONFIG,
     ...config,
-    maxIterations: Math.max(1, config.maxIterations ?? DEFAULT_SOLVER_CONFIG.maxIterations),
-    tolerance: Math.max(1e-12, config.tolerance ?? DEFAULT_SOLVER_CONFIG.tolerance),
+    maxIterations: Math.max(
+      1,
+      config.maxIterations ?? DEFAULT_SOLVER_CONFIG.maxIterations,
+    ),
+    tolerance: Math.max(
+      1e-12,
+      config.tolerance ?? DEFAULT_SOLVER_CONFIG.tolerance,
+    ),
   };
 }
 
@@ -46,7 +56,7 @@ export function validateSolverConfig(config: Partial<SolverConfig>): SolverConfi
 export function checkProblemCompatibility(
   problem: OptimizationProblem,
   supportedObjectives: readonly string[],
-  supportedConstraints: readonly string[]
+  supportedConstraints: readonly string[],
 ): boolean {
   // Check objective
   if (!supportedObjectives.includes(problem.objective.type)) {
@@ -68,13 +78,13 @@ export function checkProblemCompatibility(
  */
 export function createInitialWeights(
   problem: OptimizationProblem,
-  config: SolverConfig
+  config: SolverConfig,
 ): Weights {
   const n = problem.numAssets;
 
   if (config.warmStart && config.initialWeights) {
     // Use provided initial weights
-    const weights = new Float64Array(n);
+    const weights = asWeights(new Float64Array(n));
     for (let i = 0; i < n; i++) {
       weights[i] = config.initialWeights![i];
     }
@@ -82,7 +92,7 @@ export function createInitialWeights(
   }
 
   // Default: equal weights
-  const weights = new Float64Array(n);
+  const weights = asWeights(new Float64Array(n));
   for (let i = 0; i < n; i++) {
     weights[i] = 1 / n;
   }
@@ -95,10 +105,10 @@ export function createInitialWeights(
  */
 export function projectToFeasibleSet(
   weights: Weights,
-  problem: OptimizationProblem
+  problem: OptimizationProblem,
 ): Weights {
   const n = weights.length;
-  const projected = new Float64Array(n);
+  const projected = asWeights(new Float64Array(n));
 
   // Find box constraints
   let lower: Float64Array | null = null;
@@ -143,7 +153,7 @@ export function projectToFeasibleSet(
  */
 export function evaluateConstraints(
   weights: Weights,
-  constraintSet: ConstraintSet
+  constraintSet: ConstraintSet,
 ): Float64Array {
   const violations: number[] = [];
 
@@ -169,9 +179,10 @@ export function evaluateConstraints(
       for (let j = 0; j < n; j++) {
         sum += constraint.A[i * n + j] * weights[j];
       }
-      const violation = constraint.direction === '<='
-        ? sum - constraint.b[i]
-        : constraint.b[i] - sum;
+      const violation =
+        constraint.direction === "<="
+          ? sum - constraint.b[i]
+          : constraint.b[i] - sum;
       violations.push(violation);
     }
   }
@@ -192,7 +203,7 @@ export function evaluateConstraints(
   // Non-linear constraints
   for (const constraint of constraintSet.nonlinear) {
     if (!constraint.enabled) continue;
-    if (constraint.type === 'cardinality') {
+    if (constraint.type === "cardinality") {
       // Count non-zero weights
       let nonZero = 0;
       const threshold = (constraint as any).minWeightThreshold ?? 1e-6;
@@ -200,7 +211,7 @@ export function evaluateConstraints(
         if (Math.abs(weights[i]) > threshold) nonZero++;
       }
       violations.push(nonZero - (constraint as any).maxNonZero);
-    } else if (constraint.type === 'turnover') {
+    } else if (constraint.type === "turnover") {
       const tc = constraint as any;
       let turnover = 0;
       for (let i = 0; i < weights.length; i++) {
@@ -218,13 +229,16 @@ export function evaluateConstraints(
         turnover = Math.max(buyTurnover, sellTurnover);
       }
       violations.push(turnover - tc.maxTurnover);
-    } else if (constraint.type === 'sector') {
+    } else if (constraint.type === "sector") {
       const sc = constraint as any;
       const sectorWeights = new Map<string, number>();
       for (let i = 0; i < weights.length; i++) {
         const sector = sc.sectorMap.get(i);
         if (sector) {
-          sectorWeights.set(sector, (sectorWeights.get(sector) ?? 0) + weights[i]);
+          sectorWeights.set(
+            sector,
+            (sectorWeights.get(sector) ?? 0) + weights[i],
+          );
         }
       }
       for (const [sector, weight] of sectorWeights) {
@@ -237,7 +251,7 @@ export function evaluateConstraints(
           violations.push(minW - weight);
         }
       }
-    } else if (constraint.type === 'factor-exposure') {
+    } else if (constraint.type === "factor-exposure") {
       const fc = constraint as any;
       const n = weights.length;
       const k = fc.targetExposures.length;
@@ -253,7 +267,7 @@ export function evaluateConstraints(
           violations.push(Math.abs(diff) - fc.tolerance);
         }
       }
-    } else if (constraint.type === 'transaction-cost') {
+    } else if (constraint.type === "transaction-cost") {
       const tcc = constraint as any;
       let cost = 0;
       for (let i = 0; i < weights.length; i++) {
@@ -264,7 +278,7 @@ export function evaluateConstraints(
         }
       }
       violations.push(cost - tcc.maxCost);
-    } else if (constraint.type === 'group') {
+    } else if (constraint.type === "group") {
       const gc = constraint as any;
       const groupWeights = new Map<string, number>();
       for (let i = 0; i < weights.length; i++) {
@@ -283,7 +297,7 @@ export function evaluateConstraints(
           violations.push(minW - weight);
         }
       }
-    } else if (constraint.type === 'custom') {
+    } else if (constraint.type === "custom") {
       const cc = constraint as any;
       const customViolations = cc.evaluate(weights);
       for (let i = 0; i < customViolations.length; i++) {
@@ -300,7 +314,7 @@ export function evaluateConstraints(
  */
 export function checkConstraintsSatisfied(
   violations: Float64Array,
-  tolerance: number = 1e-6
+  tolerance: number = 1e-6,
 ): boolean {
   for (let i = 0; i < violations.length; i++) {
     if (violations[i] > tolerance) {
@@ -333,10 +347,10 @@ export function createSolution(
   status: SolverStatus,
   iterations: number,
   solveTimeMs: number,
-  diagnostics?: Record<string, unknown>
+  diagnostics?: Record<string, unknown>,
 ): OptimizationSolution {
   const violations = evaluateConstraints(weights, problem.constraints);
-  const isOptimal = status === 'optimal';
+  const isOptimal = status === "optimal";
 
   return {
     problemId: problem.id,
@@ -365,10 +379,10 @@ export function lineSearch(
   alpha: number = 1.0,
   beta: number = 0.5,
   c: number = 1e-4,
-  maxSteps: number = 20
+  maxSteps: number = 20,
 ): { alpha: number; value: number; weights: Weights } {
   const n = weights.length;
-  const newWeights = new Float64Array(n);
+  const newWeights = asWeights(new Float64Array(n));
 
   // Compute directional derivative
   let dirDeriv = 0;
@@ -381,7 +395,11 @@ export function lineSearch(
       newWeights[i] = weights[i] + alpha * direction[i];
     }
 
-    const newValue = objective.evaluate(newWeights, expectedReturns, covariance);
+    const newValue = objective.evaluate(
+      newWeights,
+      expectedReturns,
+      covariance,
+    );
 
     // Armijo condition
     if (newValue >= currentValue + c * alpha * dirDeriv) {
@@ -391,7 +409,11 @@ export function lineSearch(
     alpha *= beta;
   }
 
-  return { alpha: 0, value: currentValue, weights };
+  return {
+    alpha: 0,
+    value: currentValue,
+    weights: asWeights(new Float64Array(n)),
+  };
 }
 
 /**
@@ -401,10 +423,10 @@ export function projectedGradientStep(
   weights: Weights,
   gradient: Weights,
   stepSize: number,
-  problem: OptimizationProblem
+  problem: OptimizationProblem,
 ): Weights {
   const n = weights.length;
-  const newWeights = new Float64Array(n);
+  const newWeights = asWeights(new Float64Array(n));
 
   // Gradient step
   for (let i = 0; i < n; i++) {
@@ -415,7 +437,10 @@ export function projectedGradientStep(
   for (const constraint of problem.constraints.boxes) {
     if (constraint.enabled) {
       for (let i = 0; i < n; i++) {
-        newWeights[i] = Math.max(constraint.lower[i], Math.min(constraint.upper[i], newWeights[i]));
+        newWeights[i] = Math.max(
+          constraint.lower[i],
+          Math.min(constraint.upper[i], newWeights[i]),
+        );
       }
     }
   }

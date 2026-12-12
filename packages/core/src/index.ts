@@ -66,10 +66,44 @@ export * from "./experiments";
 // Expression parsing and evaluation
 export * from "./expression";
 
-// Portfolio optimization (objectives, solvers, types)
+// Portfolio optimization (objectives, solvers, types, robust, graph, deep, MPC)
 export * from "./portfolio/objectives";
 export * from "./portfolio/solvers/base";
 export * from "./portfolio/types";
+export * from "./portfolio/robust";
+export * from "./portfolio/graph";
+export * from "./portfolio/deep";
+export * from "./portfolio/mpc";
+export {
+  DEFAULT_RISK_PREMIA_CONFIG,
+  DEFAULT_TRANSACTION_COSTS,
+  RISK_PREMIA_STRATEGY_DEFAULTS,
+  type RiskPremiaStrategy,
+  type RiskPremiaConfig,
+  type TransactionCostConfig,
+  type RiskPremiaConstraints,
+  type RiskPremiaResult,
+  type FactorTimingSignal,
+  type RiskPremiaBacktestResult,
+  type RiskPremiaMetrics,
+  type MultiFactorModel,
+  type RiskPremiaOptimizerConfig,
+} from "./portfolio/riskPremia/riskPremiaTypes";
+export {
+  getLoading,
+  buildAssetCovarianceMatrix,
+  computeFactorExposures,
+  computeExpectedAssetReturns,
+  decomposePortfolioRisk,
+  estimateFactorModelFromReturns,
+  standardizeFactorScores,
+  type PortfolioRiskDecomposition,
+} from "./portfolio/riskPremia/factorModelBuilder";
+export {
+  computeTransactionCost,
+  RiskPremiaOptimizer,
+} from "./portfolio/riskPremia/riskPremiaOptimizer";
+export { runRiskPremiaBacktest } from "./portfolio/riskPremia/riskPremiaBacktester";
 
 // Risk metrics (VaR, CVaR, tail risk, scenarios)
 export * from "./risk";

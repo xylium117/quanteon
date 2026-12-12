@@ -3,32 +3,52 @@
  * Core type definitions for the portfolio optimization framework
  */
 
-import type { DistributionType } from '../types';
+import type { DistributionType } from "../types";
 
 // ============================================================================
 // Core Portfolio Types
 // ============================================================================
 
+/** Brand symbols for nominal typing */
+export const __covarianceBrand = Symbol("covariance");
+export const __expectedReturnsBrand = Symbol("expectedReturns");
+export const __weightsBrand = Symbol("weights");
+export const __factorLoadingsBrand = Symbol("factorLoadings");
+export const __factorCovarianceBrand = Symbol("factorCovariance");
+export const __assetCountBrand = Symbol("assetCount");
+
 /** Portfolio weights vector (sum = 1 for fully invested) */
-export type Weights = Float64Array;
+export type Weights = Float64Array & {
+  readonly __brand: typeof __weightsBrand;
+};
 
 /** Asset identifiers */
 export type AssetId = string;
 
 /** Number of assets in portfolio */
-export type AssetCount = number & { readonly __brand: unique symbol };
+export type AssetCount = number & {
+  readonly __brand: typeof __assetCountBrand;
+};
 
 /** Expected returns vector */
-export type ExpectedReturns = Float64Array;
+export type ExpectedReturns = Float64Array & {
+  readonly __brand: typeof __expectedReturnsBrand;
+};
 
 /** Covariance matrix (dense, row-major) */
-export type CovarianceMatrix = Float64Array & { readonly __brand: unique symbol };
+export type CovarianceMatrix = Float64Array & {
+  readonly __brand: typeof __covarianceBrand;
+};
 
 /** Factor loadings matrix: assets × factors */
-export type FactorLoadings = Float64Array & { readonly __brand: unique symbol };
+export type FactorLoadings = Float64Array & {
+  readonly __brand: typeof __factorLoadingsBrand;
+};
 
 /** Factor covariance matrix: factors × factors */
-export type FactorCovariance = Float64Array & { readonly __brand: unique symbol };
+export type FactorCovariance = Float64Array & {
+  readonly __brand: unique symbol;
+};
 
 /** Idiosyncratic variance vector (diagonal of D) */
 export type IdiosyncraticVariance = Float64Array;
@@ -39,15 +59,15 @@ export type IdiosyncraticVariance = Float64Array;
 
 /** Objective function types supported */
 export type ObjectiveType =
-  | 'mean-variance'
-  | 'cvar'
-  | 'risk-parity'
-  | 'max-diversification'
-  | 'entropy'
-  | 'max-sharpe'
-  | 'min-variance'
-  | 'max-return'
-  | 'custom';
+  | "mean-variance"
+  | "cvar"
+  | "risk-parity"
+  | "max-diversification"
+  | "entropy"
+  | "max-sharpe"
+  | "min-variance"
+  | "max-return"
+  | "custom";
 
 /** Configuration for objective functions */
 export interface ObjectiveConfig {
@@ -85,7 +105,7 @@ export interface ObjectiveFunction {
   evaluate(
     weights: Weights,
     expectedReturns: ExpectedReturns,
-    covariance: CovarianceMatrix
+    covariance: CovarianceMatrix,
   ): number;
 
   /**
@@ -98,7 +118,7 @@ export interface ObjectiveFunction {
   gradient(
     weights: Weights,
     expectedReturns: ExpectedReturns,
-    covariance: CovarianceMatrix
+    covariance: CovarianceMatrix,
   ): Float64Array;
 
   /**
@@ -111,7 +131,7 @@ export interface ObjectiveFunction {
   hessian?(
     weights: Weights,
     expectedReturns: ExpectedReturns,
-    covariance: CovarianceMatrix
+    covariance: CovarianceMatrix,
   ): Float64Array;
 
   /**
@@ -122,7 +142,7 @@ export interface ObjectiveFunction {
   /**
    * Get objective direction
    */
-  readonly direction: 'maximize' | 'minimize';
+  readonly direction: "maximize" | "minimize";
 }
 
 // ============================================================================
@@ -131,16 +151,16 @@ export interface ObjectiveFunction {
 
 /** Constraint types */
 export type ConstraintType =
-  | 'linear-equality'
-  | 'linear-inequality'
-  | 'box'
-  | 'cardinality'
-  | 'turnover'
-  | 'sector'
-  | 'factor-exposure'
-  | 'transaction-cost'
-  | 'group'
-  | 'custom';
+  | "linear-equality"
+  | "linear-inequality"
+  | "box"
+  | "cardinality"
+  | "turnover"
+  | "sector"
+  | "factor-exposure"
+  | "transaction-cost"
+  | "group"
+  | "custom";
 
 /** Base constraint interface */
 export interface BaseConstraint {
@@ -156,7 +176,7 @@ export interface BaseConstraint {
 
 /** Linear equality constraint: A * w = b */
 export interface LinearEqualityConstraint extends BaseConstraint {
-  type: 'linear-equality';
+  type: "linear-equality";
   /** Constraint matrix (rows × assets) */
   readonly A: Float64Array;
   /** RHS vector */
@@ -167,20 +187,20 @@ export interface LinearEqualityConstraint extends BaseConstraint {
 
 /** Linear inequality constraint: A * w ≤ b (or ≥) */
 export interface LinearInequalityConstraint extends BaseConstraint {
-  type: 'linear-inequality';
+  type: "linear-inequality";
   /** Constraint matrix (rows × assets) */
   readonly A: Float64Array;
   /** RHS vector */
   readonly b: Float64Array;
   /** Direction: '<=' or '>=' */
-  readonly direction: '<=' | '>=';
+  readonly direction: "<=" | ">=";
   /** Number of constraints (rows in A) */
   readonly numConstraints: number;
 }
 
 /** Box constraints: lower ≤ w ≤ upper */
 export interface BoxConstraint extends BaseConstraint {
-  type: 'box';
+  type: "box";
   /** Lower bounds per asset */
   readonly lower: Float64Array;
   /** Upper bounds per asset */
@@ -189,7 +209,7 @@ export interface BoxConstraint extends BaseConstraint {
 
 /** Cardinality constraint: limit number of non-zero positions */
 export interface CardinalityConstraint extends BaseConstraint {
-  type: 'cardinality';
+  type: "cardinality";
   /** Maximum number of non-zero weights */
   readonly maxNonZero: number;
   /** Minimum weight for "non-zero" (to avoid numerical issues) */
@@ -198,7 +218,7 @@ export interface CardinalityConstraint extends BaseConstraint {
 
 /** Turnover constraint: limit portfolio turnover from current weights */
 export interface TurnoverConstraint extends BaseConstraint {
-  type: 'turnover';
+  type: "turnover";
   /** Current portfolio weights */
   readonly currentWeights: Weights;
   /** Maximum allowed turnover (sum of absolute weight changes) */
@@ -209,7 +229,7 @@ export interface TurnoverConstraint extends BaseConstraint {
 
 /** Sector constraint: limit exposure to sectors */
 export interface SectorConstraint extends BaseConstraint {
-  type: 'sector';
+  type: "sector";
   /** Sector mapping: asset index -> sector id */
   readonly sectorMap: Map<number, string>;
   /** Maximum weight per sector */
@@ -220,7 +240,7 @@ export interface SectorConstraint extends BaseConstraint {
 
 /** Factor exposure constraint: limit factor betas */
 export interface FactorExposureConstraint extends BaseConstraint {
-  type: 'factor-exposure';
+  type: "factor-exposure";
   /** Factor loadings matrix (assets × factors) */
   readonly factorLoadings: FactorLoadings;
   /** Target factor exposures (betas) */
@@ -233,7 +253,7 @@ export interface FactorExposureConstraint extends BaseConstraint {
 
 /** Transaction cost constraint/model */
 export interface TransactionCostConstraint extends BaseConstraint {
-  type: 'transaction-cost';
+  type: "transaction-cost";
   /** Current weights */
   readonly currentWeights: Weights;
   /** Linear cost coefficient (per unit traded) */
@@ -246,7 +266,7 @@ export interface TransactionCostConstraint extends BaseConstraint {
 
 /** Group constraint: limit exposure to asset groups */
 export interface GroupConstraint extends BaseConstraint {
-  type: 'group';
+  type: "group";
   /** Group membership: asset index -> group id */
   readonly groupMap: Map<number, string>;
   /** Maximum weight per group */
@@ -257,7 +277,7 @@ export interface GroupConstraint extends BaseConstraint {
 
 /** Custom constraint with user-defined evaluation */
 export interface CustomConstraint extends BaseConstraint {
-  type: 'custom';
+  type: "custom";
   /** Custom evaluation function: returns constraint violation (≤ 0 = satisfied) */
   readonly evaluate: (weights: Weights) => Float64Array;
   /** Custom gradient function */
@@ -298,7 +318,8 @@ export interface ConstraintSet {
 // ============================================================================
 
 /** Covariance matrix representation types */
-export type CovarianceType = 'dense' | 'factor' | 'shrinkage' | 'ledoit-wolf' | 'oracle-approximating';
+export type CovarianceType =
+  "dense" | "factor" | "shrinkage" | "ledoit-wolf" | "oracle-approximating";
 
 /** Risk model configuration */
 export interface RiskModelConfig {
@@ -329,7 +350,11 @@ export interface RiskModel {
    * @param returns Matrix of returns (time × assets)
    * @returns Estimated covariance matrix
    */
-  fit(returns: Float64Array, numAssets: number, numObservations: number): CovarianceMatrix;
+  fit(
+    returns: Float64Array,
+    numAssets: number,
+    numObservations: number,
+  ): CovarianceMatrix;
 
   /**
    * Update model with new observations (online learning)
@@ -375,14 +400,20 @@ export interface ExpectedReturnsModel {
     returns: Float64Array,
     numAssets: number,
     numObservations: number,
-    config?: ExpectedReturnsConfig
+    config?: ExpectedReturnsConfig,
   ): ExpectedReturns;
 }
 
 /** Expected returns estimation configuration */
 export interface ExpectedReturnsConfig {
   /** Estimation method */
-  method: 'sample-mean' | 'capm' | 'factor-model' | 'black-litterman' | 'shrinkage' | 'custom';
+  method:
+    | "sample-mean"
+    | "capm"
+    | "factor-model"
+    | "black-litterman"
+    | "shrinkage"
+    | "custom";
   /** For factor models: factor loadings */
   factorLoadings?: FactorLoadings;
   /** For factor models: factor expected returns */
@@ -398,7 +429,11 @@ export interface ExpectedReturnsConfig {
   /** Shrinkage intensity */
   shrinkageIntensity?: number;
   /** Custom estimator function */
-  customEstimator?: (returns: Float64Array, n: number, T: number) => ExpectedReturns;
+  customEstimator?: (
+    returns: Float64Array,
+    n: number,
+    T: number,
+  ) => ExpectedReturns;
 }
 
 // ============================================================================
@@ -429,14 +464,14 @@ export interface OptimizationProblem {
 
 /** Solver status */
 export type SolverStatus =
-  | 'optimal'
-  | 'suboptimal'
-  | 'infeasible'
-  | 'unbounded'
-  | 'max-iterations'
-  | 'numerical-error'
-  | 'not-started'
-  | 'running';
+  | "optimal"
+  | "suboptimal"
+  | "infeasible"
+  | "unbounded"
+  | "max-iterations"
+  | "numerical-error"
+  | "not-started"
+  | "running";
 
 /** Optimization solution */
 export interface OptimizationSolution {
@@ -503,7 +538,10 @@ export interface Solver {
    * @param config Solver configuration
    * @returns Optimization solution
    */
-  solve(problem: OptimizationProblem, config: SolverConfig): Promise<OptimizationSolution>;
+  solve(
+    problem: OptimizationProblem,
+    config: SolverConfig,
+  ): Promise<OptimizationSolution>;
 
   /**
    * Check if solver can handle a problem
@@ -526,7 +564,7 @@ export interface SolverInfo {
   supportedConstraints: readonly ConstraintType[];
   handlesNonConvex: boolean;
   providesCertificates: boolean;
-  typicalComplexity: 'low' | 'medium' | 'high';
+  typicalComplexity: "low" | "medium" | "high";
   recommendedFor: string[];
 }
 
@@ -576,9 +614,9 @@ export interface PortfolioBuilder {
   customObjective(
     id: string,
     name: string,
-    evaluate: ObjectiveFunction['evaluate'],
-    gradient: ObjectiveFunction['gradient'],
-    options?: Partial<ObjectiveConfig>
+    evaluate: ObjectiveFunction["evaluate"],
+    gradient: ObjectiveFunction["gradient"],
+    options?: Partial<ObjectiveConfig>,
   ): this;
 
   /** Add constraint */
@@ -586,7 +624,10 @@ export interface PortfolioBuilder {
   /** Box constraints (long-only, leverage limits) */
   longOnly(): this;
   /** Weight bounds per asset */
-  weightBounds(lower: number | Float64Array, upper: number | Float64Array): this;
+  weightBounds(
+    lower: number | Float64Array,
+    upper: number | Float64Array,
+  ): this;
   /** Leverage constraint (sum of absolute weights) */
   maxLeverage(leverage: number): this;
   /** Cardinality constraint */
@@ -597,26 +638,26 @@ export interface PortfolioBuilder {
   sectorLimits(
     sectorMap: Map<number, string>,
     maxSectorWeight: Map<string, number>,
-    minSectorWeight?: Map<string, number>
+    minSectorWeight?: Map<string, number>,
   ): this;
   /** Factor exposure constraints */
   factorExposure(
     factorLoadings: FactorLoadings,
     targetExposures: Float64Array,
-    tolerance: number
+    tolerance: number,
   ): this;
   /** Transaction cost constraints */
   transactionCosts(
     currentWeights: Weights,
     linearCost: Float64Array,
     maxCost: number,
-    quadraticCost?: Float64Array
+    quadraticCost?: Float64Array,
   ): this;
   /** Group constraints */
   groupLimits(
     groupMap: Map<number, string>,
     maxGroupWeight: Map<string, number>,
-    minGroupWeight?: Map<string, number>
+    minGroupWeight?: Map<string, number>,
   ): this;
   /** Custom constraint */
   customConstraint(
@@ -624,7 +665,7 @@ export interface PortfolioBuilder {
     name: string,
     evaluate: (weights: Weights) => Float64Array,
     numOutputs: number,
-    gradient?: (weights: Weights) => Float64Array
+    gradient?: (weights: Weights) => Float64Array,
   ): this;
 
   /** Set expected returns directly */
@@ -632,7 +673,7 @@ export interface PortfolioBuilder {
   /** Estimate expected returns from data */
   estimateExpectedReturns(
     returns: Float64Array,
-    config?: ExpectedReturnsConfig
+    config?: ExpectedReturnsConfig,
   ): this;
   /** Set covariance matrix directly */
   withCovariance(covariance: CovarianceMatrix): this;
@@ -648,7 +689,10 @@ export interface PortfolioBuilder {
   /** Build the optimization problem */
   build(): OptimizationProblem;
   /** Build and solve in one step */
-  solve(solver: Solver, config?: Partial<SolverConfig>): Promise<OptimizationSolution>;
+  solve(
+    solver: Solver,
+    config?: Partial<SolverConfig>,
+  ): Promise<OptimizationSolution>;
 }
 
 // ============================================================================
@@ -815,4 +859,4 @@ export type {
   DistributionType,
   // DistributionParameter,
   // DistributionDefinition,
-} from '../types';
+} from "../types";
