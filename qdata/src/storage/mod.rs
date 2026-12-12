@@ -181,11 +181,16 @@ pub trait TimeSeriesStorage: Send + Sync {
         symbol: &str,
         timeframe: Timeframe,
     ) -> Result<Option<(DateTime<Utc>, DateTime<Utc>)>> {
-        let bars = self.read_bars(symbol, timeframe, &QueryOptions::default()).await?;
+        let bars = self
+            .read_bars(symbol, timeframe, &QueryOptions::default())
+            .await?;
         if bars.is_empty() {
             return Ok(None);
         }
-        Ok(Some((bars.first().unwrap().timestamp, bars.last().unwrap().timestamp)))
+        Ok(Some((
+            bars.first().unwrap().timestamp,
+            bars.last().unwrap().timestamp,
+        )))
     }
 
     // Tick operations

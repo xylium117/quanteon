@@ -43,6 +43,7 @@ use arc_swap as _;
 use config as _;
 use figment as _;
 use indexmap as _;
+use ::metrics as _;
 use metrics_exporter_prometheus as _;
 use nalgebra as _;
 use ndarray as _;

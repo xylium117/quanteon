@@ -216,6 +216,5 @@ debug = true
 workspace = true
 
 [patch.crates-io]
-osqp-sys = { path = "patches/osqp-sys-1.0.1" }
 ar_archive_writer = { path = "patches/ar_archive_writer-0.5.4" }
 

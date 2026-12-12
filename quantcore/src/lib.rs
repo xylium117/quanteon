@@ -38,6 +38,7 @@
 // Suppress unused crate dependencies (used via transitive deps)
 use libm as _;
 use num_traits as _;
+use serde as _;
 
 // Dev-dependencies used in tests - only available when building tests
 #[cfg(test)]

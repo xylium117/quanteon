@@ -64,7 +64,12 @@ impl ParquetStorage {
 
     fn partition_file(&self, symbol: &str, timeframe: Timeframe, date: DateTime<Utc>) -> PathBuf {
         let dir = self.partition_path(symbol, timeframe, date);
-        let filename = format!("{}-{}-{}.parquet", symbol, timeframe.name(), date.format("%Y-%m-%d"));
+        let filename = format!(
+            "{}-{}-{}.parquet",
+            symbol,
+            timeframe.name(),
+            date.format("%Y-%m-%d")
+        );
         dir.join(filename)
     }
 
@@ -79,8 +84,9 @@ impl ParquetStorage {
             return Ok(Vec::new());
         }
         let payload = &bytes[4..bytes.len() - 4];
-        serde_json::from_slice(payload)
-            .map_err(|e| DataError::StorageError(format!("Failed to decode parquet payload: {}", e)))
+        serde_json::from_slice(payload).map_err(|e| {
+            DataError::StorageError(format!("Failed to decode parquet payload: {}", e))
+        })
     }
 
     async fn write_bars_file(path: &Path, bars: &[Bar]) -> Result<()> {
@@ -332,11 +338,16 @@ impl TimeSeriesStorage for ParquetStorage {
         symbol: &str,
         timeframe: Timeframe,
     ) -> Result<Option<(DateTime<Utc>, DateTime<Utc>)>> {
-        let bars = self.read_bars(symbol, timeframe, &QueryOptions::default()).await?;
+        let bars = self
+            .read_bars(symbol, timeframe, &QueryOptions::default())
+            .await?;
         if bars.is_empty() {
             return Ok(None);
         }
-        Ok(Some((bars.first().unwrap().timestamp, bars.last().unwrap().timestamp)))
+        Ok(Some((
+            bars.first().unwrap().timestamp,
+            bars.last().unwrap().timestamp,
+        )))
     }
 
     async fn get_stats(&self) -> Result<StorageStats> {

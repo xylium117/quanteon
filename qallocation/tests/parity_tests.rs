@@ -52,11 +52,7 @@ fn test_robust_optimization_ambiguity_sets() {
     let cov = DMatrix::from_row_slice(
         3,
         3,
-        &[
-            0.04, 0.01, 0.005,
-            0.01, 0.09, 0.01,
-            0.005, 0.01, 0.06,
-        ],
+        &[0.04, 0.01, 0.005, 0.01, 0.09, 0.01, 0.005, 0.01, 0.06],
     );
 
     let box_sol = solve_robust_mean_variance(
@@ -90,11 +86,7 @@ fn test_hrp_and_graph_centrality() {
     let cov = DMatrix::from_row_slice(
         3,
         3,
-        &[
-            0.04, 0.03, 0.002,
-            0.03, 0.05, 0.002,
-            0.002, 0.002, 0.03,
-        ],
+        &[0.04, 0.03, 0.002, 0.03, 0.05, 0.002, 0.002, 0.002, 0.03],
     );
 
     let w_hrp = hrp_allocation(&cov);
@@ -124,15 +116,7 @@ fn test_deep_allocator_and_mpc_and_risk_premia() {
 
     let init = DVector::from_element(3, 1.0 / 3.0);
     let mu_path = vec![DVector::from_vec(vec![0.08, 0.10, 0.06]); 3];
-    let cov = DMatrix::from_row_slice(
-        3,
-        3,
-        &[
-            0.04, 0.01, 0.0,
-            0.01, 0.06, 0.01,
-            0.0, 0.01, 0.03,
-        ],
-    );
+    let cov = DMatrix::from_row_slice(3, 3, &[0.04, 0.01, 0.0, 0.01, 0.06, 0.01, 0.0, 0.01, 0.03]);
     let cov_path = vec![cov; 3];
     let mpc = MpcSolver::solve(&init, &mu_path, &cov_path, &MpcConfig::default());
     assert_eq!(mpc.trajectory.len(), 3);

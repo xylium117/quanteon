@@ -104,7 +104,9 @@ impl TimeSeriesStorage for DuckDBStorage {
         timeframe: Timeframe,
         options: &QueryOptions,
     ) -> Result<HashMap<String, Vec<Bar>>> {
-        self.inner.read_bars_multi(symbols, timeframe, options).await
+        self.inner
+            .read_bars_multi(symbols, timeframe, options)
+            .await
     }
 
     async fn read_latest_bar(&self, symbol: &str, timeframe: Timeframe) -> Result<Option<Bar>> {
