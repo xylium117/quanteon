@@ -8,7 +8,8 @@
     "directory": "packages/wasm"
   },
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
   },
   "description": "WASM SIMD kernels for Quanteon Monte Carlo acceleration",
   "main": "./pkg/quanteon_wasm.js",

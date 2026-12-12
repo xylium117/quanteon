@@ -8,7 +8,8 @@
     "directory": "packages/gpu"
   },
   "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
+    "registry": "https://registry.npmjs.org",
+    "access": "public"
   },
   "main": "./src/index.ts",
   "types": "./src/index.ts",
