@@ -179,31 +179,7 @@ jobs:
       - name: Run unit tests
         run: cargo nextest run --workspace ${{ steps.features.outputs.features }} --lib --bins --no-fail-fast
 
-      - name: Upload test results (JUnit)
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: test-results-${{ matrix.os }}-${{ matrix.rust }}-${{ matrix.features }}
-          path: target/nextest/junit.xml
-          retention-days: 30
 
-      - name: Check for test failures
-        if: always()
-        run: |
-          if [ -f target/nextest/junit.xml ]; then
-            FAILURES=$(grep -o '<failure' target/nextest/junit.xml | wc -l)
-            ERRORS=$(grep -o '<error' target/nextest/junit.xml | wc -l)
-            TOTAL=$((FAILURES + ERRORS))
-            if [ "$TOTAL" -gt 0 ]; then
-              echo "::error::Found $FAILURES test failures and $ERRORS test errors"
-              exit 1
-            else
-              echo "All tests passed"
-            fi
-          else
-            echo "::warning::No JUnit XML found, test may have crashed"
-            exit 1
-          fi
 
   integration-tests:
     name: Integration Tests
@@ -244,31 +220,7 @@ jobs:
       - name: Run integration tests
         run: cargo nextest run --workspace --all-features --tests --no-fail-fast
 
-      - name: Upload test results (JUnit)
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: integration-test-results
-          path: target/nextest/junit.xml
-          retention-days: 30
 
-      - name: Check for test failures
-        if: always()
-        run: |
-          if [ -f target/nextest/junit.xml ]; then
-            FAILURES=$(grep -o '<failure' target/nextest/junit.xml | wc -l)
-            ERRORS=$(grep -o '<error' target/nextest/junit.xml | wc -l)
-            TOTAL=$((FAILURES + ERRORS))
-            if [ "$TOTAL" -gt 0 ]; then
-              echo "::error::Found $FAILURES test failures and $ERRORS test errors"
-              exit 1
-            else
-              echo "All tests passed"
-            fi
-          else
-            echo "::warning::No JUnit XML found, test may have crashed"
-            exit 1
-          fi
 
   property-tests:
     name: Property Tests
@@ -309,31 +261,7 @@ jobs:
       - name: Run property tests
         run: cargo nextest run --workspace --all-features --test-threads=4 --no-fail-fast
 
-      - name: Upload test results (JUnit)
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: property-test-results
-          path: target/nextest/junit.xml
-          retention-days: 30
 
-      - name: Check for test failures
-        if: always()
-        run: |
-          if [ -f target/nextest/junit.xml ]; then
-            FAILURES=$(grep -o '<failure' target/nextest/junit.xml | wc -l)
-            ERRORS=$(grep -o '<error' target/nextest/junit.xml | wc -l)
-            TOTAL=$((FAILURES + ERRORS))
-            if [ "$TOTAL" -gt 0 ]; then
-              echo "::error::Found $FAILURES test failures and $ERRORS test errors"
-              exit 1
-            else
-              echo "All tests passed"
-            fi
-          else
-            echo "::warning::No JUnit XML found, test may have crashed"
-            exit 1
-          fi
 
   coverage:
     name: Code Coverage
@@ -441,31 +369,7 @@ jobs:
           NEXTEST_JUNIT_FILE: target/nextest/junit.xml
         run: cargo nextest run --workspace --all-features --no-fail-fast
 
-      - name: Upload test results (JUnit)
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: msrv-test-results
-          path: target/nextest/junit.xml
-          retention-days: 30
 
-      - name: Check for test failures
-        if: always()
-        run: |
-          if [ -f target/nextest/junit.xml ]; then
-            FAILURES=$(grep -o '<failure' target/nextest/junit.xml | wc -l)
-            ERRORS=$(grep -o '<error' target/nextest/junit.xml | wc -l)
-            TOTAL=$((FAILURES + ERRORS))
-            if [ "$TOTAL" -gt 0 ]; then
-              echo "::error::Found $FAILURES test failures and $ERRORS test errors"
-              exit 1
-            else
-              echo "All tests passed"
-            fi
-          else
-            echo "::warning::No JUnit XML found, test may have crashed"
-            exit 1
-          fi
 
   doctests:
     name: Doctests
