@@ -6,18 +6,17 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "pnpm --filter @quanteon/app dev",
-    "build": "pnpm -r run build",
-    "build:ts": "pnpm -r run typecheck",
-    "build:wasm": "pnpm --filter @quanteon/wasm run build:wasm",
-    "lint": "pnpm -r run lint",
-    "test": "pnpm -r run test",
-    "typecheck": "pnpm -r run typecheck"
+    "dev": "npm run dev -w @quanteon/app",
+    "build": "npm run build --workspaces --if-present",
+    "build:ts": "npm run typecheck --workspaces --if-present",
+    "build:wasm": "npm run build:wasm -w @quanteon/wasm",
+    "lint": "npm run lint --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
   },
   "devDependencies": {
     "@types/node": "^22.13.0",
     "oxlint": "^1.90.0",
     "typescript": "~7.0.2"
-  },
-  "packageManager": "pnpm@9.15.0"
+  }
 }

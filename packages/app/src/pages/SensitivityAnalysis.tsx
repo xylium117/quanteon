@@ -9,7 +9,17 @@
  */
 
 import React, { useState, useEffect } from "react";
-import { useSimulation } from "../store/SimulationContext";
+import {
+  useSimulation,
+  QUANTEON_COLORS,
+  MetricCard,
+  QuickActionCard,
+} from "@quanteon/ui";
+import {
+  runSensitivityAnalysis,
+  type SensitivityResult,
+  type TornadoPoint,
+} from "@quanteon/core";
 import {
   GitCompare,
   TrendingUp,
@@ -34,10 +44,6 @@ import {
   Tooltip,
   ReferenceLine,
 } from "recharts";
-import { runSensitivityAnalysis } from "../sensitivity";
-import type { SensitivityResult, TornadoPoint } from "../types";
-import { QUANTEON_COLORS } from "../components/charts/chartUtils";
-import { MetricCard, QuickActionCard } from "../components/dashboard";
 
 export const SensitivityAnalysisPage: React.FC = () => {
   const { model } = useSimulation();

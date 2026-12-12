@@ -171,8 +171,8 @@ const ModalBase = forwardRef<HTMLDivElement, ModalProps>(
         aria-describedby={descriptionId}
         tabIndex={-1}
         className={cn(
-          'relative w-full rounded-2xl bg-quanteon-bg-elevated border border-quanteon-border/50 shadow-2xl',
-          'overflow-hidden',
+          'relative w-full rounded-2xl glass-modal',
+          'max-h-[90vh] flex flex-col overflow-hidden',
           'focus:outline-none',
           sizeStyles[size],
           className,
@@ -180,8 +180,16 @@ const ModalBase = forwardRef<HTMLDivElement, ModalProps>(
         onKeyDown={(e) => handleKeyDown(e.nativeEvent)}
         {...props}
       >
+        {/* Specular neon top edge */}
+        <div
+          className="h-[2px] w-full shrink-0"
+          style={{
+            background:
+              'linear-gradient(90deg, transparent, var(--color-quanteon-primary), var(--color-quanteon-highlight), transparent)',
+          }}
+        />
         {(title || showCloseButton) && (
-          <div className="flex items-start justify-between gap-4 px-6 py-4 border-b border-quanteon-border/50">
+          <div className="flex items-start justify-between gap-4 px-5 sm:px-6 py-4 border-b border-quanteon-border/50 shrink-0">
             <div className="flex-1 min-w-0">
               {title && (
                 <h2 id={titleId} className="text-quanteon-text-primary text-lg font-semibold">
@@ -206,9 +214,9 @@ const ModalBase = forwardRef<HTMLDivElement, ModalProps>(
             )}
           </div>
         )}
-        <div className="p-6">{children}</div>
+        <div className="p-5 sm:p-6 overflow-y-auto flex-1">{children}</div>
         {footer && (
-          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-quanteon-border/50 bg-quanteon-bg-secondary/50">
+          <div className="flex items-center justify-end gap-3 px-5 sm:px-6 py-4 border-t border-quanteon-border/50 bg-quanteon-bg-secondary/40 shrink-0">
             {footer}
           </div>
         )}
@@ -227,7 +235,7 @@ const ModalBase = forwardRef<HTMLDivElement, ModalProps>(
           role="presentation"
         >
           <motion.div
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/65 backdrop-blur-md"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

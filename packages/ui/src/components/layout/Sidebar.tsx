@@ -120,6 +120,10 @@ interface SidebarProps {
   autoCollapseMobile?: boolean;
   /** Breakpoint for auto-collapse (px) */
   mobileBreakpoint?: number;
+  /** Controlled mobile drawer state */
+  mobileOpen?: boolean;
+  /** Callback when mobile drawer state changes */
+  onMobileOpenChange?: (open: boolean) => void;
 }
 
 const STORAGE_KEY = "quanteon-sidebar";
@@ -135,8 +139,18 @@ export function Sidebar({
   className,
   autoCollapseMobile = true,
   mobileBreakpoint = DEFAULT_MOBILE_BREAKPOINT,
+  mobileOpen,
+  onMobileOpenChange,
 }: SidebarProps) {
-  const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [internalMobileOpen, setInternalMobileOpen] = useState(false);
+  const isMobileOpen = mobileOpen ?? internalMobileOpen;
+  const setIsMobileOpen = useCallback(
+    (open: boolean) => {
+      setInternalMobileOpen(open);
+      onMobileOpenChange?.(open);
+    },
+    [onMobileOpenChange],
+  );
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const [isMobile, setIsMobile] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
@@ -245,7 +259,7 @@ export function Sidebar({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-30 bg-black/50 lg:hidden"
+            className="fixed inset-0 z-30 bg-black/60 backdrop-blur-sm lg:hidden"
             onClick={() => setIsMobileOpen(false)}
             aria-hidden="true"
           />
@@ -257,17 +271,17 @@ export function Sidebar({
         ref={sidebarRef}
         initial={false}
         animate={{
-          width: collapsed ? 64 : 280,
+          width: isMobile ? 272 : collapsed ? 68 : 272,
         }}
-        transition={{ duration: 0.3, ease: "easeInOut" }}
+        transition={{ duration: 0.28, ease: "easeInOut" }}
         className={clsx(
-          "fixed left-0 top-0 z-40 h-full bg-quanteon-bg-elevated border-r border-quanteon-border flex flex-col overflow-hidden",
-          "lg:relative lg:z-auto",
+          "fixed left-0 top-0 z-40 h-full glass-panel border-r border-quanteon-border/70 flex flex-col overflow-hidden transition-transform duration-300",
+          isMobile && !isMobileOpen ? "-translate-x-full" : "translate-x-0",
+          "lg:relative lg:z-auto lg:translate-x-0",
           className,
         )}
         role="navigation"
         aria-label="Main navigation"
-        onMouseEnter={() => setIsMobileOpen(true)}
       >
         {/* Header / Workspace Selector */}
         <div className="flex-shrink-0 p-4 border-b border-quanteon-border">

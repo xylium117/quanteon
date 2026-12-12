@@ -3,7 +3,12 @@
  */
 
 import React, { useState, useMemo } from "react";
-import { useSimulation } from "../store/SimulationContext";
+import {
+  useSimulation,
+  MetricCard,
+  QuickActionCard,
+  ExperimentTable,
+} from "@quanteon/ui";
 import {
   History,
   GitCompare,
@@ -13,12 +18,7 @@ import {
   Play,
   Clock,
 } from "lucide-react";
-import type { StoredExperiment } from "../types";
-import {
-  ExperimentTable,
-  QuickActionCard,
-  MetricCard,
-} from "../components/dashboard";
+import type { StoredExperiment } from "@quanteon/core";
 import {
   ResponsiveContainer,
   BarChart,

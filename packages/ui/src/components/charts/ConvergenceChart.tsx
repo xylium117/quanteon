@@ -221,16 +221,15 @@ export const ConvergenceChart: React.FC<ConvergenceChartProps> = ({
             Law of Large Numbers demonstration — error diminishes at O(1/√N)
           </p>
         </div>
-        <ExportButton chartRef={svgRef} filename="convergence" />
+        <ExportButton containerRef={containerRef} filename="convergence" />
       </div>
 
       <div
-        className="relative"
-        style={{ width: chartWidth, height: config.height }}
+        className="relative w-full"
+        style={{ height: config.height }}
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <svg ref={svgRef} aria-hidden="true">
-            <ComposedChart data={chartData} margin={config.margin}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
+          <ComposedChart data={chartData} margin={config.margin}>
               <CartesianGrid
                 strokeDasharray="3 3"
                 stroke={QUANTEON_COLORS.border}
@@ -350,27 +349,7 @@ export const ConvergenceChart: React.FC<ConvergenceChartProps> = ({
                 animationEasing={easeOutCubic}
                 name="runningMean"
               />
-
-              {/* Focused point indicator */}
-              <AnimatePresence>
-                {focusedPoint && (
-                  <motion.circle
-                    key={`focus-${focusedIndex}`}
-                    cx={focusedPoint.iteration}
-                    cy={focusedPoint.runningMean}
-                    r={8}
-                    fill="none"
-                    stroke={QUANTEON_COLORS.highlight}
-                    strokeWidth={2}
-                    strokeDasharray="4 4"
-                    initial={{ opacity: 0, r: 4 }}
-                    animate={{ opacity: 1, r: 8 }}
-                    exit={{ opacity: 0, r: 4 }}
-                  />
-                )}
-              </AnimatePresence>
             </ComposedChart>
-          </svg>
         </ResponsiveContainer>
       </div>
 

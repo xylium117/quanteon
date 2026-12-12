@@ -262,16 +262,15 @@ export const TornadoChart: React.FC<TornadoChartProps> = ({
             {sortBy === "impact" ? "impact" : "name"})
           </p>
         </div>
-        <ExportButton chartRef={svgRef} filename="tornado_chart" />
+        <ExportButton containerRef={containerRef} filename="tornado_chart" />
       </div>
 
       <div
-        className="relative"
-        style={{ width: chartWidth, height: config.height }}
+        className="relative w-full"
+        style={{ height: config.height }}
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <svg ref={svgRef} aria-hidden="true">
-            <BarChart data={chartData} layout="vertical" margin={config.margin}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
+          <BarChart data={chartData} layout="vertical" margin={config.margin}>
               <CartesianGrid
                 strokeDasharray="3 3"
                 stroke={QUANTEON_COLORS.border}
@@ -395,29 +394,7 @@ export const TornadoChart: React.FC<TornadoChartProps> = ({
                   />
                 ))}
               </Bar>
-
-              {/* Focused bar highlight */}
-              <AnimatePresence>
-                {focusedIndex !== null && focusedIndex < chartData.length && (
-                  <motion.rect
-                    key={`focus-${focusedIndex}`}
-                    x={-maxDelta}
-                    y={focusedIndex - 0.5}
-                    width={maxDelta * 2}
-                    height={1}
-                    fill={QUANTEON_COLORS.highlight}
-                    fillOpacity={0.1}
-                    stroke={QUANTEON_COLORS.highlight}
-                    strokeWidth={1}
-                    strokeDasharray="4 4"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                  />
-                )}
-              </AnimatePresence>
             </BarChart>
-          </svg>
         </ResponsiveContainer>
       </div>
 

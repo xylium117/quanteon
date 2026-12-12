@@ -522,24 +522,25 @@ export function CommandPalette({
       >
         {/* Backdrop */}
         <motion.div
-          className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+          className="absolute inset-0 bg-black/65 backdrop-blur-md"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={onClose}
         />
 
-        {/* Palette */}
+        {/* Floating Glass Palette */}
         <motion.div
-          className="relative w-full max-w-2xl bg-quanteon-bg-elevated border border-quanteon-border rounded-xl shadow-2xl overflow-hidden"
+          className="relative w-full max-w-2xl glass-modal rounded-2xl overflow-hidden"
           initial={{ opacity: 0, scale: 0.95, y: -20 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: -20 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
           onClick={(e) => e.stopPropagation()}
         >
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-quanteon-primary/70 to-transparent" />
           {/* Input */}
-          <div className="p-4 border-b border-quanteon-border bg-quanteon-bg-secondary/50">
+          <div className="p-4 border-b border-quanteon-border/60 bg-quanteon-bg-secondary/40">
             <div className="relative">
               <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-quanteon-text-secondary" aria-hidden="true" />
               <input

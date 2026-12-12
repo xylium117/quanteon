@@ -341,16 +341,15 @@ export const LineChart: React.FC<LineChartProps> = ({
             {series.length} series
           </span>
         </div>
-        <ExportButton chartRef={svgRef} filename="line_chart" />
+        <ExportButton containerRef={containerRef} filename="line_chart" />
       </div>
 
       <div
-        className="relative"
-        style={{ width: chartWidth, height: config.height }}
+        className="relative w-full"
+        style={{ height: config.height }}
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <svg ref={svgRef} aria-hidden="true">
-            <RechartsLineChart data={chartData} margin={config.margin}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
+          <RechartsLineChart data={chartData} margin={config.margin}>
               <CartesianGrid
                 strokeDasharray="3 3"
                 stroke={QUANTEON_COLORS.border}
@@ -440,91 +439,36 @@ export const LineChart: React.FC<LineChartProps> = ({
                 const isFocused = focusedSeries === s.key;
                 const interpolation = s.interpolation ?? "monotone";
 
-                // Prepare confidence band data for Area component
-                const confidenceBandData = useMemo(() => {
-                  if (
-                    !s.showConfidence ||
-                    !s.confidenceData ||
-                    s.confidenceData.length === 0
-                  )
-                    return [];
-                  return s.confidenceData.map((d) => ({
-                    x: d.x,
-                    upper: d.upper,
-                    lower: d.lower,
-                  }));
-                }, [s.confidenceData, s.showConfidence]);
-
                 return (
-                  <AnimatePresence key={s.key}>
-                    {/* Confidence Band - using Area component with upper/lower data */}
-                    {s.showConfidence &&
-                      s.confidenceData &&
-                      s.confidenceData.length > 0 && (
-                        <Area
-                          key={`conf-${s.key}`}
-                          type="monotone"
-                          dataKey="upper"
-                          data={confidenceBandData}
-                          name={`${s.name} Confidence`}
-                          stroke="none"
-                          fill={color}
-                          fillOpacity={isFocused ? 0.2 : 0.1}
-                          isAnimationActive={true}
-                          animationDuration={animationDuration}
-                          animationEasing={easeOutCubic}
-                        />
-                      )}
-
-                    {/* Line */}
-                    <Line
-                      type={interpolation}
-                      dataKey={s.key}
-                      name={s.name}
-                      stroke={color}
-                      strokeWidth={
-                        isFocused ? (s.lineWidth ?? 2) + 1 : (s.lineWidth ?? 2)
-                      }
-                      strokeDasharray={
-                        s.lineType === "dashed"
-                          ? "6 4"
-                          : s.lineType === "dotted"
-                            ? "2 4"
-                            : undefined
-                      }
-                      dot={s.showPoints}
-                      activeDot={{
-                        r: isFocused || s.showPoints ? 5 : 0,
-                        fill: color,
-                        stroke: QUANTEON_COLORS.bg,
-                        strokeWidth: 2,
-                      }}
-                      isAnimationActive={true}
-                      animationDuration={animationDuration}
-                      animationEasing={easeOutCubic}
-                      onMouseEnter={() => setFocusedSeries(s.key)}
-                      onMouseLeave={() => setFocusedSeries(null)}
-                    />
-
-                    {/* Focused point indicator */}
-                    {focusedPoint &&
-                      focusedPoint.seriesId === s.key &&
-                      focusedPoint.pointIndex < s.data.length && (
-                        <motion.circle
-                          key={`focus-${s.key}-${focusedPoint.pointIndex}`}
-                          cx={s.data[focusedPoint.pointIndex].x}
-                          cy={s.data[focusedPoint.pointIndex].y}
-                          r={8}
-                          fill="none"
-                          stroke={QUANTEON_COLORS.highlight}
-                          strokeWidth={2}
-                          strokeDasharray="4 4"
-                          initial={{ opacity: 0, r: 4 }}
-                          animate={{ opacity: 1, r: 8 }}
-                          exit={{ opacity: 0, r: 4 }}
-                        />
-                      )}
-                  </AnimatePresence>
+                  <Line
+                    key={s.key}
+                    type={interpolation}
+                    dataKey={s.key}
+                    name={s.name}
+                    stroke={color}
+                    strokeWidth={
+                      isFocused ? (s.lineWidth ?? 2) + 1 : (s.lineWidth ?? 2)
+                    }
+                    strokeDasharray={
+                      s.lineType === "dashed"
+                        ? "6 4"
+                        : s.lineType === "dotted"
+                          ? "2 4"
+                          : undefined
+                    }
+                    dot={s.showPoints}
+                    activeDot={{
+                      r: 5,
+                      fill: color,
+                      stroke: QUANTEON_COLORS.bg,
+                      strokeWidth: 2,
+                    }}
+                    isAnimationActive={true}
+                    animationDuration={animationDuration}
+                    animationEasing={easeOutCubic}
+                    onMouseEnter={() => setFocusedSeries(s.key)}
+                    onMouseLeave={() => setFocusedSeries(null)}
+                  />
                 );
               })}
 
@@ -560,7 +504,6 @@ export const LineChart: React.FC<LineChartProps> = ({
                 />
               )}
             </RechartsLineChart>
-          </svg>
         </ResponsiveContainer>
       </div>
 

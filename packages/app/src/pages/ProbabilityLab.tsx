@@ -33,10 +33,13 @@ import {
   Tooltip,
   ReferenceLine,
 } from "recharts";
-import { createRNG } from "../random/rng";
-import { QUANTEON_COLORS } from "../components/charts/chartUtils";
-import { MetricCard, QuickActionCard } from "../components/dashboard";
-import { Slider } from "../components/ui";
+import { createRNG } from "@quanteon/core";
+import {
+  QUANTEON_COLORS,
+  MetricCard,
+  QuickActionCard,
+  Slider,
+} from "@quanteon/ui";
 
 type LabExperimentId =
   | "lln"

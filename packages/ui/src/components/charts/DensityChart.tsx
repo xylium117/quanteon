@@ -244,16 +244,15 @@ export const DensityChart: React.FC<DensityChartProps> = ({
             ))}
           </div>
         </div>
-        <ExportButton chartRef={svgRef} filename="density" />
+        <ExportButton containerRef={containerRef} filename="density" />
       </div>
 
       <div
-        className="relative"
-        style={{ width: chartWidth, height: config.height }}
+        className="relative w-full"
+        style={{ height: config.height }}
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <svg ref={svgRef} aria-hidden="true">
-            <ComposedChart data={chartData} margin={config.margin}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
+          <ComposedChart data={chartData} margin={config.margin}>
               <defs>
                 {series.map(
                   (s, i) =>
@@ -368,73 +367,71 @@ export const DensityChart: React.FC<DensityChartProps> = ({
                 const color = s.color || getSeriesColor(i);
                 const isFocused = focusedSeries === s.id;
 
-                return (
-                  <AnimatePresence key={s.id}>
-                    {s.showArea && (
-                      <Area
-                        type="monotone"
-                        dataKey={s.id}
-                        stroke={color}
-                        strokeWidth={0}
-                        fill={`url(#area-gradient-${s.id})`}
-                        opacity={isFocused ? 1 : 0.6}
-                        animationDuration={animationDuration}
-                        animationEasing={easeOutCubic}
-                        isAnimationActive={true}
-                      />
-                    )}
-
-                    <Line
-                      type="monotone"
-                      dataKey={s.id}
-                      stroke={color}
-                      strokeWidth={
-                        isFocused ? (s.lineWidth ?? 2) + 1 : (s.lineWidth ?? 2)
-                      }
-                      strokeDasharray={
-                        s.lineType === "dashed"
-                          ? "6 4"
-                          : s.lineType === "dotted"
-                            ? "2 4"
-                            : undefined
-                      }
-                      dot={false}
-                      activeDot={{
-                        r: isFocused ? 6 : 0,
-                        fill: color,
-                        stroke: QUANTEON_COLORS.bg,
-                        strokeWidth: 2,
-                      }}
-                      animationDuration={animationDuration}
-                      animationEasing={easeOutCubic}
-                      isAnimationActive={true}
-                      onMouseEnter={() => setFocusedSeries(s.id)}
-                      onMouseLeave={() => setFocusedSeries(null)}
-                    />
-                  </AnimatePresence>
+                return s.showArea ? (
+                  <Area
+                    key={`area-${s.id}`}
+                    type="monotone"
+                    dataKey={s.id}
+                    name={s.name}
+                    stroke={color}
+                    strokeWidth={
+                      isFocused ? (s.lineWidth ?? 2) + 1 : (s.lineWidth ?? 2)
+                    }
+                    strokeDasharray={
+                      s.lineType === "dashed"
+                        ? "6 4"
+                        : s.lineType === "dotted"
+                          ? "2 4"
+                          : undefined
+                    }
+                    fill={`url(#area-gradient-${s.id})`}
+                    fillOpacity={isFocused ? 0.9 : 0.65}
+                    dot={false}
+                    activeDot={{
+                      r: 5,
+                      fill: color,
+                      stroke: QUANTEON_COLORS.bg,
+                      strokeWidth: 2,
+                    }}
+                    animationDuration={animationDuration}
+                    animationEasing={easeOutCubic}
+                    isAnimationActive={true}
+                    onMouseEnter={() => setFocusedSeries(s.id)}
+                    onMouseLeave={() => setFocusedSeries(null)}
+                  />
+                ) : (
+                  <Line
+                    key={`line-${s.id}`}
+                    type="monotone"
+                    dataKey={s.id}
+                    name={s.name}
+                    stroke={color}
+                    strokeWidth={
+                      isFocused ? (s.lineWidth ?? 2) + 1 : (s.lineWidth ?? 2)
+                    }
+                    strokeDasharray={
+                      s.lineType === "dashed"
+                        ? "6 4"
+                        : s.lineType === "dotted"
+                          ? "2 4"
+                          : undefined
+                    }
+                    dot={false}
+                    activeDot={{
+                      r: 5,
+                      fill: color,
+                      stroke: QUANTEON_COLORS.bg,
+                      strokeWidth: 2,
+                    }}
+                    animationDuration={animationDuration}
+                    animationEasing={easeOutCubic}
+                    isAnimationActive={true}
+                    onMouseEnter={() => setFocusedSeries(s.id)}
+                    onMouseLeave={() => setFocusedSeries(null)}
+                  />
                 );
               })}
-
-              {/* Focused point indicator */}
-              <AnimatePresence>
-                {focusedPoint !== null && focusedPoint < allPoints.length && (
-                  <motion.circle
-                    key={`focus-${focusedPoint}`}
-                    cx={allPoints[focusedPoint].x}
-                    cy={allPoints[focusedPoint].y}
-                    r={8}
-                    fill="none"
-                    stroke={QUANTEON_COLORS.highlight}
-                    strokeWidth={2}
-                    strokeDasharray="4 4"
-                    initial={{ opacity: 0, r: 4 }}
-                    animate={{ opacity: 1, r: 8 }}
-                    exit={{ opacity: 0, r: 4 }}
-                  />
-                )}
-              </AnimatePresence>
             </ComposedChart>
-          </svg>
         </ResponsiveContainer>
       </div>
 

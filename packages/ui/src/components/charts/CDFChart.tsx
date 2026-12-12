@@ -108,14 +108,15 @@ export const CDFChart: React.FC<CDFChartProps> = ({
 
   const handleExport = useCallback(
     (format: "png" | "svg") => {
-      if (svgRef.current) {
+      const svg = containerRef.current?.querySelector("svg");
+      if (svg) {
         if (format === "svg") {
-          exportChartAsSVG(svgRef.current, {
+          exportChartAsSVG(svg, {
             filename: `${onExport ? "cdf" : "cdf_chart"}.svg`,
             format: "svg",
           });
         } else {
-          exportChartAsPNG(svgRef.current, {
+          exportChartAsPNG(svg, {
             filename: `${onExport ? "cdf" : "cdf_chart"}.png`,
             format: "png",
           });
@@ -261,12 +262,11 @@ export const CDFChart: React.FC<CDFChartProps> = ({
       </motion.div>
 
       <div
-        className="relative"
-        style={{ width: chartWidth, height: config.height }}
+        className="relative w-full"
+        style={{ height: config.height }}
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <svg ref={svgRef} aria-hidden="true">
-            <LineChart data={data} margin={config.margin}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
+          <LineChart data={data} margin={config.margin}>
               <CartesianGrid
                 strokeDasharray="3 3"
                 stroke={QUANTEON_COLORS.border}
@@ -423,7 +423,6 @@ export const CDFChart: React.FC<CDFChartProps> = ({
                 />
               )}
             </LineChart>
-          </svg>
         </ResponsiveContainer>
       </div>
 

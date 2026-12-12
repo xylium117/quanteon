@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import {
@@ -8,9 +8,12 @@ import {
   useSidebarCollapsed,
   useCommandPaletteOpen,
   useSetCommandPaletteOpen,
+  useQuanteonTheme,
+  Sidebar,
+  TopNavbar,
+  CommandPalette,
+  useGlobalShortcuts,
 } from "@quanteon/ui";
-import { Sidebar, TopNavbar, CommandPalette } from "@quanteon/ui";
-import { useGlobalShortcuts } from "@quanteon/ui";
 import {
   OverviewPage,
   SimulationStudioPage,
@@ -34,15 +37,18 @@ const AppContent: React.FC = () => {
     resumeSimulation,
     cancelSimulation,
     resetSimulation,
-    savedExperiments,
-    loadExperiment,
     settings,
   } = useSimulation();
 
+  // Initialize persisted neon glass theme on document root
+  useQuanteonTheme();
+
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const isSidebarCollapsed = useSidebarCollapsed();
   const setIsSidebarCollapsed = useNavigationStore(
     (state) => state.setSidebarCollapsed,
   );
+  const commandPaletteOpen = useCommandPaletteOpen();
   const setCommandPaletteOpen = useSetCommandPaletteOpen();
 
   // Register global keyboard shortcuts
@@ -50,21 +56,26 @@ const AppContent: React.FC = () => {
 
   return (
     <div
-      className={`flex h-screen w-screen overflow-hidden bg-quanteon-bg text-quanteon-text-primary ${settings.theme === "light" ? "light-mode" : ""}`}
+      className={`ambient-mesh-bg flex h-screen w-screen overflow-hidden text-quanteon-text-primary ${settings.theme === "light" ? "light-mode" : ""}`}
     >
-      {/* Sidebar Navigation */}
+      {/* Responsive Glassmorphic Sidebar / Mobile Drawer */}
       <Sidebar
         activeView={activeView}
-        onViewChange={setActiveView}
+        onViewChange={(view) => {
+          setActiveView(view);
+          setMobileNavOpen(false);
+        }}
         collapsed={isSidebarCollapsed}
         onCollapseChange={setIsSidebarCollapsed}
+        mobileOpen={mobileNavOpen}
+        onMobileOpenChange={setMobileNavOpen}
         workspaceName="Quanteon Lab"
         experimentName={model.name}
       />
 
       {/* Main Content Area */}
-      <div className="flex flex-1 flex-col overflow-hidden">
-        {/* Top Navbar */}
+      <div className="flex flex-1 flex-col min-w-0 overflow-hidden">
+        {/* Glassmorphic Top Navbar */}
         <TopNavbar
           workspaceName="Quanteon Lab"
           experimentName={model.name}
@@ -77,24 +88,40 @@ const AppContent: React.FC = () => {
           onCancelSimulation={cancelSimulation}
           onResetSimulation={resetSimulation}
           onOpenSearch={() => setCommandPaletteOpen(true)}
+          onToggleMobileMenu={() => setMobileNavOpen((prev) => !prev)}
         />
 
         {/* Dynamic Route View */}
-        <div className="flex-1 overflow-y-auto bg-quanteon-bg">
-          {activeView === "overview" && <OverviewPage />}
-          {activeView === "studio" && <SimulationStudioPage />}
-          {activeView === "distributions" && <DistributionExplorerPage />}
-          {activeView === "lab" && <ProbabilityLabPage />}
-          {activeView === "risk" && <RiskAnalysisPage />}
-          {activeView === "sensitivity" && <SensitivityAnalysisPage />}
-          {activeView === "history" && <ExperimentHistoryPage />}
-          {activeView === "docs" && <DocumentationPage />}
-          {activeView === "settings" && <SettingsPage />}
-        </div>
+        <main className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 sm:px-6 sm:py-6">
+          <div className="mx-auto w-full max-w-[1600px]">
+            {activeView === "overview" && <OverviewPage />}
+            {activeView === "studio" && <SimulationStudioPage />}
+            {activeView === "distributions" && <DistributionExplorerPage />}
+            {activeView === "lab" && <ProbabilityLabPage />}
+            {activeView === "risk" && <RiskAnalysisPage />}
+            {activeView === "sensitivity" && <SensitivityAnalysisPage />}
+            {activeView === "history" && <ExperimentHistoryPage />}
+            {activeView === "docs" && <DocumentationPage />}
+            {activeView === "settings" && <SettingsPage />}
+          </div>
+        </main>
       </div>
 
-      {/* Command Palette (Cmd+K) */}
-      <CommandPalette />
+      {/* Floating Glass Command Palette (Cmd+K) */}
+      {commandPaletteOpen && (
+        <CommandPalette
+          isOpen={commandPaletteOpen}
+          onClose={() => setCommandPaletteOpen(false)}
+          activeView={activeView}
+          onViewChange={(view) => {
+            setActiveView(view);
+            setCommandPaletteOpen(false);
+          }}
+          workspaceName="Quanteon Lab"
+          experimentName={model.name}
+          simulationStatus={status}
+        />
+      )}
     </div>
   );
 };

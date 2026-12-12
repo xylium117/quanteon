@@ -13,7 +13,7 @@ import React, {
 } from "react";
 import {
   ResponsiveContainer,
-  AreaChart as RechartsAreaChart,
+  ComposedChart,
   Area,
   XAxis,
   YAxis,
@@ -326,16 +326,15 @@ export const AreaChart: React.FC<AreaChartProps> = ({
             {stackMode} mode
           </span>
         </div>
-        <ExportButton chartRef={svgRef} filename="area_chart" />
+        <ExportButton containerRef={containerRef} filename="area_chart" />
       </div>
 
       <div
-        className="relative"
-        style={{ width: chartWidth, height: config.height }}
+        className="relative w-full"
+        style={{ height: config.height }}
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <svg ref={svgRef} aria-hidden="true">
-            <RechartsAreaChart data={chartData} margin={config.margin}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
+          <ComposedChart data={chartData} margin={config.margin}>
               <defs>
                 {series.map((s, i) => {
                   const color = s.color || getSeriesColor(i);
@@ -431,113 +430,72 @@ export const AreaChart: React.FC<AreaChartProps> = ({
                 const stackId =
                   stackMode === "stacked" ? s.stackId || "stack" : undefined;
 
-                // Prepare confidence band data for Area component
-                const confidenceBandData = useMemo(() => {
-                  if (
-                    !s.showConfidence ||
-                    !s.confidenceData ||
-                    s.confidenceData.length === 0
-                  )
-                    return [];
-                  return s.confidenceData.map((d) => ({
-                    x: d.x,
-                    upper: d.upper,
-                    lower: d.lower,
-                  }));
-                }, [s.confidenceData, s.showConfidence]);
-
-                return (
-                  <AnimatePresence key={s.key}>
-                    {/* Confidence Band - using Area component with upper/lower data */}
-                    {showConfidenceBands &&
-                      s.showConfidence &&
-                      s.confidenceData &&
-                      s.confidenceData.length > 0 && (
-                        <Area
-                          key={`conf-${s.key}`}
-                          type="monotone"
-                          dataKey="upper"
-                          data={confidenceBandData}
-                          name={`${s.name} Confidence`}
-                          stroke="none"
-                          fill={color}
-                          fillOpacity={isFocused ? 0.2 : 0.1}
-                          isAnimationActive={true}
-                          animationDuration={animationDuration}
-                          animationEasing={easeOutCubic}
-                        />
-                      )}
-
-                    {/* Area */}
-                    {s.showArea !== false && (
-                      <Area
-                        type="monotone"
-                        dataKey={s.key}
-                        name={s.name}
-                        stackId={stackId}
-                        stroke={color}
-                        strokeWidth={0}
-                        fill={`url(#area-gradient-${s.key})`}
-                        opacity={isFocused ? 1 : 0.7}
-                        isAnimationActive={true}
-                        animationDuration={animationDuration}
-                        animationEasing={easeOutCubic}
-                      />
-                    )}
-
-                    {/* Line */}
-                    <Line
-                      type="monotone"
-                      dataKey={s.key}
-                      name={s.name}
-                      stroke={color}
-                      strokeWidth={
-                        isFocused ? (s.lineWidth ?? 2) + 1 : (s.lineWidth ?? 2)
-                      }
-                      strokeDasharray={
-                        s.lineType === "dashed"
-                          ? "6 4"
-                          : s.lineType === "dotted"
-                            ? "2 4"
-                            : undefined
-                      }
-                      dot={false}
-                      activeDot={{
-                        r: isFocused ? 6 : 0,
-                        fill: color,
-                        stroke: QUANTEON_COLORS.bg,
-                        strokeWidth: 2,
-                      }}
-                      isAnimationActive={true}
-                      animationDuration={animationDuration}
-                      animationEasing={easeOutCubic}
-                      onMouseEnter={() => setFocusedSeries(s.key)}
-                      onMouseLeave={() => setFocusedSeries(null)}
-                    />
-                  </AnimatePresence>
+                return s.showArea !== false ? (
+                  <Area
+                    key={`area-${s.key}`}
+                    type="monotone"
+                    dataKey={s.key}
+                    name={s.name}
+                    stackId={stackId}
+                    stroke={color}
+                    strokeWidth={
+                      isFocused ? (s.lineWidth ?? 2) + 1 : (s.lineWidth ?? 2)
+                    }
+                    strokeDasharray={
+                      s.lineType === "dashed"
+                        ? "6 4"
+                        : s.lineType === "dotted"
+                          ? "2 4"
+                          : undefined
+                    }
+                    fill={`url(#area-gradient-${s.key})`}
+                    fillOpacity={isFocused ? 1 : 0.75}
+                    dot={false}
+                    activeDot={{
+                      r: 5,
+                      fill: color,
+                      stroke: QUANTEON_COLORS.bg,
+                      strokeWidth: 2,
+                    }}
+                    isAnimationActive={true}
+                    animationDuration={animationDuration}
+                    animationEasing={easeOutCubic}
+                    onMouseEnter={() => setFocusedSeries(s.key)}
+                    onMouseLeave={() => setFocusedSeries(null)}
+                  />
+                ) : (
+                  <Line
+                    key={`line-${s.key}`}
+                    type="monotone"
+                    dataKey={s.key}
+                    name={s.name}
+                    stroke={color}
+                    strokeWidth={
+                      isFocused ? (s.lineWidth ?? 2) + 1 : (s.lineWidth ?? 2)
+                    }
+                    strokeDasharray={
+                      s.lineType === "dashed"
+                        ? "6 4"
+                        : s.lineType === "dotted"
+                          ? "2 4"
+                          : undefined
+                    }
+                    dot={false}
+                    activeDot={{
+                      r: 5,
+                      fill: color,
+                      stroke: QUANTEON_COLORS.bg,
+                      strokeWidth: 2,
+                    }}
+                    isAnimationActive={true}
+                    animationDuration={animationDuration}
+                    animationEasing={easeOutCubic}
+                    onMouseEnter={() => setFocusedSeries(s.key)}
+                    onMouseLeave={() => setFocusedSeries(null)}
+                  />
                 );
               })}
-
-              {/* Focused point indicator */}
-              <AnimatePresence>
-                {focusedPoint && (
-                  <motion.circle
-                    key={`focus-${focusedPoint.seriesId}-${focusedPoint.pointIndex}`}
-                    cx={focusedPoint.x}
-                    cy={focusedPoint.y}
-                    r={8}
-                    fill="none"
-                    stroke={QUANTEON_COLORS.highlight}
-                    strokeWidth={2}
-                    strokeDasharray="4 4"
-                    initial={{ opacity: 0, r: 4 }}
-                    animate={{ opacity: 1, r: 8 }}
-                    exit={{ opacity: 0, r: 4 }}
-                  />
-                )}
-              </AnimatePresence>
-            </RechartsAreaChart>
-          </svg>
+            </ComposedChart>
         </ResponsiveContainer>
       </div>
 

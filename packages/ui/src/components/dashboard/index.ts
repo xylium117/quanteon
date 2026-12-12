@@ -4,4 +4,4 @@ export * from "./DistributionDonut";
 export * from "./PerformanceScatter";
 export * from "./ExperimentTable";
 export * from "./QuickActionCard";
-export * from "./CommandPalette";
+export { CommandPalette as DashboardCommandPalette } from "./CommandPalette";

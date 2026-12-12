@@ -70,6 +70,13 @@ export {
   type DropdownPosition,
 } from "./Dropdown";
 export {
+  ThemeSwitcher,
+  useQuanteonTheme,
+  QUANTEON_THEMES,
+  type QuanteonThemeId,
+  type QuanteonThemeOption,
+} from "./ThemeSwitcher";
+export {
   Modal,
   ModalHeader,
   ModalContent,

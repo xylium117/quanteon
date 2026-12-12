@@ -366,7 +366,7 @@ export const ScatterPlotChart: React.FC<ScatterPlotChartProps> = ({
             determination R²
           </p>
         </div>
-        <ExportButton chartRef={svgRef} filename="scatter_plot" />
+        <ExportButton containerRef={containerRef} filename="scatter_plot" />
       </div>
 
       {/* Fit Statistics */}
@@ -413,12 +413,11 @@ export const ScatterPlotChart: React.FC<ScatterPlotChartProps> = ({
       </div>
 
       <div
-        className="relative"
-        style={{ width: chartWidth, height: config.height }}
+        className="relative w-full"
+        style={{ height: config.height }}
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <svg ref={svgRef} aria-hidden="true">
-            <ScatterChart margin={config.margin}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
+          <ScatterChart margin={config.margin}>
               <CartesianGrid
                 strokeDasharray="3 3"
                 stroke={QUANTEON_COLORS.border}
@@ -473,34 +472,6 @@ export const ScatterPlotChart: React.FC<ScatterPlotChartProps> = ({
                 wrapperStyle={{ pointerEvents: "none" }}
               />
 
-              {/* Confidence Band - using Area for filled region */}
-              {showConfidenceBand && confidenceBand && (
-                <>
-                  <Area
-                    type="monotone"
-                    dataKey="upper"
-                    data={confidenceBand}
-                    stroke="none"
-                    fill={QUANTEON_COLORS.primary}
-                    fillOpacity={0.15}
-                    isAnimationActive={true}
-                    animationDuration={animationDuration}
-                    animationEasing={easeOutCubic}
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="lower"
-                    data={confidenceBand}
-                    stroke="none"
-                    fill={QUANTEON_COLORS.bg}
-                    fillOpacity={1}
-                    isAnimationActive={true}
-                    animationDuration={animationDuration}
-                    animationEasing={easeOutCubic}
-                  />
-                </>
-              )}
-
               {/* Regression Line */}
               {showRegression && regression && regression.length >= 2 && (
                 <ReferenceLine
@@ -532,62 +503,14 @@ export const ScatterPlotChart: React.FC<ScatterPlotChartProps> = ({
                 name="Observations"
                 data={points}
                 fill={QUANTEON_COLORS.secondary}
-                fillOpacity={0.7}
+                fillOpacity={0.75}
                 stroke={QUANTEON_COLORS.secondaryLight}
                 strokeWidth={1}
                 isAnimationActive={true}
                 animationDuration={animationDuration}
                 animationEasing={easeOutCubic}
-              >
-                {points.map((point, i) => (
-                  <motion.circle
-                    key={i}
-                    cx={point.x}
-                    cy={point.y}
-                    r={focusedIndex === i ? 6 : 4}
-                    fill={
-                      focusedIndex === i
-                        ? QUANTEON_COLORS.highlight
-                        : QUANTEON_COLORS.secondary
-                    }
-                    stroke={
-                      focusedIndex === i
-                        ? QUANTEON_COLORS.highlightLight
-                        : QUANTEON_COLORS.secondaryLight
-                    }
-                    strokeWidth={focusedIndex === i ? 2 : 1}
-                    initial={{ opacity: 0, r: 0 }}
-                    animate={{
-                      opacity: mountProgress,
-                      r: focusedIndex === i ? 6 : 4,
-                    }}
-                    transition={{ duration: animationDuration / 1000 }}
-                    onMouseEnter={() => setFocusedIndex(i)}
-                    onMouseLeave={() => setFocusedIndex(null)}
-                  />
-                ))}
-              </Scatter>
-
-              {/* Focused point indicator */}
-              <AnimatePresence>
-                {focusedIndex !== null && focusedIndex < points.length && (
-                  <motion.circle
-                    key={`focus-${focusedIndex}`}
-                    cx={points[focusedIndex].x}
-                    cy={points[focusedIndex].y}
-                    r={10}
-                    fill="none"
-                    stroke={QUANTEON_COLORS.highlight}
-                    strokeWidth={2}
-                    strokeDasharray="4 4"
-                    initial={{ opacity: 0, r: 5 }}
-                    animate={{ opacity: 1, r: 10 }}
-                    exit={{ opacity: 0, r: 5 }}
-                  />
-                )}
-              </AnimatePresence>
+              />
             </ScatterChart>
-          </svg>
         </ResponsiveContainer>
       </div>
 

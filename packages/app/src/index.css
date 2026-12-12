@@ -580,3 +580,122 @@
     animation: var(--animate-shimmer);
   }
 }
+
+/* ============================================================================
+ * Multi-Colour Neon Glassmorphic Themes & Floating Glass Surfaces
+ * ============================================================================ */
+
+[data-theme="cyber-cyan"],
+:root {
+  --color-quanteon-bg: #05080f;
+  --color-quanteon-bg-secondary: #0a101d;
+  --color-quanteon-bg-elevated: #0f182a;
+  --color-quanteon-primary: #00d4ff;
+  --color-quanteon-primary-dim: rgba(0, 212, 255, 0.35);
+  --color-quanteon-primary-glow: rgba(0, 212, 255, 0.65);
+  --color-quanteon-secondary: #32d6c0;
+  --color-quanteon-highlight: #a78bfa;
+  --color-quanteon-border: #1b2a42;
+  --glass-bg: rgba(12, 20, 36, 0.62);
+  --glass-bg-strong: rgba(10, 17, 30, 0.82);
+  --glass-border: rgba(0, 212, 255, 0.22);
+  --ambient-orb-1: rgba(0, 212, 255, 0.14);
+  --ambient-orb-2: rgba(167, 139, 250, 0.12);
+}
+
+[data-theme="plasma-violet"] {
+  --color-quanteon-bg: #090512;
+  --color-quanteon-bg-secondary: #120a21;
+  --color-quanteon-bg-elevated: #190f2e;
+  --color-quanteon-primary: #e879f9;
+  --color-quanteon-primary-dim: rgba(232, 121, 249, 0.35);
+  --color-quanteon-primary-glow: rgba(232, 121, 249, 0.65);
+  --color-quanteon-secondary: #22d3ee;
+  --color-quanteon-highlight: #a855f7;
+  --color-quanteon-border: #2e1d4c;
+  --glass-bg: rgba(24, 14, 46, 0.64);
+  --glass-bg-strong: rgba(20, 11, 38, 0.84);
+  --glass-border: rgba(232, 121, 249, 0.26);
+  --ambient-orb-1: rgba(232, 121, 249, 0.16);
+  --ambient-orb-2: rgba(34, 211, 238, 0.12);
+}
+
+[data-theme="emerald-matrix"] {
+  --color-quanteon-bg: #040d0a;
+  --color-quanteon-bg-secondary: #081813;
+  --color-quanteon-bg-elevated: #0d241c;
+  --color-quanteon-primary: #10b981;
+  --color-quanteon-primary-dim: rgba(16, 185, 129, 0.35);
+  --color-quanteon-primary-glow: rgba(16, 185, 129, 0.65);
+  --color-quanteon-secondary: #84cc16;
+  --color-quanteon-highlight: #2dd4bf;
+  --color-quanteon-border: #173b2f;
+  --glass-bg: rgba(10, 30, 23, 0.65);
+  --glass-bg-strong: rgba(8, 24, 18, 0.85);
+  --glass-border: rgba(16, 185, 129, 0.25);
+  --ambient-orb-1: rgba(16, 185, 129, 0.15);
+  --ambient-orb-2: rgba(132, 204, 22, 0.1);
+}
+
+[data-theme="solar-amber"] {
+  --color-quanteon-bg: #0f0a05;
+  --color-quanteon-bg-secondary: #1b1209;
+  --color-quanteon-bg-elevated: #26190d;
+  --color-quanteon-primary: #f59e0b;
+  --color-quanteon-primary-dim: rgba(245, 158, 11, 0.35);
+  --color-quanteon-primary-glow: rgba(245, 158, 11, 0.65);
+  --color-quanteon-secondary: #fb7185;
+  --color-quanteon-highlight: #fbbf24;
+  --color-quanteon-border: #422c14;
+  --glass-bg: rgba(34, 22, 11, 0.66);
+  --glass-bg-strong: rgba(28, 18, 9, 0.86);
+  --glass-border: rgba(245, 158, 11, 0.26);
+  --ambient-orb-1: rgba(245, 158, 11, 0.16);
+  --ambient-orb-2: rgba(251, 113, 133, 0.12);
+}
+
+[data-theme="arctic-glass"] {
+  --color-quanteon-bg: #eef4fb;
+  --color-quanteon-bg-secondary: #e2ecf7;
+  --color-quanteon-bg-elevated: #ffffff;
+  --color-quanteon-primary: #0284c7;
+  --color-quanteon-primary-dim: rgba(2, 132, 199, 0.28);
+  --color-quanteon-primary-glow: rgba(2, 132, 199, 0.45);
+  --color-quanteon-secondary: #0d9488;
+  --color-quanteon-highlight: #7c3aed;
+  --color-quanteon-border: #cbd5e1;
+  --color-quanteon-text-primary: #0f172a;
+  --color-quanteon-text-secondary: #475569;
+  --color-quanteon-text-muted: #64748b;
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-bg-strong: rgba(255, 255, 255, 0.88);
+  --glass-border: rgba(2, 132, 199, 0.22);
+  --ambient-orb-1: rgba(2, 132, 199, 0.12);
+  --ambient-orb-2: rgba(124, 58, 237, 0.1);
+}
+
+.ambient-mesh-bg {
+  background-color: var(--color-quanteon-bg);
+  background-image:
+    radial-gradient(circle at 12% 10%, var(--ambient-orb-1) 0%, transparent 42%),
+    radial-gradient(circle at 88% 82%, var(--ambient-orb-2) 0%, transparent 46%);
+}
+
+.glass-panel {
+  background: var(--glass-bg);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.glass-modal {
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(32px) saturate(160%);
+  -webkit-backdrop-filter: blur(32px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.55),
+    0 0 28px var(--color-quanteon-primary-dim),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}

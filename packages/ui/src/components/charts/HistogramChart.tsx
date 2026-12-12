@@ -206,16 +206,15 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
             </label>
           </div>
         </div>
-        <ExportButton chartRef={svgRef} filename="histogram" />
+        <ExportButton containerRef={containerRef} filename="histogram" />
       </div>
 
       <div
-        className="relative"
-        style={{ width: chartWidth, height: config.height }}
+        className="relative w-full"
+        style={{ height: config.height }}
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <svg ref={svgRef} aria-hidden="true">
-            <ComposedChart data={chartData} margin={config.margin}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
+          <ComposedChart data={chartData} margin={config.margin}>
               <CartesianGrid
                 strokeDasharray="3 3"
                 stroke={QUANTEON_COLORS.border}
@@ -408,29 +407,7 @@ export const HistogramChart: React.FC<HistogramChartProps> = ({
                   />
                 </>
               )}
-
-              {/* Animated focus indicator */}
-              <AnimatePresence>
-                {focusedBin !== null && (
-                  <motion.line
-                    key={`focus-${focusedBin}`}
-                    x1={chartData[focusedBin].binStart}
-                    x2={chartData[focusedBin].binEnd}
-                    y1={0}
-                    y2={
-                      config.height - config.margin.top - config.margin.bottom
-                    }
-                    stroke={QUANTEON_COLORS.highlight}
-                    strokeWidth={2}
-                    strokeDasharray="4 4"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                  />
-                )}
-              </AnimatePresence>
             </ComposedChart>
-          </svg>
         </ResponsiveContainer>
       </div>
 

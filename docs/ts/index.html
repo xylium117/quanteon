@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>@quanteon/* — Scientific Documentation</title>
+
+  <!-- KaTeX for LaTeX math rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+
+  <!-- Marked for Markdown parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@14.1.2/marked.min.js"></script>
+
+  <!-- Highlight.js for TypeScript/WGSL syntax highlighting -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/styles/github-dark.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/highlight.js@11.10.0/lib/highlight.min.js"></script>
+
+  <!-- Mermaid for architecture & algorithm flowcharts -->
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.0/dist/mermaid.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --sidebar-bg: #0f1524;
+      --surface: #141c2f;
+      --border: #23304c;
+      --text: #e6edf7;
+      --muted: #93a4c3;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --code-bg: #111827;
+    }
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --sidebar-bg: #ffffff;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.1);
+      --code-bg: #f1f5f9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      min-height: 100vh;
+    }
+    aside {
+      width: 280px;
+      flex-shrink: 0;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      padding: 1.5rem 1rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .brand {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .theme-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 0.25rem 0.5rem;
+      cursor: pointer;
+      font-size: 0.78rem;
+    }
+    .search-box {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.88rem;
+    }
+    nav ul { list-style: none; padding: 0; margin: 0; }
+    nav li { margin-bottom: 0.35rem; }
+    nav a {
+      display: block;
+      padding: 0.55rem 0.75rem;
+      border-radius: 8px;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: background 0.15s, color 0.15s;
+    }
+    nav a:hover, nav a.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .nav-section {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 0.85rem 0 0.35rem 0.75rem;
+      font-weight: 700;
+    }
+    main {
+      flex: 1;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 2.5rem 3rem 5rem;
+      overflow-x: hidden;
+    }
+    article h1 { font-size: 2.3rem; border-bottom: 1px solid var(--border); padding-bottom: 0.6rem; margin-bottom: 1.25rem; }
+    article h2 { font-size: 1.6rem; margin-top: 2.25rem; border-bottom: 1px solid var(--border); padding-bottom: 0.35rem; }
+    article h3 { font-size: 1.22rem; margin-top: 1.5rem; color: var(--accent); }
+    article p, article li { line-height: 1.72; font-size: 0.98rem; }
+    article code {
+      background: var(--code-bg);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-family: "JetBrains Mono", "Fira Code", Consolas, monospace;
+      font-size: 0.88em;
+    }
+    article pre {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 1.2rem;
+      overflow-x: auto;
+    }
+    article pre code { background: transparent; padding: 0; }
+    article table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.25rem 0;
+      font-size: 0.9rem;
+    }
+    article th, article td {
+      border: 1px solid var(--border);
+      padding: 0.6rem 0.8rem;
+      text-align: left;
+    }
+    article th { background: var(--surface); }
+    article blockquote {
+      border-left: 4px solid var(--accent);
+      background: var(--accent-soft);
+      margin: 1.25rem 0;
+      padding: 0.75rem 1.1rem;
+      border-radius: 0 8px 8px 0;
+    }
+    .mermaid {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin: 1.5rem 0;
+      text-align: center;
+      overflow-x: auto;
+    }
+    .katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.5rem 0; }
+    @media (max-width: 900px) {
+      body { flex-direction: column; }
+      aside { width: 100%; height: auto; position: static; }
+      main { padding: 1.5rem; }
+    }
+  </style>
+</head>
+<body>
+  <aside>
+    <div class="brand">
+      <a href="../index.html" style="color:inherit;text-decoration:none;">← Quanteon Docs</a>
+      <button class="theme-btn" id="themeToggle">Theme</button>
+    </div>
+    <input class="search-box" id="searchInput" type="search" placeholder="Filter sections..." />
+    <nav id="sidebarNav">
+      <div class="nav-section">Architecture</div>
+      <ul>
+        <li><a href="#overview" data-doc="overview">System Overview</a></li>
+      </ul>
+      <div class="nav-section">@quanteon/core</div>
+      <ul>
+        <li><a href="#core" data-doc="core">Core Simulation &amp; Math</a></li>
+        <li><a href="#portfolio" data-doc="portfolio">Portfolio Optimization</a></li>
+        <li><a href="#advanced" data-doc="advanced">Advanced Methods (Research)</a></li>
+      </ul>
+      <div class="nav-section">Execution &amp; Data</div>
+      <ul>
+        <li><a href="#backtest" data-doc="backtest">@quanteon/backtest</a></li>
+        <li><a href="#data" data-doc="data">@quanteon/data</a></li>
+      </ul>
+      <div class="nav-section">Compute &amp; UI</div>
+      <ul>
+        <li><a href="#platform" data-doc="platform">GPU, WASM, UI &amp; App</a></li>
+      </ul>
+      <div class="nav-section">Rust Crates (rustdoc)</div>
+      <ul>
+        <li><a href="../docs/quantcore/index.html">quantcore ↗</a></li>
+        <li><a href="../docs/qallocation/index.html">qallocation ↗</a></li>
+        <li><a href="../docs/qdata/index.html">qdata ↗</a></li>
+        <li><a href="../docs/qexec/index.html">qexec ↗</a></li>
+      </ul>
+    </nav>
+  </aside>
+
+  <main>
+    <article id="content">Loading scientific documentation...</article>
+  </main>
+
+  <script>
+    const DOC_MAP = {
+      overview: "./content/overview.md",
+      core: "./content/core.md",
+      portfolio: "./content/portfolio.md",
+      advanced: "./content/advanced.md",
+      backtest: "./content/backtest.md",
+      data: "./content/data.md",
+      platform: "./content/platform.md",
+    };
+
+    mermaid.initialize({ startOnLoad: false, theme: "dark", securityLevel: "loose" });
+
+    async function loadDoc(key) {
+      const docKey = DOC_MAP[key] ? key : "overview";
+      document.querySelectorAll("nav a[data-doc]").forEach((a) => {
+        a.classList.toggle("active", a.dataset.doc === docKey);
+      });
+
+      const container = document.getElementById("content");
+      try {
+        const res = await fetch(DOC_MAP[docKey]);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const md = await res.text();
+
+        // Protect LaTeX blocks before marked parses underscores/backslashes
+        const mathBlocks = [];
+        let protectedMd = md
+          .replace(/\$\$([\s\S]*?)\$\$/g, (_, m) => {
+            mathBlocks.push(`$$${m}$$`);
+            return `@@MATH_${mathBlocks.length - 1}@@`;
+          })
+          .replace(/(?<!\$)\$(?!\$)([^\n$]+?)\$(?!\$)/g, (_, m) => {
+            mathBlocks.push(`$${m}$`);
+            return `@@MATH_${mathBlocks.length - 1}@@`;
+          });
+
+        let html = marked.parse(protectedMd);
+        html = html.replace(/@@MATH_(\d+)@@/g, (_, idx) => mathBlocks[Number(idx)]);
+        container.innerHTML = html;
+
+        // Convert mermaid code blocks to <div class="mermaid">
+        container.querySelectorAll("pre code.language-mermaid").forEach((block) => {
+          const div = document.createElement("div");
+          div.className = "mermaid";
+          div.textContent = block.textContent;
+          block.parentElement.replaceWith(div);
+        });
+
+        // Syntax highlight remaining code blocks
+        container.querySelectorAll("pre code").forEach((block) => {
+          hljs.highlightElement(block);
+        });
+
+        // Render LaTeX via KaTeX
+        if (window.renderMathInElement) {
+          renderMathInElement(container, {
+            delimiters: [
+              { left: "$$", right: "$$", display: true },
+              { left: "$", right: "$", display: false },
+            ],
+            throwOnError: false,
+          });
+        }
+
+        // Render Mermaid diagrams
+        await mermaid.run({ nodes: container.querySelectorAll(".mermaid") });
+        window.scrollTo({ top: 0, behavior: "instant" });
+      } catch (err) {
+        container.innerHTML = `<h1>Error loading documentation</h1><p>${err.message}</p>`;
+      }
+    }
+
+    window.addEventListener("hashchange", () => {
+      loadDoc(location.hash.replace("#", ""));
+    });
+
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+      document.documentElement.dataset.theme = next;
+      mermaid.initialize({ startOnLoad: false, theme: next === "light" ? "default" : "dark", securityLevel: "loose" });
+      loadDoc(location.hash.replace("#", "") || "overview");
+    });
+
+    document.getElementById("searchInput").addEventListener("input", (e) => {
+      const q = e.target.value.toLowerCase();
+      document.querySelectorAll("nav a[data-doc]").forEach((a) => {
+        a.parentElement.style.display = a.textContent.toLowerCase().includes(q) ? "" : "none";
+      });
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadDoc(location.hash.replace("#", "") || "overview");
+    });
+  </script>
+</body>
+</html>

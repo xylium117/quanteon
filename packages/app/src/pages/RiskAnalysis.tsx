@@ -10,7 +10,16 @@
  */
 
 import React, { useState, useMemo } from "react";
-import { useSimulation } from "../store/SimulationContext";
+import {
+  useSimulation,
+  VaRCard,
+  CVaRCard,
+  ScenarioComparison,
+  QUANTEON_COLORS,
+  MetricCard,
+  QuickActionCard,
+} from "@quanteon/ui";
+import { analyzeRisk } from "@quanteon/core";
 import {
   Activity,
   AlertTriangle,
@@ -38,12 +47,7 @@ import {
   Tooltip,
   ReferenceLine,
 } from "recharts";
-import { VaRCard } from "../components/risk/VaRCard";
-import { CVaRCard } from "../components/risk/CVaRCard";
-import { ScenarioComparison } from "../components/risk/ScenarioComparison";
-import { QUANTEON_COLORS } from "../components/charts/chartUtils";
-import { analyzeRisk } from "../risk";
-import { MetricCard, QuickActionCard } from "../components/dashboard";
+
 
 export const RiskAnalysisPage: React.FC = () => {
   const { results, model } = useSimulation();

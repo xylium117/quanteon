@@ -7,8 +7,9 @@ import {
   ALL_DISTRIBUTIONS,
   getDistribution,
   DISTRIBUTION_MATH,
-} from "../distributions";
-import type { DistributionType } from "../types";
+  createRNG,
+  type DistributionType,
+} from "@quanteon/core";
 import {
   ResponsiveContainer,
   LineChart,
@@ -21,8 +22,11 @@ import {
   Tooltip,
   Legend,
 } from "recharts";
-import { QUANTEON_COLORS } from "../components/charts/chartUtils";
-import { createRNG } from "../random/rng";
+import {
+  QUANTEON_COLORS,
+  MetricCard,
+  QuickActionCard,
+} from "@quanteon/ui";
 import {
   Sparkles,
   Play,
@@ -35,7 +39,6 @@ import {
   Download,
   RotateCcw,
 } from "lucide-react";
-import { MetricCard, QuickActionCard } from "../components/dashboard";
 
 export const DistributionExplorerPage: React.FC = () => {
   const [selectedType, setSelectedType] = useState<DistributionType>("normal");

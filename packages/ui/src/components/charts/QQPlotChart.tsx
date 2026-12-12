@@ -284,16 +284,15 @@ export const QQPlotChart: React.FC<QQPlotChartProps> = ({
             quantiles to detect fat tails and skewness
           </p>
         </div>
-        <ExportButton chartRef={svgRef} filename="qq_plot" />
+        <ExportButton containerRef={containerRef} filename="qq_plot" />
       </div>
 
       <div
-        className="relative"
-        style={{ width: chartWidth, height: config.height }}
+        className="relative w-full"
+        style={{ height: config.height }}
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <svg ref={svgRef} aria-hidden="true">
-            <ScatterChart margin={config.margin}>
+        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
+          <ScatterChart margin={config.margin}>
               <CartesianGrid
                 strokeDasharray="3 3"
                 stroke={QUANTEON_COLORS.border}
@@ -375,62 +374,14 @@ export const QQPlotChart: React.FC<QQPlotChartProps> = ({
                 name="Quantiles"
                 data={qqData}
                 fill={QUANTEON_COLORS.primary}
-                fillOpacity={0.8}
+                fillOpacity={0.85}
                 stroke={QUANTEON_COLORS.primaryLight}
                 strokeWidth={1}
                 isAnimationActive={true}
                 animationDuration={animationDuration}
                 animationEasing={easeOutCubic}
-              >
-                {qqData.map((point, i) => (
-                  <motion.circle
-                    key={i}
-                    cx={point.theoretical}
-                    cy={point.sample}
-                    r={focusedPoint === i ? 6 : 4}
-                    fill={
-                      focusedPoint === i
-                        ? QUANTEON_COLORS.highlight
-                        : QUANTEON_COLORS.primary
-                    }
-                    stroke={
-                      focusedPoint === i
-                        ? QUANTEON_COLORS.highlightLight
-                        : QUANTEON_COLORS.primaryLight
-                    }
-                    strokeWidth={focusedPoint === i ? 2 : 1}
-                    initial={{ opacity: 0, r: 0 }}
-                    animate={{
-                      opacity: mountProgress,
-                      r: focusedPoint === i ? 6 : 4,
-                    }}
-                    transition={{ duration: animationDuration / 1000 }}
-                    onMouseEnter={() => setFocusedPoint(i)}
-                    onMouseLeave={() => setFocusedPoint(null)}
-                  />
-                ))}
-              </Scatter>
-
-              {/* Focused point indicator */}
-              <AnimatePresence>
-                {focusedPoint !== null && focusedPoint < qqData.length && (
-                  <motion.circle
-                    key={`focus-${focusedPoint}`}
-                    cx={qqData[focusedPoint].theoretical}
-                    cy={qqData[focusedPoint].sample}
-                    r={10}
-                    fill="none"
-                    stroke={QUANTEON_COLORS.highlight}
-                    strokeWidth={2}
-                    strokeDasharray="4 4"
-                    initial={{ opacity: 0, r: 5 }}
-                    animate={{ opacity: 1, r: 10 }}
-                    exit={{ opacity: 0, r: 5 }}
-                  />
-                )}
-              </AnimatePresence>
+              />
             </ScatterChart>
-          </svg>
         </ResponsiveContainer>
       </div>
 

@@ -18,7 +18,7 @@ import {
   Download,
   ArrowUpRight,
 } from "lucide-react";
-import { MetricCard, QuickActionCard } from "../components/dashboard";
+import { MetricCard, QuickActionCard } from "@quanteon/ui";
 
 interface DocSection {
   id: string;

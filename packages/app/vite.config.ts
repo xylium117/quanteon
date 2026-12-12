@@ -6,7 +6,11 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
+      "@/utils": path.resolve(__dirname, "../ui/src/utils"),
       "@": path.resolve(__dirname, "./src"),
+      "@quanteon/core": path.resolve(__dirname, "../core/src"),
+      "@quanteon/gpu": path.resolve(__dirname, "../gpu/src"),
+      "@quanteon/ui": path.resolve(__dirname, "../ui/src"),
     },
     dedupe: ["react", "react-dom"],
   },

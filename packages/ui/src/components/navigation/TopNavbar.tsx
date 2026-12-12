@@ -8,13 +8,12 @@ import {
   BookOpen,
   FolderGit2,
   ChevronDown,
-  Activity,
   CheckCircle2,
   AlertCircle,
-  HelpCircle,
-  Sliders,
+  Menu,
 } from 'lucide-react';
 import { clsx } from 'clsx';
+import { ThemeSwitcher } from '../ui/ThemeSwitcher';
 import type { ViewMode, SimulationStatus } from '../../types';
 
 interface TopNavbarProps {
@@ -29,6 +28,7 @@ interface TopNavbarProps {
   onCancelSimulation: () => void;
   onResetSimulation: () => void;
   onOpenSearch?: () => void;
+  onToggleMobileMenu?: () => void;
 }
 
 export const TopNavbar: React.FC<TopNavbarProps> = ({
@@ -43,6 +43,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   onCancelSimulation,
   onResetSimulation,
   onOpenSearch,
+  onToggleMobileMenu,
 }) => {
   const isRunning = simulationStatus.state === 'running';
   const isPaused = simulationStatus.state === 'paused';
@@ -50,53 +51,64 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   const isError = simulationStatus.state === 'error';
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 w-full items-center justify-between border-b border-quanteon-border bg-quanteon-bg/95 px-4 backdrop-blur-md">
-      {/* Left: Workspace & Active Experiment */}
-      <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2 rounded-lg bg-quanteon-bg-elevated px-2.5 py-1.5 border border-quanteon-border text-xs text-quanteon-text-secondary">
+    <header className="sticky top-0 z-30 flex h-14 sm:h-16 w-full items-center justify-between gap-2 border-b border-quanteon-border/70 glass-panel px-3 sm:px-5">
+      {/* Left: Mobile Menu + Workspace & Active Experiment */}
+      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        {onToggleMobileMenu && (
+          <button
+            type="button"
+            onClick={onToggleMobileMenu}
+            aria-label="Open navigation menu"
+            className="flex lg:hidden h-9 w-9 items-center justify-center rounded-xl border border-quanteon-border/70 bg-quanteon-bg-elevated/60 text-quanteon-text-secondary hover:text-quanteon-primary hover:border-quanteon-primary/50 transition-all"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
+        )}
+
+        <div className="hidden sm:flex items-center gap-2 rounded-xl bg-quanteon-bg-elevated/70 px-2.5 py-1.5 border border-quanteon-border/70 text-xs text-quanteon-text-secondary">
           <FolderGit2 className="h-3.5 w-3.5 text-quanteon-primary" />
           <span className="font-medium text-quanteon-text-primary">{workspaceName}</span>
           <ChevronDown className="h-3 w-3 text-quanteon-text-secondary opacity-60" />
         </div>
 
-        <span className="text-quanteon-border">/</span>
+        <span className="hidden sm:inline text-quanteon-border">/</span>
 
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold text-quanteon-text-primary truncate max-w-[240px]">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-xs sm:text-sm font-semibold text-quanteon-text-primary truncate max-w-[140px] sm:max-w-[220px]">
             {experimentName}
           </span>
-          <span className="rounded bg-quanteon-primary/10 px-1.5 py-0.5 text-[10px] font-mono text-quanteon-primary border border-quanteon-primary/20">
+          <span className="hidden md:inline-flex rounded-md bg-quanteon-primary/15 px-1.5 py-0.5 text-[10px] font-mono text-quanteon-primary border border-quanteon-primary/30">
             v1.0
           </span>
         </div>
       </div>
 
       {/* Center: Search / Command Bar */}
-      <div className="hidden md:flex items-center">
+      <div className="hidden xl:flex items-center">
         <button
           type="button"
           onClick={onOpenSearch}
-          className="flex items-center gap-2 rounded-lg bg-quanteon-bg-elevated px-3 py-1.5 text-xs text-quanteon-text-secondary border border-quanteon-border hover:border-quanteon-primary/40 hover:text-quanteon-text-primary transition-colors"
+          className="flex items-center gap-2.5 rounded-xl bg-quanteon-bg-elevated/60 px-3.5 py-1.5 text-xs text-quanteon-text-secondary border border-quanteon-border/70 hover:border-quanteon-primary/50 hover:text-quanteon-text-primary hover:shadow-[0_0_16px_rgba(var(--quanteon-primary-rgb),0.15)] transition-all"
         >
-          <Search className="h-3.5 w-3.5" />
+          <Search className="h-3.5 w-3.5 text-quanteon-primary/80" />
           <span>Quick command or model...</span>
-          <kbd className="rounded bg-quanteon-bg px-1.5 py-0.5 text-[10px] text-quanteon-text-secondary border border-quanteon-border/60">
+          <kbd className="rounded bg-quanteon-bg/80 px-1.5 py-0.5 text-[10px] font-mono text-quanteon-text-secondary border border-quanteon-border/60">
             ⌘K
           </kbd>
         </button>
       </div>
 
-      {/* Right: Simulation Controls & Status */}
-      <div className="flex items-center gap-3">
+      {/* Right: Theme Switcher, Simulation Controls & Status */}
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         {/* Status Pill */}
         <div
           className={clsx(
-            'flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium border transition-colors',
-            isRunning && 'bg-quanteon-primary/10 text-quanteon-primary border-quanteon-primary/30',
-            isPaused && 'bg-quanteon-warning/10 text-quanteon-warning border-quanteon-warning/30',
-            isCompleted && 'bg-quanteon-secondary/10 text-quanteon-secondary border-quanteon-secondary/30',
-            isError && 'bg-quanteon-error/10 text-quanteon-error border-quanteon-error/30',
-            simulationStatus.state === 'idle' && 'bg-quanteon-bg-elevated text-quanteon-text-secondary border-quanteon-border'
+            'hidden md:flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium border transition-colors',
+            isRunning && 'bg-quanteon-primary/15 text-quanteon-primary border-quanteon-primary/40 shadow-[0_0_12px_rgba(var(--quanteon-primary-rgb),0.2)]',
+            isPaused && 'bg-quanteon-warning/15 text-quanteon-warning border-quanteon-warning/40',
+            isCompleted && 'bg-quanteon-secondary/15 text-quanteon-secondary border-quanteon-secondary/40',
+            isError && 'bg-quanteon-error/15 text-quanteon-error border-quanteon-error/40',
+            simulationStatus.state === 'idle' && 'bg-quanteon-bg-elevated/60 text-quanteon-text-secondary border-quanteon-border/70'
           )}
         >
           {isRunning && <span className="h-2 w-2 rounded-full bg-quanteon-primary animate-ping" />}
@@ -114,34 +126,37 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           )}
         </div>
 
+        {/* Multi-Theme Switcher (opens Floating Glass Modal) */}
+        <ThemeSwitcher />
+
         {/* Quick Execution Action Buttons */}
-        <div className="flex items-center gap-1.5 border-l border-quanteon-border pl-3">
+        <div className="flex items-center gap-1.5 border-l border-quanteon-border/60 pl-2 sm:pl-3">
           {!isRunning && !isPaused ? (
             <button
               type="button"
               onClick={onRunSimulation}
-              className="flex items-center gap-1.5 rounded-lg bg-quanteon-primary px-3 py-1.5 text-xs font-semibold text-quanteon-bg hover:bg-quanteon-primary/90 transition-all shadow-sm active:scale-95"
+              className="flex items-center gap-1.5 rounded-xl bg-quanteon-primary px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold text-quanteon-bg hover:brightness-110 transition-all shadow-[0_0_18px_rgba(var(--quanteon-primary-rgb),0.35)] active:scale-95"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
-              <span>Simulate</span>
+              <span className="hidden sm:inline">Simulate</span>
             </button>
           ) : isPaused ? (
             <button
               type="button"
               onClick={onResumeSimulation}
-              className="flex items-center gap-1.5 rounded-lg bg-quanteon-primary px-3 py-1.5 text-xs font-semibold text-quanteon-bg hover:bg-quanteon-primary/90 transition-all"
+              className="flex items-center gap-1.5 rounded-xl bg-quanteon-primary px-2.5 sm:px-3.5 py-1.5 text-xs font-semibold text-quanteon-bg hover:brightness-110 transition-all"
             >
               <Play className="h-3.5 w-3.5 fill-current" />
-              <span>Resume</span>
+              <span className="hidden sm:inline">Resume</span>
             </button>
           ) : (
             <button
               type="button"
               onClick={onPauseSimulation}
-              className="flex items-center gap-1.5 rounded-lg bg-quanteon-warning/20 text-quanteon-warning border border-quanteon-warning/40 px-3 py-1.5 text-xs font-semibold hover:bg-quanteon-warning/30 transition-all"
+              className="flex items-center gap-1.5 rounded-xl bg-quanteon-warning/20 text-quanteon-warning border border-quanteon-warning/40 px-2.5 sm:px-3 py-1.5 text-xs font-semibold hover:bg-quanteon-warning/30 transition-all"
             >
               <Pause className="h-3.5 w-3.5" />
-              <span>Pause</span>
+              <span className="hidden sm:inline">Pause</span>
             </button>
           )}
 
@@ -150,7 +165,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               type="button"
               onClick={onCancelSimulation}
               title="Stop Simulation"
-              className="flex h-7 w-7 items-center justify-center rounded-lg bg-quanteon-error/20 text-quanteon-error border border-quanteon-error/40 hover:bg-quanteon-error/30 transition-colors"
+              className="flex h-8 w-8 items-center justify-center rounded-xl bg-quanteon-error/20 text-quanteon-error border border-quanteon-error/40 hover:bg-quanteon-error/30 transition-colors"
             >
               <Square className="h-3 w-3 fill-current" />
             </button>
@@ -161,7 +176,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               type="button"
               onClick={onResetSimulation}
               title="Reset Run"
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-quanteon-text-secondary hover:bg-quanteon-bg-elevated hover:text-quanteon-text-primary transition-colors border border-quanteon-border"
+              className="flex h-8 w-8 items-center justify-center rounded-xl text-quanteon-text-secondary hover:bg-quanteon-bg-elevated hover:text-quanteon-text-primary transition-colors border border-quanteon-border/70"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
@@ -172,7 +187,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             type="button"
             onClick={() => onViewChange('docs')}
             title="Scientific Documentation"
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-quanteon-text-secondary hover:bg-quanteon-bg-elevated hover:text-quanteon-text-primary transition-colors border border-quanteon-border ml-1"
+            className="hidden sm:flex h-8 w-8 items-center justify-center rounded-xl text-quanteon-text-secondary hover:bg-quanteon-bg-elevated hover:text-quanteon-primary transition-colors border border-quanteon-border/70"
           >
             <BookOpen className="h-3.5 w-3.5" />
           </button>

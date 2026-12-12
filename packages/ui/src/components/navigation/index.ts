@@ -6,6 +6,7 @@
 export { NavItem } from './NavItem';
 export { Breadcrumb, generateBreadcrumbs } from './Breadcrumb';
 export { CommandPalette } from './CommandPalette';
+export { TopNavbar } from './TopNavbar';
 
 export type { } from './NavItem';
 export type { } from './Breadcrumb';

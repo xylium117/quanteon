@@ -31,14 +31,18 @@ import {
   Zap,
   X,
 } from "lucide-react";
-import { useSimulation } from "../store/SimulationContext";
 import {
   ALL_DISTRIBUTIONS,
   getDistribution,
   validateDistributionParameters,
-} from "../distributions";
-import { SAMPLING_METHODS_INFO } from "../sampling/strategies";
+  SAMPLING_METHODS_INFO,
+  type RandomVariable,
+  type DeterministicParameter,
+  type Expression,
+  type SamplingMethod,
+} from "@quanteon/core";
 import {
+  useSimulation,
   HistogramChart,
   DensityChart,
   CDFChart,
@@ -46,16 +50,12 @@ import {
   QQPlotChart,
   ScatterPlotChart,
   BoxPlotChart,
-} from "../components/charts";
-import { MetricCard, QuickActionCard } from "../components/dashboard";
-import { Slider, NumberInput } from "../components/ui";
-import { LaTeXInline } from "../components/ui/LaTeX";
-import type {
-  RandomVariable,
-  DeterministicParameter,
-  Expression,
-  SamplingMethod,
-} from "../types";
+  MetricCard,
+  QuickActionCard,
+  Slider,
+  NumberInput,
+  LaTeXInline,
+} from "@quanteon/ui";
 
 type VisualizationTab =
   | "histogram"
@@ -954,16 +954,17 @@ export const SimulationStudioPage: React.FC = () => {
             className="fixed inset-0 z-50 flex items-center justify-center p-4"
             onClick={() => setShowVariablesModal(false)}
           >
-            {/* Dark opaque overlay to block content below */}
-            <div className="absolute inset-0 bg-quanteon-bg/95 backdrop-blur-2xl" />
+            {/* Translucent glass backdrop */}
+            <div className="absolute inset-0 bg-black/65 backdrop-blur-md" />
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="relative w-full max-w-5xl max-h-[90vh] overflow-hidden glass-card-strong rounded-2xl border border-quanteon-border/30 bg-quanteon-bg/95 backdrop-blur-2xl shadow-[0_20px_60px_-10px_rgba(0,0,0,0.8)]"
+              className="relative w-full max-w-5xl max-h-[90vh] overflow-hidden glass-modal rounded-2xl"
               onClick={(e) => e.stopPropagation()}
             >
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-quanteon-primary/70 to-transparent" />
               {/* Modal Header */}
               <div className="flex items-center justify-between p-4 border-b border-quanteon-border/50 bg-quanteon-bg-secondary/50 backdrop-blur-sm">
                 <div className="flex items-center gap-3">

@@ -20,9 +20,8 @@ import {
   Database,
   Search,
 } from "lucide-react";
-import { useSimulation } from "../store/SimulationContext";
-import { EXAMPLE_EXPERIMENTS } from "../experiments/examples";
 import {
+  useSimulation,
   MetricCard,
   ActivityFeed,
   type ActivityItem,
@@ -30,7 +29,8 @@ import {
   PerformanceScatter,
   ExperimentTable,
   QuickActionCard,
-} from "../components/dashboard";
+} from "@quanteon/ui";
+import { EXAMPLE_EXPERIMENTS } from "@quanteon/core";
 
 export const OverviewPage: React.FC = () => {
   const {

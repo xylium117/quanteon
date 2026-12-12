@@ -3,7 +3,12 @@
  */
 
 import React from "react";
-import { useSimulation } from "../store/SimulationContext";
+import {
+  useSimulation,
+  MetricCard,
+  QuickActionCard,
+  ThemeSwitcher,
+} from "@quanteon/ui";
 import {
   Settings,
   Moon,
@@ -26,7 +31,6 @@ import {
   Zap,
   BarChart3,
 } from "lucide-react";
-import { MetricCard, QuickActionCard } from "../components/dashboard";
 
 export const SettingsPage: React.FC = () => {
   const { settings, updateSettings, updateConfig, savedExperiments } =
@@ -127,19 +131,25 @@ export const SettingsPage: React.FC = () => {
 
       <div className="flex flex-col gap-5">
         {/* Appearance & Theme */}
-        <div className="rounded-xl bg-quanteon-bg-elevated p-5 border border-quanteon-border flex flex-col gap-4">
-          <h3 className="text-sm font-semibold text-quanteon-text-primary flex items-center gap-2">
-            <Palette className="h-4 w-4 text-quanteon-primary" />
-            <span>Visual Theme</span>
-          </h3>
+        <div className="glass-panel rounded-2xl p-5 flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-sm font-semibold text-quanteon-text-primary flex items-center gap-2">
+              <Palette className="h-4 w-4 text-quanteon-primary" />
+              <span>Neon Glass Colour Themes</span>
+            </h3>
+            <ThemeSwitcher />
+          </div>
+          <p className="text-xs text-quanteon-text-secondary">
+            Switch between 5 futuristic glassmorphic palettes (Cyber Cyan, Plasma Violet, Emerald Matrix, Solar Amber, Arctic Glass) or toggle base polarity below.
+          </p>
           <div className="flex items-center gap-3 flex-wrap">
             <button
               type="button"
               onClick={() => updateSettings({ theme: "dark" })}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-xs font-semibold ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-semibold transition-all ${
                 settings.theme === "dark"
-                  ? "bg-quanteon-primary text-quanteon-bg border-quanteon-primary"
-                  : "bg-quanteon-bg border-quanteon-border text-quanteon-text-secondary"
+                  ? "bg-quanteon-primary text-quanteon-bg border-quanteon-primary shadow-[0_0_16px_rgba(var(--quanteon-primary-rgb),0.3)]"
+                  : "bg-quanteon-bg/60 border-quanteon-border text-quanteon-text-secondary hover:border-quanteon-primary/50"
               }`}
             >
               <Moon className="h-3.5 w-3.5" />
@@ -148,10 +158,10 @@ export const SettingsPage: React.FC = () => {
             <button
               type="button"
               onClick={() => updateSettings({ theme: "light" })}
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-xs font-semibold ${
+              className={`flex items-center gap-2 px-4 py-2 rounded-xl border text-xs font-semibold transition-all ${
                 settings.theme === "light"
-                  ? "bg-quanteon-primary text-quanteon-bg border-quanteon-primary"
-                  : "bg-quanteon-bg border-quanteon-border text-quanteon-text-secondary"
+                  ? "bg-quanteon-primary text-quanteon-bg border-quanteon-primary shadow-[0_0_16px_rgba(var(--quanteon-primary-rgb),0.3)]"
+                  : "bg-quanteon-bg/60 border-quanteon-border text-quanteon-text-secondary hover:border-quanteon-primary/50"
               }`}
             >
               <Sun className="h-3.5 w-3.5" />

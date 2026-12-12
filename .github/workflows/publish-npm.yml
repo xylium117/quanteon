@@ -1,95 +1,68 @@
-name: Publish to npm
+name: Publish to GitHub Packages (npm)
 
 on:
   workflow_call:
     inputs:
       version:
-        description: 'Version to publish (e.g., v0.2.0)'
+        description: "Version to publish (e.g., v0.2.0)"
         required: true
         type: string
       dry_run:
-        description: 'Dry run (no publish)'
+        description: "Dry run (no publish)"
         required: false
         type: boolean
         default: true
-    secrets:
-      NPM_TOKEN:
-        required: true
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish (e.g., v0.1.0)"
+        required: false
+        type: string
+        default: "0.1.0"
+      dry_run:
+        description: "Dry run (no publish)"
+        required: false
+        type: boolean
+        default: true
 
 permissions:
   contents: read
+  packages: write
 
 jobs:
   build-and-publish:
-    name: Build and Publish npm Package
+    name: Build and Publish @quanteon/* to GitHub Packages
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    if: inputs.dry_run != 'true'
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check for TypeScript SDK
-        id: check-sdk
-        run: |
-          if [ -d "./packages/quanteon-sdk" ]; then
-            echo "has_sdk=true" >> $GITHUB_OUTPUT
-          else
-            echo "has_sdk=false" >> $GITHUB_OUTPUT
-          fi
-
       - name: Setup Node.js
-        if: steps.check-sdk.outputs.has_sdk == 'true'
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
-          registry-url: 'https://registry.npmjs.org'
-          cache: 'npm'
-          cache-dependency-path: '**/package-lock.json'
+          node-version: "20"
+          registry-url: "https://npm.pkg.github.com"
+          scope: "@quanteon"
+          cache: "npm"
 
       - name: Install dependencies
-        if: steps.check-sdk.outputs.has_sdk == 'true'
-        working-directory: ./packages/quanteon-sdk
         run: npm ci
 
-      - name: Build TypeScript SDK
-        if: steps.check-sdk.outputs.has_sdk == 'true'
-        working-directory: ./packages/quanteon-sdk
-        run: npm run build
-
-      - name: Run tests
-        if: steps.check-sdk.outputs.has_sdk == 'true'
-        working-directory: ./packages/quanteon-sdk
-        run: npm test
-
-      - name: Update package version
-        if: steps.check-sdk.outputs.has_sdk == 'true'
-        working-directory: ./packages/quanteon-sdk
+      - name: Typecheck & Test
         run: |
-          VERSION="${{ inputs.version }}"
-          VERSION_NO_V="${VERSION
-          npm version $VERSION_NO_V --no-git-tag-version
+          npm run typecheck
+          npm run test
 
-      - name: Publish to npm
-        if: steps.check-sdk.outputs.has_sdk == 'true'
-        working-directory: ./packages/quanteon-sdk
-        run: npm publish --access public
+      - name: Publish @quanteon/* packages to GitHub Packages
         env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-
-      - name: Check for WASM package
-        id: check-wasm
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -d "./qvizz/crates/qvizz-wasm/pkg" ]; then
-            echo "has_wasm=true" >> $GITHUB_OUTPUT
-          else
-            echo "has_wasm=false" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Publish WASM package
-        if: steps.check-wasm.outputs.has_wasm == 'true'
-        working-directory: ./qvizz/crates/qvizz-wasm/pkg
-        run: |
-          npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          for pkg in packages/core packages/data packages/backtest packages/gpu packages/ui; do
+            echo "Publishing $pkg..."
+            if [ "${{ inputs.dry_run }}" = "true" ]; then
+              npm publish --workspace="$pkg" --dry-run
+            else
+              npm publish --workspace="$pkg"
+            fi
+          done

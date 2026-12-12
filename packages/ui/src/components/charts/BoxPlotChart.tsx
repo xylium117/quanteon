@@ -5,13 +5,13 @@
 
 import {
   ResponsiveContainer,
+  ComposedChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   Legend,
-  ReferenceLine,
-  Cell,
 } from "recharts";
 import { useMemo, useRef, useCallback, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -373,15 +373,15 @@ export const BoxPlotChart: React.FC<BoxPlotChartProps> = ({
             )}
           </div>
         </div>
-        <ExportButton chartRef={svgRef} filename="boxplot" />
+        <ExportButton containerRef={containerRef} filename="boxplot" />
       </div>
 
       <div
-        className="relative"
-        style={{ width: chartWidth, height: config.height }}
+        className="relative w-full"
+        style={{ height: config.height }}
       >
-        <ResponsiveContainer width="100%" height="100%">
-          <svg ref={svgRef} aria-hidden="true">
+        <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={240}>
+          <ComposedChart data={chartData} margin={config.margin}>
             <CartesianGrid
               strokeDasharray="3 3"
               stroke={QUANTEON_COLORS.border}
@@ -439,202 +439,117 @@ export const BoxPlotChart: React.FC<BoxPlotChartProps> = ({
               />
             )}
 
-            {/* Custom Box Plot Implementation */}
-            {chartData.map((d, i) => {
-              const seriesItem = series[i];
-              const color = seriesItem?.color || getSeriesColor(i);
-              const isFocused = focusedSeries === seriesItem?.id;
-              const boxWidth = 30;
-              const halfWidth = boxWidth / 2;
-              const xPos = i;
+            <Bar
+              dataKey="median"
+              name="Distribution (IQR)"
+              fill={QUANTEON_COLORS.primary}
+              background={{ fill: "transparent" }}
+              isAnimationActive={false}
+              shape={(props: any) => {
+                const { x, width: barW, index, payload, background } = props;
+                if (!payload || !background) return <g />;
+                const [yMin, yMax] = yDomain;
+                const span = yMax - yMin || 1;
+                const toY = (val: number) =>
+                  background.y + ((yMax - val) / span) * background.height;
 
-              return (
-                <AnimatePresence key={seriesItem?.id ?? i}>
-                  <motion.g
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
+                const seriesItem = series[index];
+                const color = seriesItem?.color || getSeriesColor(index);
+                const isFocused = focusedSeries === seriesItem?.id;
+
+                const cx = x + barW / 2;
+                const boxW = Math.min(Math.max(barW * 0.55, 22), 56);
+                const halfW = boxW / 2;
+
+                const yMinPx = toY(payload.min);
+                const yQ1Px = toY(payload.q1);
+                const yMedPx = toY(payload.median);
+                const yQ3Px = toY(payload.q3);
+                const yMaxPx = toY(payload.max);
+                const yMeanPx =
+                  payload.mean !== undefined ? toY(payload.mean) : undefined;
+
+                return (
+                  <g
                     onMouseEnter={() =>
                       seriesItem && setFocusedSeries(seriesItem.id)
                     }
                     onMouseLeave={() => setFocusedSeries(null)}
                   >
-                    {/* Whiskers - vertical lines from min to max */}
-                    <motion.line
-                      x1={xPos}
-                      x2={xPos}
-                      y1={d.min}
-                      y2={d.max}
+                    <line
+                      x1={cx}
+                      x2={cx}
+                      y1={yMinPx}
+                      y2={yMaxPx}
                       stroke={color}
-                      strokeWidth={isFocused ? 2 : 1.5}
-                      strokeOpacity={0.8}
-                      initial={{ opacity: 0, scaleY: 0 }}
-                      animate={{ opacity: 1, scaleY: 1 }}
-                      transition={{
-                        duration: animationDuration / 1000,
-                        ease: easeOutCubic,
-                      }}
+                      strokeWidth={isFocused ? 2.2 : 1.5}
+                      strokeOpacity={0.85}
                     />
-
-                    {/* Lower whisker cap */}
-                    <motion.line
-                      x1={xPos - halfWidth * 0.6}
-                      x2={xPos + halfWidth * 0.6}
-                      y1={d.min}
-                      y2={d.min}
+                    <line
+                      x1={cx - halfW * 0.6}
+                      x2={cx + halfW * 0.6}
+                      y1={yMinPx}
+                      y2={yMinPx}
                       stroke={color}
-                      strokeWidth={isFocused ? 2 : 1.5}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{
-                        duration: animationDuration / 1000,
-                        delay: 0.1,
-                      }}
+                      strokeWidth={1.5}
                     />
-
-                    {/* Upper whisker cap */}
-                    <motion.line
-                      x1={xPos - halfWidth * 0.6}
-                      x2={xPos + halfWidth * 0.6}
-                      y1={d.max}
-                      y2={d.max}
+                    <line
+                      x1={cx - halfW * 0.6}
+                      x2={cx + halfW * 0.6}
+                      y1={yMaxPx}
+                      y2={yMaxPx}
                       stroke={color}
-                      strokeWidth={isFocused ? 2 : 1.5}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      transition={{
-                        duration: animationDuration / 1000,
-                        delay: 0.1,
-                      }}
+                      strokeWidth={1.5}
                     />
-
-                    {/* Box: Q1 to Q3 */}
-                    <motion.rect
-                      x={xPos - halfWidth}
-                      y={d.q3}
-                      width={boxWidth}
-                      height={d.q1 - d.q3}
+                    <rect
+                      x={cx - halfW}
+                      y={Math.min(yQ3Px, yQ1Px)}
+                      width={boxW}
+                      height={Math.max(Math.abs(yQ1Px - yQ3Px), 2)}
+                      rx={4}
                       fill={color}
-                      fillOpacity={isFocused ? 0.3 : 0.15}
+                      fillOpacity={isFocused ? 0.42 : 0.25}
                       stroke={color}
-                      strokeWidth={isFocused ? 2 : 1.5}
-                      rx={3}
-                      ry={3}
-                      initial={{ opacity: 0, height: 0, y: d.median }}
-                      animate={{ opacity: 1, height: d.q1 - d.q3, y: d.q3 }}
-                      transition={{
-                        duration: animationDuration / 1000,
-                        ease: easeOutCubic,
-                        delay: 0.05,
-                      }}
+                      strokeWidth={isFocused ? 2.5 : 1.75}
                     />
-
-                    {/* Median line */}
-                    <motion.line
-                      x1={xPos - halfWidth}
-                      x2={xPos + halfWidth}
-                      y1={d.median}
-                      y2={d.median}
-                      stroke={QUANTEON_COLORS.textPrimary}
-                      strokeWidth={isFocused ? 3 : 2}
-                      initial={{ opacity: 0, scaleX: 0 }}
-                      animate={{ opacity: 1, scaleX: 1 }}
-                      transition={{
-                        duration: animationDuration / 1000,
-                        delay: 0.15,
-                      }}
+                    <line
+                      x1={cx - halfW}
+                      x2={cx + halfW}
+                      y1={yMedPx}
+                      y2={yMedPx}
+                      stroke={QUANTEON_COLORS.highlight}
+                      strokeWidth={2.5}
                     />
-
-                    {/* Outliers */}
-                    {showOutliers && d.outliers && d.outliers.length > 0 && (
-                      <motion.g
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 0.2 }}
-                      >
-                        {d.outliers.map((outlier, oi) => (
-                          <motion.circle
-                            key={oi}
-                            cx={xPos}
-                            cy={outlier}
-                            r={3}
-                            fill={color}
-                            stroke={color}
-                            strokeWidth={1}
-                            opacity={0.7}
-                            initial={{ r: 0 }}
-                            animate={{ r: 3 }}
-                          />
-                        ))}
-                      </motion.g>
-                    )}
-
-                    {/* Mean Marker */}
-                    {showMeanMarkers && d.mean !== undefined && (
-                      <motion.line
-                        x1={xPos - halfWidth * 0.8}
-                        x2={xPos + halfWidth * 0.8}
-                        y1={d.mean}
-                        y2={d.mean}
+                    {showMeanMarkers && yMeanPx !== undefined && (
+                      <line
+                        x1={cx - halfW * 0.8}
+                        x2={cx + halfW * 0.8}
+                        y1={yMeanPx}
+                        y2={yMeanPx}
                         stroke={QUANTEON_COLORS.secondary}
                         strokeWidth={2}
-                        strokeDasharray="4 4"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: isFocused ? 1 : 0.7 }}
-                        exit={{ opacity: 0 }}
+                        strokeDasharray="4 3"
                       />
                     )}
-
-                    {/* Notch indicator */}
-                    {d.notched && (
-                      <motion.rect
-                        x={xPos - halfWidth}
-                        y={d.notched.lower}
-                        width={boxWidth}
-                        height={d.notched.upper - d.notched.lower}
-                        fill={QUANTEON_COLORS.highlight}
-                        fillOpacity={0.1}
-                        stroke={QUANTEON_COLORS.highlight}
-                        strokeWidth={1}
-                        strokeDasharray="2 2"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: isFocused ? 0.5 : 0 }}
-                        exit={{ opacity: 0 }}
-                      />
-                    )}
-                  </motion.g>
-                </AnimatePresence>
-              );
-            })}
-
-            {/* Focused series highlight - horizontal band for focused category */}
-            <AnimatePresence>
-              {focusedSeries &&
-                (() => {
-                  const focusedIdx = boxData.findIndex(
-                    (d) => d?.series.id === focusedSeries,
-                  );
-                  if (focusedIdx < 0) return null;
-                  // Span the full category width (0 to boxData.length - 1)
-                  return (
-                    <motion.rect
-                      key={`focus-${focusedSeries}`}
-                      x={-0.5}
-                      y={focusedIdx - 0.5}
-                      width={boxData.length}
-                      height={1}
-                      fill={QUANTEON_COLORS.highlight}
-                      fillOpacity={0.05}
-                      stroke={QUANTEON_COLORS.highlight}
-                      strokeWidth={1}
-                      strokeDasharray="4 4"
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                    />
-                  );
-                })()}
-            </AnimatePresence>
-          </svg>
+                    {showOutliers &&
+                      Array.isArray(payload.outliers) &&
+                      payload.outliers.map((outlier: number, oi: number) => (
+                        <circle
+                          key={oi}
+                          cx={cx}
+                          cy={toY(outlier)}
+                          r={3.5}
+                          fill={QUANTEON_COLORS.warning}
+                          fillOpacity={0.85}
+                          stroke={QUANTEON_COLORS.bg}
+                          strokeWidth={1}
+                        />
+                      ))}
+                  </g>
+                );
+              }}
+            />
+          </ComposedChart>
         </ResponsiveContainer>
       </div>
 

@@ -93,27 +93,20 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Download documentation artifact
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Rust documentation artifact
         uses: actions/download-artifact@v4
         with:
           name: documentation
           path: site/docs/
 
-      - name: Create root redirect to docs/quantcore/index.html
+      - name: Copy TypeScript scientific docs and unified portal
         run: |
-          cat > site/index.html << 'EOF'
-          <!DOCTYPE html>
-          <html>
-          <head>
-            <meta charset="utf-8">
-            <title>Quanteon Documentation</title>
-            <meta http-equiv="refresh" content="0; url=docs/quantcore/index.html">
-          </head>
-          <body>
-            <p>Redirecting to <a href="docs/quantcore/index.html">Quanteon Core (quantcore) Documentation</a>...</p>
-          </body>
-          </html>
-          EOF
+          cp docs/index.html site/index.html
+          cp -r docs/ts site/ts
+          touch site/.nojekyll
 
       - name: Setup Pages
         uses: actions/configure-pages@v4
@@ -142,7 +135,7 @@ jobs:
 
       - name: Create release docs archive
         run: |
-          VERSION=${GITHUB_REF
+          VERSION=${GITHUB_REF#refs/tags/}
           tar -czf quanteon-docs-${VERSION}.tar.gz -C docs .
 
       - name: Upload release documentation

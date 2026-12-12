@@ -77,13 +77,13 @@ export const ExportButton: React.FC<ExportButtonProps> = ({
       <button
         type="button"
         className={clsx(
-          'flex items-center gap-2 px-3 py-1.5 rounded-lg',
-          'bg-quanteon-bg-elevated border border-quanteon-border',
+          'flex items-center gap-2 px-3 py-1.5 rounded-xl',
+          'glass-panel border border-quanteon-border',
           'text-quanteon-text-secondary hover:text-quanteon-text-primary',
-          'hover:border-quanteon-primary/50',
-          'transition-colors duration-200',
+          'hover:border-quanteon-primary/60 hover:shadow-[0_0_12px_rgba(var(--quanteon-primary-rgb),0.25)]',
+          'transition-all duration-200',
           'focus:outline-none focus:ring-2 focus:ring-quanteon-primary',
-          'text-sm font-medium'
+          'text-xs sm:text-sm font-medium'
         )}
         aria-label={ariaLabel}
         aria-expanded={isOpen}
