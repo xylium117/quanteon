@@ -10,6 +10,7 @@ import {
   CartesianGrid,
   Tooltip,
   ReferenceLine,
+  Legend,
 } from "recharts";
 import {
   Layers,
@@ -55,7 +56,7 @@ interface LabComputation {
   llnData: { n: number; mean: number }[];
   cltData: { bucket: string; count: number }[];
   walkData: { step: number; path1: number; path2: number; path3: number }[];
-  montyData: { strategy: string; winRate: number }[];
+  montyData: { strategy: string; theoretical: number; actual: number }[];
 }
 
 export const ProbabilityLabPage: React.FC = () => {
@@ -99,7 +100,7 @@ export const ProbabilityLabPage: React.FC = () => {
       const llnData: { n: number; mean: number }[] = [];
       const cltData: { bucket: string; count: number }[] = [];
       const walkData: { step: number; path1: number; path2: number; path3: number }[] = [];
-      const montyData: { strategy: string; winRate: number }[] = [];
+      const montyData: { strategy: string; theoretical: number; actual: number }[] = [];
 
       if (mode === "lln") {
         let sum = 0;
@@ -150,12 +151,14 @@ export const ProbabilityLabPage: React.FC = () => {
         }
         montyData.push(
           {
-            strategy: "Stay (Theory 33.3%)",
-            winRate: Number(((stayWins / trials) * 100).toFixed(2)),
+            strategy: "Stay",
+            theoretical: 33.33,
+            actual: Number(((stayWins / trials) * 100).toFixed(2)),
           },
           {
-            strategy: "Switch (Theory 66.7%)",
-            winRate: Number(((switchWins / trials) * 100).toFixed(2)),
+            strategy: "Switch",
+            theoretical: 66.67,
+            actual: Number(((switchWins / trials) * 100).toFixed(2)),
           },
         );
       }
@@ -353,18 +356,39 @@ export const ProbabilityLabPage: React.FC = () => {
       {mode === "monty" && (
         <GlassCard
           title={`Monty Hall Win Rates (${trials.toLocaleString()} Simulated Games)`}
-          subtitle="Switching doors doubles your probability of winning from 1/3 to 2/3"
+          subtitle="Simulated win rates overlaid directly over theoretical expectations (33.33% Stay vs 66.67% Switch)"
           icon={Sparkles}
           accent="secondary"
         >
-          <ChartFrame height={300}>
+          <ChartFrame height={310}>
             <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={220}>
-              <BarChart data={comp?.montyData ?? []} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
+              <BarChart
+                data={comp?.montyData ?? []}
+                margin={{ top: 10, right: 20, left: 0, bottom: 10 }}
+                barGap="-100%"
+              >
                 <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} vertical={false} />
                 <XAxis dataKey="strategy" tick={{ fill: CHART_COLORS.muted, fontSize: 12 }} />
                 <YAxis domain={[0, 100]} tick={{ fill: CHART_COLORS.muted, fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
                 <Tooltip content={<GlassTooltip valueFormatter={(v) => `${v}%`} />} />
-                <Bar dataKey="winRate" name="Win Rate" fill={CHART_COLORS.secondary} radius={[8, 8, 0, 0]} />
+                <Legend wrapperStyle={{ fontSize: "12px", color: "var(--q-text-muted)" }} />
+                <Bar
+                  dataKey="theoretical"
+                  name="Theoretical Expectation"
+                  fill="rgba(148, 163, 184, 0.24)"
+                  stroke="rgba(148, 163, 184, 0.6)"
+                  strokeWidth={1.5}
+                  barSize={82}
+                  radius={[10, 10, 0, 0]}
+                />
+                <Bar
+                  dataKey="actual"
+                  name="Simulated (Actual)"
+                  fill={CHART_COLORS.secondary}
+                  fillOpacity={0.9}
+                  barSize={56}
+                  radius={[8, 8, 0, 0]}
+                />
               </BarChart>
             </ResponsiveContainer>
           </ChartFrame>

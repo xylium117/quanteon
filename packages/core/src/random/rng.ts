@@ -11,78 +11,86 @@ export interface RNGState {
   s: [number, number, number, number];
 }
 
-const MASK32 = 0xffffffff;
-const MASK64 = BigInt('0xffffffffffffffff');
-
-function rotl(x: bigint, k: number): bigint {
-  return (x << BigInt(k)) | (x >> (BigInt(64) - BigInt(k)));
+function rotl32(x: number, k: number): number {
+  return ((x << k) | (x >>> (32 - k))) >>> 0;
 }
 
-function splitmix64(seed: bigint): bigint {
-  let z = (seed + BigInt('0x9e3779b97f4a7c15')) & MASK64;
-  z = (z ^ (z >> BigInt(30))) * BigInt('0xbf58476d1ce4e5b9');
-  z = (z ^ (z >> BigInt(27))) * BigInt('0x94d049bb133111eb');
-  return z ^ (z >> BigInt(31));
+function splitmix32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x9e3779b9) >>> 0;
+    let t = Math.imul(a ^ (a >>> 16), 0x21f0aaad) >>> 0;
+    t = Math.imul(t ^ (t >>> 15), 0x735a2d97) >>> 0;
+    return (t ^ (t >>> 15)) >>> 0;
+  };
 }
 
 /**
- * Creates a new Xoshiro256** RNG from a seed
+ * Creates a fast, high-quality Xoshiro128** PRNG from a numeric or string seed.
+ * Uses pure 32-bit unsigned arithmetic (zero BigInt allocations) and emits
+ * uniform 53-bit IEEE-754 floats in [0, 1).
  */
 export function createRNG(seed?: number | string): () => number {
-  let state: [bigint, bigint, bigint, bigint];
+  let s0: number;
+  let s1: number;
+  let s2: number;
+  let s3: number;
 
   if (seed === undefined || seed === null) {
-    // Use crypto.randomValues for true randomness if available
-    const array = new BigUint64Array(4);
-    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    const array = new Uint32Array(4);
+    if (typeof crypto !== "undefined" && crypto.getRandomValues) {
       crypto.getRandomValues(array);
     } else {
-      // Fallback for environments without crypto
       for (let i = 0; i < 4; i++) {
-        array[i] = BigInt(Math.floor(Math.random() * 0x100000000));
+        array[i] = Math.floor(Math.random() * 0x100000000) >>> 0;
       }
     }
-    state = [array[0], array[1], array[2], array[3]];
-  } else if (typeof seed === 'string') {
-    // Hash string seed to 4 64-bit values
-    let h = BigInt(0);
-    for (let i = 0; i < seed.length; i++) {
-      h = (h * BigInt(31) + BigInt(seed.charCodeAt(i))) & MASK64;
-    }
-    state = [
-      splitmix64(h),
-      splitmix64(h + BigInt(1)),
-      splitmix64(h + BigInt(2)),
-      splitmix64(h + BigInt(3)),
-    ];
+    s0 = array[0]!;
+    s1 = array[1]!;
+    s2 = array[2]!;
+    s3 = array[3]!;
   } else {
-    // Numeric seed
-    const s = BigInt(seed >>> 0);
-    state = [
-      splitmix64(s),
-      splitmix64(s + BigInt(1)),
-      splitmix64(s + BigInt(2)),
-      splitmix64(s + BigInt(3)),
-    ];
+    let h = 0x811c9dc5;
+    if (typeof seed === "string") {
+      for (let i = 0; i < seed.length; i++) {
+        h ^= seed.charCodeAt(i);
+        h = Math.imul(h, 0x01000193) >>> 0;
+      }
+    } else {
+      h = (seed >>> 0) ^ 0x9e3779b9;
+    }
+    const sm = splitmix32(h);
+    s0 = sm();
+    s1 = sm();
+    s2 = sm();
+    s3 = sm();
+  }
+
+  // Ensure non-zero state
+  if ((s0 | s1 | s2 | s3) === 0) {
+    s0 = 1;
+  }
+
+  function nextUint32(): number {
+    const result = Math.imul(rotl32(Math.imul(s1, 5) >>> 0, 7), 9) >>> 0;
+    const t = (s1 << 9) >>> 0;
+
+    s2 = (s2 ^ s0) >>> 0;
+    s3 = (s3 ^ s1) >>> 0;
+    s1 = (s1 ^ s2) >>> 0;
+    s0 = (s0 ^ s3) >>> 0;
+
+    s2 = (s2 ^ t) >>> 0;
+    s3 = rotl32(s3, 11);
+
+    return result;
   }
 
   return function next(): number {
-    const [s0, s1, s2, s3] = state;
-
-    const result = (rotl(s1 * BigInt(5), 7) * BigInt(9)) & MASK64;
-
-    const t = s1 << BigInt(17);
-
-    state[2] = s2 ^ s0;
-    state[3] = s3 ^ s1;
-    state[1] = s1 ^ s2;
-    state[0] = s0 ^ s3;
-
-    state[2] = state[2] ^ t;
-    state[3] = rotl(state[3], 45);
-
-    // Return as 53-bit float in [0, 1)
-    return Number(result & BigInt('0x1fffffffffffff')) / 9007199254740992;
+    // Combine 26 + 27 = 53 bits of entropy for a full-precision float in [0, 1)
+    const a = nextUint32() >>> 5; // 27 bits
+    const b = nextUint32() >>> 6; // 26 bits
+    return (a * 67108864 + b) / 9007199254740992;
   };
 }
 
