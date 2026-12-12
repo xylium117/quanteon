@@ -1,631 +1,273 @@
-# Quanteon Core Engine Architecture Document
+# QUANTEON — System Architecture
 
-## Overview
-
-Quanteon is a comprehensive quantitative analysis platform built on a modular TypeScript/JavaScript architecture. The core engine provides probabilistic modeling, Monte Carlo simulation, risk analysis, sensitivity analysis, and statistical computation capabilities. This document details the architecture, module structure, key types, and integration points of the core engine.
+Quanteon is a dual-stack quantitative computing, stochastic simulation, portfolio optimization, and backtesting platform built across a Rust Cargo workspace and a TypeScript npm workspace. This document describes the system's modular structure, crate and package responsibilities, data flow, execution model, and architectural trade-offs.
 
 ---
 
-## Module Structure
+## Table of Contents
 
-```
-src/
-├── distributions/          # Probability Distribution System
-│   ├── continuous.ts      # Continuous distributions (12 types)
-│   ├── discrete.ts        # Discrete distributions (7 types)
-│   ├── index.ts           # Registry & validation
-│   └── mathUtils.ts       # Special functions (gamma, beta, erf, etc.)
-├── random/                # RNG System
-│   ├── rng.ts             # Xoshiro256** implementation
-│   └── index.ts
-├── statistics/            # Statistics Module
-│   ├── accumulator.ts     # Online statistical accumulator
-│   └── index.ts
-├── sampling/              # Sampling Strategies
-│   ├── strategies.ts      # MC, LHS, Stratified, Antithetic, Importance
-│   └── index.ts
-├── engine/                # Computation Kernel
-│   ├── executor.ts        # Monte Carlo simulation executor
-│   ├── workerBridge.ts    # Web Worker interface
-│   └── index.ts
-├── expression/            # Expression Parser & Evaluator
-│   ├── parser.ts          # Recursive descent parser
-│   └── index.ts
-├── sensitivity/           # Sensitivity Analysis
-│   ├── analyzer.ts        # Correlation & OAT/Tornado
-│   ├── sobol.ts           # Sobol indices (stub)
-│   ├── oat.ts             # One-at-a-time (stub)
-│   ├── correlation.ts     # Correlation utilities
-│   ├── tornado.ts         # Tornado chart data
-│   └── index.ts
-├── risk/                  # Risk Analysis
-│   ├── var.ts             # Value at Risk (historical, parametric, CF)
-│   ├── cvar.ts            # Conditional VaR / Expected Shortfall
-│   ├── tail.ts            # Tail risk metrics
-│   ├── scenarios.ts       # Scenario analysis
-│   └── index.ts
-├── experiments/           # Experiment Management
-│   ├── examples.ts        # Built-in experiment templates
-│   └── index.ts
-├── types/                 # Core Type Definitions
-│   └── index.ts
-├── store/                 # State Management
-│   ├── SimulationContext.tsx
-│   └── index.ts
-├── utils/                 # Utilities
-│   └── cn.ts
-├── workers/               # Web Workers
-│   └── simulation.worker.ts
-└── components/            # UI Components (not part of core engine)
-```
+1. [Introduction](#1-introduction)
+2. [Architectural Overview](#2-architectural-overview)
+3. [Workspace Organization](#3-workspace-organization)
+4. [Core Engine Architecture](#4-core-engine-architecture)
+5. [Data Flow Architecture](#5-data-flow-architecture)
+6. [Computational Execution Model](#6-computational-execution-model)
+7. [Inter-Crate & Inter-Package Communication](#7-inter-crate--inter-package-communication)
+8. [API and Interface Architecture](#8-api-and-interface-architecture)
+9. [Error Handling and Reliability](#9-error-handling-and-reliability)
+10. [Configuration and Initialization](#10-configuration-and-initialization)
+11. [Storage and Persistence Architecture](#11-storage-and-persistence-architecture)
+12. [Testing and Validation Architecture](#12-testing-and-validation-architecture)
+13. [Performance Architecture](#13-performance-architecture)
+14. [Security and Trust Boundaries](#14-security-and-trust-boundaries)
+15. [Architectural Decisions](#15-architectural-decisions)
+16. [Extensibility and Future Development](#16-extensibility-and-future-development)
+17. [Known Limitations and Architectural Debt](#17-known-limitations-and-architectural-debt)
 
 ---
 
-## 1. Distribution System
+## 1. Introduction
 
-### 1.1 Core Interface
+Quanteon is a dual-stack quantitative computing, stochastic simulation, portfolio optimization, and backtesting platform. Its architecture separates **systems-level numerical computing in Rust** (compiled to native binaries, libraries, and CLI tools) from **interactive browser/Node.js quantitative research in TypeScript** (backed by Web Workers, WebGPU compute shaders, and an interactive React laboratory).
 
-```typescript
-interface DistributionDefinition {
-  type: DistributionType;
-  name: string;
-  category: 'continuous' | 'discrete';
-  description: string;
-  parameters: DistributionParameter[];
-  support: { min: number | '-inf'; max: number | '+inf' };
-  pdf: (x: number, params: Record<string, number>) => number;
-  cdf: (x: number, params: Record<string, number>) => number;
-  mean: (params: Record<string, number>) => number;
-  variance: (params: Record<string, number>) => number;
-  sample: (params: Record<string, number>, rng: () => number) => number;
-}
-```
+### Architectural Philosophy & Engineering Principles
 
-### 1.2 Supported Distributions
-
-#### Continuous (12)
-| Distribution | Parameters | Use Cases |
-|-------------|------------|-----------|
-| **Uniform** | min, max | Random seeds, uninformed priors |
-| **Normal** | mean, stdDev | Measurement noise, CLT sums, log-returns |
-| **Exponential** | rate (λ) | Waiting times, arrivals, decay |
-| **Gamma** | shape (k), scale (θ) | Insurance claims, queue times, precipitation |
-| **Beta** | alpha (α), beta (β) | Bayesian priors, A/B testing, proportions |
-| **Weibull** | shape (k), scale (λ) | Fatigue analysis, reliability, wind speeds |
-| **Log-normal** | log-mean (μ), log-stdDev (σ) | Asset prices, income, file sizes |
-| **Triangular** | min, mode, max | PERT, expert elicitation, cost estimation |
-| **Chi-Square** | df (k) | Goodness-of-fit, variance testing |
-| **Student's t** | df (ν) | Small-sample CI, fat-tail returns |
-| **F-Distribution** | d1, d2 | ANOVA, variance ratio tests |
-
-#### Discrete (7)
-| Distribution | Parameters | Use Cases |
-|-------------|------------|-----------|
-| **Bernoulli** | p | Single trial, pass/fail |
-| **Binomial** | n, p | Quality control, clinical trials |
-| **Poisson** | λ | Call arrivals, server requests |
-| **Geometric** | p | Trials until first success |
-| **Negative Binomial** | r, p | Overdispersed counts, epidemiology |
-| **Discrete Uniform** | min, max | Die rolls, lottery, permutation indices |
-| **Categorical** | K categories | Classification, multi-state transitions |
-
-#### Missing from Spec (Not Yet Implemented)
-- **Pareto** — heavy-tailed, power-law phenomena
-- **Mixture** — composable mixture distributions
-- **Empirical** — data-driven distributions
-
-### 1.3 Parameter Validation
-
-```typescript
-function validateDistributionParameters(
-  type: DistributionType,
-  params: Record<string, number>
-): string | null
-```
-
-- Validates each parameter against type, range, and custom validators
-- Cross-parameter validation (e.g., uniform min < max, triangular mode in [min, max])
-- Returns error message or `null` if valid
-
-### 1.4 Composability (Planned Extensions)
-
-```typescript
-// Shift: X + c
-// Scale: X * c
-// Truncate: X | (a ≤ X ≤ b)
-// Mixture: Σ wᵢ · Dᵢ where Σwᵢ = 1
-```
+1. **Strict Layering & Acyclic Dependencies**: Both the Rust Cargo workspace and the TypeScript npm workspace enforce directed acyclic dependency graphs. Foundational mathematical primitives (`quantcore` in Rust, `@quanteon/core` in TypeScript) have zero upward dependencies on data ingestion, portfolio optimization, execution, or UI layers.
+2. **Deterministic Reproducibility**: Stochastic workloads—Monte Carlo simulations, quasi-Monte Carlo sequences, and event-driven backtests—are designed around explicit seedable PRNGs (`Xoshiro256**`, `PCG`, `SplitMix64`) and deterministic event ordering.
+3. **Pure-Rust Numerical Independence**: Following the removal of external C/C++ solver bindings (such as `osqp`) in `qallocation` and `qdata`, the Rust numerical stack relies on pure-Rust linear algebra and optimization implementations to guarantee cross-platform builds (including Windows) without native CMake/C++ toolchain friction.
+4. **Separation of Concerns**:
+   - **Mathematical foundations, proofs, and derivations** live in the [Quanteon Wiki](./docs/ts/content/01-overview.md).
+   - **Project onboarding and quick-start guides** live in [README.md](./README.md).
+   - **System structure, data flow, and engineering contracts** live in this `ARCHITECTURE.md`.
 
 ---
 
-## 2. RNG System
+## 2. Architectural Overview
 
-### 2.1 Core Implementation: Xoshiro256**
+Quanteon consists of two parallel, complementary workspaces sharing a unified domain model:
 
-```typescript
-interface RNGState {
-  s: [number, number, number, number];
-}
+- **Rust Workspace (`Cargo.toml`)**: `quantcore`, `qdata`, `qallocation`, `qexec`, `qalibrate`, `qnt`, and `qvizz/*`.
+- **TypeScript Workspace (`package.json`)**: `@quanteon/core`, `@quanteon/data`, `@quanteon/backtest`, `@quanteon/gpu`, `@quanteon/wasm`, and `@quanteon/app`.
+
+### System Architecture Diagram
+
+```mermaid
+flowchart TB
+    subgraph TS["TypeScript Workspace (packages/*)"]
+        APP["@quanteon/app<br/>React + Vite UI"]
+        BT_TS["@quanteon/backtest<br/>Event Engine & OrderBook"]
+        GPU_TS["@quanteon/gpu<br/>WebGPU WGSL Kernels"]
+        DATA_TS["@quanteon/data<br/>Providers & Feature Store"]
+        CORE_TS["@quanteon/core<br/>MC, Portfolio, Risk, SIMD"]
+        WASM_TS["@quanteon/wasm<br/>WASM Loader Stub"]
+
+        APP --> BT_TS
+        APP --> GPU_TS
+        APP --> DATA_TS
+        APP --> CORE_TS
+        BT_TS --> CORE_TS
+        GPU_TS --> CORE_TS
+    end
+
+    subgraph RS["Rust Workspace (Cargo.toml)"]
+        QNT["qnt<br/>CLI & TUI"]
+        QAL["qalibrate<br/>MLE & Bayesian Calibration"]
+        QEX["qexec<br/>Backtesting Engine"]
+        QALC["qallocation<br/>Portfolio Optimization"]
+        QDAT["qdata<br/>Market Data & Storage"]
+        QCORE["quantcore<br/>Math, RNG, Stats, Compute"]
+        QVIZZ["qvizz<br/>SVG & Plotly Visualization"]
+
+        QNT --> QAL
+        QNT --> QVIZZ
+        QNT -.-> QCORE
+        QNT -.-> QDAT
+        QNT -.-> QALC
+        QNT -.-> QEX
+
+        QAL --> QCORE
+        QAL -.-> QDAT
+        QAL -.-> QALC
+        QAL -.-> QEX
+        QAL -.-> QVIZZ
+
+        QEX --> QCORE
+        QEX --> QDAT
+        QEX --> QALC
+
+        QALC --> QCORE
+        QALC --> QDAT
+
+        QDAT --> QCORE
+    end
 ```
 
-**Algorithm**: Xoshiro256** (xoroshiro256starstar)
-- 256-bit state, 4 × 64-bit words
-- Period: 2²⁵⁶ - 1
-- Passes BigCrush, PractRand
-- Fast: ~1.5 ns/64-bit on modern CPUs
+*Solid arrows denote required dependencies; dashed arrows denote optional/feature-gated dependencies.*
 
-### 2.2 API
-
-```typescript
-// Core generator
-createRNG(seed?: number | string): () => number  // Returns Float64 in [0, 1)
-createRNGInt32(seed?: number | string): () => number
-createSeededRNG(seed: number): () => number
-createTestRNG(seed: number): () => number        // LCG for testing
-
-// Stream splitting for parallel workloads
-createRNGStream(masterSeed: number, streamId: number): () => number
-
-// Batch generation
-generateBatch(rng: () => number, n: number): Float64Array
-generateIntBatch(rng: () => number, n: number, min: number, max: number): Int32Array
-
-// Utilities
-uniform(rng: () => number): number
-uniformRange(rng: () => number, min: number, max: number): number
-uniformInt(rng: () => number, min: number, max: number): number
-bernoulli(rng: () => number, p: number): number
-shuffle<T>(array: T[], rng: () => number): T[]
-
-// Normal variate generation
-boxMuller(rng: () => number): [number, number]
-marsagliaPolar(rng: () => number): [number, number]
-```
-
-### 2.3 Seeding Strategies
-
-| Method | Description |
-|--------|-------------|
-| `undefined` | Crypto-random (Web Crypto API) |
-| `number` | SplitMix64 → 4 × 64-bit state |
-| `string` | FNV-like hash → SplitMix64 → state |
-
-### 2.4 Missing from Spec (Not Yet Implemented)
-- **PCG64** — alternative with better statistical properties
-- **ChaCha8/ChaCha12** — cryptographic RNG
-- **Philox** — counter-based, parallelizable
-- **SplitMix64** as standalone generator
-- Thread-local RNG management (browser: single-threaded; workers: per-worker)
+**Explanation**: In both stacks, a single mathematical core (`quantcore` / `@quanteon/core`) sits at the base. Data ingestion (`qdata` / `@quanteon/data`), portfolio allocation (`qallocation` / `@quanteon/core/portfolio`), and backtesting (`qexec` / `@quanteon/backtest`) compose upward. `qnt` serves as the Rust CLI/TUI orchestrator, while `@quanteon/app` serves as the browser-based interactive workbench.
 
 ---
 
-## 3. Statistics Module
+## 3. Workspace Organization
 
-### 3.1 StatisticalAccumulator (Online/Streaming)
+### 3.1 Rust Cargo Workspace (`Cargo.toml`)
 
-```typescript
-class StatisticalAccumulator {
-  constructor(maxStoredSamples: number = 50000)
-  
-  // Welford's algorithm for online moments
-  push(x: number): void
-  pushBatch(values: ArrayLike<number>): void
-  
-  // Moments
-  getCount(): number
-  getMean(): number
-  getVariance(): number
-  getStandardDeviation(): number
-  getStandardError(): number
-  getSkewness(): number          // Adjusted Fisher-Pearson
-  getKurtosis(): number          // Excess kurtosis
-  
-  // Quantiles via reservoir sampling
-  getStoredSamples(): number[]
-  computeDescriptiveStatistics(confidenceLevel?: number): DescriptiveStatistics
-  
-  // Histogram
-  computeHistogram(requestedBins?: number): HistogramData
-  
-  // Convergence tracking
-  recordConvergenceSnapshot(confidenceLevel?: number, theoreticalMean?: number): void
-  getConvergenceData(theoreticalMean?: number): ConvergenceData
-  
-  reset(): void
-}
-```
+| Crate | Path | Primary Responsibility | Internal Dependencies |
+|---|---|---|---|
+| `quantcore` | `quantcore/` | Core mathematical engine: RNG, distributions, statistics, compute kernels | None |
+| `qdata` | `qdata/` | Market data ingestion, validation, unification, and storage backends | `quantcore` |
+| `qallocation` | `qallocation/` | Portfolio optimization, risk premia, Greeks, solvers, deep/robust/graph allocation | `quantcore`, `qdata` |
+| `qexec` | `qexec/` | Event-driven backtesting engine, execution models, strategy traits, analytics | `quantcore`, `qdata`, `qallocation` |
+| `qalibrate` | `qalibrate/` | Model calibration, MLE/Bayesian estimators, diagnostics, optimization | `quantcore`, optional `qdata`, `qallocation`, `qexec`, `qvizz` |
+| `qnt` | `qnt/` | Unified CLI, TUI (`ratatui`), batch runner, experiment/report orchestration | `qvizz`, `qalibrate`, optional `quantcore`, `qdata`, `qallocation`, `qexec` |
+| `qvizz` | `qvizz/crates/qvizz/` | Publication-grade SVG and Plotly chart rendering | None (workspace-local) |
 
-### 3.2 Descriptive Statistics Output
+### 3.2 TypeScript npm Workspace (`package.json`)
 
-```typescript
-interface DescriptiveStatistics {
-  count: number
-  mean: number
-  median: number
-  variance: number
-  standardDeviation: number
-  standardError: number
-  min: number
-  max: number
-  q1: number
-  q3: number
-  iqr: number
-  skewness: number
-  kurtosis: number
-  confidenceInterval: { lower: number; upper: number; level: number }
-  percentiles: Record<number, number>  // 1, 5, 10, 25, 50, 75, 90, 95, 99, 99.9
-}
-```
-
-### 3.3 Histogram (Freedman-Diaconis Rule)
-
-```typescript
-interface HistogramData {
-  bins: number[]           // Bin centers
-  counts: number[]         // Frequency per bin
-  density: number[]        // PDF estimate
-  binWidth: number
-  binEdges: number[]       // Bin boundaries
-}
-```
-
-### 3.4 Missing from Spec (Not Yet Implemented)
-- **Pearson Correlation** — implemented in `sensitivity/analyzer.ts`
-- **Spearman Correlation** — implemented in `sensitivity/analyzer.ts`
-- **Kendall Correlation** — not implemented
-- **Hypothesis Testing** — t-test, KS test, chi-squared, Shapiro-Wilk (not implemented)
+| Package | Path | Primary Responsibility | Internal Dependencies |
+|---|---|---|---|
+| `@quanteon/core` | `packages/core/` | Distributions, RNG, sampling, MC executor, expression parser, risk, sensitivity, portfolio, SIMD/JIT | None |
+| `@quanteon/data` | `packages/data/` | Market data providers, cleaning, unification, synthetic generators, feature store, IndexedDB/memory storage | None |
+| `@quanteon/backtest` | `packages/backtest/` | Binary min-heap event engine, order book, fill/cost models, multi-venue router, walk-forward/purged K-fold | `@quanteon/core` |
+| `@quanteon/gpu` | `packages/gpu/` | WebGPU device lifecycle, WGSL compute shaders (`rng`, `pathgen`, `reduce`), CPU fallback executor | `@quanteon/core` |
+| `@quanteon/wasm` | `packages/wasm/` | WebAssembly SIMD loader interface | None |
+| `@quanteon/app` | `packages/app/` | React 18 + Vite + Tailwind glassmorphic research workbench | `@quanteon/core`, `@quanteon/data`, `@quanteon/backtest`, `@quanteon/gpu` |
 
 ---
 
-## 4. Computation Kernel
+## 4. Core Engine Architecture
 
-### 4.1 SimulationExecutor
+### 4.1 Rust Core (`quantcore/src/`)
 
-```typescript
-class SimulationExecutor {
-  cancel(): void
-  pause(): void
-  resume(): void
-  
-  async execute(
-    model: ExperimentModel,
-    config: SimulationConfig,
-    onProgress?: ProgressCallback
-  ): Promise<SimulationResults>
-}
-```
+`quantcore` exposes four primary modules in `quantcore/src/lib.rs`:
 
-### 4.2 SimulationConfig
+- **`rng/`**: Deterministic, seedable pseudo-random number generators and quasi-random low-discrepancy sequences.
+- **`distributions/`**: Continuous and discrete probability distributions with PDF, CDF, quantile (inverse CDF), moments, and sampling traits.
+- **`stats/`**: Descriptive statistics, online accumulators, hypothesis tests (e.g., Kolmogorov-Smirnov), and dependence measures.
+- **`compute/`**: Numerical kernels, parallelized execution primitives (feature-gated via `rayon`), and vectorizable array operations.
 
-```typescript
-interface SimulationConfig {
-  iterations: number           // Default: 10,000
-  seed: number | null          // null = crypto-random
-  samplingMethod: SamplingMethod
-  confidenceLevel: number      // Default: 0.95
-  batchSize: number            // Default: 1,000 (100–5,000)
-  executionMode: 'sync' | 'async' | 'worker'
-}
-```
+### 4.2 TypeScript Core (`packages/core/src/`)
 
-### 4.3 Sampling Methods
+`@quanteon/core` mirrors and extends `quantcore` for browser and Node.js environments:
 
-| Method | Strategy | Convergence | Best For |
-|--------|----------|-------------|----------|
-| `monte-carlo` | IID Uniform | O(1/√N) | Baseline, high-dim |
-| `stratified` | Proportional strata | Better than MC | Low-dim, uniform coverage |
-| `latin-hypercube` | 1D marginal stratification | Fast for additive | Sensitivity, DoE |
-| `antithetic` | (U, 1-U) pairs | Variance reduction | Monotonic responses |
-| `importance` | Biased proposal + weights | Rare events | Tail risk, extreme values |
-
-### 4.4 Execution Flow
-
-```
-1. Validate expressions (topological sort + cycle detection)
-2. Prepare RNG (seeded or crypto)
-3. Create StatisticalAccumulator per output variable
-4. Loop in batches:
-   a. Generate uniform matrix via sampling strategy
-   b. For each row:
-      i. Transform uniforms → random variables (inverse CDF / sampler)
-      ii. Add deterministic parameters
-      iii. Evaluate expressions in dependency order
-      iv. Accumulate outputs
-      v. Record convergence snapshots
-   c. Report progress, yield event loop
-5. Assemble final results (statistics, histograms, convergence)
-```
-
-### 4.5 Web Worker Support
-
-```typescript
-// workerBridge.ts
-interface WorkerMessage {
-  type: 'execute' | 'cancel' | 'progress' | 'result' | 'error'
-  payload: any
-}
-
-// simulation.worker.ts
-self.onmessage = async (e: MessageEvent<WorkerMessage>) => {
-  if (e.data.type === 'execute') {
-    const executor = new SimulationExecutor()
-    const results = await executor.execute(e.data.payload.model, e.data.payload.config, ...)
-    self.postMessage({ type: 'result', payload: results })
-  }
-}
-```
-
-### 4.6 Missing from Spec (Not Yet Implemented)
-- **Quasi-Monte Carlo** — Sobol, Halton, Faure sequences
-- **Analytical Solvers** — closed-form for common payoffs (Black-Scholes, etc.)
-- **SIMD/Vectorized Operations** — WebAssembly or WASM SIMD
-- **Work-Stealing Parallel Execution** — beyond basic worker pool
+- **`distributions/`**: Continuous and discrete distribution registry, parameter validation, and special math functions (`gamma`, `beta`, `erf`).
+- **`random/`**: `Xoshiro256**` PRNG implementation and seed management.
+- **`sampling/`**: Monte Carlo, Latin Hypercube Sampling (LHS), Stratified, Antithetic Variates, Importance Sampling, and Sobol/Halton quasi-Monte Carlo.
+- **`engine/`**: `SimulationExecutor` and `workerBridge.ts` for off-main-thread Web Worker execution.
+- **`expression/`**: Recursive descent mathematical expression parser and AST evaluator.
+- **`portfolio/`**: Mean-variance, Black-Litterman, Risk Parity, Hierarchical Risk Parity (HRP), Robust/DRO, Deep/Graph-based allocation, and Greeks.
+- **`risk/` & `sensitivity/`**: VaR (historical, parametric, Cornish-Fisher), CVaR/Expected Shortfall, tail metrics, OAT/Tornado, and Sobol sensitivity indices.
+- **`simd/` & `jit/`**: Typed-array vectorized kernels and expression compilation helpers.
 
 ---
 
-## 5. API Design
+## 5. Data Flow Architecture
 
-### 5.1 Public API Surface (via `types/index.ts`)
+Data enters Quanteon through provider adapters, passes through validation and unification, and is consumed by either storage backends or computational engines.
 
-The public API is defined entirely through TypeScript interfaces:
-
-```typescript
-// Core domain types
-DistributionType, DistributionCategory
-DistributionParameter, DistributionDefinition
-RandomVariable, DeterministicParameter
-SamplingMethod, SimulationConfig
-ExperimentModel, Expression, OutputVariable, Constraint
-SimulationResults, OutputResults
-DescriptiveStatistics, HistogramData, ConvergenceData
-SensitivityResult, TornadoPoint
-RiskMetrics, TailRiskMetrics, ScenarioResult
-VaRResult, VaROptions
-ParsedExpression, ExpressionNode, EvaluationContext
+```mermaid
+flowchart LR
+    P["Providers<br/>(Yahoo, Binance, AlphaVantage, Synthetic)"] --> V["Validation & Cleaning<br/>(Outliers, Missing Bars, Splits)"]
+    V --> U["Unification<br/>(Canonical OHLCV / Tick Schema)"]
+    U --> S["Storage & Feature Store<br/>(Memory / IndexedDB / SQLite)"]
+    U --> C["Compute & Allocation<br/>(quantcore / qallocation / @quanteon/core)"]
+    C --> B["Backtesting<br/>(qexec / @quanteon/backtest)"]
+    B --> R["Analytics & Visualization<br/>(qvizz / @quanteon/app)"]
 ```
 
-### 5.2 Builder Patterns
-
-```typescript
-// ExperimentModel construction (fluent builder pattern)
-class ExperimentBuilder {
-  setName(name: string): this
-  setDescription(desc: string): this
-  addVariable(v: RandomVariable): this
-  addParameter(p: DeterministicParameter): this
-  addExpression(e: Expression): this
-  addOutputVariable(o: OutputVariable): this
-  build(): ExperimentModel
-}
-
-// SimulationConfig builder
-class SimulationConfigBuilder {
-  iterations(n: number): this
-  seed(s: number): this
-  samplingMethod(m: SamplingMethod): this
-  confidenceLevel(c: number): this
-  batchSize(b: number): this
-  executionMode(m: 'sync' | 'async' | 'worker'): this
-  build(): SimulationConfig
-}
-```
-
-### 5.3 Error Handling
-
-```typescript
-class ExpressionParseError extends Error {
-  position: number
-}
-
-class ExpressionEvaluationError extends Error {
-  // Division by zero, log of negative, etc.
-}
-
-class SimulationExecutionError extends Error {
-  phase: 'validation' | 'sampling' | 'evaluation' | 'aggregation'
-  iteration?: number
-}
-```
-
-### 5.4 Serialization (serde)
-
-```typescript
-// All core types are plain objects with JSON-serializable fields
-// RNG state serialization requires access to closure (not directly supported)
-// Workaround: Store seed, reconstruct RNG on deserialization
-
-interface SerializedExperiment {
-  model: ExperimentModel
-  results?: SimulationResults
-  tags: string[]
-  isFavorite: boolean
-}
-```
+**Explanation**: Raw market data from external APIs or synthetic generators is normalized into canonical bar/tick structures (`qdata/src/types.rs`, `packages/data/src/types.ts`). Validation filters NaN/negative prices and aligns timestamps before persisting to storage or streaming directly into portfolio optimizers and backtest engines.
 
 ---
 
-## 6. Integration Points
+## 6. Computational Execution Model
 
-### 6.1 Module Dependency Graph
-
-```
-types/index.ts (leaf - no deps)
-    ↑
-mathUtils.ts ← distributions/ (continuous, discrete)
-    ↑                    ↑
-    └───────── rng.ts ←──┘
-                ↑
-sampling/strategies.ts
-    ↑
-engine/executor.ts ← statistics/accumulator.ts
-    ↑                    ↑
-    └───────── expression/parser.ts ← rng.ts (for boxMuller)
-                ↑
-    ┌───────────┴───────────┐
-    ↓                       ↓
-sensitivity/analyzer.ts  risk/var.ts
-    ↑                       ↑
-    └───────────┬───────────┘
-                ↓
-         experiments/examples.ts
-                ↓
-         store/SimulationContext.tsx
-                ↓
-         components/* (UI layer)
-```
-
-### 6.2 Data Flow
-
-```
-User Input → ExperimentModel
-    ↓
-SimulationConfig
-    ↓
-SimulationExecutor.execute()
-    ↓
-SamplingStrategy.generate() → Float64Array (uniform)
-    ↓
-Distribution.sample() → Random variable values
-    ↓
-ExpressionParser → AST → evaluateNode() → Computed values
-    ↓
-StatisticalAccumulator.push() → Online statistics
-    ↓
-SimulationResults → UI / Export
-```
-
-### 6.3 Expression Evaluation Context
-
-```typescript
-interface EvaluationContext {
-  variables: Record<string, number>        // Random vars + parameters
-  functions: Record<string, (...args: number[]) => number>  // Custom functions
-  randomVariables: Record<string, () => number>             // RV samplers
-}
-```
-
-Built-in functions: `sqrt, abs, log, ln, log10, log2, exp, sin, cos, tan, asin, acos, atan, min, max, pow, ceil, floor, round, sign`
+1. **Synchronous & Parallel Native Execution (Rust)**: `quantcore` and `qallocation` execute CPU-bound loops synchronously or across thread pools when the `rayon` feature is enabled.
+2. **Asynchronous Web Worker Execution (TypeScript)**: `@quanteon/core` dispatches Monte Carlo batches to Web Workers (`packages/core/src/workers/`) via `workerBridge.ts` to keep the React UI responsive, streaming incremental progress updates.
+3. **WebGPU Compute Pipeline (`@quanteon/gpu`)**: `GPUAcceleratedExecutor` initializes WebGPU (`webgpu.ts`), dispatches WGSL shaders (`rng.shader.wgsl`, `pathgen.shader.wgsl`, `reduce.shader.wgsl`), and falls back transparently to CPU execution when `navigator.gpu` is unavailable (e.g., Node.js CI or unsupported browsers).
+4. **Event-Driven Backtesting (`qexec` / `@quanteon/backtest`)**: Both engines use priority-ordered event queues (binary min-heap in `packages/backtest/src/eventEngine.ts`) to process market data, signals, orders, and fills deterministically by `(timestamp, priority, sequence)`.
 
 ---
 
-## 7. Missing Components (Gap Analysis)
+## 7. Inter-Crate & Inter-Package Communication
 
-| Spec Requirement | Status | Location / Notes |
-|-----------------|--------|------------------|
-| **Distribution: Pareto** | ❌ Missing | Add to `continuous.ts` |
-| **Distribution: Mixture** | ❌ Missing | New composable type |
-| **Distribution: Empirical** | ❌ Missing | From data samples |
-| **Composable: Shift/Scale/Truncate** | ❌ Missing | Wrapper distributions |
-| **RNG: PCG64** | ❌ Missing | `random/rng.ts` |
-| **RNG: XorShift64\*** | ❌ Missing | `random/rng.ts` |
-| **RNG: SplitMix64** | ❌ Missing | `random/rng.ts` |
-| **RNG: ChaCha8/12** | ❌ Missing | `random/rng.ts` |
-| **RNG: Philox** | ❌ Missing | `random/rng.ts` |
-| **RNG: Thread-local/Global mgmt** | ⚠️ Partial | Workers have own RNG |
-| **Stats: Kendall Correlation** | ❌ Missing | `sensitivity/correlation.ts` |
-| **Stats: t-test** | ❌ Missing | New `statistics/tests.ts` |
-| **Stats: KS test** | ❌ Missing | New `statistics/tests.ts` |
-| **Stats: Chi-squared test** | ❌ Missing | New `statistics/tests.ts` |
-| **Stats: Shapiro-Wilk** | ❌ Missing | New `statistics/tests.ts` |
-| **MC: Antithetic Variates** | ✅ Implemented | `sampling/strategies.ts` |
-| **MC: Control Variates** | ❌ Missing | New `sampling/strategies.ts` |
-| **MC: Importance Sampling** | ✅ Implemented | `sampling/strategies.ts` |
-| **QMC: Sobol** | ❌ Missing | New `sampling/qmc.ts` |
-| **QMC: Halton** | ❌ Missing | New `sampling/qmc.ts` |
-| **QMC: Faure** | ❌ Missing | New `sampling/qmc.ts` |
-| **Analytical Solvers** | ❌ Missing | New `engine/analytical.ts` |
-| **SIMD/Vectorized Ops** | ❌ Missing | WASM or typed arrays |
-| **Work-Stealing Parallel** | ❌ Missing | Worker pool enhancement |
+- **Shared Domain Types**: `quantcore` defines foundational numeric/statistical types; `qdata` defines market data types (`Bar`, `Quote`, `Series`); `qallocation` defines `Portfolio`, `Constraints`, and `OptimizationResult`.
+- **Trait-Based Abstraction**: `qexec` defines strategy and execution traits decoupled from concrete data providers; `qalibrate` defines `Estimator` and `Model` traits.
+- **No Circular Dependencies**: Dependency direction strictly flows downward toward `quantcore` (Rust) and `@quanteon/core` (TypeScript).
 
 ---
 
-## 8. Recommended Implementation Priority
+## 8. API and Interface Architecture
 
-### Phase 1: Core Distribution Completeness
-1. Add Pareto, Mixture, Empirical distributions
-2. Implement composable transforms (shift, scale, truncate)
-
-### Phase 2: RNG Enhancement
-3. Add PCG64, SplitMix64 as alternatives
-4. Add ChaCha8/12, Philox for cryptographic/QMC needs
-5. Thread-local RNG management for workers
-
-### Phase 3: Statistical Testing
-6. Implement hypothesis tests (t-test, KS, chi-squared, Shapiro-Wilk)
-7. Add Kendall correlation
-
-### Phase 4: Advanced Sampling
-8. Implement QMC sequences (Sobol, Halton, Faure)
-9. Add Control Variates to sampling strategies
-
-### Phase 5: Computation Kernel
-10. Add analytical solvers for common payoffs
-11. SIMD/vectorized operations via WASM
-12. Work-stealing parallel execution
+- **Rust Library APIs**: Exposed via `lib.rs` in `quantcore`, `qdata`, `qallocation`, `qexec`, `qalibrate`, and `qvizz`.
+- **CLI & TUI (`qnt`)**: Built with `clap` and `ratatui` (`qnt/src/cli/`, `qnt/src/tui/`), supporting batch experiments, calibration, and report generation.
+- **TypeScript SDKs**: ESM/TypeScript exports from `packages/*/src/index.ts`.
+- **Web Application (`@quanteon/app`)**: Single-page React application with Probability Lab, Simulation Studio, Portfolio Optimizer, Market Data Fabric, and Backtesting Studio.
 
 ---
 
-## 9. TypeScript Configuration
+## 9. Error Handling and Reliability
 
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "ESNext",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "forceConsistentCasingInFileNames": true,
-    "moduleResolution": "bundler",
-    "resolveJsonModule": true,
-    "isolatedModules": true,
-    "declaration": true,
-    "declarationMap": true,
-    "sourceMap": true
-  }
-}
-```
+- **Rust**: Structured `Result<T, E>` error enums per crate (e.g., `qdata/src/error.rs`, `qalibrate/src/error.rs`) with explicit validation boundaries for matrix dimensions, non-positive-definite covariances, and invalid distribution parameters.
+- **TypeScript**: Explicit runtime parameter validation in distribution registries and expression parsers, plus `ErrorBoundary` components in `@quanteon/app` and automatic CPU fallback in `@quanteon/gpu`.
 
 ---
 
-## 10. Testing Strategy
+## 10. Configuration and Initialization
 
-```typescript
-// Distribution tests
-describe('Distributions', () => {
-  test('PDF integrates to 1', () => { /* numerical integration */ })
-  test('CDF is monotonic', () => { /* check CDF(x) <= CDF(x+ε) */ })
-  test('Sample moments match theoretical', () => { /* large sample test */ })
-  test('Parameter validation rejects invalid', () => { /* edge cases */ })
-})
-
-// RNG tests
-describe('RNG', () => {
-  test('Reproducibility with same seed', () => { /* deterministic output */ })
-  test('Statistical quality (BigCrush subset)', () => { /* testu01 / PractRand */ })
-  test('Stream independence', () => { /* cross-correlation */ })
-})
-
-// Engine tests
-describe('SimulationExecutor', () => {
-  test('Convergence to theoretical mean', () => { /* LLN verification */ })
-  test('Progress callback firing', () => { /* callback timing */ })
-  test('Cancellation mid-run', () => { /* abort handling */ })
-  test('Worker mode equivalence', () => { /* compare sync vs worker */ })
-})
-```
+- **Rust**: Feature flags in `Cargo.toml` control optional capabilities (`serde`, `rayon`, `stats`, `storage-memory`, `provider-yahoo`, `mock`, `mle`, `bayesian`). `qnt` uses `figment` (`qnt/src/config/`) for layered configuration.
+- **TypeScript**: Workspace scripts in root `package.json` (`typecheck`, `lint`, `test`, `build`). Environment variables (e.g., `ALPHA_VANTAGE_KEY` for live providers) are read at provider initialization.
 
 ---
 
-## Conclusion
+## 11. Storage and Persistence Architecture
 
-The Quanteon core engine provides a solid foundation with well-structured modules for distributions, RNG, statistics, sampling, and Monte Carlo execution. The architecture is modular, type-safe, and extensible. Key gaps remain in distribution completeness (Pareto, Mixture, Empirical), RNG algorithm variety, statistical hypothesis testing, quasi-Monte Carlo sequences, and advanced variance reduction techniques. The recommended phased implementation prioritizes core completeness first, then advanced features.
+- **In-Memory**: Typed arrays (`Float64Array`) in TypeScript; `Vec<f64>` / `ndarray` in Rust; `storage-memory` in `qdata`.
+- **Persistent**: `rusqlite` in `qnt` for local experiment/report persistence; `idb` (IndexedDB) in `@quanteon/data` (`packages/data/src/storage.ts`) for browser-side caching and feature store persistence.
 
 ---
 
-*Document Version: 1.0*  
-*Generated: 2026-11-24*  
-*Codebase: Quanteon v1.0.0*
+## 12. Testing and Validation Architecture
+
+- **Rust**: Unit and integration tests executed via `cargo nextest run --workspace --lib --bins` in CI (`.github/workflows/test.yml`).
+- **TypeScript**: `vitest` unit and integration suites across `@quanteon/core` (119 tests), `@quanteon/data` (10 tests), `@quanteon/backtest` (10 tests), and `@quanteon/gpu` (5 tests), orchestrated via `.github/workflows/typescript.yml` (`typecheck` -> `lint` -> `test` -> `build`).
+
+---
+
+## 13. Performance Architecture
+
+- **Parallelism**: `rayon` data-parallel iterators in Rust; Web Workers in TypeScript.
+- **Vectorization & GPU**: Typed-array SIMD-friendly loops in `packages/core/src/simd/` and WGSL compute shaders in `packages/gpu/src/*.wgsl`.
+- **Algorithmic Complexity**: $O(\log N)$ binary min-heap event scheduling in `@quanteon/backtest` (`eventEngine.ts`), online Welford variance accumulation (`accumulator.ts`) for $O(1)$ memory overhead.
+
+---
+
+## 14. Security and Trust Boundaries
+
+- **Expression Evaluation**: `@quanteon/core/src/expression/parser.ts` uses a dedicated recursive-descent parser and AST evaluator rather than `eval()` or `new Function()`, preventing arbitrary code injection in user-defined simulation formulas.
+- **API Keys**: External market data provider keys (e.g., `ALPHA_VANTAGE_KEY`) are injected via environment variables and never hardcoded in source.
+
+---
+
+## 15. Architectural Decisions
+
+| Decision | Context | Rationale & Trade-offs |
+|---|---|---|
+| **Dual-Stack (Rust + TypeScript)** | Need both native systems performance and zero-install browser interactivity | Enables native CLI/research workflows alongside interactive WebGPU/React visualizations; trade-off is maintaining parallel implementations of core math. |
+| **Pure-Rust Solvers in `qallocation`** | `osqp` C/C++ bindings caused Windows build failures | Removing `osqp` in favor of pure-Rust solvers guarantees portable builds across Windows, Linux, and macOS. |
+| **WebGPU with CPU Fallback** | Browser GPU availability varies across devices and CI | `GPUAcceleratedExecutor` maximizes throughput on supported GPUs while remaining 100% testable in Node.js CI. |
+
+---
+
+## 16. Extensibility and Future Development
+
+- **Adding Distributions**: Implement the distribution trait in `quantcore/src/distributions/` or register a `DistributionDefinition` in `packages/core/src/distributions/`.
+- **Adding Data Providers**: Implement the provider interface in `qdata/src/providers/` or `packages/data/src/providers.ts`.
+- **Adding Backtest Strategies**: Implement the strategy interface in `qexec/src/strategy/` or `packages/backtest/src/`.
+
+---
+
+## 17. Known Limitations and Architectural Debt
+
+1. **`@quanteon/wasm` Stub**: `packages/wasm/` currently provides a loader interface (`simd-loader.ts`), while `crates/simd` is not present in the workspace; `build:wasm` is excluded from TypeScript CI.
+2. **Duplicate Math Implementations**: Core distributions, RNGs, and portfolio optimizers are implemented independently in Rust (`quantcore`/`qallocation`) and TypeScript (`@quanteon/core`) until WASM bindings unify them.
+3. **Legacy Root Files**: Root `src/`, `index.html`, and `vite.config.ts` coexist alongside `packages/app/` from the pre-monorepo layout.
