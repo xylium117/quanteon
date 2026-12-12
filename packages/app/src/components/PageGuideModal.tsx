@@ -8,6 +8,7 @@ import {
   Sigma,
   Cpu,
   Sparkles,
+  Library,
 } from "lucide-react";
 import { FloatingModal, NeonButton } from "./GlassPrimitives";
 import { LatexRender } from "./LatexFormulaBuilder";
@@ -32,6 +33,11 @@ interface MechanismBlock {
   detail: string;
 }
 
+interface WikiRef {
+  title: string;
+  url: string;
+}
+
 interface PageGuideSpec {
   title: string;
   subtitle: string;
@@ -40,15 +46,16 @@ interface PageGuideSpec {
   equations: EquationBlock[];
   mechanisms: MechanismBlock[];
   interpretation: string[];
+  references: WikiRef[];
 }
 
 const PAGE_GUIDES: Record<string, PageGuideSpec> = {
   overview: {
     title: "Overview — Quantitative Engine Architecture",
-    subtitle: "How stochastic simulation, statistical inference, and optimization work together",
+    subtitle: "Stochastic simulation, statistical inference, and numerical optimization",
     overview: [
-      "Real-world quantities—such as asset prices, engineering tolerances, or project durations—are governed by uncertainty rather than fixed constants. Rather than solving for a single point estimate, Quanteon models each uncertain input as a probability distribution and propagates that uncertainty through mathematical equations to obtain a full distribution of possible outcomes.",
-      "Running Simulate executes the active stochastic model via Monte Carlo integration: the engine draws thousands of pseudo-random or quasi-random realizations, evaluates every equation in dependency order, and computes descriptive moments, confidence intervals, and tail risk measures from the resulting sample.",
+      "Real-world quantities—such as asset returns, engineering tolerances, or project completion times—are governed by uncertainty rather than fixed constants. Rather than solving for a single point estimate, Quanteon models each uncertain input as a random variable with a specified probability law and propagates that uncertainty through mathematical expressions to recover the full distribution of outcomes.",
+      "Executing a simulation performs Monte Carlo integration: the engine draws thousands of pseudo-random or quasi-random realizations, evaluates every equation in topological dependency order, and computes descriptive moments, confidence intervals, and tail risk measures from the resulting empirical distribution.",
     ],
     flow: [
       { title: "1. Probabilistic Model", detail: "Inputs X ~ P(θ) & formulas f(X)", accent: "primary" },
@@ -59,60 +66,66 @@ const PAGE_GUIDES: Record<string, PageGuideSpec> = {
     equations: [
       {
         label: "Sample Mean (Unbiased Estimator of Expectation)",
-        latex: "\\bar{Y} = \\frac{1}{N} \\sum_{i=1}^{N} Y_i",
+        latex: "\\bar{Y}_N = \\frac{1}{N} \\sum_{i=1}^{N} Y_i \\xrightarrow{\\text{a.s.}} \\mathbb{E}[Y]",
         explanation:
-          "Average of all N simulated outcomes Y_1, ..., Y_N. By the Law of Large Numbers, this sample average converges to the true mathematical expectation E[Y] as N grows.",
+          "By Kolmogorov's Strong Law of Large Numbers, the arithmetic average of N independent realizations converges almost surely to the true mathematical expectation E[Y] as N → ∞.",
       },
       {
-        label: "Welford Online Variance & Standard Deviation",
-        latex: "s = \\sqrt{\\frac{1}{N - 1} \\sum_{i=1}^{N} (Y_i - \\bar{Y})^2}",
+        label: "Welford's Online Recurrence for Variance",
+        latex: "\\bar{Y}_n = \\bar{Y}_{n-1} + \\frac{Y_n - \\bar{Y}_{n-1}}{n}, \\qquad M_{2,n} = M_{2,n-1} + (Y_n - \\bar{Y}_{n-1})(Y_n - \\bar{Y}_n), \\qquad s^2 = \\frac{M_{2,N}}{N - 1}",
         explanation:
-          "Computed incrementally via Welford's numerically stable recurrence so millions of samples can be accumulated without floating-point catastrophic cancellation.",
+          "Computing variance naively via Σ Y_i² − N Ȳ² suffers from catastrophic floating-point cancellation when the mean is large relative to the spread. Welford's single-pass recurrence avoids this numerical instability.",
       },
     ],
     mechanisms: [
       {
         name: "Monte Carlo Execution Pipeline",
         detail:
-          "When Simulate is triggered, the engine first topologically sorts all model equations into a Directed Acyclic Graph (DAG) so dependencies are evaluated before expressions that reference them. It then processes iterations in chunks, transforming uniform draws u ∈ [0, 1) into each variable's target distribution (e.g., Normal via Box-Muller, Gamma via Marsaglia-Tsang, Triangular via inverse CDF).",
+          "Equations are first topologically sorted into a Directed Acyclic Graph (DAG) so dependencies are evaluated before expressions that reference them. Iterations run in batches, transforming uniform draws u ∈ [0, 1) into each variable's target probability distribution (Normal via Box–Muller, Gamma via Marsaglia–Tsang, Triangular via inverse CDF).",
       },
       {
-        name: "Deterministic Reproducibility (Seeded PRNG)",
+        name: "Deterministic Seeded PRNG (Xoshiro128**)",
         detail:
-          "Every simulation is driven by a seeded Xoshiro128** pseudo-random number generator initialized via SplitMix32. Given the same integer seed, the exact same sequence of 53-bit IEEE-754 uniform numbers is produced, ensuring scientific reproducibility.",
+          "Random streams are generated by a 128-bit state Xoshiro128** shift-register generator seeded via SplitMix32, emitting full 53-bit IEEE-754 doubles in [0, 1). Identical seeds guarantee bit-exact reproducibility.",
       },
     ],
     interpretation: [
-      "Always inspect the Sample Mean alongside the Standard Deviation and P5–P95 interval: two models can share the exact same average while having vastly different downside exposure.",
-      "Skewness measures asymmetry (positive skew implies a long right tail; negative skew implies rare large losses), while excess kurtosis measures tail heaviness relative to a bell curve.",
+      "Always pair the Sample Mean with the Standard Deviation and P5–P95 interval: two models can share the same expectation while carrying vastly different downside exposure.",
+      "Skewness measures asymmetry (positive skew implies a long right tail; negative skew implies rare large losses), while excess kurtosis measures tail heaviness relative to a Gaussian distribution (kurtosis = 0).",
+    ],
+    references: [
+      { title: "Monte Carlo method", url: "https://en.wikipedia.org/wiki/Monte_Carlo_method" },
+      { title: "Welford's online algorithm", url: "https://en.wikipedia.org/wiki/Algorithms_for_calculating_variance#Welford's_online_algorithm" },
+      { title: "Xorshift / Xoshiro PRNG", url: "https://en.wikipedia.org/wiki/Xorshift" },
+      { title: "Law of large numbers", url: "https://en.wikipedia.org/wiki/Law_of_large_numbers" },
     ],
   },
 
   studio: {
-    title: "Simulation Studio — Monte Carlo Methodology",
-    subtitle: "Random sampling strategies, expression evaluation, and numerical convergence",
+    title: "Simulation Studio — Monte Carlo & Sampling Theory",
+    subtitle: "Integration theory, variance reduction, quasi-random sequences, and convergence",
     overview: [
-      "Monte Carlo simulation estimates the distribution of a function Y = f(X_1, ..., X_d) when an exact analytical integral is difficult or impossible to compute by hand. By repeatedly sampling the random inputs and evaluating f(X), the empirical distribution of outputs approximates the true probability law of Y.",
-      "You can analyze classic quantitative benchmarks or define custom models with arbitrary stochastic inputs, fixed constants, and nested mathematical expressions.",
+      "Monte Carlo simulation estimates the distribution and moments of Y = f(X_1, ..., X_d) when the exact d-dimensional integral is analytically intractable. By sampling random input vectors from their joint probability density and evaluating f(X), the empirical distribution approximates the true law of Y.",
+      "Because plain random sampling converges slowly at O(1/√N), variance reduction techniques—Stratified Sampling, Latin Hypercube Sampling, Antithetic Variates, Importance Sampling, and Quasi-Monte Carlo sequences—restructure how points are placed in [0, 1)^d to achieve dramatically higher accuracy with the same number of samples.",
     ],
     flow: [
-      { title: "1. Variable Distributions", detail: "X_j ~ D_j(θ_j) for j = 1..d", accent: "primary" },
-      { title: "2. Variance Reduction", detail: "IID, LHS, Antithetic, Sobol", accent: "accent" },
-      { title: "3. AST Evaluation", detail: "Topological formula solver", accent: "secondary" },
+      { title: "1. Input Laws", detail: "X_j ~ D_j(θ_j) for j = 1..d", accent: "primary" },
+      { title: "2. Sampling Strategy", detail: "IID, LHS, Antithetic, QMC", accent: "accent" },
+      { title: "3. AST DAG Solver", detail: "Evaluate formulas in order", accent: "secondary" },
       { title: "4. Statistical Summary", detail: "Histogram, CDF & CI bands", accent: "primary" },
     ],
     equations: [
       {
-        label: "Monte Carlo Integration Estimator",
-        latex: "\\hat{\\mu}_N = \\frac{1}{N} \\sum_{i=1}^{N} f\\!\\left(X^{(i)}\\right) \\xrightarrow{N \\to \\infty} \\mathbb{E}[f(X)] = \\int f(x)\\,p(x)\\,dx",
+        label: "Monte Carlo Integration & Standard Error",
+        latex: "\\hat{\\mu}_N = \\frac{1}{N} \\sum_{i=1}^{N} f\\!\\left(X^{(i)}\\right) \\approx \\int_{\\mathbb{R}^d} f(x)\\,p(x)\\,dx, \\qquad \\text{SE} = \\frac{s}{\\sqrt{N}}",
         explanation:
-          "Replaces a high-dimensional integral with a finite sample average over N independent or low-discrepancy realizations.",
+          "Under IID sampling, root-mean-square error shrinks at O(1/√N): cutting error in half requires 4× as many samples, independent of dimension d.",
       },
       {
-        label: "Convergence Rate & 95% Confidence Interval",
-        latex: "\\text{SE} = \\frac{s}{\\sqrt{N}}, \\qquad \\text{CI}_{95\\%} = \\hat{\\mu}_N \\pm 1.96\\,\\text{SE}",
+        label: "Koksma–Hlawka Inequality (Quasi-Monte Carlo Bound)",
+        latex: "\\left|\\frac{1}{N}\\sum_{i=1}^{N} f(x_i) - \\int_{[0,1]^d} f(x)\\,dx\\right| \\le V_{\\text{HK}}(f)\\,D_N^*(x_1, \\dots, x_N) = \\mathcal{O}\\!\\left(\\frac{(\\log N)^d}{N}\\right)",
         explanation:
-          "Under standard IID sampling, estimation error shrinks at rate O(1 / √N): quadrupling N cuts error in half. Quasi-Monte Carlo sequences achieve near O((log N)^d / N) convergence on smooth functions.",
+          "Proves that deterministic low-discrepancy sequences (Sobol, Halton, Faure) bound integration error by Hardy–Krause variation V_HK(f) times star discrepancy D_N*, yielding nearly O(1/N) convergence.",
       },
     ],
     mechanisms: [
@@ -120,113 +133,138 @@ const PAGE_GUIDES: Record<string, PageGuideSpec> = {
         name: "1. Standard Monte Carlo (IID Pseudo-Random Sampling)",
         latex: "\\text{Var}(\\hat{\\mu}_N) = \\frac{\\sigma^2}{N}, \\qquad \\text{Error} = \\mathcal{O}\\!\\left(N^{-1/2}\\right)",
         detail:
-          "Draws independent, identically distributed (IID) points uniformly across [0, 1)^d using Xoshiro128**. Its convergence rate O(1/√N) is completely independent of dimension d, avoiding the curse of dimensionality, though random clustering creates empty gaps and noisy variance.",
+          "Draws independent, identically distributed (IID) uniform vectors via Xoshiro128**. Completely immune to the curse of dimensionality, though random clustering creates gaps and slower convergence.",
       },
       {
-        name: "2. Stratified Sampling",
+        name: "2. Stratified Sampling (Law of Total Variance)",
         latex: "\\text{Var}(\\hat{\\mu}_{\\text{strat}}) = \\sum_{k=1}^{K} \\frac{w_k^2\\,\\sigma_k^2}{n_k} \\le \\text{Var}(\\hat{\\mu}_{\\text{IID}})",
         detail:
-          "Partitions the probability domain into K mutually exclusive strata of weight w_k and forces proportional draws inside each stratum. By the Law of Total Variance, this eliminates between-stratum variance completely, guaranteeing variance is never worse than IID.",
+          "Partitions the domain into K non-overlapping strata of probability weight w_k and allocates proportional draws inside each stratum. Eliminates between-stratum variance completely; Neyman allocation further optimizes n_k ∝ w_k σ_k.",
       },
       {
         name: "3. Latin Hypercube Sampling (LHS)",
         latex: "U_{i,j} = \\frac{\\pi_j(i) - 1 + \\xi_{i,j}}{N}, \\quad \\xi_{i,j} \\sim \\mathcal{U}(0, 1)",
         detail:
-          "Divides each input dimension j into N equal-probability intervals and assigns a random permutation π_j so every 1D projection contains exactly one sample per interval. Achieves full marginal space-filling in arbitrary dimensions without exponential stratum explosion.",
+          "Divides every coordinate axis j into N equiprobable intervals and applies an independent random permutation π_j so each 1D projection contains exactly one sample per interval—guaranteeing full marginal coverage in high dimensions.",
       },
       {
         name: "4. Antithetic Variates",
         latex: "\\hat{\\mu}_{\\text{anti}} = \\frac{1}{2}\\big(f(U) + f(1 - U)\\big), \\quad \\text{Var}(\\hat{\\mu}_{\\text{anti}}) = \\frac{1}{2}\\big(\\text{Var}(f) + \\text{Cov}(f(U), f(1-U))\\big)",
         detail:
-          "Pairs every uniform draw U with its mirror 1 − U. Whenever f is monotonic, f(U) and f(1 − U) are negatively correlated (Cov < 0), canceling out a large fraction of sampling noise at zero extra computational cost.",
+          "Pairs each uniform draw U with its mirror 1 − U. Whenever f is monotonic, f(U) and f(1 − U) are negatively correlated (Cov < 0), canceling sampling fluctuations at zero extra cost.",
       },
       {
-        name: "5. Importance Sampling (Rare-Event Tilt)",
+        name: "5. Importance Sampling (Change of Measure)",
         latex: "\\mathbb{E}_p[f(X)] = \\int f(x)\\,\\frac{p(x)}{q(x)}\\,q(x)\\,dx = \\mathbb{E}_q\\!\\left[f(X)\\,w(X)\\right]",
         detail:
-          "Samples from an alternative proposal distribution q(x) concentrated in high-impact or rare-event tail regions, then multiplies each outcome by the likelihood ratio weight w(x) = p(x)/q(x) to remain mathematically unbiased while dramatically reducing tail variance.",
+          "Draws samples from a proposal density q(x) focused on rare-event or high-impact regions and reweights each sample by the Radon–Nikodym likelihood ratio w(x) = p(x)/q(x), remaining unbiased while sharply reducing tail variance.",
       },
       {
-        name: "6. Quasi-Monte Carlo (Sobol, Halton, Faure) & Koksma-Hlawka",
-        latex: "\\left|\\frac{1}{N}\\sum_{i=1}^{N} f(x_i) - \\int_{[0,1]^d} f(x)\\,dx\\right| \\le V_{\\text{HK}}(f)\\,D_N^*(x_1, \\dots, x_N) = \\mathcal{O}\\!\\left(\\frac{(\\log N)^d}{N}\\right)",
+        name: "6. Quasi-Monte Carlo (Sobol, Halton, Faure) & Randomized QMC",
         detail:
-          "Replaces random numbers with deterministic low-discrepancy sequences (Sobol direction numbers, Halton prime-radical inverses, Faure Pascal matrices). By the Koksma-Hlawka inequality, integration error is bounded by total variation V_HK(f) times star discrepancy D_N*, yielding nearly O(1/N) convergence—up to 100× fewer samples than IID. Randomized QMC adds a digital shift so unbiased confidence intervals can still be computed.",
+          "Sobol sequences construct base-2 digital nets via primitive polynomials and direction numbers; Halton sequences use van der Corput radical-inverse reflections in coprime bases; Faure sequences generalize to prime bases ≥ d using Pascal matrices. Randomized QMC adds a random Cranley–Patterson / digital shift so unbiased error bars can be estimated.",
       },
       {
-        name: "7. Adaptive Sampling & Inverse-Transform / Box-Muller Generation",
+        name: "7. Adaptive Sampling & Distribution Transforms",
         latex: "Z_1 = \\sqrt{-2\\ln U_1}\\cos(2\\pi U_2), \\qquad Z_2 = \\sqrt{-2\\ln U_1}\\sin(2\\pi U_2)",
         detail:
-          "Adaptive sampling concentrates new draws in high-variance subregions dynamically. Every uniform draw U ∈ (0, 1) is mapped into target distributions via exact inverse-CDF transforms (Exponential, Triangular, Uniform), Box-Muller polar transforms (Normal), or Marsaglia-Tsang rejection sampling (Gamma/Beta).",
+          "Adaptive sampling allocates additional samples to subregions with the highest local variance. Uniform draws are transformed into target distributions via inverse-CDF inversion, the Box–Muller transform (Normal), and Marsaglia–Tsang rejection sampling (Gamma/Beta).",
       },
       {
-        name: "8. Expression AST, Topological DAG & Adaptive Binning",
+        name: "8. Expression AST, Topological Sort & Freedman–Diaconis Binning",
+        latex: "h = \\frac{2 \\cdot \\text{IQR}}{N^{1/3}}",
         detail:
-          "Formulas are parsed into an Abstract Syntax Tree (AST) and ordered via Kahn's topological sort so dependent expressions evaluate after their inputs. Histograms apply Freedman-Diaconis bin widths h = 2·IQR·N^{-1/3} for continuous outputs and exact discrete binning for binary/discrete indicators.",
+          "Formulas compile into an Abstract Syntax Tree (AST) sorted via Kahn's topological algorithm. Continuous histograms use Freedman–Diaconis bin widths h; discrete/binary outputs (e.g., {0, 4} in Estimating π) bin at exact observed values.",
       },
     ],
     interpretation: [
-      "Convergence Plot: Watch the running mean and its 95% confidence envelope. Once the line stabilizes and the envelope narrows to your required precision, N is sufficient.",
-      "Empirical CDF: Read any probability directly—if the curve passes through (x = 100, y = 70%), then 70% of simulated futures ended at or below 100.",
-      "Percentiles: P50 is the median (half of outcomes fall below it). When Mean differs noticeably from Median, the output distribution is skewed.",
+      "Convergence Plot: Once the running mean flattens and its 95% confidence envelope narrows to your target tolerance, N is sufficient.",
+      "Empirical CDF: Plots F_N(x) = P(Y ≤ x). By the Glivenko–Cantelli theorem, the empirical CDF converges uniformly to the true CDF as N → ∞.",
+    ],
+    references: [
+      { title: "Monte Carlo integration", url: "https://en.wikipedia.org/wiki/Monte_Carlo_integration" },
+      { title: "Variance reduction", url: "https://en.wikipedia.org/wiki/Variance_reduction" },
+      { title: "Stratified sampling", url: "https://en.wikipedia.org/wiki/Stratified_sampling" },
+      { title: "Latin hypercube sampling", url: "https://en.wikipedia.org/wiki/Latin_hypercube_sampling" },
+      { title: "Antithetic variates", url: "https://en.wikipedia.org/wiki/Antithetic_variates" },
+      { title: "Importance sampling", url: "https://en.wikipedia.org/wiki/Importance_sampling" },
+      { title: "Quasi-Monte Carlo method", url: "https://en.wikipedia.org/wiki/Quasi-Monte_Carlo_method" },
+      { title: "Sobol sequence", url: "https://en.wikipedia.org/wiki/Sobol_sequence" },
+      { title: "Halton sequence", url: "https://en.wikipedia.org/wiki/Halton_sequence" },
+      { title: "Box–Muller transform", url: "https://en.wikipedia.org/wiki/Box%E2%80%93Muller_transform" },
+      { title: "Freedman–Diaconis rule", url: "https://en.wikipedia.org/wiki/Freedman%E2%80%93Diaconis_rule" },
+      { title: "Topological sorting", url: "https://en.wikipedia.org/wiki/Topological_sorting" },
     ],
   },
 
   distributions: {
     title: "Distribution Explorer — Probability Theory Reference",
-    subtitle: "Exact probability density, cumulative probability, and statistical moments",
+    subtitle: "Probability density, cumulative distribution, moments, and special functions",
     overview: [
-      "A probability distribution mathematically specifies how probability mass or density is allocated across possible values of a random variable. Continuous distributions assign probability to intervals via integration of a density function f(x), whereas discrete distributions assign exact probabilities P(X = k) to countable outcomes.",
-      "Understanding how parameters alter location, scale, and shape is essential for selecting realistic input assumptions before running any Monte Carlo simulation.",
+      "A probability distribution formally maps outcomes of a random experiment to probabilities satisfying Kolmogorov's axioms: non-negativity, unit total measure, and countable additivity. Continuous random variables are characterized by a density f(x) whose integral over an interval equals its probability, whereas discrete random variables assign exact probability mass P(X = k) to countable points.",
     ],
     flow: [
-      { title: "1. Distribution Law", detail: "Select continuous or discrete family", accent: "primary" },
+      { title: "1. Distribution Law", detail: "Continuous or discrete family", accent: "primary" },
       { title: "2. Parameterization", detail: "Location, scale & shape θ", accent: "accent" },
       { title: "3. Exact Evaluation", detail: "Closed-form PDF f(x) & CDF F(x)", accent: "secondary" },
-      { title: "4. Analytical Moments", detail: "E[X], Var(X) & support bounds", accent: "primary" },
+      { title: "4. Analytical Moments", detail: "Mean, variance, skew, kurtosis", accent: "primary" },
     ],
     equations: [
       {
-        label: "Relationship Between PDF and CDF",
-        latex: "F(x) = \\mathbb{P}(X \\le x) = \\int_{-\\infty}^{x} f(t)\\,dt, \\qquad f(x) = \\frac{dF(x)}{dx}",
+        label: "PDF, CDF & Fundamental Theorem of Calculus",
+        latex: "F(x) = \\mathbb{P}(X \\le x) = \\int_{-\\infty}^{x} f(t)\\,dt, \\qquad \\int_{-\\infty}^{\\infty} f(t)\\,dt = 1",
         explanation:
-          "The total area under f(x) across its entire domain equals 1. The CDF F(x) accumulates that area from left to right and is always non-decreasing from 0 to 1.",
+          "The PDF f(x) is the derivative of the CDF F(x). Area under f(x) between a and b gives P(a ≤ X ≤ b) = F(b) − F(a).",
       },
       {
-        label: "Gaussian (Normal) Density",
-        latex: "f(x) = \\frac{1}{\\sigma\\sqrt{2\\pi}} \\exp\\!\\left(-\\frac{(x - \\mu)^2}{2\\sigma^2}\\right)",
+        label: "Gaussian & Log-Normal Densities",
+        latex: "f_{\\mathcal{N}}(x) = \\frac{1}{\\sigma\\sqrt{2\\pi}} e^{-\\frac{(x-\\mu)^2}{2\\sigma^2}}, \\qquad f_{\\text{LN}}(x) = \\frac{1}{x\\sigma\\sqrt{2\\pi}} e^{-\\frac{(\\ln x - \\mu)^2}{2\\sigma^2}}",
         explanation:
-          "Mean μ sets the axis of symmetry; standard deviation σ controls dispersion. Approximately 68% of mass lies within μ ± σ and 95% within μ ± 1.96σ.",
+          "The Normal distribution arises from additive independent effects (CLT), while the Log-Normal arises from multiplicative compounding (positive prices and growth factors).",
       },
       {
-        label: "Log-Normal Density (Strictly Positive Quantities)",
-        latex: "f(x) = \\frac{1}{x\\sigma\\sqrt{2\\pi}} \\exp\\!\\left(-\\frac{(\\ln x - \\mu)^2}{2\\sigma^2}\\right), \\quad x > 0",
+        label: "Standardized Moments (Skewness & Excess Kurtosis)",
+        latex: "\\gamma_1 = \\mathbb{E}\\!\\left[\\left(\\frac{X - \\mu}{\\sigma}\\right)^3\\right], \\qquad \\kappa = \\mathbb{E}\\!\\left[\\left(\\frac{X - \\mu}{\\sigma}\\right)^4\\right] - 3",
         explanation:
-          "If ln(X) is Normal, then X is Log-Normal. Widely used for asset prices and multiplicative growth because X cannot become negative.",
+          "The 3rd standardized moment γ_1 quantifies asymmetry; the 4th standardized moment minus 3 (excess kurtosis) measures heavy tails relative to a Gaussian (where κ = 0).",
       },
     ],
     mechanisms: [
       {
-        name: "Special Function Evaluation",
+        name: "Special Functions (Gamma & Incomplete Beta)",
+        latex: "\\Gamma(z) = \\int_0^{\\infty} t^{z-1} e^{-t}\\,dt, \\qquad B(a, b) = \\frac{\\Gamma(a)\\Gamma(b)}{\\Gamma(a + b)}",
         detail:
-          "Non-elementary distributions (Gamma, Beta, Student-t, Chi-Square) require the Lanczos Gamma approximation, regularized incomplete gamma series, and continued-fraction incomplete beta functions to evaluate exact CDFs without numerical integration.",
+          "Gamma, Beta, Chi-Square, and Student-t CDFs lack elementary closed forms and are evaluated numerically using Lanczos's Gamma approximation, regularized incomplete gamma series, and Lentz's continued fraction for the regularized incomplete beta function.",
       },
       {
-        name: "Choosing the Right Distribution",
+        name: "Family Selection Principles",
         detail:
-          "Use Normal for symmetric additive errors; Log-Normal for positive multiplicative prices; Triangular or PERT when you only know minimum, most likely, and maximum estimates; Student-t when extreme outliers occur more often than a Gaussian predicts; Poisson for rare event counts per unit time.",
+          "Normal: symmetric additive errors. Log-Normal: strictly positive multiplicative quantities. Student-t: heavy-tailed financial returns with ν degrees of freedom. Beta: probabilities or proportions bounded on [0, 1]. Gamma / Exponential: waiting times between Poisson events. Triangular: expert three-point estimates (min, mode, max).",
       },
     ],
     interpretation: [
-      "The peak of the PDF identifies the mode (single most likely value). In skewed distributions like Log-Normal or Exponential, Mode < Median < Mean.",
-      "Steeper sections of the CDF correspond to higher peaks in the PDF; flat sections of the CDF indicate regions where outcomes rarely occur.",
+      "The peak of the PDF is the mode; where the CDF crosses 0.50 is the median. For right-skewed distributions, Mode < Median < Mean.",
+      "Steep regions of the CDF correspond to high probability density; flat regions indicate unlikely values.",
+    ],
+    references: [
+      { title: "Probability distribution", url: "https://en.wikipedia.org/wiki/Probability_distribution" },
+      { title: "Probability density function", url: "https://en.wikipedia.org/wiki/Probability_density_function" },
+      { title: "Cumulative distribution function", url: "https://en.wikipedia.org/wiki/Cumulative_distribution_function" },
+      { title: "Normal distribution", url: "https://en.wikipedia.org/wiki/Normal_distribution" },
+      { title: "Log-normal distribution", url: "https://en.wikipedia.org/wiki/Log-normal_distribution" },
+      { title: "Student's t-distribution", url: "https://en.wikipedia.org/wiki/Student%27s_t-distribution" },
+      { title: "Gamma distribution", url: "https://en.wikipedia.org/wiki/Gamma_distribution" },
+      { title: "Beta distribution", url: "https://en.wikipedia.org/wiki/Beta_distribution" },
+      { title: "Poisson distribution", url: "https://en.wikipedia.org/wiki/Poisson_distribution" },
+      { title: "Moment (mathematics)", url: "https://en.wikipedia.org/wiki/Moment_(mathematics)" },
     ],
   },
 
   lab: {
     title: "Probability Lab — Foundational Limit Theorems",
-    subtitle: "Empirical verification of LLN, CLT, Brownian scaling, and Bayesian conditioning",
+    subtitle: "Empirical verification of LLN, CLT, diffusive random walks, and Bayes' theorem",
     overview: [
-      "Probability theory rests on several counterintuitive limit theorems that govern how randomness behaves in aggregate. This laboratory simulates up to 200,000 independent trials so you can observe exact asymptotic laws emerging directly from raw random numbers.",
+      "Four theorems form the conceptual backbone of probability and stochastic calculus: the Law of Large Numbers (stability of averages), the Central Limit Theorem (universality of the Gaussian bell curve), Brownian diffusive scaling of Random Walks, and Bayesian conditional updating (exemplified by the Monty Hall paradox).",
     ],
     flow: [
       { title: "1. Uniform Draws", detail: "Vectorized Float32Array PRNG", accent: "primary" },
@@ -239,107 +277,118 @@ const PAGE_GUIDES: Record<string, PageGuideSpec> = {
         label: "Strong Law of Large Numbers (LLN)",
         latex: "\\mathbb{P}\\!\\left(\\lim_{n \\to \\infty} \\frac{1}{n}\\sum_{i=1}^{n} X_i = \\mu\\right) = 1",
         explanation:
-          "Individual Bernoulli coin flips jump between 0 and 1, yet their cumulative average converges almost surely to 0.50 with fluctuations shrinking like 1 / √n.",
+          "Guarantees that the sample mean of IID finite-expectation variables converges almost surely to μ, explaining why casinos, insurers, and Monte Carlo integrators converge over large samples.",
       },
       {
-        label: "Central Limit Theorem (CLT)",
-        latex: "\\frac{\\bar{X}_n - \\mu}{\\sigma / \\sqrt{n}} \\xrightarrow{d} \\mathcal{N}(0, 1)",
+        label: "Lindeberg–Lévy Central Limit Theorem (CLT)",
+        latex: "\\sqrt{n}\\,\\frac{\\bar{X}_n - \\mu}{\\sigma} \\xrightarrow{d} \\mathcal{N}(0, 1)",
         explanation:
-          "The average of n independent Uniform(0, 1) variables—despite starting completely flat—rapidly converges to a Gaussian bell curve with mean 0.5 and standard deviation 1 / √(12n).",
+          "For any IID distribution with finite mean μ and variance σ², the standardized sample average converges in distribution to a standard Normal bell curve—even when individual draws are flat Uniform(0, 1).",
       },
       {
         label: "Symmetric 1D Random Walk & Diffusive Scaling",
-        latex: "S_t = \\sum_{k=1}^{t} \\varepsilon_k, \\quad \\varepsilon_k \\in \\{-1, +1\\}, \\qquad \\text{Var}(S_t) = t \\implies \\text{SD}(S_t) = \\sqrt{t}",
+        latex: "S_t = \\sum_{k=1}^{t} \\varepsilon_k, \\quad \\varepsilon_k \\in \\{-1, +1\\}, \\qquad \\mathbb{E}[S_t] = 0, \\quad \\text{SD}(S_t) = \\sqrt{t}",
         explanation:
-          "Although the expected position E[S_t] remains 0, the typical distance from the origin grows proportional to √t—the discrete foundation of Brownian motion.",
+          "By Donsker's Invariance Principle, rescaling S_t / √t converges to continuous Brownian motion. Typical excursion scales with √t rather than linearly with t.",
       },
       {
-        label: "Monty Hall Conditional Probability",
-        latex: "\\mathbb{P}(\\text{Win} \\mid \\text{Stay}) = \\frac{1}{3}, \\qquad \\mathbb{P}(\\text{Win} \\mid \\text{Switch}) = \\frac{2}{3}",
+        label: "Monty Hall via Bayes' Theorem",
+        latex: "\\mathbb{P}(C_3 \\mid H_2) = \\frac{\\mathbb{P}(H_2 \\mid C_3)\\,\\mathbb{P}(C_3)}{\\mathbb{P}(H_2)} = \\frac{1 \\cdot \\frac{1}{3}}{\\frac{1}{2}} = \\frac{2}{3}",
         explanation:
-          "Because the host knowingly eliminates a losing door from the two unchosen doors, all 2/3 probability mass originally spread across those two doors concentrates onto the single remaining unopened door.",
+          "Assuming you pick Door 1 and the host opens Door 2 revealing a goat (event H_2), Bayes' theorem updates the probability that the car is behind Door 3 (C_3) from 1/3 to 2/3, whereas Door 1 remains 1/3.",
       },
     ],
     mechanisms: [
       {
-        name: "Automatic Compute Dispatch",
+        name: "Irwin–Hall Convergence in the CLT",
         detail:
-          "For small and medium trial counts, a synchronous typed-array Mulberry32 generator executes directly on the CPU with sub-millisecond latency. For large workloads when hardware WebGPU is available, the engine can dispatch parallel batches to avoid main-thread overhead.",
+          "The sum of n independent Uniform(0, 1) variables follows the Irwin–Hall distribution: flat at n = 1, triangular at n = 2, piecewise quadratic at n = 3, and visually indistinguishable from a Gaussian by n = 12.",
       },
       {
-        name: "Increasing Sample Size n in CLT",
+        name: "Automatic Compute Dispatch",
         detail:
-          "At n = 1, the histogram is flat (Uniform). At n = 2, summing two uniforms forms an exact tent/triangle distribution. By n = 12, the bell curve is already nearly indistinguishable from an exact Normal distribution.",
+          "Small and medium trial batches execute synchronously on a typed-array Mulberry32 CPU path for sub-millisecond latency; large batches can dispatch via WebGPU when hardware compute shaders are active.",
       },
     ],
     interpretation: [
-      "In the Monty Hall chart, compare the foreground simulated win-rate bars against the translucent theoretical reference bars at 33.33% and 66.67%—larger trial counts collapse the sampling gap.",
-      "In Random Walk, notice that trajectories frequently remain above or below zero for long stretches (a consequence of the arcsine law) rather than crossing zero evenly.",
+      "In Monty Hall, the translucent gray reference bars mark the exact Bayesian probabilities (33.33% Stay vs. 66.67% Switch), while the foreground bars display the simulated win rates.",
+      "In Random Walk, trajectories spend surprisingly long stretches entirely on one side of zero—a famous property formalized by Lévy's Arcsine Law.",
+    ],
+    references: [
+      { title: "Law of large numbers", url: "https://en.wikipedia.org/wiki/Law_of_large_numbers" },
+      { title: "Central limit theorem", url: "https://en.wikipedia.org/wiki/Central_limit_theorem" },
+      { title: "Random walk", url: "https://en.wikipedia.org/wiki/Random_walk" },
+      { title: "Brownian motion", url: "https://en.wikipedia.org/wiki/Brownian_motion" },
+      { title: "Arcsine laws (Wiener process)", url: "https://en.wikipedia.org/wiki/Arcsine_laws_(Wiener_process)" },
+      { title: "Monty Hall problem", url: "https://en.wikipedia.org/wiki/Monty_Hall_problem" },
+      { title: "Bayes' theorem", url: "https://en.wikipedia.org/wiki/Bayes%27_theorem" },
     ],
   },
 
   risk: {
-    title: "Risk Analysis — Extreme Tail Quantification",
-    subtitle: "Measuring downside exposure with VaR, Expected Shortfall (CVaR), and exceedance",
+    title: "Risk Analysis — Coherent Tail Risk Theory",
+    subtitle: "Order statistics, Value at Risk (VaR), Expected Shortfall (CVaR), and exceedance",
     overview: [
-      "Standard deviation treats upside gains and downside losses symmetrically. In finance, engineering reliability, and insurance, decision makers care specifically about severe adverse outcomes in the lower tail of the distribution.",
-      "Risk Analysis operates directly on the empirical sample generated by your active simulation, sorting all outcomes from worst to best to compute quantile-based and tail-expectation risk measures.",
+      "Variance penalizes upside gains and downside losses equally. Tail risk theory isolates the lower tail of the outcome distribution to quantify catastrophic loss exposure under extreme scenarios.",
     ],
     flow: [
       { title: "1. Empirical Sample", detail: "N simulated outcomes Y_1..Y_N", accent: "primary" },
       { title: "2. Order Statistics", detail: "Sort Y_(1) ≤ Y_(2) ≤ ... ≤ Y_(N)", accent: "accent" },
       { title: "3. Tail Thresholds", detail: "Locate (1 − α) quantile", accent: "secondary" },
-      { title: "4. Tail Average", detail: "Compute CVaR & exceedance", accent: "primary" },
+      { title: "4. Tail Average", detail: "Compute CVaR & survival curve", accent: "primary" },
     ],
     equations: [
       {
         label: "Value at Risk (VaR at confidence α)",
         latex: "\\text{VaR}_{\\alpha}(Y) = \\inf\\{y \\in \\mathbb{R} : \\mathbb{P}(Y \\le y) \\ge 1 - \\alpha\\}",
         explanation:
-          "At α = 95%, VaR is the 5th percentile: 95% of simulated outcomes are better than this threshold and 5% fall below it.",
+          "The (1 − α) quantile of the distribution. At α = 95%, only 5% of scenarios fall below VaR, though VaR says nothing about how severe those worst 5% losses are.",
       },
       {
         label: "Conditional Value at Risk (CVaR / Expected Shortfall)",
-        latex: "\\text{CVaR}_{\\alpha}(Y) = \\mathbb{E}\\!\\left[Y \\mid Y \\le \\text{VaR}_{\\alpha}(Y)\\right]",
+        latex: "\\text{CVaR}_{\\alpha}(Y) = \\frac{1}{1 - \\alpha}\\int_{0}^{1 - \\alpha} Q_p(Y)\\,dp = \\mathbb{E}\\!\\left[Y \\mid Y \\le \\text{VaR}_{\\alpha}(Y)\\right]",
         explanation:
-          "The average of all outcomes worse than VaR. Unlike VaR, CVaR is a 'coherent' risk measure—it obeys subadditivity (diversification never increases CVaR) and captures the severity of tail catastrophes.",
+          "The conditional expectation across the entire worst (1 − α) tail. Adopted by Basel III banking regulations precisely because it captures tail severity beyond the VaR cutoff.",
       },
       {
-        label: "Exceedance Probability",
-        latex: "\\bar{F}(x) = \\mathbb{P}(Y > x) = 1 - F(x)",
+        label: "Survival / Exceedance Function",
+        latex: "S(x) = \\bar{F}(x) = \\mathbb{P}(Y > x) = 1 - F(x)",
         explanation:
-          "Gives the probability that the outcome exceeds any threshold x, useful for setting safety margins or target return probabilities.",
+          "Gives the complementary cumulative probability that the outcome exceeds any threshold x.",
       },
     ],
     mechanisms: [
       {
-        name: "Why CVaR Satisfies Artzner's Coherent Risk Axioms",
+        name: "Artzner's Four Coherent Risk Axioms",
         latex: "\\rho(X + Y) \\le \\rho(X) + \\rho(Y) \\quad \\text{(Subadditivity)}",
         detail:
-          "A mathematically coherent risk measure must satisfy monotonicity, translation invariance, positive homogeneity, and subadditivity (merging two portfolios cannot create more risk than the sum of their individual risks). VaR can violate subadditivity on skewed or jump-prone assets; CVaR always satisfies all four axioms and is convex, making it directly optimizable.",
+          "A coherent risk measure satisfies Monotonicity, Translation Invariance, Positive Homogeneity, and Subadditivity (diversification never increases risk). VaR can fail subadditivity on skewed or discrete jump losses, whereas CVaR satisfies all four axioms and is convex.",
       },
       {
-        name: "Non-Parametric Empirical Tail Estimation",
+        name: "Non-Parametric Empirical Order Statistics",
         detail:
-          "Rather than assuming Gaussian tails (which assign near-zero probability to 5-sigma market crashes), Quanteon evaluates VaR and CVaR directly from sorted empirical order statistics, faithfully capturing skewness, jumps, and fat tails.",
-      },
-      {
-        name: "Tail Sample Size Requirement",
-        detail:
-          "At α = 99%, only 1% of draws fall in the tail. Running N ≥ 10,000 iterations ensures at least 100 tail realizations contribute to the CVaR average, keeping estimation variance low.",
+          "Estimating VaR and CVaR directly from sorted empirical draws avoids the Gaussian assumption (which dramatically underestimates 5-sigma crashes in heavy-tailed markets).",
       },
     ],
     interpretation: [
-      "A wide separation between VaR and CVaR indicates a heavy left tail: when bad scenarios happen, they tend to be much worse than the VaR cutoff.",
-      "Use the Exceedance Curve to answer concrete probability questions such as 'What is the probability that profit exceeds zero?' or 'What is the chance a project finishes under budget?'",
+      "A wide gap between VaR and CVaR signals a heavy left tail where rare breaches are severely worse than the VaR boundary.",
+      "At α = 99%, ensure N ≥ 10,000 iterations so at least 100 tail realizations stabilize the CVaR average.",
+    ],
+    references: [
+      { title: "Value at risk", url: "https://en.wikipedia.org/wiki/Value_at_risk" },
+      { title: "Expected shortfall", url: "https://en.wikipedia.org/wiki/Expected_shortfall" },
+      { title: "Coherent risk measure", url: "https://en.wikipedia.org/wiki/Coherent_risk_measure" },
+      { title: "Order statistic", url: "https://en.wikipedia.org/wiki/Order_statistic" },
+      { title: "Extreme value theory", url: "https://en.wikipedia.org/wiki/Extreme_value_theory" },
+      { title: "Survival function", url: "https://en.wikipedia.org/wiki/Survival_function" },
     ],
   },
 
   sensitivity: {
-    title: "Sensitivity Analysis — Attribution & Perturbation",
-    subtitle: "Common Random Numbers OAT shocks, rank correlations, and variance decomposition",
+    title: "Sensitivity Analysis — Variance Attribution & OAT",
+    subtitle: "Common Random Numbers perturbation, rank correlation, and ANOVA decomposition",
     overview: [
-      "Complex models often depend on many uncertain variables, yet typically two or three inputs account for over 80% of the total uncertainty in the output. Sensitivity Analysis quantifies both how strongly each input shifts the expected output and what share of total output variance it explains.",
+      "Sensitivity Analysis determines how uncertainty in the output of a mathematical model can be apportioned to different sources of uncertainty in its inputs. Combining local One-At-A-Time (OAT) shocks with global correlation and variance-based indices identifies both directional effects and dominant variance drivers.",
     ],
     flow: [
       { title: "1. Shared CRN Draws", detail: "N joint realizations of all inputs", accent: "primary" },
@@ -349,48 +398,54 @@ const PAGE_GUIDES: Record<string, PageGuideSpec> = {
     ],
     equations: [
       {
-        label: "Common Random Numbers (CRN) OAT Output Delta",
+        label: "Common Random Numbers (CRN) Expected OAT Delta",
         latex: "\\Delta_j^{\\pm} = \\frac{1}{N}\\sum_{i=1}^{N} \\left[f\\!\\left(X^{(i)} \\pm \\delta_j e_j\\right) - f\\!\\left(X^{(i)}\\right)\\right]",
         explanation:
-          "Reuses the exact same random draws X^(i) while shifting only input j by ±δ_j. Canceling shared random noise yields accurate expected output deltas even for discontinuous step() or max() models.",
+          "Evaluates perturbed expectations using the exact same underlying random draws X^(i), canceling Monte Carlo sampling noise and capturing true sensitivity even on discontinuous step() or max() models.",
       },
       {
         label: "Pearson Linear Correlation & Spearman Rank Correlation",
         latex: "r_{X,Y} = \\frac{\\text{Cov}(X, Y)}{\\sigma_X \\sigma_Y}, \\qquad \\rho_{X,Y} = r_{\\text{rank}(X),\\,\\text{rank}(Y)}",
         explanation:
-          "Pearson r measures linear strength in [−1, +1]. Spearman ρ computes Pearson correlation on the ranked data, detecting curved monotonic relationships that linear correlation understates.",
+          "Pearson r measures linear dependence in [−1, +1]; Spearman ρ measures monotonic dependence on ranked data, remaining invariant under any strictly increasing nonlinear transformation.",
       },
       {
-        label: "Normalized Variance Share",
-        latex: "V_j = \\frac{r_j^2}{\\sum_{k=1}^{m} r_k^2} \\times 100\\%",
+        label: "Sobol / Hoeffding ANOVA Variance Decomposition",
+        latex: "\\text{Var}(Y) = \\sum_{i} V_i + \\sum_{i < j} V_{ij} + \\dots + V_{1\\dots d}, \\qquad S_i = \\frac{\\text{Var}(\\mathbb{E}[Y \\mid X_i])}{\\text{Var}(Y)}",
         explanation:
-          "For independent inputs in approximately additive models, r_j² equals the fraction of output variance explained by variable j.",
+          "Decomposes total output variance into first-order main effects V_i and higher-order interaction terms V_ij. For additive models with independent inputs, S_i coincides with squared correlation r_i².",
       },
     ],
     mechanisms: [
       {
-        name: "One-At-A-Time (OAT) Shock Bandwidth",
-        detail:
-          "Each input's perturbation δ_j equals its analytical mean multiplied by the chosen perturbation fraction (e.g. ±20%), or its standard deviation times that fraction when the mean is zero. Sweeping the bandwidth tests whether sensitivity is linear or accelerates under larger shocks.",
-      },
-      {
         name: "Positive vs. Inverse Sensitivity",
         detail:
-          "If increasing an input lowers the expected output (for example, larger x or y coordinates in Estimating π push more points outside the unit circle), its correlation is negative and its Low shock produces a positive Δ while its High shock produces a negative Δ.",
+          "When increasing an input decreases expected output (e.g., larger x or y coordinates in Estimating π push more points outside the unit circle), correlation is negative and the Low shock produces a positive Δ while the High shock produces a negative Δ.",
+      },
+      {
+        name: "Detecting Nonlinearity via |ρ| vs |r|",
+        detail:
+          "When Pearson r and Spearman ρ agree closely, the response surface is approximately linear. When |ρ| substantially exceeds |r|, the relationship is monotonic but curved or threshold-driven.",
       },
     ],
     interpretation: [
-      "Tornado Chart: Variables are ranked from largest total output swing at the top to smallest at the bottom. Concentrate data collection and risk mitigation on the top rows.",
-      "Compare Pearson r with Spearman ρ: if they closely agree, the model behaves nearly linearly with respect to that input; if |ρ| > |r|, nonlinearity or thresholds are present.",
+      "Tornado rankings order inputs from largest total expected output swing at the top to smallest at the bottom, focusing measurement effort on the top drivers.",
+    ],
+    references: [
+      { title: "Sensitivity analysis", url: "https://en.wikipedia.org/wiki/Sensitivity_analysis" },
+      { title: "Variance-based sensitivity analysis (Sobol)", url: "https://en.wikipedia.org/wiki/Variance-based_sensitivity_analysis" },
+      { title: "Pearson correlation coefficient", url: "https://en.wikipedia.org/wiki/Pearson_correlation_coefficient" },
+      { title: "Spearman's rank correlation coefficient", url: "https://en.wikipedia.org/wiki/Spearman%27s_rank_correlation_coefficient" },
+      { title: "Tornado diagram", url: "https://en.wikipedia.org/wiki/Tornado_diagram" },
+      { title: "Common random numbers (CRN)", url: "https://en.wikipedia.org/wiki/Variance_reduction#Common_random_numbers_(CRN)" },
     ],
   },
 
   history: {
-    title: "Experiment History — Reproducible Archiving",
-    subtitle: "Comparing parameter regimes and tracking statistical convergence across runs",
+    title: "Experiment History — Reproducibility & Effect Size",
+    subtitle: "Controlled experimental comparison across simulation snapshots",
     overview: [
-      "Scientific modeling relies on controlled comparison: changing a single assumption while holding the random seed and all other parameters fixed, then measuring the resulting shift in distribution moments.",
-      "Saved snapshots preserve the complete model specification (variables, constants, LaTeX formulas) together with the executed statistics so past results can be audited or reproduced at any time.",
+      "Computational reproducibility requires preserving the complete mathematical specification, sampling strategy, and PRNG seed alongside empirical outputs so any result can be independently verified or contrasted against alternative parameter regimes.",
     ],
     flow: [
       { title: "1. Capture State", detail: "Model spec + summary stats", accent: "primary" },
@@ -400,29 +455,35 @@ const PAGE_GUIDES: Record<string, PageGuideSpec> = {
     ],
     equations: [
       {
-        label: "Relative Effect Size Between Two Runs",
+        label: "Relative Shift & Standardized Effect Size (Cohen's d)",
         latex: "\\Delta_{\\%} = \\frac{\\hat{\\mu}_B - \\hat{\\mu}_A}{|\\hat{\\mu}_A|} \\times 100\\%, \\qquad d = \\frac{\\hat{\\mu}_B - \\hat{\\mu}_A}{\\sqrt{(s_A^2 + s_B^2)/2}}",
         explanation:
-          "Compares both the percentage change in mean and the standardized difference (Cohen's d) relative to the pooled simulation spread.",
+          "Measures both relative mean change and the standardized separation between two simulated distributions in units of pooled standard deviation.",
       },
     ],
     mechanisms: [
       {
-        name: "Controlled Experimentation Protocol",
+        name: "Separating Signal from Sampling Noise",
         detail:
-          "To measure the pure effect of a formula or parameter change without Monte Carlo sampling noise, keep the PRNG seed identical between Run A and Run B, save both snapshots, and compare their means and tail quantiles side by side.",
+          "Holding the PRNG seed constant between baseline Run A and modified Run B induces positive correlation between their estimators, sharply reducing the variance of the difference μ̂_B − μ̂_A.",
       },
     ],
     interpretation: [
-      "If the difference between two runs' means is smaller than twice their combined standard error (SE = s / √N), the observed gap may simply be random sampling noise—increase N to verify.",
+      "If |μ̂_B − μ̂_A| is smaller than 2 · √(SE_A² + SE_B²), the observed gap may be Monte Carlo noise rather than a genuine structural difference—increase N to resolve it.",
+    ],
+    references: [
+      { title: "Reproducibility", url: "https://en.wikipedia.org/wiki/Reproducibility" },
+      { title: "Effect size", url: "https://en.wikipedia.org/wiki/Effect_size" },
+      { title: "Confidence interval", url: "https://en.wikipedia.org/wiki/Confidence_interval" },
+      { title: "Pseudorandom number generator", url: "https://en.wikipedia.org/wiki/Pseudorandom_number_generator" },
     ],
   },
 
   settings: {
-    title: "Settings — Engine Defaults & Environment",
-    subtitle: "Configuring baseline statistical precision and workspace behavior",
+    title: "Settings — Statistical Precision & Sample Size Theory",
+    subtitle: "Trade-off between iteration budget N, confidence level α, and margin of error",
     overview: [
-      "Default simulation settings govern the trade-off between computational speed and statistical precision across all studio runs.",
+      "Choosing default iteration counts and confidence levels balances computational latency against statistical precision according to asymptotic normality of the sample mean.",
     ],
     flow: [
       { title: "1. Precision Target", detail: "Iterations N & confidence α", accent: "primary" },
@@ -431,30 +492,35 @@ const PAGE_GUIDES: Record<string, PageGuideSpec> = {
     ],
     equations: [
       {
-        label: "Required Sample Size for Target Margin of Error E",
-        latex: "N \\ge \\left(\\frac{z_{\\alpha/2}\\,\\sigma}{E}\\right)^2",
+        label: "Minimum Sample Size for Target Margin of Error E",
+        latex: "N \\ge \\left(\\frac{z_{\\alpha/2}\\,\\sigma}{E}\\right)^2, \\qquad z_{\\alpha/2} = \\Phi^{-1}\\!\\left(1 - \\frac{1 - \\alpha}{2}\\right)",
         explanation:
-          "Determines how many iterations N are needed so that the half-width of the confidence interval around the mean is at most E.",
+          "Shows the quadratic cost of precision under IID sampling: shrinking the margin of error E by a factor of 10 requires 100× more iterations.",
       },
     ],
     mechanisms: [
       {
-        name: "Confidence Level α & Critical Value z",
+        name: "Confidence Level α & Coverage Probability",
         detail:
-          "Raising α from 95% (z = 1.96) to 99% (z = 2.576) widens confidence intervals by 31% to guarantee stronger coverage of the true expected value.",
+          "At α = 95% (z = 1.96), 95% of independently repeated experiments produce intervals containing the true expectation. Raising α to 99% (z = 2.576) widens the interval by 31% for stronger coverage.",
       },
     ],
     interpretation: [
-      "For rapid exploratory modeling, N = 5,000–10,000 iterations provides fast feedback; for publication-grade tail risk (99% VaR/CVaR), increase N to 25,000–50,000.",
+      "Use N = 5,000–10,000 for rapid model iteration and N = 25,000–50,000 when estimating 99% tail risk metrics.",
+    ],
+    references: [
+      { title: "Sample size determination", url: "https://en.wikipedia.org/wiki/Sample_size_determination" },
+      { title: "Confidence interval", url: "https://en.wikipedia.org/wiki/Confidence_interval" },
+      { title: "Standard error", url: "https://en.wikipedia.org/wiki/Standard_error" },
     ],
   },
 
   portfolio: {
-    title: "Portfolio — Quantitative Asset Allocation",
-    subtitle: "Markowitz Mean-Variance, Risk Parity (ERC), and Efficient Frontier optimization",
+    title: "Portfolio — Modern Portfolio Theory & Risk Parity",
+    subtitle: "Markowitz convex optimization, KKT optimality, Euler risk decomposition, and Black–Litterman",
     overview: [
-      "Portfolio optimization determines the capital weights w_1, ..., w_n across multiple assets to achieve the highest expected return for a chosen risk budget, or the lowest possible volatility. Because asset returns are imperfectly correlated, combining assets cancels part of their individual fluctuations.",
-      "Quanteon solves these constrained quadratic and convex optimization problems numerically in pure TypeScript and traces the complete Efficient Frontier.",
+      "Modern Portfolio Theory (Harry Markowitz, 1952) formalizes diversification: because individual asset returns are imperfectly correlated, combining them achieves strictly lower variance than the weighted average of their standalone variances.",
+      "Quanteon implements constrained convex solvers for Minimum Variance, Maximum Sharpe, Equal Risk Contribution (Risk Parity), Hierarchical Risk Parity, and Black–Litterman Bayesian allocation.",
     ],
     flow: [
       { title: "1. Return & Risk Inputs", detail: "Expected μ & covariance Σ", accent: "primary" },
@@ -464,89 +530,109 @@ const PAGE_GUIDES: Record<string, PageGuideSpec> = {
     ],
     equations: [
       {
-        label: "Portfolio Return & Variance",
-        latex: "\\mu_p = \\mathbf{w}^\\top \\boldsymbol{\\mu}, \\qquad \\sigma_p^2 = \\mathbf{w}^\\top \\boldsymbol{\\Sigma} \\mathbf{w} = \\sum_{i,j} w_i w_j \\Sigma_{ij}",
+        label: "Portfolio Return & Quadratic Variance",
+        latex: "\\mu_p = \\mathbf{w}^\\top \\boldsymbol{\\mu}, \\qquad \\sigma_p^2 = \\mathbf{w}^\\top \\boldsymbol{\\Sigma} \\mathbf{w} = \\sum_{i=1}^{n} w_i^2 \\sigma_i^2 + \\sum_{i \\ne j} w_i w_j \\rho_{ij} \\sigma_i \\sigma_j",
         explanation:
-          "Cross-terms w_i w_j Σ_ij show why low or negative correlation between assets shrinks total portfolio variance below the weighted average of individual variances.",
+          "Whenever pairwise correlations ρ_ij < 1, off-diagonal covariance terms dampen total portfolio volatility below the weighted sum of individual volatilities.",
       },
       {
-        label: "Sharpe Ratio & Equal Risk Contribution (Risk Parity)",
-        latex: "\\text{SR} = \\frac{\\mu_p - r_f}{\\sigma_p}, \\qquad \\text{RC}_i = w_i \\frac{(\\boldsymbol{\\Sigma}\\mathbf{w})_i}{\\sigma_p} = \\frac{\\sigma_p}{n}",
+        label: "Sharpe Ratio & Markowitz Lagrangian",
+        latex: "\\text{SR} = \\frac{\\mu_p - r_f}{\\sigma_p}, \\qquad \\mathcal{L}(\\mathbf{w}, \\lambda_1, \\lambda_2) = \\frac{1}{2}\\mathbf{w}^\\top\\boldsymbol{\\Sigma}\\mathbf{w} - \\lambda_1(\\mathbf{w}^\\top\\boldsymbol{\\mu} - \\mu^*) - \\lambda_2(\\mathbf{w}^\\top\\mathbf{1} - 1)",
         explanation:
-          "Maximum Sharpe finds the tangency portfolio with the steepest return-per-unit-risk slope. Risk Parity equalizes each asset's marginal risk contribution RC_i so no single volatile asset dominates portfolio risk.",
+          "Maximizing the Sharpe ratio locates the tangency portfolio on the Efficient Frontier where the Capital Allocation Line from risk-free rate r_f is steepest.",
+      },
+      {
+        label: "Euler's Theorem & Equal Risk Contribution (Risk Parity)",
+        latex: "\\sigma_p(\\mathbf{w}) = \\sum_{i=1}^{n} w_i \\frac{\\partial \\sigma_p}{\\partial w_i} = \\sum_{i=1}^{n} \\text{RC}_i, \\qquad \\text{RC}_i = w_i \\frac{(\\boldsymbol{\\Sigma}\\mathbf{w})_i}{\\sigma_p} = \\frac{\\sigma_p}{n}",
+        explanation:
+          "Because σ_p(w) is positively homogeneous of degree 1, Euler's theorem decomposes total volatility additively into exact per-asset risk contributions RC_i.",
       },
     ],
     mechanisms: [
       {
-        name: "Markowitz Lagrangian & KKT Optimality",
-        latex: "\\mathcal{L}(\\mathbf{w}, \\lambda_1, \\lambda_2) = \\frac{1}{2}\\mathbf{w}^\\top\\boldsymbol{\\Sigma}\\mathbf{w} - \\lambda_1(\\mathbf{w}^\\top\\boldsymbol{\\mu} - \\mu^*) - \\lambda_2(\\mathbf{w}^\\top\\mathbf{1} - 1)",
+        name: "KKT Active-Set & Projected Gradient Optimization",
         detail:
-          "At an optimal portfolio, the marginal variance contribution of every active asset is a linear combination of its expected return and the budget constraint. Long-only bounds (w_i ≥ 0) are enforced via Karush-Kuhn-Tucker (KKT) active-set / projected gradient conditions.",
+          "Long-only constraints (w_i ≥ 0) and simplex budget constraints (Σ w_i = 1) are enforced via Karush–Kuhn–Tucker (KKT) optimality conditions and Euclidean simplex projection.",
       },
       {
-        name: "Euler Homogeneous Risk Decomposition (Risk Parity)",
-        latex: "\\sigma_p(\\mathbf{w}) = \\sum_{i=1}^{n} w_i \\frac{\\partial \\sigma_p}{\\partial w_i} = \\sum_{i=1}^{n} \\text{RC}_i",
+        name: "Black–Litterman Bayesian Equilibrium",
+        latex: "\\boldsymbol{\\mu}_{\\text{BL}} = \\big[(\\tau\\boldsymbol{\\Sigma})^{-1} + P^\\top \\Omega^{-1} P\\big]^{-1}\\big[(\\tau\\boldsymbol{\\Sigma})^{-1}\\boldsymbol{\\Pi} + P^\\top \\Omega^{-1} Q\\big]",
         detail:
-          "Because portfolio volatility σ_p(w) is positively homogeneous of degree 1, Euler's theorem guarantees it decomposes additively into exact per-asset risk contributions RC_i. Equal Risk Contribution solves RC_1 = RC_2 = ... = RC_n so volatile assets cannot silently dominate portfolio drawdowns.",
+          "Combines market-implied equilibrium returns Π with investor views (P, Q, uncertainty Ω) via Bayes' theorem to prevent extreme corner allocations caused by noisy historical return estimates.",
       },
     ],
     interpretation: [
-      "Any portfolio lying strictly below the Efficient Frontier is dominated—another weight combination exists with either higher return for the same risk or lower risk for the same return.",
-      "Check the Diversification Ratio (weighted average asset volatility divided by portfolio volatility): values significantly above 1.0 confirm genuine diversification benefit.",
+      "Any portfolio below the Efficient Frontier is mathematically dominated by a feasible portfolio with higher return for equal risk or lower risk for equal return.",
+      "A Diversification Ratio (Σ w_i σ_i / σ_p) well above 1.0 confirms effective correlation hedging.",
+    ],
+    references: [
+      { title: "Modern portfolio theory", url: "https://en.wikipedia.org/wiki/Modern_portfolio_theory" },
+      { title: "Efficient frontier", url: "https://en.wikipedia.org/wiki/Efficient_frontier" },
+      { title: "Sharpe ratio", url: "https://en.wikipedia.org/wiki/Sharpe_ratio" },
+      { title: "Risk parity", url: "https://en.wikipedia.org/wiki/Risk_parity" },
+      { title: "Karush–Kuhn–Tucker conditions", url: "https://en.wikipedia.org/wiki/Karush%E2%80%93Kuhn%E2%80%93Tucker_conditions" },
+      { title: "Euler's homogeneous function theorem", url: "https://en.wikipedia.org/wiki/Homogeneous_function#Euler's_theorem" },
+      { title: "Black–Litterman model", url: "https://en.wikipedia.org/wiki/Black%E2%80%93Litterman_model" },
     ],
   },
 
   backtest: {
-    title: "Backtesting — Event-Driven Strategy & Execution",
-    subtitle: "Historical replay, order matching, transaction costs, and Almgren-Chriss liquidation",
+    title: "Backtesting — Event-Driven Replay & Market Microstructure",
+    subtitle: "Discrete-event simulation, order-book matching, Almgren–Chriss impact, and validation",
     overview: [
-      "A trading strategy that appears profitable in theory can lose money once realistic market microstructure is accounted for: commissions, bid-ask spreads, partial fills, and price impact when large orders move the market.",
-      "The backtesting engine replays market events in strict chronological order using a binary min-heap event queue, preventing look-ahead bias while tracking realized PnL, cash, positions, and drawdowns.",
+      "Backtesting evaluates a systematic trading rule on historical or synthetic market data under realistic execution friction: brokerage fees, bid-ask spread, partial fills, and price impact. An event-driven discrete-event architecture processes market bars, signals, orders, and fills in strict timestamp order using a binary min-heap to eliminate look-ahead bias.",
     ],
     flow: [
-      { title: "1. Event Queue", detail: "Chronological bar & order heap", accent: "primary" },
-      { title: "2. Strategy Logic", detail: "Signal generation on past data", accent: "accent" },
-      { title: "3. Execution & Slippage", detail: "OrderBook & impact cost model", accent: "secondary" },
+      { title: "1. Event Queue", detail: "O(log N) binary min-heap", accent: "primary" },
+      { title: "2. Strategy Logic", detail: "Signal generation on past bars", accent: "accent" },
+      { title: "3. OrderBook & Impact", detail: "Price-time matching & slippage", accent: "secondary" },
       { title: "4. Performance Audit", detail: "Equity, Sharpe & Max Drawdown", accent: "primary" },
     ],
     equations: [
       {
-        label: "Maximum Drawdown (Peak-to-Trough Decline)",
+        label: "Maximum Drawdown (Peak-to-Trough Loss)",
         latex: "\\text{MDD} = \\max_{t} \\left(\\frac{\\max_{s \\le t} E_s - E_t}{\\max_{s \\le t} E_s}\\right)",
         explanation:
-          "Captures the largest percentage loss experienced from an equity high-water mark to a subsequent trough.",
+          "Quantifies the worst cumulative percentage decline from an equity peak E_s to a subsequent trough E_t.",
       },
       {
-        label: "Almgren-Chriss Optimal Liquidation Objective",
-        latex: "\\min_{\\{n_k\\}} \\Big(\\mathbb{E}[\\text{Cost}] + \\lambda \\cdot \\text{Var}[\\text{Cost}]\\Big), \\qquad \\sum_{k=1}^{K} n_k = Q",
+        label: "Almgren–Chriss Optimal Execution Frontier",
+        latex: "\\min_{\\{n_k\\}} \\Big(\\mathbb{E}[\\text{IS}] + \\lambda \\cdot \\text{Var}[\\text{IS}]\\Big), \\qquad x(t) = X\\,\\frac{\\sinh(\\kappa(T - t))}{\\sinh(\\kappa T)}",
         explanation:
-          "Balances two competing forces when liquidating Q shares: trading too fast incurs steep temporary market impact (slippage), while trading too slowly exposes remaining inventory to adverse price volatility. Risk aversion λ controls front-loading.",
+          "Minimizes Implementation Shortfall (IS) plus risk-aversion λ times variance. Permanent impact γ shifts equilibrium price; temporary impact η penalizes rapid trading speed. Higher λ increases κ, front-loading liquidation.",
       },
     ],
     mechanisms: [
       {
-        name: "Look-Ahead Bias Prevention",
+        name: "Price-Time Priority Limit Order Book (LOB)",
         detail:
-          "Orders generated on bar t are only filled against subsequent liquidity with configured spread and impact models, ensuring the strategy never trades on future information.",
+          "Incoming aggressive orders match against resting bids/asks strictly by best price first, then earliest arrival timestamp (FIFO), accurately modeling partial fills across depth levels.",
       },
       {
-        name: "Almgren-Chriss Trajectory",
+        name: "Walk-Forward & Purged K-Fold Validation",
         detail:
-          "Solves the hyperbolic sine/cosine Euler-Lagrange solution for optimal share inventory over time: when λ → 0, the schedule becomes uniform (TWAP); as λ increases, sales become increasingly front-loaded.",
+          "Standard K-Fold cross-validation leaks serial correlation in financial time series. Walk-forward optimization trains strictly on past windows and tests out-of-sample, while Purged K-Fold removes overlapping embargo periods around test boundaries.",
       },
     ],
     interpretation: [
-      "Compare gross return against net return after fees and slippage: strategies with high turnover can appear strong gross yet turn negative once realistic execution costs are applied.",
-      "Inspect the drawdown curve alongside the equity curve to assess how long recovery periods last.",
+      "Compare gross PnL against net PnL after commissions and slippage: high-turnover strategies frequently lose their edge once realistic market impact is included.",
+    ],
+    references: [
+      { title: "Backtesting", url: "https://en.wikipedia.org/wiki/Backtesting" },
+      { title: "Discrete-event simulation", url: "https://en.wikipedia.org/wiki/Discrete-event_simulation" },
+      { title: "Order book", url: "https://en.wikipedia.org/wiki/Order_book" },
+      { title: "Market impact", url: "https://en.wikipedia.org/wiki/Market_impact" },
+      { title: "Drawdown (economics)", url: "https://en.wikipedia.org/wiki/Drawdown_(economics)" },
+      { title: "Slippage (finance)", url: "https://en.wikipedia.org/wiki/Slippage_(finance)" },
+      { title: "Cross-validation (statistics)", url: "https://en.wikipedia.org/wiki/Cross-validation_(statistics)" },
     ],
   },
 
   data: {
-    title: "Market Data — Stochastic Price Models & Features",
-    subtitle: "Live OHLCV ingestion, SDE price generators, and point-in-time technical indicators",
+    title: "Market Data — Stochastic Price Processes & Features",
+    subtitle: "GBM, Heston, Merton jump-diffusion, Hawkes arrivals, and point-in-time features",
     overview: [
-      "Quantitative pipelines rely on structured OHLCV (Open, High, Low, Close, Volume) time series. Market Data supports both live daily market candles fetched from public exchange APIs and synthetic price histories generated from classic stochastic differential equations (SDEs).",
-      "All price series pass through a point-in-time FeatureStore that computes rolling indicators using strictly past observations.",
+      "Financial time series exhibit stylized facts—fat tails, volatility clustering, leverage effects, and bursty order arrivals—that simple linear models miss. Market Data pairs live OHLCV exchange candles with continuous-time Stochastic Differential Equations (SDEs) and point-in-time feature extraction.",
     ],
     flow: [
       { title: "1. Market Feed / SDE", detail: "Live REST or GBM/Heston/Merton", accent: "primary" },
@@ -556,47 +642,50 @@ const PAGE_GUIDES: Record<string, PageGuideSpec> = {
     ],
     equations: [
       {
-        label: "Geometric Brownian Motion (GBM) & Merton Jump-Diffusion",
+        label: "Merton Jump-Diffusion & GBM SDE",
         latex: "\\frac{dS_t}{S_t} = \\mu\\,dt + \\sigma\\,dW_t + (J - 1)\\,dN_t",
         explanation:
-          "Drift μ drives long-term trend, diffusion σ dW_t adds continuous Gaussian noise, and the Poisson jump term dN_t (intensity λ) injects sudden discontinuous shocks observed in real crashes.",
+          "Extends Geometric Brownian Motion by adding a compound Poisson process dN_t (intensity λ) with random jump multipliers J, capturing sudden market gaps and crashes.",
       },
       {
-        label: "Heston Stochastic Volatility",
-        latex: "dv_t = \\kappa(\\theta - v_t)\\,dt + \\xi\\sqrt{v_t}\\,dW_t^{(v)}, \\qquad \\text{Corr}(dW_t^{(S)}, dW_t^{(v)}) = \\rho",
+        label: "Heston Stochastic Volatility & Hawkes Tick Intensity",
+        latex: "dv_t = \\kappa(\\theta - v_t)\\,dt + \\xi\\sqrt{v_t}\\,dW_t^{(v)}, \\qquad \\lambda(t) = \\mu + \\sum_{t_i < t} \\alpha e^{-\\beta(t - t_i)}",
         explanation:
-          "Allows variance v_t to fluctuate randomly while mean-reverting toward θ at speed κ. Negative correlation ρ produces the leverage effect where falling prices trigger spikes in volatility.",
+          "Heston models mean-reverting stochastic variance correlated (ρ < 0) with price shocks. Hawkes self-exciting point processes model bursty order arrivals where each trade temporarily elevates arrival intensity λ(t).",
       },
       {
-        label: "14-Period RSI & Annualized Realized Volatility",
-        latex: "\\text{RSI} = 100 - \\frac{100}{1 + \\text{RS}}, \\qquad \\hat{\\sigma}_{\\text{ann}} = \\sqrt{252 \\cdot \\frac{1}{n-1}\\sum_{t=1}^{n} (r_t - \\bar{r})^2}",
+        label: "VWAP, RSI(14) & Annualized Realized Volatility",
+        latex: "\\text{VWAP} = \\frac{\\sum P_i V_i}{\\sum V_i}, \\qquad \\text{RSI} = 100 - \\frac{100}{1 + \\text{RS}}, \\qquad \\hat{\\sigma}_{\\text{ann}} = \\sqrt{252}\\,\\text{SD}(r_t)",
         explanation:
-          "RSI normalizes the ratio of average 14-day gains to losses onto [0, 100]. Realized volatility scales daily log-return standard deviation by √252 trading days per year.",
+          "VWAP weights prices by traded volume; RSI maps 14-day gain/loss strength onto [0, 100]; realized volatility annualizes daily log-return standard deviation by √252 trading days.",
       },
     ],
     mechanisms: [
       {
-        name: "Live Exchange Feeds vs. Synthetic SDEs",
-        detail:
-          "Live providers (such as Binance and Coinbase) fetch real daily candles directly into the FeatureStore. Synthetic mode lets you isolate specific mathematical regimes—constant volatility (GBM), volatility clustering (Heston), or tail crashes (Merton)—to stress-test algorithms.",
-      },
-      {
         name: "Point-in-Time Feature Integrity",
         detail:
-          "Rolling VWAP(14), RSI(14), and Realized Volatility(14) are computed strictly over trailing windows [t − 13, t] so no future price leaks into historical features.",
+          "Every indicator in FeatureStore is computed exclusively over trailing windows [t − w + 1, t], guaranteeing zero look-ahead leakage into downstream backtests or ML models.",
       },
     ],
     interpretation: [
-      "When Close price trades persistently above VWAP(14) on rising volume, buyers are absorbing supply above the volume-weighted benchmark.",
-      "RSI above 70 flags stretched upward momentum; RSI below 30 flags stretched downward momentum.",
+      "Persistent trading above VWAP(14) indicates institutional buying pressure above the volume-weighted average; RSI > 70 and RSI < 30 mark overbought and oversold momentum extremes.",
+    ],
+    references: [
+      { title: "Geometric Brownian motion", url: "https://en.wikipedia.org/wiki/Geometric_Brownian_motion" },
+      { title: "Heston model", url: "https://en.wikipedia.org/wiki/Heston_model" },
+      { title: "Jump diffusion", url: "https://en.wikipedia.org/wiki/Jump_diffusion" },
+      { title: "Hawkes process", url: "https://en.wikipedia.org/wiki/Hawkes_process" },
+      { title: "Volume-weighted average price", url: "https://en.wikipedia.org/wiki/Volume-weighted_average_price" },
+      { title: "Relative strength index", url: "https://en.wikipedia.org/wiki/Relative_strength_index" },
+      { title: "Volatility (finance)", url: "https://en.wikipedia.org/wiki/Volatility_(finance)" },
     ],
   },
 
   research: {
-    title: "Research Lab — Frontier Quantitative Algorithms",
+    title: "Research Lab — Frontier Quantitative Theory",
     subtitle: "Rough volatility, path signatures, neural operators, QUBO annealing, and causal inference",
     overview: [
-      "Modern quantitative research extends far beyond classical Brownian motion and linear regression. This laboratory implements five active research methodologies directly in TypeScript so you can vary their mathematical hyperparameters and inspect their behavior.",
+      "Frontier quantitative research combines stochastic analysis, rough path theory, physics-inspired optimization, and causal machine learning to model non-Markovian dynamics, combinatorial selection, and cause-and-effect structure.",
     ],
     flow: [
       { title: "1. Mathematical Model", detail: "Rough Vol / Sig / FNO / QUBO / Causal", accent: "primary" },
@@ -606,48 +695,57 @@ const PAGE_GUIDES: Record<string, PageGuideSpec> = {
     ],
     equations: [
       {
-        label: "Rough Bergomi Fractional Volatility (H < 0.5)",
+        label: "Rough Bergomi Volterra Kernel (Hurst Exponent H < 0.5)",
         latex: "v_t = v_0 \\exp\\!\\left(\\eta \\int_0^t (t - s)^{H - 1/2} dW_s - \\frac{1}{2}\\eta^2 t^{2H}\\right)",
         explanation:
-          "Approximated via a Spectral Markovian multi-factor lift of the singular power-law kernel (t − s)^{H − 1/2}. Smaller Hurst exponents H produce jagged, realistic volatility clusters.",
+          "Empirical implied volatility surfaces match fractional Brownian motion with Hurst exponent H ≈ 0.1 rather than H = 0.5. A multi-factor exponential sum approximates the singular power-law kernel in O(N) time.",
       },
       {
         label: "Truncated Path Signature & Signature MMD",
         latex: "S(X)_{0,T}^{(k)} = \\int_{0 < t_1 < \\dots < t_k < T} dX_{t_1} \\otimes \\dots \\otimes dX_{t_k}",
         explanation:
-          "Iterated integrals uniquely summarize the geometric shape and ordering of a time series, enabling Maximum Mean Discrepancy (MMD) distance tests between two stochastic regimes.",
+          "By Chen's identity and rough path theory, iterated integrals form a universal feature map for paths; Maximum Mean Discrepancy (MMD) in signature space tests whether two stochastic processes follow the same law.",
       },
       {
-        label: "QUBO Energy & Double Machine Learning (DML)",
+        label: "QUBO Energy & Double/Debiased Machine Learning (DML)",
         latex: "E(\\mathbf{x}) = \\mathbf{x}^\\top Q \\mathbf{x}, \\qquad \\hat{\\theta}_{\\text{DML}} = \\frac{\\sum \\tilde{T}_i \\tilde{Y}_i}{\\sum \\tilde{T}_i^2}",
         explanation:
-          "Simulated Quantum Annealing searches binary vectors x ∈ {0,1}^n to minimize combinatorial energy E(x). DML orthogonalizes treatment T and outcome Y against confounders to isolate unbiased causal effects.",
+          "Simulated Quantum Annealing uses Suzuki–Trotter path-integral replicas to tunnel through energy barriers in NP-hard binary QUBO problems. DML applies Neyman orthogonality to residualized treatment T̃ and outcome Ỹ to remove confounding bias.",
       },
     ],
     mechanisms: [
       {
-        name: "Fourier Neural Operator (FNO) & Martingale Neural SDE",
+        name: "Fourier Neural Operators (FNO) & Martingale Neural SDEs",
         detail:
-          "FNO learns PDE solution operators directly in frequency space via Fast Fourier Transforms, while Martingale Neural SDEs enforce risk-neutral no-arbitrage drift constraints during path generation.",
+          "FNO parameterizes integral kernels in Fourier frequency space (using FFTs), learning resolution-invariant PDE solution operators. Martingale Neural SDEs enforce risk-neutral no-arbitrage drift constraints during path generation.",
       },
       {
         name: "Adaptive Stress Hurst Exponent",
         detail:
-          "Allows the roughness parameter H(v_t) to decrease dynamically when instantaneous variance rises, reproducing the empirical roughening of volatility during market stress.",
+          "Allows H(v_t) to decrease dynamically under elevated variance, capturing the empirical roughening of volatility during market liquidity crises.",
       },
     ],
     interpretation: [
-      "In QUBO Annealing, a monotonically declining energy curve confirms that the annealing schedule is escaping local minima toward the global optimum.",
-      "In Causal Discovery, directed edges indicate estimated cause-and-effect direction rather than mere symmetric correlation.",
+      "A declining QUBO energy trajectory confirms the annealing schedule is escaping local minima; directed edges in the Causal DAG estimate directional causal structure rather than symmetric correlation.",
+    ],
+    references: [
+      { title: "Fractional Brownian motion", url: "https://en.wikipedia.org/wiki/Fractional_Brownian_motion" },
+      { title: "Hurst exponent", url: "https://en.wikipedia.org/wiki/Hurst_exponent" },
+      { title: "Rough path", url: "https://en.wikipedia.org/wiki/Rough_path" },
+      { title: "Kernel embedding of distributions (MMD)", url: "https://en.wikipedia.org/wiki/Kernel_embedding_of_distributions" },
+      { title: "Neural operators", url: "https://en.wikipedia.org/wiki/Neural_operators" },
+      { title: "QUBO", url: "https://en.wikipedia.org/wiki/Quadratic_unconstrained_binary_optimization" },
+      { title: "Quantum annealing", url: "https://en.wikipedia.org/wiki/Quantum_annealing" },
+      { title: "Causal graph", url: "https://en.wikipedia.org/wiki/Causal_graph" },
+      { title: "Double/debiased machine learning", url: "https://en.wikipedia.org/wiki/Double/debiased_machine_learning" },
     ],
   },
 
   compute: {
-    title: "GPU & Compute — Parallel Path Generation & Profiling",
-    subtitle: "High-throughput stochastic path kernels, workgroup dispatch, and lognormal convergence",
+    title: "GPU & Compute — Parallel Stochastic Kernels",
+    subtitle: "Embarrassingly parallel path generation, Itô's lemma, and Euler–Maruyama discretization",
     overview: [
-      "Monte Carlo simulation is 'embarrassingly parallel': every simulated path evolves independently of every other path. Mapping each path to its own parallel thread allows tens of thousands of multi-step trajectories to be evaluated in milliseconds.",
-      "This benchmark executes @quanteon/gpu's path-generation kernel across N paths × T time steps, computes summary moments via reduction, and profiles end-to-end throughput.",
+      "Monte Carlo path simulation is embarrassingly parallel: each trajectory evolves independently from its own random stream, allowing thousands of paths to be mapped across parallel compute threads or vectorized typed-array loops.",
     ],
     flow: [
       { title: "1. Grid Planning", detail: "Workgroups = ceil(N / 64)", accent: "primary" },
@@ -657,32 +755,39 @@ const PAGE_GUIDES: Record<string, PageGuideSpec> = {
     ],
     equations: [
       {
-        label: "Exact Discrete GBM Path Step",
-        latex: "S_{t+\\Delta t} = S_t \\exp\\!\\left(\\left(\\mu - \\frac{1}{2}\\sigma^2\\right)\\Delta t + \\sigma\\sqrt{\\Delta t}\\,Z\\right), \\quad Z \\sim \\mathcal{N}(0, 1)",
+        label: "Itô's Lemma & Exact Log-Normal GBM Step",
+        latex: "d(\\ln S_t) = \\left(\\mu - \\frac{1}{2}\\sigma^2\\right)dt + \\sigma\\,dW_t \\implies S_{t+\\Delta t} = S_t \\exp\\!\\left(\\left(\\mu - \\frac{1}{2}\\sigma^2\\right)\\Delta t + \\sigma\\sqrt{\\Delta t}\\,Z\\right)",
         explanation:
-          "Each path begins at S_0 = 100 and advances T = nSteps / 252 years. Notice the −½σ² Itô correction term: without it, the exponential of a random walk would drift upward artificially.",
+          "Because (dW_t)² = dt in Itô stochastic calculus, transforming S_t via ln(S_t) introduces the −½σ² convexity correction. Without it, expected prices would grow too fast.",
       },
       {
         label: "Theoretical Terminal Expectation & Throughput",
         latex: "\\mathbb{E}[S_T] = S_0 e^{\\mu T}, \\qquad \\text{Throughput} = \\frac{N_{\\text{paths}}}{t_{\\text{elapsed}}}",
         explanation:
-          "With S_0 = 100, μ = 6%, and 50 trading days (T ≈ 0.198 yr), the theoretical terminal mean is 100 · e^{0.06 × 0.198} ≈ 101.20 regardless of volatility σ.",
+          "Starting from S_0 = 100 with drift μ = 6% over T = 50/252 years, E[S_T] ≈ 101.20 regardless of volatility σ, while variance grows with e^{σ² T} − 1.",
       },
     ],
     mechanisms: [
       {
-        name: "Workgroup Dispatch & Automatic Fallback",
+        name: "Euler–Maruyama vs. Exact Discretization",
         detail:
-          "The dispatch planner partitions N paths into fixed-size thread workgroups (64 threads per group). When compiled WGSL compute shaders are available on hardware WebGPU, execution runs on the GPU; otherwise it executes seamlessly on a vectorized Float32Array CPU kernel using Mulberry32 and Box-Muller transforms.",
+          "GBM admits an exact log-space step with zero discretization bias for any Δt. Multi-factor stochastic volatility models like Heston use Euler–Maruyama stepping with full-truncation (max(v, 0)) to preserve non-negative variance.",
       },
       {
-        name: "Scaling Behavior",
+        name: "Workgroup Dispatch & Automatic Fallback",
         detail:
-          "Total floating-point work scales linearly as O(N × T). Doubling either the number of paths or the number of time steps approximately doubles compute time while leaving per-step throughput steady.",
+          "Workgroup planning partitions N paths into 64-thread blocks for GPU compute dispatch, seamlessly falling back to a zero-allocation Float32Array CPU kernel when WGSL shaders are unavailable.",
       },
     ],
     interpretation: [
-      "Terminal Value Distribution: Should display a smooth, slightly right-skewed Log-Normal bell curve centered near 101.2. Raising volatility σ widens the distribution and accentuates the right tail without changing the theoretical mean.",
+      "The Terminal Value Distribution forms a right-skewed Log-Normal bell curve centered near S_0 e^{μT} ≈ 101.2. Higher volatility σ widens the bell curve and stretches the upper tail.",
+    ],
+    references: [
+      { title: "Embarrassingly parallel", url: "https://en.wikipedia.org/wiki/Embarrassingly_parallel" },
+      { title: "Itô's lemma", url: "https://en.wikipedia.org/wiki/It%C3%B4%27s_lemma" },
+      { title: "Euler–Maruyama method", url: "https://en.wikipedia.org/wiki/Euler%E2%80%93Maruyama_method" },
+      { title: "WebGPU", url: "https://en.wikipedia.org/wiki/WebGPU" },
+      { title: "GPGPU", url: "https://en.wikipedia.org/wiki/General-purpose_computing_on_graphics_processing_units" },
     ],
   },
 };
@@ -803,11 +908,11 @@ export const PageGuideModal: React.FC<{
           ))}
         </section>
 
-        {/* Under-the-Hood Algorithms & Methodology */}
+        {/* Algorithms & Theoretical Basis */}
         <section className="flex flex-col gap-2.5">
           <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--q-secondary)]">
             <Cpu className="h-3.5 w-3.5" />
-            Algorithms & Computational Mechanics
+            Algorithms & Theoretical Basis
           </div>
           <div className="grid grid-cols-1 gap-2.5">
             {guide.mechanisms.map((mech, idx) => (
@@ -845,6 +950,28 @@ export const PageGuideModal: React.FC<{
               <li key={i}>{tip}</li>
             ))}
           </ul>
+        </section>
+
+        {/* Wikipedia Theoretical Sources */}
+        <section className="flex flex-col gap-2 border-t border-[var(--q-border)] pt-4">
+          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-[var(--q-text-muted)]">
+            <Library className="h-3.5 w-3.5 text-[var(--q-primary)]" />
+            Wikipedia References & Further Reading
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {guide.references.map((ref) => (
+              <a
+                key={ref.url}
+                href={ref.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--q-border)] bg-[var(--q-bg-input)] px-2.5 py-1 text-[11px] font-medium text-[var(--q-text)] hover:border-[var(--q-primary)] hover:text-[var(--q-primary)] transition-colors"
+              >
+                <span>{ref.title}</span>
+                <ExternalLink className="h-2.5 w-2.5 opacity-70" />
+              </a>
+            ))}
+          </div>
         </section>
       </div>
     </FloatingModal>
