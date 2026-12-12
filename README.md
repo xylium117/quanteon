@@ -1,422 +1,368 @@
-# Quanteon
+<div align="center">
 
-[![Build Status](https://github.com/xylium117/quanteon/workflows/CI/badge.svg)](https://github.com/xylium117/quanteon/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/crates/v/quantcore.svg)](https://crates.io/crates/quantcore)
-[![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](LICENSE)
-[![Documentation](https://docs.rs/quantcore/badge.svg)](https://docs.rs/quantcore)
-[![Coverage](https://img.shields.io/codecov/c/github/xylium117/quanteon)](https://codecov.io/gh/xylium117/quanteon)
-[![Rust Version](https://img.shields.io/badge/rust-1.89%2B-orange.svg)](https://www.rust-lang.org)
-[![Edition](https://img.shields.io/badge/edition-2024-blue.svg)](https://doc.rust-lang.org/edition-guide/rust-2024/index.html)
-[![TypeScript](https://img.shields.io/badge/typescript-5.6-blue.svg)](https://www.typescriptlang.org)
-[![Node Version](https://img.shields.io/badge/node-22%2B-green.svg)](https://nodejs.org)
+# QUANTEON
 
-> **Quanteon** — A dual-runtime quantitative finance ecosystem: a production-grade Rust workspace (7 crates) + a TypeScript monorepo (6 packages) for browser, Node.js, WebAssembly, and GPU-accelerated workloads. Unified mathematical foundations, shared type definitions, and cross-language interoperability.
+**A Modular Quantitative Finance, Stochastic Simulation, and Numerical Computing Ecosystem**
 
----
+[![CI](https://github.com/xylium117/quanteon/actions/workflows/ci.yml/badge.svg)](https://github.com/xylium117/quanteon/actions/workflows/ci.yml)
+[![TypeScript CI](https://github.com/xylium117/quanteon/actions/workflows/typescript.yml/badge.svg)](https://github.com/xylium117/quanteon/actions/workflows/typescript.yml)
+[![Documentation](https://github.com/xylium117/quanteon/actions/workflows/docs.yml/badge.svg)](https://xylium117/quanteon)
+[![Rust 1.82+](https://img.shields.io/badge/rust-1.82%2B-orange.svg)](https://www.rust-lang.org)
+[![License: MIT / Apache-2.0](https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-blue.svg)](LICENSE)
 
-## Overview
+[Documentation Portal](https://xylium117.github.io/quanteon/) &bull; [Scientific Wiki (12 Chapters)](./docs/ts/index.html) &bull; [Architecture](./ARCHITECTURE.md) &bull; [Changelog](./CHANGELOG.md)
 
-Quanteon provides a complete quantitative finance platform implemented in two complementary runtimes:
-
-| Runtime | Packages/Crates | Use Case |
-|---------|-----------------|----------|
-| **Rust** | 7 crates (`quantcore`, `qdata`, `qallocation`, `qalibrate`, `qexec`, `qvizz`, `qnt`) | High-performance production systems, CLI, backtesting engines, model calibration |
-| **TypeScript** | 6 packages (`@quanteon/core`, `@quanteon/backtest`, `@quanteon/data`, `@quanteon/gpu`, `@quanteon/wasm`, `@quanteon/app`) | Browser apps, Node.js services, WebGPU compute, WASM modules, interactive Studio |
-
-**Shared foundations:** Probability axioms, Xoshiro128** RNG, 18 distributions, Sobol/LHS QMC, exact SDE simulation (Broadie–Kaya), reverse-mode AAD, Artzner CVaR, EVT/GPD tail risk, robust portfolio optimization (KKT/DRO/HRP/Deep/MPC), rBergomi rough volatility, path signatures, FNO/Neural SDEs, QUBO annealing, causal DAGs, L2 event-driven backtesting.
+</div>
 
 ---
 
-## Crates (Rust Workspace)
+## Table of Contents
 
-| Crate | Version | Description | Status | Key Features |
-|-------|---------|-------------|--------|--------------|
-| **[quantcore](quantcore)** | `0.2` | Foundational math: 7 RNGs (PCG64, ChaCha, Philox, Xoshiro128**), 18 distributions, descriptive/inferential statistics, Monte Carlo (5 VR methods + QMC: Sobol, Halton, Niederreiter), analytical pricing (6 option types) | ✅ Stable | `stats`, `serde`, `rayon` |
-| **[qdata](qdata)** | `0.1` | Market data: 7 providers (Yahoo, Binance, Coinbase free; Alpha Vantage, Polygon, Twelve Data, IEX keyed), 3 storage backends (Memory, Parquet, DuckDB), validation (OHLC, gaps, outliers, splits, dividends), fixed-precision `Price`/`Volume` (i64, 8dp) | ✅ Stable | `provider-*`, `storage-*`, `mock` |
-| **[qallocation](qallocation)** | `0.1` | Portfolio optimization: 8 objectives (Mean-Variance, CVaR, Max Diversification, Entropy, Max Sharpe, Min Variance, Max Return, Risk Parity), 6 risk models (SampleCov, Ledoit-Wolf, OAS, ConstantCorr, Factor, Robust), 5 returns estimators (SampleMean, CAPM, Factor, Black-Litterman, Shrinkage), 4 solvers (OSQP, ADMM, InteriorPoint, GradientDescent), fluent `PortfolioBuilder` | ✅ Stable | `osqp`, `serde` |
-| **[qalibrate](qalibrate)** | `0.1` | Model calibration: MLE (BFGS/L-BFGS/Nelder-Mead, profile likelihood, Fisher/sandwich covariance), Bayesian (multi-chain NUTS with dual averaging, HMC, ADVI), 21 financial models (GARCH/EGARCH/GJR/FIGARCH/HAR-RV; Heston/Bates/SABR/3-2/Rough; Merton/Kou; Nelson-Siegel/Svensson/SmithWilson/HJM; Gaussian/Student-t/Clayton/Gumbel/Frank/Vine copulas), diagnostics (R-hat, ESS, AIC/BIC/WAIC/LOO, PPC) | 🚧 Beta | `serde`, `rayon` |
-| **[qexec](qexec)** | `0.1` | Event-driven backtesting: discrete event simulation (real-time, fast-forward, step), 7 execution models (Market, Limit, Stop, TWAP, VWAP, Implementation Shortfall/Almgren-Chriss, Adaptive), transaction costs (commissions, slippage, spread, market impact), portfolio management (margin, leverage), analytics (returns, drawdowns, Sharpe/Sortino/Calmar, Fama-French 5-factor attribution, trade analysis), parallel backtesting, CPCV | 🚧 Beta | `osqp`, `serde` |
-| **[qvizz](qvizz)** | `0.1` | Visualization: 33 chart types across 8 categories (Distributions, Scatter, Time Series, Categorical, Statistical, Correlation, 3D, Financial), 4 render backends (SVG, Plotly JSON/HTML, Canvas 2D, WebGL2), 4 frontends (Rust, CLI, Python via PyO3, WASM via wasm-bindgen), theme system (Light/Dark/Auto, 8 palettes incl. ColorblindSafe/Viridis/Plasma/Cividis/Category10/Tableau10), Quanteon adapters for all crates | 🚧 Alpha | `svg`, `plotly`, `canvas`, `webgl`, `python`, `wasm`, `cli` |
-| **[qnt](qnt)** | `0.1` | Unified CLI: all crate commands + experiment management (init/run/diff/export/reproduce with Blake3 artifact store), batch pipelines (submit/sweep/DAG/schedule), reporting (HTML/PDF/Markdown/Jupyter), TUI dashboard (ratatui), config profiles (figment TOML), plugins (libloading/semver), shell completions | 🚧 Alpha | `core-integration`, `tui`, `plugins` |
-
----
-
-## Packages (TypeScript Monorepo `@quanteon/*`)
-
-| Package | Description | Status | Key Features |
-|---------|-------------|--------|--------------|
-| **[@quanteon/core](packages/core)** | Shared math: RNG (Xoshiro128**), 18 distributions, moments, Monte Carlo/QMC, exact SDEs (GBM, CIR, Broadie–Kaya), reverse-mode AAD for Greeks, risk/sensitivity (CVaR, EVT/GPD, Sobol indices) | ✅ Stable | Tree-shakeable, JSDoc, benchmarks |
-| **[@quanteon/backtest](packages/backtest)** | L2 order book reconstruction (min-heap), event-driven engine, 6 execution models (Almgren-Chriss TWAP/VWAP/IS), CPCV purged/embargoed K-fold, performance attribution (Fama-French 5-factor) | ✅ Stable | WASM-ready, streaming |
-| **[@quanteon/data](packages/data)** | 7 data providers, Brownlees–Gallo cleaning, feature store (TA-Lib compatible), timeframe resampling, Parquet/DuckDB storage adapters | ✅ Stable | Offline-first, streaming |
-| **[@quanteon/gpu](packages/gpu)** | WebGPU compute: WGSL kernels for Monte Carlo, SDEs, matrix ops, option pricing; SIMD fallbacks; shader auto-tuning | 🚧 Beta | WebGPU, WASM fallback |
-| **[@quanteon/wasm](packages/wasm)** | wasm-bindgen bindings: all `@quanteon/core` + `@quanteon/backtest` APIs exposed to JS/TS; SIMD + threads via `wasm32-wasip1-threads` | 🚧 Beta | Near-native speed |
-| **[@quanteon/app](packages/app)** | Studio: 14-page React/TypeScript app (Dashboard, Portfolio Lab, Backtest Designer, Calibration Studio, Data Explorer, Research Notebook, Model Zoo, GPU Monitor, Experiment Tracker, Report Builder, Settings, Docs, About, Changelog) | 🚧 Alpha | Vite, Tailwind, shadcn/ui |
+1. [Introduction](#1-introduction)
+2. [Core Engineering Philosophy](#2-core-engineering-philosophy)
+3. [Core Capabilities](#3-core-capabilities)
+4. [Mathematical Foundations](#4-mathematical-foundations)
+5. [System Architecture](#5-system-architecture)
+6. [Technology Stack](#6-technology-stack)
+7. [Installation](#7-installation)
+8. [Quick Start](#8-quick-start)
+9. [Usage Examples](#9-usage-examples)
+10. [Performance & Numerical Reliability](#10-performance-and-numerical-reliability)
+11. [Testing & Validation](#11-testing-and-validation)
+12. [Documentation & Scientific Wiki](#12-documentation-and-scientific-wiki)
+13. [Roadmap](#13-roadmap)
+14. [Contributing](#14-contributing)
+15. [License](#15-license)
+16. [References](#16-references)
 
 ---
 
-## Architecture
+## 1. Introduction
 
-### Crate Dependency Graph (Rust)
+**Quanteon** is a dual-stack quantitative finance, stochastic simulation, and numerical computing ecosystem implemented across a **Rust workspace** (`quantcore`, `qdata`, `qallocation`, `qalibrate`, `qexec`, `qvizz`, `qnt`, `quanteon-api`) and a **TypeScript monorepo** (`@quanteon/core`, `@quanteon/backtest`, `@quanteon/data`, `@quanteon/gpu`, `@quanteon/wasm`, `@quanteon/app`).
+
+Modern quantitative analysis requires solving coupled problems across probability theory, numerical integration, convex optimization, statistical inference, and discrete-event microstructure simulation. Replacing uncertain inputs with single-point averages introduces systematic bias in nonlinear systems due to Jensen's inequality ($\mathbb{E}[f(X)] \ne f(\mathbb{E}[X])$), while ad-hoc scripts frequently conflate data ingestion, mathematical modeling, and execution assumptions—introducing look-ahead bias or numerical instability.
+
+Quanteon addresses these challenges by separating **foundational mathematical kernels** from **domain-specific engines** and **interactive visualization**. Researchers, quantitative analysts, and numerical computing engineers can use individual libraries standalone (e.g., `quantcore` for distributions and RNG, `@quanteon/core` for Monte Carlo and AAD, or `@quanteon/backtest` for event-driven execution) or compose the full stack through the `qnt` CLI and the browser-based `@quanteon/app` Simulation Studio.
+
+---
+
+## 2. Core Engineering Philosophy
+
+Every component in Quanteon is governed by six architectural principles verified in the codebase:
+
+- **Mathematical Correctness & Explicit Hypotheses**: Estimators, solvers, and statistical tests are implemented from established primary literature rather than heuristic approximations. Where closed-form expressions are unavailable (e.g., incomplete Gamma/Beta CDFs, Broadie–Kaya Heston characteristic inversion), numerical algorithms explicitly bound approximation error.
+- **Numerical Stability by Construction**: Online moments use Terriberry–Pébay / Welford centered recurrences to prevent floating-point catastrophic cancellation; log-probabilities and Lanczos $\ln\Gamma(z)$ avoid underflow/overflow; and expression `exp(x)` evaluations clamp arguments to $[-700, 700]$.
+- **Deterministic Reproducibility**: Stochastic engines accept explicit integer or string seeds mapped into deterministic pseudo-random generators (`Xoshiro128**` / `SplitMix32` in TypeScript; `PCG64`, `ChaCha`, `Philox` in Rust) and deterministic tie-breaking event queues.
+- **Zero-Native-Dependency Portability in TypeScript**: All TypeScript solvers—including convex/robust portfolio optimization, `PAR1`-framed Parquet files, and embedded SQL OLAP storage—execute in pure TypeScript over `Float64Array`/`Float32Array` buffers without C/C++ native bindings (`OSQP` was explicitly removed from both `qallocation` and TypeScript).
+- **Strict Causal Point-in-Time (PIT) Integrity**: Bitemporal timestamps (`eventTime` vs. `asOfTime`), trailing feature windows, binary min-heap event ordering, and Purged/Combinatorial Cross-Validation eliminate look-ahead bias.
+- **Explicit Distinction of Runtime Tiers**: Hardware acceleration bridges (`@quanteon/gpu`, `@quanteon/wasm`) probe host capabilities at runtime and fall back cleanly to verified CPU implementations.
+
+---
+
+## 3. Core Capabilities
+
+### Probability & Distributions
+- **Rust (`quantcore`) & TypeScript (`@quanteon/core`)**: Continuous and discrete probability families with analytical PDF/PMF, CDF, quantile/inverse-CDF, analytical moments, parameter validation, and exact/rejection samplers.
+- **Implemented TypeScript Catalog (18 distributions)**: 11 continuous (`uniform`, `normal`, `exponential`, `gamma` via Marsaglia–Tsang, `beta`, `weibull`, `lognormal`, `triangular`, `chi-square`, `student-t`, `f-distribution`) and 7 discrete (`bernoulli`, `binomial`, `poisson`, `geometric`, `negative-binomial`, `discrete-uniform`, `categorical`). *(Note: `Cauchy`, `Laplace`, `Pareto`, and `Hypergeometric` are not currently implemented in `@quanteon/core`.)*
+
+### Statistical Computing & Tail Risk
+- **Online Moments**: One-pass Terriberry–Pébay 4th-order central moment accumulators (`StatisticalAccumulator`), Vitter Algorithm R reservoir quantiles, and adaptive histograms (exact discrete binning for $\le 12$ unique values; Freedman–Diaconis rule for continuous data).
+- **Dependence & Inference**: Pearson $r$, Spearman $\rho$, Kendall $\tau$, partial correlation matrices, Kolmogorov–Smirnov tests (`quantcore`), and Sobol/Saltelli global sensitivity indices.
+- **Coherent Tail Risk**: Historical, Parametric, and Bootstrap Value-at-Risk ($\text{VaR}_\alpha$), Conditional Value-at-Risk ($\text{CVaR}_\alpha$ / Expected Shortfall), Hill tail-index estimation, and Peaks-Over-Threshold Generalized Pareto Distribution (GPD) fitting.
+
+### Monte Carlo Simulation & Differentiable Greeks
+- **Sampling & Variance Reduction**: Standard IID (`Xoshiro128**`), Stratified Sampling with Neyman allocation, Latin Hypercube Sampling (LHS), Antithetic Variates, Control Variates ($\beta^*$), Cross-Entropy Importance Sampling, and Quasi-Monte Carlo (Sobol with Joe–Kuo direction numbers, Halton, Faure, Owen scrambling).
+- **Exact SDEs & AAD**: Exact GBM, exact CIR non-central $\chi^2$, Broadie–Kaya exact Heston, Pathwise & Likelihood-Ratio Greeks ($\Delta, \Gamma, \nu, \rho, \Theta$, Vanna, Volga), and reverse-mode tape-based Adjoint Algorithmic Differentiation (`adjointAD.ts`).
+
+### Portfolio Optimization & Frontier Research
+- **6-Tier Portfolio Engine (`@quanteon/core/portfolio` & `qallocation`)**: Classical convex objectives (Mean–Variance, analytical GMV, Max Sharpe, Rockafellar–Uryasev CVaR, Risk Parity / ERC, Max Diversification, Entropy), Distributionally Robust Optimization (Box, Ellipsoidal, Wasserstein, KL Divergence, Factor ambiguity sets), Graph & Hierarchical Risk Parity (HRP, Louvain modularity), Pure-TS Deep Tensor/MLP/LSTM/Attention allocators, Multi-Period MPC, and Alternative Risk Premia OLS factor models.
+- **Frontier Research (`@quanteon/core/advanced`)**: Spectral-Markovian Rough Bergomi ($O(MN)$ Laplace lift), Path Signatures & Signature-Kernel MMD, 1D Spectral Fourier Neural Operators & Martingale Neural SDEs, Trotter–Suzuki Simulated Quantum Annealing for QUBO & MPS Tensor-Train contractions, and Causal Inference (Double/Debiased ML, NOTEARS DAG discovery, Pearl `do`-calculus).
+
+### Market Data & Event-Driven Backtesting
+- **Data Fabric (`@quanteon/data` & `qdata`)**: 7 providers (`yahoo`, `binance`, `coinbase`, `alpha_vantage`, `polygon`, `twelve_data`, `mock`), Brownlees–Gallo tick outlier filtering, Lee–Ready trade signing, bitemporal alternative-data fusion, synthetic SDE/Hawkes generators, binary-search PIT `FeatureStore`, and Memory/Parquet/DuckDB storage.
+- **Backtesting (`@quanteon/backtest` & `qexec`)**: Deterministic $\mathcal{O}(\log N)$ binary min-heap event engine, L2 FIFO `OrderBook`, latency/queue-position fill models, Almgren–Chriss & Square-Root market impact, per-venue log-log OLS calibration, multi-venue Smart Order Routing (5 policies), and Walk-Forward / Purged K-Fold / Combinatorial Purged Cross-Validation (CPCV).
+
+---
+
+## 4. Mathematical Foundations
+
+Quanteon translates formal probability, stochastic calculus, and convex optimization into executable numerical routines. Below are the core mathematical structures; complete proofs and derivations reside in the [Quanteon Scientific Wiki](./docs/ts/index.html).
+
+### Probability Space & Expectation
+
+All stochastic experiments are defined on a probability space $(\Omega, \mathcal{F}, \mathbb{P})$, where $\Omega$ is the sample space, $\mathcal{F} \subseteq 2^\Omega$ is a $\sigma$-algebra of measurable events, and $\mathbb{P}: \mathcal{F} \to [0, 1]$ is a countably additive probability measure. For an $\mathcal{F}$-measurable integrable random variable $X: \Omega \to \mathbb{R}$ ($\mathbb{E}[|X|] < \infty$), its expected value and dispersion are:
+
+$$\mathbb{E}[X] = \int_{\Omega} X(\omega)\,d\mathbb{P}(\omega), \qquad \operatorname{Var}(X) = \mathbb{E}\!\left[(X - \mathbb{E}[X])^2\right]$$
+
+where $\operatorname{Var}(X)$ exists whenever $X \in L^2(\Omega, \mathcal{F}, \mathbb{P})$. Joint linear dependence between two square-integrable variables $X, Y$ is measured by covariance $\operatorname{Cov}(X, Y) = \mathbb{E}[(X - \mathbb{E}[X])(Y - \mathbb{E}[Y])]$ (noting that $\operatorname{Cov}(X, Y) = 0$ is necessary but not sufficient for statistical independence).
+
+### Monte Carlo Estimation & Variance Reduction
+
+For IID random variables $X_1, \dots, X_N$ with common mean $\mu$ and finite variance $\sigma^2 < \infty$, the crude Monte Carlo estimator and its variance satisfy:
+
+$$\widehat{\mu}_N = \frac{1}{N} \sum_{i=1}^{N} X_i, \qquad \operatorname{Var}(\widehat{\mu}_N) = \frac{\sigma^2}{N}$$
+
+Root-mean-square error shrinks at rate $\sigma N^{-1/2}$ independently of dimension $d$. Variance reduction modules in `@quanteon/core/sampling` accelerate convergence either by inducing negative correlation (Antithetic Variates, Control Variates) or by replacing random draws with low-discrepancy sequences bounded by the Koksma–Hlawka inequality.
+
+### Constrained Portfolio Optimization
+
+Given expected asset returns $\boldsymbol{\mu} \in \mathbb{R}^n$ and symmetric positive-definite covariance matrix $\boldsymbol{\Sigma} \in \mathbb{S}_{++}^n$, the Global Minimum Variance and Mean–Variance problems optimize simplex weights $\mathbf{w} \in \mathbb{R}^n$:
+
+$$\min_{\mathbf{w} \in \mathbb{R}^n} \mathbf{w}^\top \boldsymbol{\Sigma} \mathbf{w} \quad \text{subject to} \quad \mathbf{1}^\top \mathbf{w} = 1, \quad \mathbf{w} \ge \mathbf{0}$$
+
+Here $\mathbf{w}^\top \boldsymbol{\Sigma} \mathbf{w}$ is portfolio return variance, $\mathbf{1}^\top \mathbf{w} = 1$ enforces full capital allocation, and $\mathbf{w} \ge \mathbf{0}$ enforces long-only feasibility via KKT / projected-gradient solvers in `@quanteon/core/portfolio` and `qallocation`.
+
+---
+
+## 5. System Architecture
+
+Quanteon's dual workspace separates low-level numerical primitives from domain engines and user interfaces:
 
 ```mermaid
-graph LR
-    subgraph "Foundation"
-        QC[quantcore<br/>RNG · Distributions<br/>Stats · Monte Carlo · Pricing]
+flowchart LR
+    subgraph Rust["Rust Workspace"]
+        QC["quantcore\nRNG · Distributions · Stats · Pricing"]
+        QD["qdata\nProviders · Storage · Validation"]
+        QA["qallocation\nOptimization · Risk · Greeks"]
+        QAL["qalibrate\nMLE · Bayesian · 21 Models"]
+        QE["qexec\nDES Backtesting · Execution"]
+        QV["qvizz\nSVG · Plotly · WebGL2"]
+        QN["qnt\nUnified CLI · TUI · Pipelines"]
+
+        QD --> QC
+        QA --> QC
+        QAL --> QC & QD & QA
+        QE --> QC & QD & QA
+        QV --> QC & QD & QA & QAL & QE
+        QN --> QC & QD & QA & QAL & QE & QV
     end
 
-    subgraph "Domain"
-        QD[qdata<br/>Providers · Storage<br/>Validation · Types]
-        QA[qallocation<br/>Optimization · Risk<br/>Returns · Constraints]
+    subgraph TS["TypeScript Monorepo (@quanteon/*)"]
+        CORE["@quanteon/core\nSimulation · QMC · AAD · Risk · Portfolio · Advanced"]
+        DATA["@quanteon/data\n7 Providers · Cleaning · PIT FeatureStore · Storage"]
+        BT["@quanteon/backtest\nMin-Heap DES · L2 Book · Almgren-Chriss · CPCV"]
+        GPU["@quanteon/gpu\nWebGPU Bridge & CPUExecutor"]
+        WASM["@quanteon/wasm\nWASM SIMD128 Loader ABI"]
+        APP["@quanteon/app\n14-Page Interactive Research Studio"]
+
+        CORE --> BT & GPU & APP
+        WASM -.-> CORE
+        DATA --> APP
+        BT --> APP
+        GPU --> APP
     end
-
-    subgraph "Application"
-        QAL[qalibrate<br/>MLE · Bayesian MCMC<br/>Models · Diagnostics]
-        QE[qexec<br/>Engine · Execution<br/>Costs · Analytics]
-        QV[qvizz<br/>Charts · Backends<br/>Adapters · Frontends]
-        QN[qnt<br/>CLI · Experiments<br/>Batch · Reports · TUI]
-    end
-
-    %% Foundation → Domain
-    QD --> QC
-    QA --> QC
-    QA --> QD
-
-    %% Domain → Application
-    QAL --> QC
-    QAL --> QD
-    QAL --> QA
-
-    QE --> QC
-    QE --> QD
-    QE --> QA
-
-    QV --> QC
-    QV --> QD
-    QV --> QA
-    QV --> QAL
-    QV --> QE
-
-    QN --> QC
-    QN --> QD
-    QN --> QA
-    QN --> QAL
-    QN --> QE
-    QN --> QV
-
-    classDef foundation fill:#1e3a5f,color:#fff,stroke:#3a7bd5
-    classDef domain fill:#2d5a3d,color:#fff,stroke:#4caf50
-    classDef app fill:#5a3d2d,color:#fff,stroke:#ff9800
-
-    class QC foundation
-    class QD,QA domain
-    class QAL,QE,QV,QN app
 ```
 
-### Package Dependency Graph (TypeScript)
-
-```mermaid
-graph LR
-    CORE[@quanteon/core]
-    BT[@quanteon/backtest]
-    DATA[@quanteon/data]
-    GPU[@quanteon/gpu]
-    WASM[@quanteon/wasm]
-    APP[@quanteon/app]
-
-    BT --> CORE
-    DATA --> CORE
-    GPU --> CORE
-    WASM --> CORE
-    WASM --> BT
-    APP --> CORE
-    APP --> BT
-    APP --> DATA
-    APP --> GPU
-    APP --> WASM
-```
+- **Rust Crates**: `quantcore` provides foundational math; `qdata`, `qallocation`, `qalibrate`, and `qexec` implement domain pipelines; `qvizz` handles rendering; and `qnt` exposes the unified CLI and TUI.
+- **TypeScript Packages**: `@quanteon/core` mirrors and extends the mathematical kernel into browser/Node environments; `@quanteon/data` and `@quanteon/backtest` provide zero-native-dependency ingestion and microstructure replay; `@quanteon/gpu` and `@quanteon/wasm` provide hardware bridges with active CPU fallbacks; and `@quanteon/app` unifies all 14 interactive workbenches.
 
 ---
 
-## Documentation
+## 6. Technology Stack
 
-### Mathematical Textbook & Specification (TypeScript)
-
-**12-chapter monograph** with KaTeX derivations, Mermaid diagrams, and executable code examples:
-
-| Chapter | Title | Topics |
-|---------|-------|--------|
-| **Ch. 0** | Audit & Truth Matrix | Implementation status vs. planned, coverage matrix |
-| **Ch. 1** | System Architecture | Overview, standards, cross-runtime type mapping |
-| **Ch. 2** | Probability, PRNG & Moments | Xoshiro128**, 18 distributions, moments, characteristic functions |
-| **Ch. 3** | Monte Carlo & QMC | Sobol, LHS, antithetic, control variates, importance sampling, CE-IS |
-| **Ch. 4** | Exact SDEs & Reverse AAD | GBM, CIR, Broadie–Kaya, adjoint algorithmic differentiation for Greeks |
-| **Ch. 5** | Tail Risk & Sensitivity | Artzner CVaR, EVT/GPD, common random numbers, Sobol sensitivity indices |
-| **Ch. 6** | Portfolio Optimization | KKT, robust DRO, HRP, Deep RL, MPC, Black-Litterman, cardinality |
-| **Ch. 7** | rBergomi, Signatures, FNO, SQA, Causal | Rough volatility, path signatures, Fourier neural operators, QUBO, causal DAGs |
-| **Ch. 8** | Event-Driven Backtesting | Min-heap L2 book, Almgren–Chriss, CPCV, factor attribution |
-| **Ch. 9** | Market Data Fabric | 7 providers, Brownlees–Gallo, feature store, Parquet/DuckDB |
-| **Ch. 10** | Systems, GPU, WASM & Studio | AST/JIT, SIMD, SAB, WebGPU/WGSL, WASM threads, 14-page Studio |
-| **Ch. 11** | Bibliography | APA 7th edition: textbooks, papers, algorithms, standards |
-
-**Live:** [`docs/ts/index.html`](docs/ts/index.html) — interactive with chapter TOC, pager, search, theme toggle.
-
-### Rust API Reference (rustdoc)
-
-Generated for all 7 crates: [`docs/quantcore`](docs/quantcore), [`docs/qdata`](docs/qdata), [`docs/qallocation`](docs/qallocation), [`docs/qexec`](docs/qexec), [`docs/qalibrate`](docs/qalibrate), [`docs/qvizz`](docs/qvizz).
-
-### Additional Resources
-
-| Resource | Link |
-|----------|------|
-| Architecture Deep-Dive | [ARCHITECTURE.md](ARCHITECTURE.md) |
-| Development Plan | [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md) |
-| Examples | [examples/](examples/) |
-| Changelog | [CHANGELOG.md](CHANGELOG.md) |
-| Cargo Workspace | [Cargo.toml](Cargo.toml) |
-| npm Workspace | [package.json](package.json) |
+| Layer | Rust Workspace | TypeScript Monorepo |
+| :--- | :--- | :--- |
+| **Toolchain & Language** | Rust 1.82+ (Edition 2021) | TypeScript `~7.0.2`, Node.js 20+ / 22+ |
+| **Linear Algebra & Math** | `nalgebra`, `libm`, `num-traits` | Pure-TS `Float64Array` / `Float32Array` kernels |
+| **Parallelism & Concurrency** | `rayon`, `tokio` | Web Workers (`WorkerPool`), `SharedArrayBuffer` + `Atomics` |
+| **Data & Storage** | `arrow`, `parquet`, `object_store`, `rusqlite` | Pure-TS `MemoryStorage`, `PAR1` `ParquetStorage`, embedded `DuckDBStorage` |
+| **CLI, API & Frontend** | `clap`, `ratatui`, `axum`, `tonic` | React 19, Vite 8, Tailwind CSS v4, Recharts, KaTeX, Framer Motion |
+| **Testing & Linting** | `cargo test`, `cargo nextest`, `proptest`, `criterion` | `vitest`, `tsc -b`, `oxlint` |
 
 ---
 
-## Quick Start
-
-### Rust Crates
-
-```toml
-# Cargo.toml
-[dependencies]
-quantcore = { version = "0.2", features = ["stats", "serde", "rayon"] }
-qdata     = { version = "0.1", features = ["provider-yahoo", "storage-parquet"] }
-qallocation = { version = "0.1", features = ["osqp", "serde"] }
-qalibrate = { version = "0.1", features = ["serde", "rayon"] }
-qexec     = { version = "0.1", features = ["osqp", "serde"] }
-qvizz     = { version = "0.1", features = ["svg", "plotly"] }
-qnt       = { version = "0.1", features = ["core-integration"] }
-```
-
-**MSRV:** Rust 1.89+ (Edition 2024)
-
-### CLI (qnt)
-
-```bash
-# Pre-built binary
-cargo binstall qnt
-
-# From source
-cargo install --git https://github.com/xylium117/quanteon --locked qnt
-```
-
-### TypeScript Packages
-
-```bash
-# npm
-npm install @quanteon/core @quanteon/backtest @quanteon/data @quanteon/gpu @quanteon/wasm @quanteon/app
-
-# pnpm (recommended for monorepo)
-pnpm add @quanteon/core @quanteon/backtest @quanteon/data @quanteon/gpu @quanteon/wasm @quanteon/app
-```
-
-```typescript
-// @quanteon/core
-import { Xoshiro128StarStar, Normal, MonteCarlo, broadieKaya } from '@quanteon/core';
-
-const rng = new Xoshiro128StarStar(42n);
-const normal = new Normal(0, 1);
-const samples = normal.sample(rng, 1_000_000);
-
-// @quanteon/backtest
-import { BacktestEngine, AlmgrenChriss, L2OrderBook } from '@quanteon/backtest';
-
-// @quanteon/wasm (browser/Node)
-import init, { wasmMonteCarlo } from '@quanteon/wasm';
-await init();
-const result = wasmMonteCarlo(100_000);
-```
-
----
-
-## Configuration
-
-Quanteon uses layered TOML via [figment](https://github.com/SergioBenitez/Figment) (Rust) and TypeScript config objects (TS):
-
-```toml
-# ~/.config/qnt/config.toml
-[profile.default]
-data.provider = "yahoo"
-data.storage = "parquet"
-data.path = "~/.quanteon/data"
-output.format = "table"
-
-[profile.research]
-data.provider = "mock"
-backtest.execution = "market"
-backtest.costs.commission = 0.0
-
-[profile.production]
-data.provider = "polygon"
-data.storage = "duckdb"
-backtest.execution = "twap"
-backtest.costs.commission = 0.003
-batch.backend = "kubernetes"
-
-[experiment]
-store = "~/.quanteon/experiments"
-remote = "s3://my-bucket/quanteon"
-
-[batch]
-backend = "local"
-parallelism = 8
-queue = "redis://localhost:6379"
-```
-
-```bash
-# Environment overrides
-QUANTEON_CONFIG=/path/to/config.toml
-QUANTEON_PROFILE=production
-QUANTEON_WORKDIR=/workspace
-NO_COLOR=1
-QUANTEON_LOG=debug
-```
-
----
-
-## Development
+## 7. Installation
 
 ### Prerequisites
 
-- **Rust** 1.89+ (`rustup default stable`)
-- **Node.js** 22+ / **pnpm** 9+
-- `cargo-nextest` for testing: `cargo install cargo-nextest`
+- **Rust Toolchain**: Rust `1.82` or newer (`rustup update stable`).
+- **Node.js**: Node.js `20+` (or `22+`) with `npm`.
 
-### Build & Test (Rust)
+### Clone & Build
 
 ```bash
-# Build all crates
-cargo build --workspace --release
-
-# Run tests
-cargo nextest run --workspace
-
-# Run with specific features
-cargo nextest run -p qallocation --features "osqp serde"
-cargo nextest run -p qalibrate --features "serde rayon"
-
-# Lint
-cargo clippy --workspace --all-features -- -D warnings
-
-# Format
-cargo fmt --check
-
-# Security audit
-cargo audit
+git clone https://github.com/xylium117/quanteon.git
+cd quanteon
 ```
 
-### Build & Test (TypeScript)
+**Build the Rust workspace:**
 
 ```bash
-# Install deps
-pnpm install
-
-# Build all packages
-pnpm build
-
-# Type-check
-pnpm typecheck
-
-# Test
-pnpm test
-
-# Lint
-pnpm lint
-
-# Format
-pnpm format
+cargo build --workspace
 ```
 
-### Benchmarks
+**Install and build the TypeScript monorepo:**
 
 ```bash
-# Rust benchmarks
-cd quantcore/benches && ./run.ps1 -Quick
-cd qallocation/benches && ./run.ps1 -Quick
-cd qexec/benches && ./run.ps1 -Quick
-
-# TypeScript benchmarks (Vitest bench)
-pnpm bench
+npm install
+npm run build -w @quanteon/app
 ```
 
 ---
 
-## Contributing
+## 8. Quick Start
 
-We welcome contributions! See [CONTRIBUTING.md](.github/CONTRIBUTING.md) for:
+### Rust (`quantcore` & `qnt`)
 
-- Development setup
-- Coding standards (Rust 2024, TypeScript strict, `cargo fmt`, `pnpm format`)
-- Testing requirements (unit, integration, property-based)
-- Pull request process
-- Release process
+```rust
+use quantcore::rng::{create_rng, RngType};
+use quantcore::distributions::{Distribution, Normal};
 
-### Code Style
-
-- **Rust:** `cargo fmt`, `cargo clippy -D warnings`, `#![warn(missing_docs)]` on public API
-- **TypeScript:** `pnpm format`, `pnpm lint`, strict mode, JSDoc on exported symbols
-- No warnings allowed in CI
-
----
-
-## License
-
-Dual-licensed under **MIT OR Apache-2.0**.
-
-- [MIT License](LICENSE-MIT)
-- [Apache License 2.0](LICENSE-APACHE)
-
-See [LICENSE](LICENSE) for details.
-
----
-
-## Security
-
-Report vulnerabilities privately via [Security Policy](.github/SECURITY.md).
-
----
-
-## Community
-
-- **GitHub Discussions:** [github.com/xylium117/quanteon/discussions](https://github.com/xylium117/quanteon/discussions)
-- **Discord:** [discord.gg/quanteon](https://discord.gg/quanteon)
-- **Twitter:** [@quanteon_rs](https://twitter.com/quanteon_rs)
-- **Email:** hello@quanteon.org
-
----
-
-## Citation
-
-```bibtex
-@software{quanteon,
-  title = {Quanteon: A Dual-Runtime Quantitative Finance Ecosystem},
-  author = {Ayushman Sarkar},
-  year = {2026},
-  url = {https://github.com/xylium117/quanteon},
-  version = {0.2.0},
-  note = {Rust workspace (7 crates) + TypeScript monorepo (6 packages)}
+fn main() {
+    let mut rng = create_rng(RngType::Pcg64, Some(42));
+    let normal = Normal::new(0.0, 1.0).expect("valid parameters");
+    let draws: Vec<f64> = (0..1_000).map(|_| normal.sample(&mut *rng)).collect();
+    let mean = draws.iter().sum::<f64>() / draws.len() as f64;
+    println!("Sample mean (N=1000): {mean:.4}");
 }
 ```
 
-Individual crates/packages can be cited separately — see each crate's README for specific citations.
+### TypeScript (`@quanteon/core`)
+
+```ts
+import { createRNG, getDistribution, StatisticalAccumulator } from "@quanteon/core";
+
+const rng = createRNG(42);
+const normal = getDistribution("normal");
+const acc = new StatisticalAccumulator();
+
+for (let i = 0; i < 10_000; i++) {
+  acc.push(normal.sample({ mean: 0, stdDev: 1 }, rng));
+}
+
+const stats = acc.computeDescriptiveStatistics(0.95);
+console.log(`Mean: ${stats.mean.toFixed(4)}, StdDev: ${stats.standardDeviation.toFixed(4)}`);
+```
+
+### Launch the Interactive Web Studio (`@quanteon/app`)
+
+```bash
+npm run dev
+```
 
 ---
 
-## Acknowledgments
+## 9. Usage Examples
 
-Quanteon builds upon the excellent work of the Rust and TypeScript scientific computing ecosystems:
+### Portfolio Optimization (`@quanteon/core/portfolio`)
 
-**Rust:** `nalgebra`, `rand`/`rand_distr`, `statrs`, `osqp`, `argmin`, `serde`, `tokio`, `axum`/`tonic`, `plotly`/`svg`/`wasm-bindgen`, `clap`, `figment`, `ratatui`, `polars`, `arrow`, `parquet`, `duckdb`
+```ts
+import { optimizeRiskParity } from "@quanteon/core";
 
-**TypeScript:** `d3`, `katex`, `mermaid`, `marked`, `highlight.js`, `vite`, `tailwindcss`, `shadcn/ui`, `react`, `zustand`, `wouter`, `dexie`, `sql.js`, `onnxjs`, `webgpu-utils`
+const covariance = [
+  [0.04, 0.01, 0.005],
+  [0.01, 0.09, 0.012],
+  [0.005, 0.012, 0.0225],
+];
 
-And the broader quantitative finance research community whose publications inspire our implementations.
+const weights = optimizeRiskParity(covariance);
+console.log("Equal Risk Contribution Weights:", weights);
+```
+
+### Event-Driven Backtesting (`@quanteon/backtest`)
+
+```ts
+import { AlmgrenChrissModel } from "@quanteon/backtest";
+
+const ac = new AlmgrenChrissModel({
+  permanentImpact: 0.1,
+  temporaryImpact: 0.05,
+  volatility: 0.02,
+  riskAversion: 1e-6,
+});
+const schedule = ac.computeOptimalSchedule(10_000, 10);
+console.log("Optimal liquidation slices:", schedule);
+```
+
+For full worked derivations and additional API examples, see [Chapter 6 (Portfolio Optimization)](./docs/ts/content/06-portfolio.md) and [Chapter 8 (Event-Driven Backtesting)](./docs/ts/content/08-backtesting.md).
 
 ---
 
-_Built with ❤️ by the Quanteon team and contributors._
+## 10. Performance and Numerical Reliability
+
+- **Online Numerics**: `StatisticalAccumulator` uses Terriberry–Pébay single-pass recurrences in `Float64Array`/`number` precision to compute moments up to 4th order without catastrophic cancellation.
+- **Seeded PRNG**: `@quanteon/core` uses pure 32-bit unsigned `Xoshiro128**` seeded via `SplitMix32`, emitting full 53-bit IEEE-754 floats on `[0, 1)` without `BigInt` heap allocations.
+- **Tiered Evaluation & Zero-Copy**: `JITEvaluator` compiles hot AST expressions; `Float64ArrayPool` and lock-free `Atomics` `RingBuffer` over `SharedArrayBuffer` minimize allocation pressure across Web Workers.
+- **Hardware Bridges**: `@quanteon/gpu` provides reference WGSL shaders and automatically routes execution through `CPUExecutor` (exact GBM and Euler–Maruyama Heston over `Float32Array`) when WGSL compute shaders are unbundled or `navigator.gpu` is unavailable. `@quanteon/wasm` exposes a SIMD128 loader ABI with pure-TypeScript `@quanteon/core/simd` fallback.
+
+---
+
+## 11. Testing & Validation
+
+Scientific software requires verifying both **algebraic invariants** (e.g., simplex weights $\sum w_i = 1$, exact analytical moments, finite-difference vs. AAD Greek agreement) and **statistical convergence**.
+
+**Run the Rust workspace test suite:**
+
+```bash
+cargo test --workspace
+```
+
+**Run the TypeScript typecheck, linter, and Vitest suite:**
+
+```bash
+npm run typecheck
+npx oxlint --deny-warnings packages/app packages/backtest packages/core packages/data packages/gpu packages/wasm
+npm run test
+```
+
+The TypeScript workspace currently passes `288` Vitest unit and integration tests across `@quanteon/core` (238), `@quanteon/backtest` (20), `@quanteon/data` (20), and `@quanteon/gpu` (10).
+
+---
+
+## 12. Documentation & Scientific Wiki
+
+The complete 12-chapter mathematical textbook and technical specification is hosted on GitHub Pages at **[https://xylium117.github.io/quanteon/](https://xylium117.github.io/quanteon/)** and stored locally under [`docs/`](./docs/index.html):
+
+| Chapter | Topic | Link |
+| :--- | :--- | :--- |
+| **Ch. 1** | System Architecture & Computational Philosophy | [`01-overview.md`](./docs/ts/content/01-overview.md) |
+| **Ch. 2** | Probability Foundations, PRNG Theory, Distributions & Online Statistics | [`02-probability-and-rng.md`](./docs/ts/content/02-probability-and-rng.md) |
+| **Ch. 3** | Monte Carlo Integration, Variance Reduction & Quasi-Monte Carlo | [`03-monte-carlo-and-qmc.md`](./docs/ts/content/03-monte-carlo-and-qmc.md) |
+| **Ch. 4** | Exact SDE Simulation, Differentiable Monte Carlo & Adjoint AD | [`04-sde-and-differentiable-mc.md`](./docs/ts/content/04-sde-and-differentiable-mc.md) |
+| **Ch. 5** | Coherent Tail Risk, Extreme Value Theory & Global Sensitivity | [`05-risk-and-sensitivity.md`](./docs/ts/content/05-risk-and-sensitivity.md) |
+| **Ch. 6** | Portfolio Optimization, Robust Allocation, Graph, Deep & MPC | [`06-portfolio.md`](./docs/ts/content/06-portfolio.md) |
+| **Ch. 7** | Frontier Quantitative Research Methods | [`07-advanced-research.md`](./docs/ts/content/07-advanced-research.md) |
+| **Ch. 8** | Event-Driven Backtesting, Market Microstructure & Validation | [`08-backtesting.md`](./docs/ts/content/08-backtesting.md) |
+| **Ch. 9** | Market Data Fabric, Cleaning, Bitemporal Fusion & Storage | [`09-data-fabric.md`](./docs/ts/content/09-data-fabric.md) |
+| **Ch. 10** | Systems Architecture: AST/JIT, SIMD, Zero-Copy Memory, GPU, WASM & Studio | [`10-systems-and-platform.md`](./docs/ts/content/10-systems-and-platform.md) |
+| **Ch. 11** | Master Academic Bibliography (APA 7th Edition) | [`11-references.md`](./docs/ts/content/11-references.md) |
+
+---
+
+## 13. Roadmap
+
+| Status | Area | Details |
+| :--- | :--- | :--- |
+| **Implemented** | Core Simulation, Portfolio, Backtest, Data, Web Studio | 18 distributions, QMC, AAD, VaR/CVaR/GPD, 6-tier portfolio engine, 5 frontier research modules, 7 data providers, L2/Almgren–Chriss/CPCV backtester, 14-page studio |
+| **Reference / CPU Fallback** | `@quanteon/gpu` & `@quanteon/wasm` | Reference WGSL shaders and WASM SIMD loader ABI implemented; runtime transparently executes verified CPU typed-array paths |
+| **Planned** | Additional Distributions & Multi-Node Cluster | `Cauchy`, `Laplace`, `Pareto`, `Hypergeometric` distributions; multi-node networked cluster coordination in `WorkerPool` |
+
+---
+
+## 14. Contributing
+
+Contributions are welcome. Before opening a pull request, please review [CONTRIBUTING.md](.github/CONTRIBUTING.md).
+
+1. Fork the repository and create a feature branch from `main`.
+2. Ensure all Rust (`cargo test --workspace`) and TypeScript (`npm run typecheck`, `oxlint --deny-warnings`, `npm run test`) checks pass.
+3. Contributions introducing mathematical algorithms or numerical estimators must document their mathematical hypotheses, cite authoritative references, address edge-case numerical stability, and include unit/property tests.
+
+---
+
+## 15. License
+
+Licensed under the **MIT License** (see [LICENSE](LICENSE)) or **Apache License, Version 2.0**, as specified in the workspace manifests.
+
+---
+
+## 16. References
+
+- Almgren, R., & Chriss, N. (2001). Optimal execution of portfolio transactions. *Journal of Risk*, *3*(2), 5–39. https://doi.org/10.21314/JOR.2001.041
+- Artzner, P., Delbaen, F., Eber, J.-M., & Heath, D. (1999). Coherent measures of risk. *Mathematical Finance*, *9*(3), 203–228. https://doi.org/10.1111/1467-9965.00068
+- Blackman, D., & Vigna, S. (2021). Scrambled linear pseudorandom number generators. *ACM Transactions on Mathematical Software*, *47*(4), Article 36, 1–32. https://doi.org/10.1145/3460772
+- Broadie, M., & Kaya, Ö. (2006). Exact simulation of stochastic volatility and other affine jump diffusion processes. *Operations Research*, *54*(2), 217–231. https://doi.org/10.1287/opre.1050.0247
+- Glasserman, P. (2003). *Monte Carlo methods in financial engineering*. Springer. https://doi.org/10.1007/978-0-387-21617-1
+- López de Prado, M. (2018). *Advances in financial machine learning*. John Wiley & Sons.
+- Markowitz, H. (1952). Portfolio selection. *The Journal of Finance*, *7*(1), 77–91. https://doi.org/10.2307/2975974
+- Welford, B. P. (1962). Note on a method for calculating corrected sums of squares and products. *Technometrics*, *4*(3), 419–420. https://doi.org/10.1080/00401706.1962.10490022
