@@ -13,7 +13,7 @@ import {
 } from "recharts";
 import { Shield, AlertTriangle, Activity, Play } from "lucide-react";
 import { analyzeRisk, createRNG } from "@quanteon/core";
-import { useSimulation } from "@quanteon/ui";
+import { useSimulation } from "../context/SimulationContext";
 import {
   GlassCard,
   StatTile,

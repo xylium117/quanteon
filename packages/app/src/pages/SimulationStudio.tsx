@@ -37,7 +37,7 @@ import {
   type ExperimentModel,
   type SamplingMethod,
 } from "@quanteon/core";
-import { useSimulation } from "@quanteon/ui";
+import { useSimulation } from "../context/SimulationContext";
 import {
   GlassCard,
   StatTile,

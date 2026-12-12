@@ -58,7 +58,7 @@ jobs:
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for pkg in packages/core packages/data packages/backtest packages/gpu packages/ui; do
+          for pkg in packages/core packages/data packages/backtest packages/gpu; do
             echo "Publishing $pkg..."
             if [ "${{ inputs.dry_run }}" = "true" ]; then
               npm publish --workspace="$pkg" --dry-run

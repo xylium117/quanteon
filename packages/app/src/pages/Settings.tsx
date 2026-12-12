@@ -1,6 +1,6 @@
 import React from "react";
 import { Palette, Cpu, Trash2, Check, Sparkles } from "lucide-react";
-import { useSimulation } from "@quanteon/ui";
+import { useSimulation } from "../context/SimulationContext";
 import { GlassCard, NeonButton, RangeControl } from "../components/GlassPrimitives";
 import { APP_THEMES, type AppThemeId } from "../components/ThemeModal";
 

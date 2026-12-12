@@ -11,7 +11,7 @@ import {
 } from "recharts";
 import { GitCompare, Sliders, TrendingUp, BarChart3 } from "lucide-react";
 import { runSensitivityAnalysis, type SensitivityResult } from "@quanteon/core";
-import { useSimulation } from "@quanteon/ui";
+import { useSimulation } from "../context/SimulationContext";
 import {
   GlassCard,
   StatTile,

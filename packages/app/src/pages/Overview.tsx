@@ -26,7 +26,7 @@ import {
   GitCompare,
 } from "lucide-react";
 import { EXAMPLE_EXPERIMENTS, type ViewMode } from "@quanteon/core";
-import { useSimulation } from "@quanteon/ui";
+import { useSimulation } from "../context/SimulationContext";
 import {
   GlassCard,
   StatTile,

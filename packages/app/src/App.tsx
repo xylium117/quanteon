@@ -25,7 +25,7 @@ import {
   ChevronRight,
   Sparkles,
 } from "lucide-react";
-import { SimulationProvider, useSimulation } from "@quanteon/ui";
+import { SimulationProvider, useSimulation } from "./context/SimulationContext";
 import {
   OverviewPage,
   SimulationStudioPage,

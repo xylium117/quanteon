@@ -9,7 +9,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import type { StoredExperiment } from "@quanteon/core";
-import { useSimulation } from "@quanteon/ui";
+import { useSimulation } from "../context/SimulationContext";
 import {
   GlassCard,
   StatTile,
