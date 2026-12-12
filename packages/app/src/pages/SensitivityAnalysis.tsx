@@ -44,17 +44,24 @@ export const SensitivityAnalysisPage: React.FC = () => {
   const tornadoRows = useMemo(() => {
     if (sensitivity.length === 0) return [];
     const rows = sensitivity.map((s) => {
-      const pt = s.tornadoData[0];
+      const pt =
+        s.tornadoData.find((t) => t.parameter === s.variableId) ??
+        s.tornadoData[0];
       const base = pt?.baseValue ?? 0;
-      const lowDelta = pt ? pt.lowValue - base : -Math.abs(s.correlation);
-      const highDelta = pt ? pt.highValue - base : Math.abs(s.correlation);
+      const lowDelta = pt ? pt.lowValue - base : 0;
+      const highDelta = pt ? pt.highValue - base : 0;
+      const sharePct =
+        s.varianceContribution <= 1
+          ? s.varianceContribution * 100
+          : s.varianceContribution;
       return {
+        symbol: s.variableId,
         name: s.variableName,
         lowDelta: Number(lowDelta.toFixed(4)),
         highDelta: Number(highDelta.toFixed(4)),
         correlation: Number(s.correlation.toFixed(3)),
         rankCorrelation: Number(s.rankCorrelation.toFixed(3)),
-        variancePct: Number((s.varianceContribution * 100).toFixed(1)),
+        variancePct: Number(sharePct.toFixed(1)),
       };
     });
     return rows.sort(
