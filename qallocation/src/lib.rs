@@ -25,7 +25,7 @@
 //!
 //! ## License
 //!
-//! MIT OR Apache-2.0 — Copyright (c) 2026 Ayushman Sarkar
+//! MIT — Copyright (c) 2026 Ayushman Sarkar
 
 // Suppress unused crate dependencies (feature-gated or indirect)
 use anyhow as _;

@@ -7,7 +7,7 @@ name = "qvizz"
 version = "0.1.0"
 description = "Python bindings for QVizz quantitative visualization library"
 requires-python = ">=3.8"
-license = { text = "MIT OR Apache-2.0" }
+license = { text = "MIT" }
 dependencies = []
 
 [tool.maturin]

@@ -3,7 +3,7 @@ name = "quanteon-api"
 version = "0.1.0"
 edition = "2021"
 description = "Quanteon Quantitative Finance Server & API Layer"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 
 [[bin]]
 name = "quanteon-api"
@@ -29,7 +29,7 @@ resolver = "2"
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.82"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 repository = "https://github.com/xylium117/quanteon"
 keywords = ["quantitative", "finance", "visualization", "charts", "plotly", "svg", "webgl"]
 categories = ["visualization", "graphics", "finance", "science"]

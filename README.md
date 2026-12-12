@@ -8,7 +8,7 @@
 [![TypeScript CI](https://github.com/xylium117/quanteon/actions/workflows/typescript.yml/badge.svg)](https://github.com/xylium117/quanteon/actions/workflows/typescript.yml)
 [![Documentation](https://github.com/xylium117/quanteon/actions/workflows/docs.yml/badge.svg)](https://xylium117/quanteon)
 [![Rust 1.82+](https://img.shields.io/badge/rust-1.82%2B-orange.svg)](https://www.rust-lang.org)
-[![License: MIT / Apache-2.0](https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-blue.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [Documentation Portal](https://xylium117.github.io/quanteon/) &bull; [Scientific Wiki (12 Chapters)](./docs/ts/index.html) &bull; [Architecture](./ARCHITECTURE.md) &bull; [Changelog](./CHANGELOG.md)
 
