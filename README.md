@@ -67,51 +67,51 @@ Every component in Quanteon is governed by six architectural principles verified
 - **Implemented TypeScript Catalog (18 distributions)**: 11 continuous (`uniform`, `normal`, `exponential`, `gamma` via Marsaglia–Tsang, `beta`, `weibull`, `lognormal`, `triangular`, `chi-square`, `student-t`, `f-distribution`) and 7 discrete (`bernoulli`, `binomial`, `poisson`, `geometric`, `negative-binomial`, `discrete-uniform`, `categorical`). *(Note: `Cauchy`, `Laplace`, `Pareto`, and `Hypergeometric` are not currently implemented in `@quanteon/core`.)*
 
 ### Statistical Computing & Tail Risk
-- **Online Moments**: One-pass Terriberry–Pébay 4th-order central moment accumulators (`StatisticalAccumulator`), Vitter Algorithm R reservoir quantiles, and adaptive histograms (exact discrete binning for $\le 12$ unique values; Freedman–Diaconis rule for continuous data).
-- **Dependence & Inference**: Pearson $r$, Spearman $\rho$, Kendall $\tau$, partial correlation matrices, Kolmogorov–Smirnov tests (`quantcore`), and Sobol/Saltelli global sensitivity indices.
-- **Coherent Tail Risk**: Historical, Parametric, and Bootstrap Value-at-Risk ($\text{VaR}_\alpha$), Conditional Value-at-Risk ($\text{CVaR}_\alpha$ / Expected Shortfall), Hill tail-index estimation, and Peaks-Over-Threshold Generalized Pareto Distribution (GPD) fitting.
+- **Online Moments**: One-pass Terriberry–Pébay 4th-order central moment accumulators (`StatisticalAccumulator`), Vitter Algorithm R reservoir quantiles, and adaptive histograms (exact discrete binning for ≤ 12 unique values; Freedman–Diaconis rule for continuous data).
+- **Dependence & Inference**: Pearson `r`, Spearman `ρ`, Kendall `τ`, partial correlation matrices, Kolmogorov–Smirnov tests (`quantcore`), and Sobol/Saltelli global sensitivity indices.
+- **Coherent Tail Risk**: Historical, Parametric, and Bootstrap Value-at-Risk (`VaR_α`), Conditional Value-at-Risk (`CVaR_α` / Expected Shortfall), Hill tail-index estimation, and Peaks-Over-Threshold Generalized Pareto Distribution (GPD) fitting.
 
 ### Monte Carlo Simulation & Differentiable Greeks
-- **Sampling & Variance Reduction**: Standard IID (`Xoshiro128**`), Stratified Sampling with Neyman allocation, Latin Hypercube Sampling (LHS), Antithetic Variates, Control Variates ($\beta^*$), Cross-Entropy Importance Sampling, and Quasi-Monte Carlo (Sobol with Joe–Kuo direction numbers, Halton, Faure, Owen scrambling).
-- **Exact SDEs & AAD**: Exact GBM, exact CIR non-central $\chi^2$, Broadie–Kaya exact Heston, Pathwise & Likelihood-Ratio Greeks ($\Delta, \Gamma, \nu, \rho, \Theta$, Vanna, Volga), and reverse-mode tape-based Adjoint Algorithmic Differentiation (`adjointAD.ts`).
+- **Sampling & Variance Reduction**: Standard IID (`Xoshiro128**`), Stratified Sampling with Neyman allocation, Latin Hypercube Sampling (LHS), Antithetic Variates, Control Variates (`β*`), Cross-Entropy Importance Sampling, and Quasi-Monte Carlo (Sobol with Joe–Kuo direction numbers, Halton, Faure, Owen scrambling).
+- **Exact SDEs & AAD**: Exact GBM, exact CIR non-central `χ²`, Broadie–Kaya exact Heston, Pathwise & Likelihood-Ratio Greeks (`Δ, Γ, ν, ρ, Θ`, Vanna, Volga), and reverse-mode tape-based Adjoint Algorithmic Differentiation (`adjointAD.ts`).
 
 ### Portfolio Optimization & Frontier Research
 - **6-Tier Portfolio Engine (`@quanteon/core/portfolio` & `qallocation`)**: Classical convex objectives (Mean–Variance, analytical GMV, Max Sharpe, Rockafellar–Uryasev CVaR, Risk Parity / ERC, Max Diversification, Entropy), Distributionally Robust Optimization (Box, Ellipsoidal, Wasserstein, KL Divergence, Factor ambiguity sets), Graph & Hierarchical Risk Parity (HRP, Louvain modularity), Pure-TS Deep Tensor/MLP/LSTM/Attention allocators, Multi-Period MPC, and Alternative Risk Premia OLS factor models.
-- **Frontier Research (`@quanteon/core/advanced`)**: Spectral-Markovian Rough Bergomi ($O(MN)$ Laplace lift), Path Signatures & Signature-Kernel MMD, 1D Spectral Fourier Neural Operators & Martingale Neural SDEs, Trotter–Suzuki Simulated Quantum Annealing for QUBO & MPS Tensor-Train contractions, and Causal Inference (Double/Debiased ML, NOTEARS DAG discovery, Pearl `do`-calculus).
+- **Frontier Research (`@quanteon/core/advanced`)**: Spectral-Markovian Rough Bergomi (`O(MN)` Laplace lift), Path Signatures & Signature-Kernel MMD, 1D Spectral Fourier Neural Operators & Martingale Neural SDEs, Trotter–Suzuki Simulated Quantum Annealing for QUBO & MPS Tensor-Train contractions, and Causal Inference (Double/Debiased ML, NOTEARS DAG discovery, Pearl `do`-calculus).
 
 ### Market Data & Event-Driven Backtesting
 - **Data Fabric (`@quanteon/data` & `qdata`)**: 7 providers (`yahoo`, `binance`, `coinbase`, `alpha_vantage`, `polygon`, `twelve_data`, `mock`), Brownlees–Gallo tick outlier filtering, Lee–Ready trade signing, bitemporal alternative-data fusion, synthetic SDE/Hawkes generators, binary-search PIT `FeatureStore`, and Memory/Parquet/DuckDB storage.
-- **Backtesting (`@quanteon/backtest` & `qexec`)**: Deterministic $\mathcal{O}(\log N)$ binary min-heap event engine, L2 FIFO `OrderBook`, latency/queue-position fill models, Almgren–Chriss & Square-Root market impact, per-venue log-log OLS calibration, multi-venue Smart Order Routing (5 policies), and Walk-Forward / Purged K-Fold / Combinatorial Purged Cross-Validation (CPCV).
+- **Backtesting (`@quanteon/backtest` & `qexec`)**: Deterministic `O(log N)` binary min-heap event engine, L2 FIFO `OrderBook`, latency/queue-position fill models, Almgren–Chriss & Square-Root market impact, per-venue log-log OLS calibration, multi-venue Smart Order Routing (5 policies), and Walk-Forward / Purged K-Fold / Combinatorial Purged Cross-Validation (CPCV).
 
 ---
 
 ## 4. Mathematical Foundations
 
-Quanteon translates formal probability, stochastic calculus, and convex optimization into executable numerical routines. Below are the core mathematical structures; complete proofs and derivations reside in the [Quanteon Scientific Wiki](./docs/ts/index.html).
+Quanteon translates formal probability, stochastic calculus, and convex optimization into executable numerical routines. Below are the core mathematical structures; complete proofs and derivations reside in the [Quanteon Documentation](./docs/ts/index.html).
 
 ### Probability Space & Expectation
 
-All stochastic experiments are defined on a probability space $(\Omega, \mathcal{F}, \mathbb{P})$, where $\Omega$ is the sample space, $\mathcal{F} \subseteq 2^\Omega$ is a $\sigma$-algebra of measurable events, and $\mathbb{P}: \mathcal{F} \to [0, 1]$ is a countably additive probability measure. For an $\mathcal{F}$-measurable integrable random variable $X: \Omega \to \mathbb{R}$ ($\mathbb{E}[|X|] < \infty$), its expected value and dispersion are:
+All stochastic experiments are defined on a probability space `(Ω, F, P)`, where `Ω` is the sample space, `F ⊆ 2^Ω` is a σ-algebra of measurable events, and `P: F → [0, 1]` is a countably additive probability measure. For an `F`-measurable integrable random variable `X: Ω → ℝ` (`E[|X|] < ∞`), its expected value and dispersion are:
 
-$$\mathbb{E}[X] = \int_{\Omega} X(\omega)\,d\mathbb{P}(\omega), \qquad \operatorname{Var}(X) = \mathbb{E}\!\left[(X - \mathbb{E}[X])^2\right]$$
+$$\mathbb{E}[X] = \int_{\Omega} X(\omega)\,d\mathbb{P}(\omega), \qquad \mathrm{Var}(X) = \mathbb{E}\!\left[(X - \mathbb{E}[X])^2\right]$$
 
-where $\operatorname{Var}(X)$ exists whenever $X \in L^2(\Omega, \mathcal{F}, \mathbb{P})$. Joint linear dependence between two square-integrable variables $X, Y$ is measured by covariance $\operatorname{Cov}(X, Y) = \mathbb{E}[(X - \mathbb{E}[X])(Y - \mathbb{E}[Y])]$ (noting that $\operatorname{Cov}(X, Y) = 0$ is necessary but not sufficient for statistical independence).
+where `Var(X)` exists whenever `X ∈ L²(Ω, F, P)`. Joint linear dependence between two square-integrable variables `X, Y` is measured by covariance `Cov(X, Y) = E[(X - E[X])(Y - E[Y])]` (noting that `Cov(X, Y) = 0` is necessary but not sufficient for statistical independence).
 
 ### Monte Carlo Estimation & Variance Reduction
 
-For IID random variables $X_1, \dots, X_N$ with common mean $\mu$ and finite variance $\sigma^2 < \infty$, the crude Monte Carlo estimator and its variance satisfy:
+For IID random variables `X₁, ..., Xₙ` with common mean `μ` and finite variance `σ² < ∞`, the crude Monte Carlo estimator and its variance satisfy:
 
-$$\widehat{\mu}_N = \frac{1}{N} \sum_{i=1}^{N} X_i, \qquad \operatorname{Var}(\widehat{\mu}_N) = \frac{\sigma^2}{N}$$
+$$\widehat{\mu}_N = \frac{1}{N} \sum_{i=1}^{N} X_i, \qquad \mathrm{Var}(\widehat{\mu}_N) = \frac{\sigma^2}{N}$$
 
-Root-mean-square error shrinks at rate $\sigma N^{-1/2}$ independently of dimension $d$. Variance reduction modules in `@quanteon/core/sampling` accelerate convergence either by inducing negative correlation (Antithetic Variates, Control Variates) or by replacing random draws with low-discrepancy sequences bounded by the Koksma–Hlawka inequality.
+Root-mean-square error shrinks at rate `σ N⁻¹/²` independently of dimension `d`. Variance reduction modules in `@quanteon/core/sampling` accelerate convergence either by inducing negative correlation (Antithetic Variates, Control Variates) or by replacing random draws with low-discrepancy sequences bounded by the Koksma–Hlawka inequality.
 
 ### Constrained Portfolio Optimization
 
-Given expected asset returns $\boldsymbol{\mu} \in \mathbb{R}^n$ and symmetric positive-definite covariance matrix $\boldsymbol{\Sigma} \in \mathbb{S}_{++}^n$, the Global Minimum Variance and Mean–Variance problems optimize simplex weights $\mathbf{w} \in \mathbb{R}^n$:
+Given expected asset returns `μ ∈ ℝⁿ` and symmetric positive-definite covariance matrix `Σ ∈ S₊₊ⁿ`, the Global Minimum Variance and Mean–Variance problems optimize simplex weights `w ∈ ℝⁿ`:
 
 $$\min_{\mathbf{w} \in \mathbb{R}^n} \mathbf{w}^\top \boldsymbol{\Sigma} \mathbf{w} \quad \text{subject to} \quad \mathbf{1}^\top \mathbf{w} = 1, \quad \mathbf{w} \ge \mathbf{0}$$
 
-Here $\mathbf{w}^\top \boldsymbol{\Sigma} \mathbf{w}$ is portfolio return variance, $\mathbf{1}^\top \mathbf{w} = 1$ enforces full capital allocation, and $\mathbf{w} \ge \mathbf{0}$ enforces long-only feasibility via KKT / projected-gradient solvers in `@quanteon/core/portfolio` and `qallocation`.
+Here `wᵀ Σ w` is portfolio return variance, `1ᵀ w = 1` enforces full capital allocation, and `w ≥ 0` enforces long-only feasibility via KKT / projected-gradient solvers in `@quanteon/core/portfolio` and `qallocation`.
 
 ---
 
@@ -290,7 +290,7 @@ For full worked derivations and additional API examples, see [Portfolio Optimiza
 
 ## 11. Testing & Validation
 
-Scientific software requires verifying both **algebraic invariants** (e.g., simplex weights $\sum w_i = 1$, exact analytical moments, finite-difference vs. AAD Greek agreement) and **statistical convergence**.
+Scientific software requires verifying both **algebraic invariants** (e.g., simplex weights `∑ wᵢ = 1`, exact analytical moments, finite-difference vs. AAD Greek agreement) and **statistical convergence**.
 
 **Run the Rust workspace test suite:**
 
