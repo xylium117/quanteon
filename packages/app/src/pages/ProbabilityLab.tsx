@@ -365,23 +365,29 @@ export const ProbabilityLabPage: React.FC = () => {
               <BarChart
                 data={comp?.montyData ?? []}
                 margin={{ top: 10, right: 20, left: 0, bottom: 10 }}
-                barGap="-100%"
               >
                 <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} vertical={false} />
-                <XAxis dataKey="strategy" tick={{ fill: CHART_COLORS.muted, fontSize: 12 }} />
+                <XAxis
+                  xAxisId="bg"
+                  dataKey="strategy"
+                  tick={{ fill: CHART_COLORS.muted, fontSize: 12 }}
+                />
+                <XAxis xAxisId="fg" dataKey="strategy" hide />
                 <YAxis domain={[0, 100]} tick={{ fill: CHART_COLORS.muted, fontSize: 11 }} tickFormatter={(v) => `${v}%`} />
                 <Tooltip content={<GlassTooltip valueFormatter={(v) => `${v}%`} />} />
                 <Legend wrapperStyle={{ fontSize: "12px", color: "var(--q-text-muted)" }} />
                 <Bar
+                  xAxisId="bg"
                   dataKey="theoretical"
                   name="Theoretical Expectation"
                   fill="rgba(148, 163, 184, 0.24)"
                   stroke="rgba(148, 163, 184, 0.6)"
                   strokeWidth={1.5}
-                  barSize={82}
+                  barSize={84}
                   radius={[10, 10, 0, 0]}
                 />
                 <Bar
+                  xAxisId="fg"
                   dataKey="actual"
                   name="Simulated (Actual)"
                   fill={CHART_COLORS.secondary}
