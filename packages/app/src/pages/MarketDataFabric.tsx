@@ -438,7 +438,7 @@ export const MarketDataFabricPage: React.FC = () => {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--q-text)]">
-            Market Data
+            Market Data Fabric
           </h1>
           <p className="mt-0.5 text-xs sm:text-sm text-[var(--q-text-muted)]">
             Switch between live market providers and synthetic stochastic generators with automatic feature computation.

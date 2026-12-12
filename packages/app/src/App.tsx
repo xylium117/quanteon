@@ -120,7 +120,7 @@ const NAV_ITEMS: NavItemDef[] = [
   // Quant Engines (5 new backend workbenches)
   {
     id: "portfolio",
-    label: "Portfolio",
+    label: "Portfolio Optimizer",
     group: "Quant Engines",
     description: "Multi-factor optimizer, Risk Parity, ERC, and rolling backtest",
     icon: Briefcase,
@@ -136,7 +136,7 @@ const NAV_ITEMS: NavItemDef[] = [
   },
   {
     id: "data",
-    label: "Market Data",
+    label: "Market Stream",
     group: "Quant Engines",
     description: "GBM/Heston/Merton/Hawkes generators, FeatureStore & 7 providers",
     icon: Database,

@@ -516,7 +516,7 @@ const PAGE_GUIDES: Record<string, PageGuideSpec> = {
   },
 
   portfolio: {
-    title: "Portfolio — Modern Portfolio Theory & Risk Parity",
+    title: "Portfolio Optimizer — Modern Portfolio Theory & Risk Parity",
     subtitle: "Markowitz convex optimization, KKT optimality, Euler risk decomposition, and Black–Litterman",
     overview: [
       "Modern Portfolio Theory (Harry Markowitz, 1952) formalizes diversification: because individual asset returns are imperfectly correlated, combining them achieves strictly lower variance than the weighted average of their standalone variances.",
@@ -629,7 +629,7 @@ const PAGE_GUIDES: Record<string, PageGuideSpec> = {
   },
 
   data: {
-    title: "Market Data — Stochastic Price Processes & Features",
+    title: "Market Data Fabric — Stochastic Price Processes & Features",
     subtitle: "GBM, Heston, Merton jump-diffusion, Hawkes arrivals, and point-in-time features",
     overview: [
       "Financial time series exhibit stylized facts—fat tails, volatility clustering, leverage effects, and bursty order arrivals—that simple linear models miss. Market Data pairs live OHLCV exchange candles with continuous-time Stochastic Differential Equations (SDEs) and point-in-time feature extraction.",
