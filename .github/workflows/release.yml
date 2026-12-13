@@ -126,7 +126,7 @@ jobs:
 
   publish-crates:
     name: Publish Crates
-    uses: .github/workflows/publish-crates.yml
+    uses: ./.github/workflows/publish-crates.yml
     needs: [validate, test]
     with:
       version: ${{ needs.validate.outputs.version }}
@@ -136,7 +136,7 @@ jobs:
 
   publish-docker:
     name: Publish Docker Images
-    uses: .github/workflows/publish-docker.yml
+    uses: ./.github/workflows/publish-docker.yml
     needs: [validate, test]
     with:
       version: ${{ needs.validate.outputs.version }}
@@ -150,7 +150,7 @@ jobs:
 
   publish-pypi:
     name: Publish to PyPI
-    uses: .github/workflows/publish-pypi.yml
+    uses: ./.github/workflows/publish-pypi.yml
     needs: [validate, test]
     if: github.event.inputs.dry_run != 'true' && needs.validate.outputs.is_prerelease == 'false'
     with:
@@ -161,7 +161,7 @@ jobs:
 
   publish-npm:
     name: Publish to npm
-    uses: .github/workflows/publish-npm.yml
+    uses: ./.github/workflows/publish-npm.yml
     needs: [validate, test]
     if: github.event.inputs.dry_run != 'true' && needs.validate.outputs.is_prerelease == 'false'
     with:
@@ -263,7 +263,7 @@ jobs:
 
   deploy-docs:
     name: Deploy Documentation
-    uses: .github/workflows/deploy-docs.yml
+    uses: ./.github/workflows/deploy-docs.yml
     needs: [validate, test]
     with:
       version: ${{ needs.validate.outputs.version }}
@@ -275,7 +275,7 @@ jobs:
 
   deploy-staging:
     name: Deploy to Staging
-    uses: .github/workflows/deploy-api.yml
+    uses: ./.github/workflows/deploy-api.yml
     needs: [validate, test, publish-docker, github-release]
     if: github.event.inputs.dry_run != 'true' && (github.event.inputs.deploy_staging == 'true' || github.event_name == 'push')
     with:
@@ -293,7 +293,7 @@ jobs:
 
   deploy-production:
     name: Deploy to Production
-    uses: .github/workflows/deploy-api.yml
+    uses: ./.github/workflows/deploy-api.yml
     needs: [deploy-staging]
     if: github.event.inputs.dry_run != 'true' && github.event.inputs.deploy_production == 'true'
     with:
