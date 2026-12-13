@@ -17,6 +17,22 @@ on:
         required: false
         type: string
         default: "linux/amd64,linux/arm64"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish (e.g., v0.2.0)"
+        required: true
+        type: string
+      dry_run:
+        description: "Dry run (no push)"
+        required: false
+        type: boolean
+        default: true
+      platforms:
+        description: "Comma-separated list of platforms"
+        required: false
+        type: string
+        default: "linux/amd64,linux/arm64"
     secrets:
       DOCKERHUB_USERNAME:
         required: false
