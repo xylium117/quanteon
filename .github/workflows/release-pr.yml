@@ -68,21 +68,11 @@ jobs:
       - name: Update changelog
         run: |
           VERSION="${{ github.event.inputs.version }}"
-          VERSION_NO_V="${VERSION
+          VERSION_NO_V="${VERSION#v}"
           DATE=$(date +%Y-%m-%d)
 
           if [ -f "CHANGELOG.md" ]; then
-            cat > CHANGELOG_NEW.md << EOF
-
-All notable changes to this project will be documented in this file.
-
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
-and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-
-
-- Release $VERSION
-
-EOF
+            printf '# Changelog\n\nAll notable changes to this project will be documented in this file.\n\nThe format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),\nand this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).\n\n## [%s] - %s\n\n- Release %s\n\n' "$VERSION_NO_V" "$DATE" "$VERSION" > CHANGELOG_NEW.md
             tail -n +5 CHANGELOG.md >> CHANGELOG_NEW.md
             mv CHANGELOG_NEW.md CHANGELOG.md
           fi
