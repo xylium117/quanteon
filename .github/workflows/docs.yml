@@ -107,7 +107,7 @@ jobs:
 
       - name: Run Rust Criterion benchmarks
         run: |
-          BENCH_MODE="--quick"
+          BENCH_MODE="--sample-size 10 --warm-up-time 1 --measurement-time 2"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             BENCH_MODE=""
           fi

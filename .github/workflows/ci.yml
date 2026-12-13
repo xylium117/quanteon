@@ -226,7 +226,7 @@ jobs:
         run: |
           EXTRA_ARGS=""
           if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ inputs.quick_bench }}" = "true" ]; then
-            EXTRA_ARGS="--quick"
+            EXTRA_ARGS="--sample-size 10 --warm-up-time 1 --measurement-time 2"
           fi
           cargo bench -p quantcore --benches --features bench,stats,rayon -- $EXTRA_ARGS | tee quantcore-bench.txt
           cargo bench -p qexec --bench microstructure_bench -- $EXTRA_ARGS | tee qexec-bench.txt
