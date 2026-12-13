@@ -28,7 +28,7 @@ resolver = "2"
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-rust-version = "1.82"
+rust-version = "1.85"
 license = "MIT"
 repository = "https://github.com/xylium117/quanteon"
 keywords = ["quantitative", "finance", "visualization", "charts", "plotly", "svg", "webgl"]

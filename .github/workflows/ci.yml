@@ -101,7 +101,7 @@ jobs:
           - os: macos-latest
             rust: stable
           - os: ubuntu-latest
-            rust: "1.82.0"
+            rust: "1.85.0"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
