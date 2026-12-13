@@ -118,6 +118,10 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libopenblas-dev liblapack-dev
 
+      - name: Install system OpenBLAS (macOS)
+        if: runner.os == 'macOS'
+        run: brew install openblas
+
       - name: Install cargo-nextest
         uses: taiki-e/install-action@nextest
 
