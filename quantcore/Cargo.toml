@@ -56,6 +56,11 @@ name = "compute_bench"
 harness = false
 required-features = ["bench"]
 
+[[bench]]
+name = "advanced_bench"
+harness = false
+required-features = ["bench"]
+
 [lints]
 workspace = true
 

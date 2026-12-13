@@ -28,6 +28,7 @@
 //! assert_eq!(streams.len(), 4);
 //! ```
 
+pub mod aad;
 pub mod analytical;
 pub mod asian;
 pub mod barrier;
@@ -35,9 +36,11 @@ pub mod cliquet;
 pub mod config;
 pub mod errors;
 pub mod european;
+pub mod gpu;
 pub mod lookback_binary;
 pub mod monte_carlo;
 pub mod rng;
+pub mod sde;
 pub mod traits;
 pub mod utils;
 

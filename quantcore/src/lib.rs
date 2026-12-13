@@ -60,9 +60,12 @@ use thiserror as _;
 #[cfg(feature = "rayon")]
 use rayon as _;
 
+pub mod advanced;
 pub mod compute;
 pub mod distributions;
+pub mod risk;
 pub mod rng;
+pub mod sensitivity;
 
 #[cfg(feature = "stats")]
 pub mod stats;

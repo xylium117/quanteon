@@ -29,12 +29,14 @@
 pub mod analytics;
 pub mod engine;
 pub mod execution;
+pub mod microstructure;
 pub mod strategy;
 pub mod types;
 
 pub use analytics::*;
 pub use engine::*;
 pub use execution::*;
+pub use microstructure::*;
 pub use strategy::*;
 pub use types::*;
 
@@ -56,6 +58,9 @@ use serde_with as _;
 use thiserror as _;
 use tokio as _;
 use tracing_subscriber as _;
+
+#[cfg(test)]
+use criterion as _;
 
 #[cfg(test)]
 mod tests {

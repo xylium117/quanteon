@@ -58,6 +58,13 @@ rand = { version = "0.9", features = ["std"] }
 # Parallel processing
 rayon = "1.10"
 
+[dev-dependencies]
+criterion = "0.5"
+
+[[bench]]
+name = "microstructure_bench"
+harness = false
+
 [features]
 default = ["std"]
 std = []

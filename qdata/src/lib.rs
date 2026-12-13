@@ -259,6 +259,7 @@ mod test_imports {
     use tokio_test as _;
 }
 pub mod error;
+pub mod fabric;
 pub mod providers;
 pub mod storage;
 pub mod types;
