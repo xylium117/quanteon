@@ -4,6 +4,11 @@ All notable changes to **qvizz-backends** are documented in this file.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-13
+
+- **v1.0.0 Release**: Unified workspace version bump to 1.0.0 across all Rust crates and TypeScript packages.
+
+
 ### Documentation
 
 - docs: publish to docs/quantcore and expand crate-level documentation (`add209c7`)

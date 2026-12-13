@@ -4,6 +4,11 @@ All notable changes to **qdata** are documented in this file.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-13
+
+- **v1.0.0 Release**: Unified workspace version bump to 1.0.0 across all Rust crates and TypeScript packages.
+
+
 ### Features
 
 - feat(core): implement Phase 5 advanced computational methods and align workspace checks (`0b140fdc`)

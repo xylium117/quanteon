@@ -4,6 +4,11 @@ All notable changes to **qallocation** are documented in this file.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-13
+
+- **v1.0.0 Release**: Unified workspace version bump to 1.0.0 across all Rust crates and TypeScript packages.
+
+
 ### Bug Fixes
 
 - fix: suppress unused crate dependencies in parity_tests (`1dda12f4`)
