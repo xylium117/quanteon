@@ -13,13 +13,13 @@ use std::time::Instant;
 use rayon::prelude::*;
 
 /// Embedded WGSL compute shader for Xoshiro128** PRNG & Box-Muller normal generation.
-pub const RNG_SHADER_WGSL: &str = include_str!("../../../packages/gpu/src/rng.shader.wgsl");
+pub const RNG_SHADER_WGSL: &str = include_str!("shaders/rng.shader.wgsl");
 
 /// Embedded WGSL compute shader for Geometric Brownian Motion path generation.
-pub const PATHGEN_SHADER_WGSL: &str = include_str!("../../../packages/gpu/src/pathgen.shader.wgsl");
+pub const PATHGEN_SHADER_WGSL: &str = include_str!("shaders/pathgen.shader.wgsl");
 
 /// Embedded WGSL compute shader for parallel statistical reduction.
-pub const REDUCE_SHADER_WGSL: &str = include_str!("../../../packages/gpu/src/reduce.shader.wgsl");
+pub const REDUCE_SHADER_WGSL: &str = include_str!("shaders/reduce.shader.wgsl");
 
 /// Configuration for GPU-accelerated Monte Carlo execution.
 #[derive(Debug, Clone, Copy)]
