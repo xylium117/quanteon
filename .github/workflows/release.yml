@@ -152,7 +152,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.publish_crates == 'true' && github.event.inputs.dry_run != 'true' && needs.validate.outputs.is_prerelease == 'false'
     with:
       version: ${{ needs.validate.outputs.version }}
-      dry_run: ${{ github.event.inputs.dry_run }}
+      dry_run: ${{ github.event.inputs.dry_run == 'true' }}
     secrets:
       CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
 
@@ -163,7 +163,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.publish_docker == 'true' && github.event.inputs.dry_run != 'true'
     with:
       version: ${{ needs.validate.outputs.version }}
-      dry_run: ${{ github.event.inputs.dry_run }}
+      dry_run: ${{ github.event.inputs.dry_run == 'true' }}
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
@@ -176,7 +176,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.publish_pypi == 'true' && github.event.inputs.dry_run != 'true' && needs.validate.outputs.is_prerelease == 'false'
     with:
       version: ${{ needs.validate.outputs.version }}
-      dry_run: ${{ github.event.inputs.dry_run }}
+      dry_run: ${{ github.event.inputs.dry_run == 'true' }}
     secrets:
       PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
 
@@ -187,7 +187,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.publish_npm == 'true' && github.event.inputs.dry_run != 'true' && needs.validate.outputs.is_prerelease == 'false'
     with:
       version: ${{ needs.validate.outputs.version }}
-      dry_run: ${{ github.event.inputs.dry_run }}
+      dry_run: ${{ github.event.inputs.dry_run == 'true' }}
     secrets:
       NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
 
@@ -295,7 +295,7 @@ jobs:
     needs: [validate, test]
     with:
       version: ${{ needs.validate.outputs.version }}
-      dry_run: ${{ github.event.inputs.dry_run }}
+      dry_run: ${{ github.event.inputs.dry_run == 'true' }}
       deploy_target: "github-pages"
 
   deploy-staging:
@@ -306,7 +306,7 @@ jobs:
     with:
       version: ${{ needs.validate.outputs.version }}
       environment: staging
-      dry_run: ${{ github.event.inputs.dry_run }}
+      dry_run: ${{ github.event.inputs.dry_run == 'true' }}
       platform: k8s
     secrets:
       KUBECONFIG_STAGING: ${{ secrets.KUBECONFIG_STAGING }}
@@ -324,7 +324,7 @@ jobs:
     with:
       version: ${{ needs.validate.outputs.version }}
       environment: production
-      dry_run: ${{ github.event.inputs.dry_run }}
+      dry_run: ${{ github.event.inputs.dry_run == 'true' }}
       platform: k8s
     secrets:
       KUBECONFIG_PRODUCTION: ${{ secrets.KUBECONFIG_PRODUCTION }}
