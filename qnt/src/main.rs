@@ -2,8 +2,11 @@ use clap::{CommandFactory, Parser, Subcommand};
 use clap_complete::Shell;
 use colored::Colorize;
 use qnt::commands::{
-    doctor::run_doctor, pipeline::run_pipeline, BacktestCmd, CalibrateCmd, CoreCmd, DataCmd,
-    PipelineArgs, PortfolioCmd, VizCmd,
+    doctor::run_doctor,
+    manage::{run_uninstall, run_update},
+    pipeline::run_pipeline,
+    BacktestCmd, CalibrateCmd, CoreCmd, DataCmd, PipelineArgs, PortfolioCmd, UninstallArgs,
+    UpdateArgs, VizCmd,
 };
 use qnt::ui::{cli_styles, OutputFormat, RunContext};
 use qnt::Result;
@@ -69,6 +72,12 @@ enum Commands {
     /// Inspect linked Quanteon crates & system capabilities
     Doctor,
 
+    /// Update `qnt` to the latest (or pinned) release from crates.io
+    Update(UpdateArgs),
+
+    /// Uninstall `qnt` installed from crates.io
+    Uninstall(UninstallArgs),
+
     /// Generate shell completions (bash, zsh, fish, powershell, elvish)
     Completion {
         #[arg(value_enum)]
@@ -93,6 +102,8 @@ fn main() {
         Commands::Viz(cmd) => cmd.run(&ctx),
         Commands::Pipeline(args) => run_pipeline(&args, &ctx),
         Commands::Doctor => run_doctor(&ctx),
+        Commands::Update(args) => run_update(&args, &ctx),
+        Commands::Uninstall(args) => run_uninstall(&args, &ctx),
         Commands::Completion { shell } => {
             let mut cmd = Cli::command();
             let name = cmd.get_name().to_string();

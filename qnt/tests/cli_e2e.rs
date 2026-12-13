@@ -184,4 +184,18 @@ fn test_data_portfolio_backtest_calibrate_viz_and_pipeline() {
         .stdout(predicate::str::contains("\"qallocation_hrp_weights\""));
     assert!(pipe_dir.join("pipeline_prices.svg").exists());
     assert!(pipe_dir.join("pipeline_execution.svg").exists());
+
+    Command::cargo_bin("qnt")
+        .unwrap()
+        .args(["--format", "json", "update", "--dry-run"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("cargo install qnt --force"));
+
+    Command::cargo_bin("qnt")
+        .unwrap()
+        .args(["--format", "json", "uninstall", "--dry-run"])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains("cargo uninstall qnt"));
 }
