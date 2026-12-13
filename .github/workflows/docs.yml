@@ -48,7 +48,7 @@ jobs:
       - name: Install dependencies (Linux)
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake libopenblas-dev liblapack-dev
+          sudo apt-get install -y cmake
           echo "CXXFLAGS=-std=c++17" >> $GITHUB_ENV
 
       - name: Generate documentation
@@ -85,9 +85,69 @@ jobs:
           path: target/doc/
           retention-days: 30
 
+  build-benchmarks:
+    name: Build Benchmarks & Graphical Telemetry
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Cache cargo registry and target
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run Rust Criterion benchmarks
+        run: |
+          BENCH_MODE="--quick"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            BENCH_MODE=""
+          fi
+          cargo bench -p quantcore --features bench,stats,rayon -- $BENCH_MODE
+          cargo bench -p qexec --bench microstructure_bench -- $BENCH_MODE
+          cargo bench -p qalibrate --bench calibration_benchmarks -- $BENCH_MODE
+          cargo bench -p qvizz --bench qvizz_bench -- $BENCH_MODE
+
+      - name: Build & run TypeScript benchmarks (@quanteon/core)
+        run: |
+          npm ci --ignore-scripts
+          npm run build -w @quanteon/core
+          TS_FLAG="--quick"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [[ "${{ github.ref }}" == refs/tags/v* ]]; then
+            TS_FLAG=""
+          fi
+          node scripts/run-ts-benchmarks.mjs $TS_FLAG --out target/ts-benchmarks.json
+
+      - name: Collect statistics, boxplots, outliers & history
+        run: |
+          node scripts/collect-benchmarks.mjs \
+            --criterion-dir target/criterion \
+            --ts-file target/ts-benchmarks.json \
+            --out-dir benchmarks-out/data
+          if [ -d target/criterion ]; then
+            mkdir -p benchmarks-out/criterion
+            cd target/criterion
+            find . -path "*/report/*" -type f -exec cp --parents {} ../../benchmarks-out/criterion/ \;
+          fi
+
+      - name: Upload benchmarks artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmarks-bundle
+          path: benchmarks-out/
+          retention-days: 30
+
   deploy-docs:
     name: Deploy to GitHub Pages
-    needs: build-docs
+    needs: [build-docs, build-benchmarks]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -104,11 +164,18 @@ jobs:
           name: documentation
           path: site/docs/
 
-      - name: Copy TypeScript scientific docs and unified portal
+      - name: Download Benchmarks artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: benchmarks-bundle
+          path: site/benchmarks/
+
+      - name: Copy TypeScript scientific docs, benchmarks UI, and unified portal
         run: |
           cp docs/index.html site/index.html
           cp docs/favicon.png site/favicon.png
           cp docs/opengraph.png site/opengraph.png
+          cp docs/benchmarks/index.html site/benchmarks/index.html
           cp -r docs/ts site/ts
           touch site/.nojekyll
 

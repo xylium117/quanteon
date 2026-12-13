@@ -33,3 +33,6 @@ Thumbs.db
 coverage/
 .vercel
 .env*
+
+# Generated benchmark telemetry (built by CI into site/benchmarks/)
+docs/benchmarks/data/

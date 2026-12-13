@@ -9,13 +9,17 @@
   <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png" />
   <link rel="apple-touch-icon" href="./favicon.png" />
   <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://xylium117.github.io/quanteon/" />
   <meta property="og:title" content="Quanteon — Documentation Portal" />
   <meta property="og:description" content="Mathematical reference, architecture guide, and API documentation for the Quanteon Rust & TypeScript quantitative computing platform." />
-  <meta property="og:image" content="./opengraph.png" />
+  <meta property="og:image" content="https://xylium117.github.io/quanteon/opengraph.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="675" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Quanteon — Documentation Portal" />
   <meta name="twitter:description" content="Mathematical reference, architecture guide, and API documentation for the Quanteon Rust & TypeScript quantitative computing platform." />
-  <meta name="twitter:image" content="./opengraph.png" />
+  <meta name="twitter:image" content="https://xylium117.github.io/quanteon/opengraph.png" />
   <meta name="description" content="Mathematical reference, architecture guide, and API documentation for the Quanteon Rust & TypeScript quantitative computing platform." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -488,6 +492,7 @@
       <div class="topbar-actions">
         <a class="nav-pill" href="./ts/index.html#overview">TypeScript Docs</a>
         <a class="nav-pill" href="./docs/quantcore/index.html">Rust API</a>
+        <a class="nav-pill" href="./benchmarks/index.html">Benchmarks</a>
         <a class="nav-pill" href="https://github.com/xylium117/quanteon" target="_blank" rel="noopener">GitHub &nearr;</a>
         <div class="theme-bar" role="group" aria-label="Colour Themes">
           <button class="theme-dot" data-set-theme="cyber-cyan" title="Cyber Cyan" style="background:#22d3ee"></button>
@@ -541,12 +546,25 @@
         </div>
         <div class="card-link">Open Rust API Docs &rarr;</div>
       </a>
+
+      <a class="card" href="./benchmarks/index.html">
+        <div>
+          <div class="card-tag tag-ts">Criterion &amp; @quanteon/core &bull; ECharts</div>
+          <h2>Benchmarks &amp; Graphical Analysis</h2>
+          <p>
+            Interactive Tukey boxplots, mild &amp; severe outlier scatter, 95% confidence intervals,
+            log&ndash;log empirical scaling curves, Rust-vs-TypeScript speedup comparisons, and
+            commit-over-commit regression trends.
+          </p>
+        </div>
+        <div class="card-link">Open Benchmarks Dashboard &rarr;</div>
+      </a>
     </div>
 
     <h3 class="section-title">Quick Jump &mdash; Documentation Sections</h3>
     <div class="crate-grid" style="margin-bottom: 2.75rem;">
       <a class="crate-pill" href="./ts/index.html#overview"><strong>1. System Overview</strong><span>Architecture &amp; Standards</span></a>
-      <a class="crate-pill" href="./ts/index.html#probability"><strong>2. Probability &amp; PRNG</strong><span>Xoshiro128**, 18 Distributions, Moments</span></a>
+      <a class="crate-pill" href="./ts/index.html#probability"><strong>2. Probability &amp; PRNG</strong><span>Xoshiro128**, 22 Distributions, Moments</span></a>
       <a class="crate-pill" href="./ts/index.html#monte-carlo"><strong>3. Monte Carlo &amp; QMC</strong><span>Sobol, LHS, Control Variates, CE-IS</span></a>
       <a class="crate-pill" href="./ts/index.html#sde-aad"><strong>4. SDEs &amp; Reverse AAD</strong><span>GBM, CIR, Broadie–Kaya, Greeks</span></a>
       <a class="crate-pill" href="./ts/index.html#risk-sensitivity"><strong>5. Risk &amp; Sensitivity</strong><span>Artzner CVaR, EVT GPD, CRN &amp; Sobol</span></a>

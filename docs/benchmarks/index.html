@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="cyber-cyan">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quanteon — Benchmarks &amp; Performance Analysis</title>
+  <meta name="author" content="Ayushman Sarkar" />
+  <meta name="theme-color" content="#040711" />
+  <link rel="icon" type="image/png" sizes="64x64" href="../favicon.png" />
+  <link rel="apple-touch-icon" href="../favicon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://xylium117.github.io/quanteon/benchmarks/" />
+  <meta property="og:title" content="Quanteon — Benchmarks &amp; Performance Analysis" />
+  <meta property="og:description" content="Interactive Tukey boxplots, outlier scatter, 95% confidence intervals, empirical scaling curves, and Criterion deep-dives for Quanteon Rust &amp; TypeScript." />
+  <meta property="og:image" content="https://xylium117.github.io/quanteon/opengraph.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="675" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Quanteon — Benchmarks &amp; Performance Analysis" />
+  <meta name="twitter:image" content="https://xylium117.github.io/quanteon/opengraph.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    :root,
+    [data-theme="cyber-cyan"] {
+      --q-bg: #040711;
+      --q-bg-elevated: rgba(11, 18, 34, 0.76);
+      --q-bg-card: rgba(13, 21, 40, 0.64);
+      --q-bg-input: rgba(6, 11, 24, 0.8);
+      --q-border: rgba(56, 189, 248, 0.16);
+      --q-border-strong: rgba(56, 189, 248, 0.38);
+      --q-text: #f0f6ff;
+      --q-text-muted: #94a3b8;
+      --q-text-dim: #64748b;
+      --q-primary: #22d3ee;
+      --q-primary-rgb: 34, 211, 238;
+      --q-secondary: #34d399;
+      --q-secondary-rgb: 52, 211, 153;
+      --q-accent: #a78bfa;
+      --q-accent-rgb: 167, 139, 250;
+      --q-warn: #f59e0b;
+      --q-danger: #fb7185;
+      --q-mesh-1: rgba(34, 211, 238, 0.14);
+      --q-mesh-2: rgba(167, 139, 250, 0.12);
+      --q-mesh-3: rgba(52, 211, 153, 0.08);
+    }
+    [data-theme="plasma-violet"] {
+      --q-bg: #070412;
+      --q-bg-elevated: rgba(19, 12, 38, 0.78);
+      --q-bg-card: rgba(24, 15, 48, 0.64);
+      --q-bg-input: rgba(11, 6, 24, 0.82);
+      --q-border: rgba(192, 132, 252, 0.18);
+      --q-border-strong: rgba(192, 132, 252, 0.42);
+      --q-text: #f5f3ff;
+      --q-text-muted: #b4a9d6;
+      --q-text-dim: #7c6f9f;
+      --q-primary: #c084fc;
+      --q-primary-rgb: 192, 132, 252;
+      --q-secondary: #f472b6;
+      --q-secondary-rgb: 244, 114, 182;
+      --q-accent: #38bdf8;
+      --q-accent-rgb: 56, 189, 248;
+      --q-warn: #fbbf24;
+      --q-danger: #fb7185;
+      --q-mesh-1: rgba(192, 132, 252, 0.16);
+      --q-mesh-2: rgba(244, 114, 182, 0.12);
+      --q-mesh-3: rgba(56, 189, 248, 0.08);
+    }
+    [data-theme="emerald-matrix"] {
+      --q-bg: #030b08;
+      --q-bg-elevated: rgba(8, 26, 20, 0.78);
+      --q-bg-card: rgba(10, 32, 24, 0.64);
+      --q-bg-input: rgba(4, 15, 11, 0.82);
+      --q-border: rgba(52, 211, 153, 0.18);
+      --q-border-strong: rgba(52, 211, 153, 0.42);
+      --q-text: #ecfdf5;
+      --q-text-muted: #86b8a5;
+      --q-text-dim: #527e6e;
+      --q-primary: #10b981;
+      --q-primary-rgb: 16, 185, 129;
+      --q-secondary: #22d3ee;
+      --q-secondary-rgb: 34, 211, 238;
+      --q-accent: #a3e635;
+      --q-accent-rgb: 163, 230, 53;
+      --q-warn: #fbbf24;
+      --q-danger: #fb7185;
+      --q-mesh-1: rgba(16, 185, 129, 0.16);
+      --q-mesh-2: rgba(34, 211, 238, 0.11);
+      --q-mesh-3: rgba(163, 230, 53, 0.08);
+    }
+    [data-theme="solar-amber"] {
+      --q-bg: #0d0804;
+      --q-bg-elevated: rgba(30, 19, 10, 0.78);
+      --q-bg-card: rgba(36, 22, 12, 0.64);
+      --q-bg-input: rgba(16, 10, 5, 0.82);
+      --q-border: rgba(251, 191, 36, 0.18);
+      --q-border-strong: rgba(251, 191, 36, 0.42);
+      --q-text: #fffbeb;
+      --q-text-muted: #c9b296;
+      --q-text-dim: #8c7355;
+      --q-primary: #f59e0b;
+      --q-primary-rgb: 245, 158, 11;
+      --q-secondary: #fb7185;
+      --q-secondary-rgb: 251, 113, 133;
+      --q-accent: #38bdf8;
+      --q-accent-rgb: 56, 189, 248;
+      --q-warn: #fbbf24;
+      --q-danger: #f43f5e;
+      --q-mesh-1: rgba(245, 158, 11, 0.15);
+      --q-mesh-2: rgba(251, 113, 133, 0.11);
+      --q-mesh-3: rgba(56, 189, 248, 0.07);
+    }
+    [data-theme="arctic-glass"] {
+      --q-bg: #eef4fb;
+      --q-bg-elevated: rgba(255, 255, 255, 0.84);
+      --q-bg-card: rgba(255, 255, 255, 0.72);
+      --q-bg-input: rgba(241, 245, 249, 0.92);
+      --q-border: rgba(14, 116, 144, 0.16);
+      --q-border-strong: rgba(14, 116, 144, 0.36);
+      --q-text: #0f172a;
+      --q-text-muted: #475569;
+      --q-text-dim: #64748b;
+      --q-primary: #0284c7;
+      --q-primary-rgb: 2, 132, 199;
+      --q-secondary: #059669;
+      --q-secondary-rgb: 5, 150, 105;
+      --q-accent: #7c3aed;
+      --q-accent-rgb: 124, 58, 237;
+      --q-warn: #d97706;
+      --q-danger: #e11d48;
+      --q-mesh-1: rgba(2, 132, 199, 0.09);
+      --q-mesh-2: rgba(124, 58, 237, 0.07);
+      --q-mesh-3: rgba(5, 150, 105, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      background-color: var(--q-bg);
+      background-image:
+        radial-gradient(at 10% 10%, var(--q-mesh-1) 0px, transparent 52%),
+        radial-gradient(at 88% 8%, var(--q-mesh-2) 0px, transparent 50%),
+        radial-gradient(at 72% 88%, var(--q-mesh-3) 0px, transparent 55%);
+      background-attachment: fixed;
+      color: var(--q-text);
+      line-height: 1.6;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    code, .mono { font-family: "JetBrains Mono", monospace; }
+
+    .topbar-wrap {
+      position: sticky; top: 0.75rem; z-index: 40;
+      max-width: 1280px; margin: 0 auto; padding: 0.75rem 1.25rem 0;
+    }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 0.8rem; flex-wrap: wrap;
+      padding: 0.65rem 1.1rem; border-radius: 18px;
+      background: var(--q-bg-elevated);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid var(--q-border);
+      box-shadow: 0 12px 32px -12px rgba(0,0,0,0.45);
+    }
+    .brand {
+      display: flex; align-items: center; gap: 0.65rem;
+      text-decoration: none; color: var(--q-text);
+      font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 1rem;
+    }
+    .brand-logo { width: 30px; height: 30px; border-radius: 8px; object-fit: cover; }
+    .topbar-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+    .nav-pill {
+      text-decoration: none; color: var(--q-text-muted); font-size: 0.82rem; font-weight: 500;
+      padding: 0.35rem 0.75rem; border-radius: 999px; border: 1px solid transparent;
+      transition: all 0.16s ease;
+    }
+    .nav-pill:hover, .nav-pill.active {
+      color: var(--q-primary); background: rgba(var(--q-primary-rgb), 0.1);
+      border-color: rgba(var(--q-primary-rgb), 0.25);
+    }
+    .theme-bar {
+      display: flex; align-items: center; gap: 0.4rem;
+      padding: 0.28rem 0.5rem; border-radius: 999px;
+      background: var(--q-bg-input); border: 1px solid var(--q-border);
+    }
+    .theme-dot {
+      width: 14px; height: 14px; border-radius: 999px; cursor: pointer;
+      border: 2px solid transparent; transition: transform 0.15s ease;
+    }
+    .theme-dot:hover { transform: scale(1.18); }
+    .theme-dot.active { border-color: var(--q-text); transform: scale(1.15); }
+
+    .container { max-width: 1280px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; }
+
+    .hero { margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 1rem; }
+    .hero h1 {
+      font-family: "Space Grotesk", sans-serif; font-size: clamp(1.7rem, 3.2vw, 2.4rem);
+      font-weight: 700; letter-spacing: -0.02em;
+    }
+    .hero h1 span { color: var(--q-primary); }
+    .hero p { color: var(--q-text-muted); font-size: 0.94rem; max-width: 720px; margin-top: 0.25rem; }
+    .env-badge {
+      padding: 0.5rem 0.85rem; border-radius: 12px; font-size: 0.76rem;
+      background: var(--q-bg-card); border: 1px solid var(--q-border); color: var(--q-text-muted);
+      font-family: "JetBrains Mono", monospace;
+    }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 0.85rem; margin-bottom: 1.25rem;
+    }
+    .kpi-card {
+      background: var(--q-bg-card); backdrop-filter: blur(18px);
+      border: 1px solid var(--q-border); border-radius: 16px; padding: 1rem 1.1rem;
+    }
+    .kpi-label { font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--q-text-dim); font-weight: 600; }
+    .kpi-value { font-family: "Space Grotesk", sans-serif; font-size: 1.5rem; font-weight: 700; color: var(--q-text); margin-top: 0.2rem; }
+    .kpi-sub { font-size: 0.76rem; color: var(--q-text-muted); margin-top: 0.15rem; }
+
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem;
+      padding: 0.85rem 1rem; border-radius: 16px; margin-bottom: 1.25rem;
+      background: var(--q-bg-card); border: 1px solid var(--q-border);
+    }
+    .seg-group { display: inline-flex; background: var(--q-bg-input); border: 1px solid var(--q-border); border-radius: 10px; padding: 0.2rem; gap: 0.2rem; }
+    .seg-btn {
+      background: transparent; border: none; color: var(--q-text-muted); font-size: 0.8rem; font-weight: 600;
+      padding: 0.35rem 0.7rem; border-radius: 8px; cursor: pointer; transition: all 0.15s;
+    }
+    .seg-btn.active { background: rgba(var(--q-primary-rgb), 0.16); color: var(--q-primary); }
+    select, input[type="search"] {
+      background: var(--q-bg-input); color: var(--q-text); border: 1px solid var(--q-border);
+      border-radius: 10px; padding: 0.45rem 0.75rem; font-size: 0.82rem; outline: none;
+    }
+    select:focus, input[type="search"]:focus { border-color: var(--q-primary); }
+    input[type="search"] { min-width: 220px; flex: 1; }
+    .btn {
+      background: rgba(var(--q-primary-rgb), 0.12); color: var(--q-primary);
+      border: 1px solid rgba(var(--q-primary-rgb), 0.3); border-radius: 10px;
+      padding: 0.42rem 0.8rem; font-size: 0.8rem; font-weight: 600; cursor: pointer;
+      transition: all 0.15s; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;
+    }
+    .btn:hover { background: rgba(var(--q-primary-rgb), 0.22); }
+
+    .panel {
+      background: var(--q-bg-card); backdrop-filter: blur(18px);
+      border: 1px solid var(--q-border); border-radius: 20px; padding: 1.25rem;
+      margin-bottom: 1.25rem;
+    }
+    .panel-head {
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.85rem;
+    }
+    .panel-title { font-family: "Space Grotesk", sans-serif; font-size: 1.05rem; font-weight: 700; }
+    .panel-desc { font-size: 0.82rem; color: var(--q-text-muted); }
+    .chart-box { width: 100%; height: 420px; }
+    .chart-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 1.25rem; }
+    @media (max-width: 600px) { .chart-grid-2 { grid-template-columns: 1fr; } }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    th, td { padding: 0.6rem 0.75rem; text-align: left; border-bottom: 1px solid var(--q-border); white-space: nowrap; }
+    th { color: var(--q-text-dim); font-weight: 600; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; }
+    th:hover { color: var(--q-primary); }
+    tbody tr { cursor: pointer; transition: background 0.12s; }
+    tbody tr:hover { background: rgba(var(--q-primary-rgb), 0.07); }
+    .tag {
+      display: inline-block; padding: 0.15rem 0.5rem; border-radius: 999px; font-size: 0.7rem; font-weight: 600;
+    }
+    .tag-rust { background: rgba(var(--q-secondary-rgb), 0.14); color: var(--q-secondary); }
+    .tag-ts { background: rgba(var(--q-primary-rgb), 0.14); color: var(--q-primary); }
+
+    /* Modal Drawer */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 1.25rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 1040px; max-height: 90vh; overflow-y: auto;
+      background: var(--q-bg-elevated); border: 1px solid var(--q-border-strong);
+      border-radius: 22px; padding: 1.5rem; box-shadow: 0 24px 64px rgba(0, 0, 0, 0.6);
+    }
+    .svg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 1rem; }
+    .svg-card { background: #ffffff; border-radius: 12px; padding: 0.75rem; color: #0f172a; }
+    .svg-card h4 { font-size: 0.8rem; margin-bottom: 0.4rem; color: #334155; }
+    .svg-card img { width: 100%; height: auto; display: block; }
+
+    .empty-banner {
+      padding: 2rem; text-align: center; border-radius: 16px;
+      border: 1px dashed var(--q-border-strong); color: var(--q-text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar-wrap">
+    <nav class="topbar" aria-label="Primary Navigation">
+      <a class="brand" href="../index.html">
+        <img src="../favicon.png" alt="Quanteon" class="brand-logo" />
+        <span>Quanteon Benchmarks</span>
+      </a>
+      <div class="topbar-actions">
+        <a class="nav-pill" href="../index.html">Portal</a>
+        <a class="nav-pill" href="../ts/index.html#overview">TypeScript Docs</a>
+        <a class="nav-pill" href="../docs/quantcore/index.html">Rust API</a>
+        <a class="nav-pill active" href="./index.html">Benchmarks</a>
+        <a class="nav-pill" href="https://github.com/xylium117/quanteon" target="_blank" rel="noopener">GitHub &nearr;</a>
+        <div class="theme-bar" role="group" aria-label="Colour Themes">
+          <button class="theme-dot" data-set-theme="cyber-cyan" title="Cyber Cyan" style="background:#22d3ee"></button>
+          <button class="theme-dot" data-set-theme="plasma-violet" title="Plasma Violet" style="background:#c084fc"></button>
+          <button class="theme-dot" data-set-theme="emerald-matrix" title="Emerald Matrix" style="background:#10b981"></button>
+          <button class="theme-dot" data-set-theme="solar-amber" title="Solar Amber" style="background:#f59e0b"></button>
+          <button class="theme-dot" data-set-theme="arctic-glass" title="Arctic Glass" style="background:#e2e8f0; border-color:#0284c7"></button>
+        </div>
+      </div>
+    </nav>
+  </div>
+
+  <div class="container">
+    <header class="hero">
+      <div>
+        <h1><span>Quanteon</span> Benchmarks &amp; Statistical Analysis</h1>
+        <p>
+          Full graphical telemetry across Rust Criterion suites (<code>quantcore</code>, <code>qexec</code>, <code>qalibrate</code>, <code>qvizz</code>)
+          and <code>@quanteon/core</code> TypeScript kernels—including Tukey boxplots, mild &amp; severe outliers, 95% confidence intervals,
+          log–log scaling curves, and commit-over-commit regression tracking.
+        </p>
+      </div>
+      <div id="env-badge" class="env-badge">Loading benchmark metadata...</div>
+    </header>
+
+    <section id="kpi-grid" class="kpi-grid"></section>
+
+    <section class="toolbar" aria-label="Benchmark Filters">
+      <div class="seg-group" role="group" aria-label="Stack Filter">
+        <button class="seg-btn active" data-stack="all">All Stacks</button>
+        <button class="seg-btn" data-stack="rust">Rust</button>
+        <button class="seg-btn" data-stack="typescript">TypeScript</button>
+      </div>
+      <select id="crate-select" aria-label="Filter by Crate or Package">
+        <option value="all">All Crates / Packages</option>
+      </select>
+      <input id="search-input" type="search" placeholder="Filter benchmarks (e.g. xoshiro, gamma, sobol, l2)..." aria-label="Search benchmarks" />
+      <div class="seg-group" role="group" aria-label="Axis Scale">
+        <button class="seg-btn active" data-scale="log">Log Scale</button>
+        <button class="seg-btn" data-scale="value">Linear Scale</button>
+      </div>
+      <button id="export-csv" class="btn">Export CSV</button>
+      <button id="export-json" class="btn">Export JSON</button>
+    </section>
+
+    <div id="no-data" class="empty-banner" style="display:none;">
+      No benchmark dataset found at <code>./data/latest.json</code>. Run <code>node scripts/run-ts-benchmarks.mjs --quick</code> and
+      <code>node scripts/collect-benchmarks.mjs</code>, or deploy via GitHub Actions.
+    </div>
+
+    <div id="dashboard-content">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Tukey Boxplot &amp; Outlier Scatter (All Filtered Benchmarks)</div>
+            <div class="panel-desc">Shows Lower Whisker, Q1, Median, Q3, Upper Whisker plus individual Mild (1.5&times;IQR) and Severe (3.0&times;IQR) outliers. Click any benchmark to inspect raw samples.</div>
+          </div>
+        </div>
+        <div id="chart-boxplot" class="chart-box" style="height:460px;"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Median Latency &amp; 95% Confidence Intervals</div>
+            <div class="panel-desc">Point-estimate median duration with 95% CI error whiskers across every active benchmark.</div>
+          </div>
+        </div>
+        <div id="chart-ci" class="chart-box"></div>
+      </section>
+
+      <div class="chart-grid-2">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Empirical Scaling Curves (Log&ndash;Log)</div>
+              <div class="panel-desc">Input size N vs. median runtime for parameterized benchmark series.</div>
+            </div>
+          </div>
+          <div id="chart-scaling" class="chart-box" style="height:360px;"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Rust vs. TypeScript Speedup Multiplier</div>
+              <div class="panel-desc">Direct kernel comparison (TypeScript median / Rust median).</div>
+            </div>
+          </div>
+          <div id="chart-speedup" class="chart-box" style="height:360px;"></div>
+        </section>
+      </div>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Commit-Over-Commit Regression Trend</div>
+            <div class="panel-desc">Historical median latency across commits from <code>history.json</code>.</div>
+          </div>
+          <select id="history-bench-select" aria-label="Select benchmark for history trend"></select>
+        </div>
+        <div id="chart-history" class="chart-box" style="height:340px;"></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">All Benchmarks &mdash; Complete Statistical Table</div>
+            <div class="panel-desc">Click any row to open its raw sample scatter plot, distribution histogram, and Criterion SVG reports.</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table id="bench-table">
+            <thead>
+              <tr>
+                <th data-sort="stack">Stack</th>
+                <th data-sort="crate">Crate / Pkg</th>
+                <th data-sort="id">Benchmark</th>
+                <th data-sort="median_ns">Median</th>
+                <th data-sort="ci_low_ns">95% CI</th>
+                <th data-sort="iqr_ns">IQR</th>
+                <th data-sort="sample_count">Samples</th>
+                <th data-sort="outlier_rate_pct">Outliers</th>
+                <th data-sort="throughput_ops_sec">Throughput</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Benchmark Detail Drawer Modal -->
+  <div id="detail-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="panel-head">
+        <div>
+          <div id="modal-title" class="panel-title">Benchmark Detail</div>
+          <div id="modal-subtitle" class="panel-desc"></div>
+        </div>
+        <div style="display:flex;gap:0.5rem;align-items:center;">
+          <a id="modal-criterion-link" class="btn" href="#" target="_blank" rel="noopener" style="display:none;">Open Criterion Report &nearr;</a>
+          <button id="modal-close" class="btn" aria-label="Close detail modal">Close</button>
+        </div>
+      </div>
+      <div id="modal-stats" class="kpi-grid" style="margin-top:0.75rem;"></div>
+      <div class="chart-grid-2" style="margin-top:1rem;">
+        <div>
+          <div class="panel-title" style="font-size:0.92rem;margin-bottom:0.4rem;">Sample Iteration Scatter &amp; Tukey Fences</div>
+          <div id="chart-sample-scatter" style="width:100%;height:280px;"></div>
+        </div>
+        <div>
+          <div class="panel-title" style="font-size:0.92rem;margin-bottom:0.4rem;">Sample Timing Distribution Histogram</div>
+          <div id="chart-sample-hist" style="width:100%;height:280px;"></div>
+        </div>
+      </div>
+      <div id="modal-svgs" class="svg-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    const THEME_KEY = "quanteon-docs-theme";
+    const root = document.documentElement;
+    function setTheme(theme) {
+      root.setAttribute("data-theme", theme);
+      localStorage.setItem(THEME_KEY, theme);
+      document.querySelectorAll(".theme-dot").forEach((b) =>
+        b.classList.toggle("active", b.dataset.setTheme === theme)
+      );
+      if (window.__renderAllCharts) window.__renderAllCharts();
+    }
+    setTheme(localStorage.getItem(THEME_KEY) || "cyber-cyan");
+    document.querySelectorAll(".theme-dot").forEach((b) =>
+      b.addEventListener("click", () => setTheme(b.dataset.setTheme))
+    );
+
+    function cssVar(name) {
+      return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    }
+
+    function fmtNs(ns) {
+      if (!Number.isFinite(ns) || ns <= 0) return "0 ns";
+      if (ns < 1e3) return `${ns.toFixed(1)} ns`;
+      if (ns < 1e6) return `${(ns / 1e3).toFixed(2)} us`;
+      if (ns < 1e9) return `${(ns / 1e6).toFixed(2)} ms`;
+      return `${(ns / 1e9).toFixed(3)} s`;
+    }
+
+    function fmtOps(ops) {
+      if (!Number.isFinite(ops) || ops <= 0) return "-";
+      if (ops >= 1e9) return `${(ops / 1e9).toFixed(2)} G/s`;
+      if (ops >= 1e6) return `${(ops / 1e6).toFixed(2)} M/s`;
+      if (ops >= 1e3) return `${(ops / 1e3).toFixed(2)} K/s`;
+      return `${ops.toFixed(1)} /s`;
+    }
+
+    const state = {
+      latest: null,
+      history: [],
+      stack: "all",
+      crate: "all",
+      search: "",
+      scale: "log",
+      sortKey: "median_ns",
+      sortAsc: true,
+    };
+
+    const charts = {};
+    function getChart(id) {
+      const el = document.getElementById(id);
+      if (!el) return null;
+      if (!charts[id]) charts[id] = echarts.init(el);
+      return charts[id];
+    }
+    window.addEventListener("resize", () => {
+      Object.values(charts).forEach((c) => c && c.resize());
+    });
+
+    function getFiltered() {
+      if (!state.latest) return [];
+      const q = state.search.trim().toLowerCase();
+      return (state.latest.benchmarks || []).filter((b) => {
+        if (state.stack !== "all" && b.stack !== state.stack) return false;
+        if (state.crate !== "all" && b.crate !== state.crate) return false;
+        if (q && !`${b.id} ${b.crate} ${b.group} ${b.name}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function renderKPIs(filtered) {
+      const latest = state.latest;
+      const samples = filtered.reduce((a, b) => a + (b.sample_count || 0), 0);
+      const outliers = filtered.reduce(
+        (a, b) => a + (b.mild_outliers?.length || 0) + (b.severe_outliers?.length || 0),
+        0
+      );
+      const outlierPct = samples > 0 ? ((outliers / samples) * 100).toFixed(2) : "0.00";
+      const fastest = filtered.length
+        ? filtered.reduce((best, b) => (b.throughput_ops_sec > best.throughput_ops_sec ? b : best), filtered[0])
+        : null;
+      const avgSpeedup =
+        latest.speedups?.length
+          ? (latest.speedups.reduce((a, s) => a + s.speedup_x, 0) / latest.speedups.length).toFixed(1)
+          : null;
+
+      document.getElementById("kpi-grid").innerHTML = `
+        <div class="kpi-card">
+          <div class="kpi-label">Benchmarks Shown</div>
+          <div class="kpi-value">${filtered.length}</div>
+          <div class="kpi-sub">${latest.summary.rust_benchmarks} Rust &bull; ${latest.summary.typescript_benchmarks} TS total</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Samples</div>
+          <div class="kpi-value">${samples.toLocaleString()}</div>
+          <div class="kpi-sub">Per-iteration measurements</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Tukey Outliers</div>
+          <div class="kpi-value">${outliers} <span style="font-size:0.9rem;color:var(--q-warn);">(${outlierPct}%)</span></div>
+          <div class="kpi-sub">1.5&times; / 3.0&times; IQR fences</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Peak Throughput</div>
+          <div class="kpi-value">${fastest ? fmtOps(fastest.throughput_ops_sec) : "-"}</div>
+          <div class="kpi-sub mono">${fastest ? fastest.name : "-"}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Avg Rust Speedup</div>
+          <div class="kpi-value">${avgSpeedup ? avgSpeedup + "x" : "N/A"}</div>
+          <div class="kpi-sub">Across ${latest.speedups?.length || 0} matched kernels</div>
+        </div>
+      `;
+    }
+
+    function renderBoxplotChart(filtered) {
+      const chart = getChart("chart-boxplot");
+      if (!chart) return;
+      const primary = cssVar("--q-primary");
+      const warn = cssVar("--q-warn");
+      const danger = cssVar("--q-danger");
+      const text = cssVar("--q-text-muted");
+      const border = cssVar("--q-border");
+
+      const slice = filtered.slice(0, 45);
+      const names = slice.map((b) => b.id);
+      const boxData = slice.map((b) => b.boxplot.map((v) => Math.max(v, 0.1)));
+      const mildPts = [];
+      const severePts = [];
+
+      slice.forEach((b, idx) => {
+        (b.mild_outliers || []).forEach((v) => mildPts.push([idx, Math.max(v, 0.1)]));
+        (b.severe_outliers || []).forEach((v) => severePts.push([idx, Math.max(v, 0.1)]));
+      });
+
+      chart.setOption({
+        backgroundColor: "transparent",
+        tooltip: {
+          trigger: "item",
+          formatter: (p) => {
+            const b = slice[p.dataIndex ?? p.value?.[0]];
+            if (!b) return "";
+            return `<strong>${b.id}</strong> (${b.crate})<br/>
+              Upper Whisker: ${fmtNs(b.boxplot[4])}<br/>
+              Q3: ${fmtNs(b.boxplot[3])} | Median: <b>${fmtNs(b.boxplot[2])}</b> | Q1: ${fmtNs(b.boxplot[1])}<br/>
+              Lower Whisker: ${fmtNs(b.boxplot[0])}<br/>
+              IQR: ${fmtNs(b.iqr_ns)} | Samples: ${b.sample_count}<br/>
+              Mild Outliers: ${b.mild_outliers.length} | Severe Outliers: ${b.severe_outliers.length}`;
+          },
+        },
+        legend: { data: ["Tukey Boxplot", "Mild Outlier (1.5x IQR)", "Severe Outlier (3.0x IQR)"], textStyle: { color: text } },
+        grid: { left: 68, right: 24, top: 42, bottom: 90 },
+        dataZoom: [{ type: "inside" }, { type: "slider", height: 18, bottom: 10 }],
+        xAxis: {
+          type: "category",
+          data: names,
+          axisLabel: { color: text, rotate: 28, fontSize: 10, interval: 0 },
+          axisLine: { lineStyle: { color: border } },
+        },
+        yAxis: {
+          type: state.scale,
+          name: "Time (ns)",
+          nameTextStyle: { color: text },
+          axisLabel: { color: text, formatter: (v) => fmtNs(v) },
+          splitLine: { lineStyle: { color: border } },
+        },
+        series: [
+          {
+            name: "Tukey Boxplot",
+            type: "boxplot",
+            data: boxData,
+            itemStyle: { color: "rgba(34,211,238,0.18)", borderColor: primary, borderWidth: 1.5 },
+          },
+          {
+            name: "Mild Outlier (1.5x IQR)",
+            type: "scatter",
+            data: mildPts,
+            symbolSize: 6,
+            itemStyle: { color: warn },
+          },
+          {
+            name: "Severe Outlier (3.0x IQR)",
+            type: "scatter",
+            data: severePts,
+            symbol: "diamond",
+            symbolSize: 8,
+            itemStyle: { color: danger },
+          },
+        ],
+      }, true);
+
+      chart.off("click");
+      chart.on("click", (params) => {
+        const b = slice[params.dataIndex ?? params.value?.[0]];
+        if (b) openDetailModal(b);
+      });
+    }
+
+    function renderCIChart(filtered) {
+      const chart = getChart("chart-ci");
+      if (!chart) return;
+      const primary = cssVar("--q-primary");
+      const secondary = cssVar("--q-secondary");
+      const text = cssVar("--q-text-muted");
+      const border = cssVar("--q-border");
+
+      const slice = filtered.slice(0, 45);
+      const names = slice.map((b) => b.id);
+      const medians = slice.map((b) => ({
+        value: Math.max(b.median_ns, 0.1),
+        itemStyle: { color: b.stack === "rust" ? secondary : primary },
+      }));
+      const errData = slice.map((b, i) => [i, Math.max(b.ci_low_ns, 0.1), Math.max(b.ci_high_ns, 0.1)]);
+
+      chart.setOption({
+        backgroundColor: "transparent",
+        tooltip: {
+          trigger: "axis",
+          formatter: (items) => {
+            const idx = items[0]?.dataIndex;
+            const b = slice[idx];
+            if (!b) return "";
+            return `<strong>${b.id}</strong><br/>Median: <b>${fmtNs(b.median_ns)}</b><br/>95% CI: [${fmtNs(b.ci_low_ns)}, ${fmtNs(b.ci_high_ns)}]<br/>Std Dev: ${fmtNs(b.std_dev_ns)}`;
+          },
+        },
+        grid: { left: 68, right: 24, top: 30, bottom: 90 },
+        dataZoom: [{ type: "inside" }, { type: "slider", height: 18, bottom: 10 }],
+        xAxis: {
+          type: "category",
+          data: names,
+          axisLabel: { color: text, rotate: 28, fontSize: 10, interval: 0 },
+          axisLine: { lineStyle: { color: border } },
+        },
+        yAxis: {
+          type: state.scale,
+          name: "Median (ns)",
+          nameTextStyle: { color: text },
+          axisLabel: { color: text, formatter: (v) => fmtNs(v) },
+          splitLine: { lineStyle: { color: border } },
+        },
+        series: [
+          { type: "bar", data: medians, barMaxWidth: 26 },
+          {
+            type: "custom",
+            name: "95% CI",
+            renderItem: (params, api) => {
+              const x = api.coord([api.value(0), 0])[0];
+              const yLow = api.coord([0, api.value(1)])[1];
+              const yHigh = api.coord([0, api.value(2)])[1];
+              return {
+                type: "group",
+                children: [
+                  { type: "line", shape: { x1: x, y1: yLow, x2: x, y2: yHigh }, style: { stroke: "#ffffff", lineWidth: 1.5 } },
+                  { type: "line", shape: { x1: x - 4, y1: yLow, x2: x + 4, y2: yLow }, style: { stroke: "#ffffff", lineWidth: 1.5 } },
+                  { type: "line", shape: { x1: x - 4, y1: yHigh, x2: x + 4, y2: yHigh }, style: { stroke: "#ffffff", lineWidth: 1.5 } },
+                ],
+              };
+            },
+            data: errData,
+          },
+        ],
+      }, true);
+
+      chart.off("click");
+      chart.on("click", (params) => {
+        const b = slice[params.dataIndex];
+        if (b) openDetailModal(b);
+      });
+    }
+
+    function renderScalingChart(filtered) {
+      const chart = getChart("chart-scaling");
+      if (!chart) return;
+      const text = cssVar("--q-text-muted");
+      const border = cssVar("--q-border");
+
+      const groups = new Map();
+      for (const b of filtered) {
+        if (!b.elements || b.elements <= 0) continue;
+        const key = `${b.crate}:${b.group}/${b.name}`;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push([b.elements, Math.max(b.median_ns, 0.1)]);
+      }
+
+      const series = [];
+      for (const [label, pts] of groups.entries()) {
+        if (pts.length >= 2) {
+          pts.sort((a, b) => a[0] - b[0]);
+          series.push({ name: label, type: "line", smooth: false, symbolSize: 8, data: pts });
+        }
+      }
+
+      chart.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "item", formatter: (p) => `${p.seriesName}<br/>N = ${p.value[0].toLocaleString()}<br/>Median = ${fmtNs(p.value[1])}` },
+        legend: { type: "scroll", textStyle: { color: text, fontSize: 10 } },
+        grid: { left: 68, right: 20, top: 40, bottom: 45 },
+        xAxis: { type: "log", name: "N (elements)", nameTextStyle: { color: text }, axisLabel: { color: text }, splitLine: { lineStyle: { color: border } } },
+        yAxis: { type: "log", name: "Time (ns)", nameTextStyle: { color: text }, axisLabel: { color: text, formatter: (v) => fmtNs(v) }, splitLine: { lineStyle: { color: border } } },
+        series,
+      }, true);
+    }
+
+    function renderSpeedupChart() {
+      const chart = getChart("chart-speedup");
+      if (!chart) return;
+      const secondary = cssVar("--q-secondary");
+      const text = cssVar("--q-text-muted");
+      const border = cssVar("--q-border");
+
+      const speedups = state.latest?.speedups || [];
+      chart.setOption({
+        backgroundColor: "transparent",
+        tooltip: {
+          trigger: "axis",
+          formatter: (items) => {
+            const s = speedups[items[0]?.dataIndex];
+            if (!s) return "";
+            return `<strong>${s.label}</strong><br/>Rust: ${fmtNs(s.rust_median_ns)}<br/>TypeScript: ${fmtNs(s.ts_median_ns)}<br/>Speedup: <b>${s.speedup_x}x</b>`;
+          },
+        },
+        grid: { left: 130, right: 35, top: 20, bottom: 35 },
+        xAxis: { type: "value", name: "Speedup (x)", nameTextStyle: { color: text }, axisLabel: { color: text, formatter: "{value}x" }, splitLine: { lineStyle: { color: border } } },
+        yAxis: { type: "category", data: speedups.map((s) => s.label), axisLabel: { color: text, fontSize: 10 }, axisLine: { lineStyle: { color: border } } },
+        series: [{ type: "bar", data: speedups.map((s) => s.speedup_x), itemStyle: { color: secondary }, label: { show: true, position: "right", formatter: "{c}x", color: text } }],
+      }, true);
+    }
+
+    function renderHistoryChart() {
+      const chart = getChart("chart-history");
+      if (!chart) return;
+      const sel = document.getElementById("history-bench-select");
+      const benchId = sel.value;
+      const primary = cssVar("--q-primary");
+      const text = cssVar("--q-text-muted");
+      const border = cssVar("--q-border");
+
+      const pts = (state.history || [])
+        .filter((h) => h.medians_ns && h.medians_ns[benchId] != null)
+        .map((h) => ({ sha: h.sha, date: h.date, val: h.medians_ns[benchId] }));
+
+      chart.setOption({
+        backgroundColor: "transparent",
+        tooltip: {
+          trigger: "axis",
+          formatter: (items) => {
+            const p = pts[items[0]?.dataIndex];
+            if (!p) return "";
+            return `Commit <code>${p.sha}</code><br/>${new Date(p.date).toLocaleString()}<br/>Median: <b>${fmtNs(p.val)}</b>`;
+          },
+        },
+        grid: { left: 68, right: 24, top: 25, bottom: 45 },
+        xAxis: { type: "category", data: pts.map((p) => p.sha), axisLabel: { color: text }, axisLine: { lineStyle: { color: border } } },
+        yAxis: { type: "value", axisLabel: { color: text, formatter: (v) => fmtNs(v) }, splitLine: { lineStyle: { color: border } } },
+        series: [{ name: benchId, type: "line", smooth: true, symbolSize: 8, data: pts.map((p) => p.val), itemStyle: { color: primary }, areaStyle: { color: "rgba(34,211,238,0.12)" } }],
+      }, true);
+    }
+
+    function renderTable(filtered) {
+      const tbody = document.querySelector("#bench-table tbody");
+      const sorted = [...filtered].sort((a, b) => {
+        const av = a[state.sortKey];
+        const bv = b[state.sortKey];
+        const cmp = typeof av === "number" && typeof bv === "number" ? av - bv : String(av).localeCompare(String(bv));
+        return state.sortAsc ? cmp : -cmp;
+      });
+
+      tbody.innerHTML = sorted
+        .map((b, i) => `
+          <tr data-idx="${i}">
+            <td><span class="tag ${b.stack === "rust" ? "tag-rust" : "tag-ts"}">${b.stack}</span></td>
+            <td class="mono">${b.crate}</td>
+            <td class="mono">${b.id}</td>
+            <td class="mono">${fmtNs(b.median_ns)}</td>
+            <td class="mono">[${fmtNs(b.ci_low_ns)}, ${fmtNs(b.ci_high_ns)}]</td>
+            <td class="mono">${fmtNs(b.iqr_ns)}</td>
+            <td class="mono">${b.sample_count}</td>
+            <td class="mono">${b.mild_outliers.length}m / ${b.severe_outliers.length}s (${b.outlier_rate_pct}%)</td>
+            <td class="mono">${fmtOps(b.throughput_ops_sec)}</td>
+          </tr>
+        `)
+        .join("");
+
+      tbody.querySelectorAll("tr").forEach((tr) =>
+        tr.addEventListener("click", () => openDetailModal(sorted[Number(tr.dataset.idx)]))
+      );
+    }
+
+    function openDetailModal(b) {
+      const backdrop = document.getElementById("detail-backdrop");
+      backdrop.classList.add("open");
+      document.getElementById("modal-title").textContent = b.id;
+      document.getElementById("modal-subtitle").textContent = `${b.stack.toUpperCase()} • ${b.crate} • ${b.sample_count} samples`;
+
+      const critLink = document.getElementById("modal-criterion-link");
+      if (b.reports?.html) {
+        critLink.href = `./${b.reports.html}`;
+        critLink.style.display = "inline-flex";
+      } else {
+        critLink.style.display = "none";
+      }
+
+      document.getElementById("modal-stats").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Median (p50)</div><div class="kpi-value">${fmtNs(b.median_ns)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">p95 / p99</div><div class="kpi-value" style="font-size:1.15rem;">${fmtNs(b.p95_ns)} / ${fmtNs(b.p99_ns)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">IQR (Q3 - Q1)</div><div class="kpi-value">${fmtNs(b.iqr_ns)}</div></div>
+        <div class="kpi-card"><div class="kpi-label">Outliers</div><div class="kpi-value">${b.mild_outliers.length} mild / ${b.severe_outliers.length} severe</div></div>
+      `;
+
+      const primary = cssVar("--q-primary");
+      const warn = cssVar("--q-warn");
+      const danger = cssVar("--q-danger");
+      const text = cssVar("--q-text-muted");
+      const border = cssVar("--q-border");
+
+      // Sample iteration scatter
+      const scatter = getChart("chart-sample-scatter");
+      const pts = (b.samples_ns || []).map((v, i) => {
+        let color = primary;
+        if (v < b.fences.low_severe || v > b.fences.high_severe) color = danger;
+        else if (v < b.fences.low_mild || v > b.fences.high_mild) color = warn;
+        return { value: [i + 1, v], itemStyle: { color } };
+      });
+      scatter.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "item", formatter: (p) => `Sample #${p.value[0]}: <b>${fmtNs(p.value[1])}</b>` },
+        grid: { left: 62, right: 16, top: 20, bottom: 32 },
+        xAxis: { type: "value", name: "Sample", nameTextStyle: { color: text }, axisLabel: { color: text }, splitLine: { lineStyle: { color: border } } },
+        yAxis: { type: "value", axisLabel: { color: text, formatter: (v) => fmtNs(v) }, splitLine: { lineStyle: { color: border } } },
+        series: [{
+          type: "scatter",
+          symbolSize: 6,
+          data: pts,
+          markLine: {
+            silent: true,
+            symbol: "none",
+            data: [
+              { yAxis: b.median_ns, lineStyle: { color: primary, type: "solid" }, label: { formatter: "Median" } },
+              { yAxis: b.fences.high_mild, lineStyle: { color: warn, type: "dashed" }, label: { formatter: "1.5x IQR" } },
+              { yAxis: b.fences.high_severe, lineStyle: { color: danger, type: "dotted" }, label: { formatter: "3.0x IQR" } },
+            ],
+          },
+        }],
+      }, true);
+
+      // Histogram
+      const hist = getChart("chart-sample-hist");
+      const samples = b.samples_ns || [];
+      const minV = Math.min(...samples);
+      const maxV = Math.max(...samples);
+      const bins = 16;
+      const step = (maxV - minV) / bins || 1;
+      const counts = Array(bins).fill(0);
+      const labels = Array.from({ length: bins }, (_, i) => fmtNs(minV + i * step));
+      samples.forEach((v) => {
+        const idx = Math.min(bins - 1, Math.floor((v - minV) / step));
+        counts[idx]++;
+      });
+      hist.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "axis" },
+        grid: { left: 42, right: 16, top: 20, bottom: 45 },
+        xAxis: { type: "category", data: labels, axisLabel: { color: text, rotate: 28, fontSize: 9 } },
+        yAxis: { type: "value", axisLabel: { color: text }, splitLine: { lineStyle: { color: border } } },
+        series: [{ type: "bar", data: counts, itemStyle: { color: primary } }],
+      }, true);
+
+      // Criterion SVGs
+      const svgsEl = document.getElementById("modal-svgs");
+      const cards = [];
+      if (b.reports?.violin) cards.push(`<div class="svg-card"><h4>Criterion Violin Plot</h4><img src="./${b.reports.violin}" alt="Violin plot" /></div>`);
+      if (b.reports?.pdf) cards.push(`<div class="svg-card"><h4>Criterion PDF / KDE</h4><img src="./${b.reports.pdf}" alt="PDF plot" /></div>`);
+      if (b.reports?.regression) cards.push(`<div class="svg-card"><h4>Criterion Linear Regression</h4><img src="./${b.reports.regression}" alt="Regression plot" /></div>`);
+      svgsEl.innerHTML = cards.join("");
+
+      setTimeout(() => { scatter.resize(); hist.resize(); }, 40);
+    }
+
+    document.getElementById("modal-close").addEventListener("click", () =>
+      document.getElementById("detail-backdrop").classList.remove("open")
+    );
+    document.getElementById("detail-backdrop").addEventListener("click", (e) => {
+      if (e.target.id === "detail-backdrop") e.target.classList.remove("open");
+    });
+
+    function renderAll() {
+      if (!state.latest) return;
+      const filtered = getFiltered();
+      renderKPIs(filtered);
+      renderBoxplotChart(filtered);
+      renderCIChart(filtered);
+      renderScalingChart(filtered);
+      renderSpeedupChart();
+      renderHistoryChart();
+      renderTable(filtered);
+    }
+    window.__renderAllCharts = renderAll;
+
+    document.querySelectorAll("[data-stack]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-stack]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.stack = btn.dataset.stack;
+        renderAll();
+      })
+    );
+    document.querySelectorAll("[data-scale]").forEach((btn) =>
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("[data-scale]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.scale = btn.dataset.scale;
+        renderAll();
+      })
+    );
+    document.getElementById("crate-select").addEventListener("change", (e) => {
+      state.crate = e.target.value;
+      renderAll();
+    });
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      state.search = e.target.value;
+      renderAll();
+    });
+    document.getElementById("history-bench-select").addEventListener("change", renderHistoryChart);
+    document.querySelectorAll("#bench-table th[data-sort]").forEach((th) =>
+      th.addEventListener("click", () => {
+        const key = th.dataset.sort;
+        if (state.sortKey === key) state.sortAsc = !state.sortAsc;
+        else { state.sortKey = key; state.sortAsc = true; }
+        renderTable(getFiltered());
+      })
+    );
+
+    document.getElementById("export-json").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(getFiltered(), null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "quanteon-benchmarks.json";
+      a.click();
+    });
+    document.getElementById("export-csv").addEventListener("click", () => {
+      const rows = [["stack", "crate", "id", "median_ns", "ci_low_ns", "ci_high_ns", "iqr_ns", "samples", "mild_outliers", "severe_outliers", "throughput_ops_sec"]];
+      getFiltered().forEach((b) => rows.push([b.stack, b.crate, b.id, b.median_ns, b.ci_low_ns, b.ci_high_ns, b.iqr_ns, b.sample_count, b.mild_outliers.length, b.severe_outliers.length, b.throughput_ops_sec]));
+      const csv = rows.map((r) => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "quanteon-benchmarks.csv";
+      a.click();
+    });
+
+    async function boot() {
+      try {
+        const [latestRes, histRes] = await Promise.all([
+          fetch("./data/latest.json"),
+          fetch("./data/history.json").catch(() => null),
+        ]);
+        if (!latestRes.ok) throw new Error("Missing latest.json");
+        state.latest = await latestRes.json();
+        if (histRes && histRes.ok) state.history = await histRes.json();
+
+        const env = state.latest.environment;
+        document.getElementById("env-badge").textContent =
+          `${state.latest.commit.short} • ${env.os} • ${env.cpu_cores} cores • ${env.rustc} • Node ${env.node}`;
+
+        const crates = [...new Set((state.latest.benchmarks || []).map((b) => b.crate))];
+        const crateSel = document.getElementById("crate-select");
+        crates.forEach((c) => {
+          const opt = document.createElement("option");
+          opt.value = c; opt.textContent = c;
+          crateSel.appendChild(opt);
+        });
+
+        const histSel = document.getElementById("history-bench-select");
+        (state.latest.benchmarks || []).forEach((b) => {
+          const opt = document.createElement("option");
+          opt.value = b.id; opt.textContent = `${b.crate}: ${b.id}`;
+          histSel.appendChild(opt);
+        });
+
+        renderAll();
+      } catch {
+        document.getElementById("dashboard-content").style.display = "none";
+        document.getElementById("no-data").style.display = "block";
+        document.getElementById("env-badge").textContent = "No benchmark data loaded";
+      }
+    }
+    boot();
+  </script>
+</body>
+</html>
