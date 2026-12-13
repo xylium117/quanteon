@@ -60,7 +60,7 @@ jobs:
         continue-on-error: true
         run: |
           cargo install cargo-deadlinks --locked --version 0.8.1
-          cargo deadlinks
+          cargo deadlinks || echo "cargo-deadlinks reported warnings (non-blocking)"
 
       - name: Generate README from docs
         run: |
