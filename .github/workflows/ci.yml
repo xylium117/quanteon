@@ -114,6 +114,10 @@ jobs:
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@v2
 
+      - name: Install system OpenBLAS (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libopenblas-dev liblapack-dev
+
       - name: Install cargo-nextest
         uses: taiki-e/install-action@nextest
 
@@ -158,6 +162,9 @@ jobs:
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@v2
 
+      - name: Install system OpenBLAS (Linux)
+        run: sudo apt-get update && sudo apt-get install -y libopenblas-dev liblapack-dev
+
       - name: Run workspace doctests
         run: cargo test --workspace --doc
 
@@ -188,6 +195,9 @@ jobs:
 
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@v2
+
+      - name: Install system OpenBLAS (Linux)
+        run: sudo apt-get update && sudo apt-get install -y libopenblas-dev liblapack-dev
 
       - name: Generate LCOV coverage report
         run: cargo llvm-cov --workspace --lib --lcov --output-path lcov.info
