@@ -217,44 +217,111 @@ pub fn kendall_tau(x: &[f64], y: &[f64], config: Option<&CorrelationConfig>) -> 
         return Err(StatisticalError::insufficient_samples("kendall_tau", 2, n));
     }
 
-    // Count concordant, discordant, and tied pairs (O(n^2) but correct for ties)
-    let mut concordant = 0;
-    let mut discordant = 0;
-    let mut ties_x = 0;
-    let mut ties_y = 0;
+    // Knight's (1966) O(n log n) algorithm for Kendall's tau-b with exact tie handling.
+    let mut pairs: Vec<(f64, f64)> = x_clean.iter().copied().zip(y_clean.iter().copied()).collect();
+    pairs.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.total_cmp(&b.1)));
 
-    for i in 0..n {
-        for j in (i + 1)..n {
-            let dx = x_clean[i] - x_clean[j];
-            let dy = y_clean[i] - y_clean[j];
-
-            if dx == 0.0 && dy == 0.0 {
-                // Tied on both x and y - NOT counted in ties_x or ties_y for tau-b
-                // Ties on both don't affect the correlation denominator
-            } else if dx == 0.0 {
-                ties_x += 1;
-            } else if dy == 0.0 {
-                ties_y += 1;
-            } else if dx * dy > 0.0 {
-                concordant += 1;
-            } else {
-                discordant += 1;
-            }
-        }
-    }
-
-    let total_pairs = n * (n - 1) / 2;
-
+    let n_u64 = n as u64;
+    let total_pairs = n_u64 * (n_u64 - 1) / 2;
     if total_pairs == 0 {
         return Ok(0.0);
     }
 
-    // Tau-b formula: (C - D) / sqrt((C + D + T_x) * (C + D + T_y))
-    let c_plus_d = concordant + discordant;
-    let tau_b = (concordant - discordant) as f64
-        / ((c_plus_d + ties_x) as f64 * (c_plus_d + ties_y) as f64).sqrt();
+    // Count ties in x (t_x) and joint ties in (x, y) (t_xy)
+    let mut t_x: u64 = 0;
+    let mut t_xy: u64 = 0;
+    let mut i = 0;
+    while i < n {
+        let mut j = i + 1;
+        while j < n && pairs[j].0 == pairs[i].0 {
+            j += 1;
+        }
+        let run_x = (j - i) as u64;
+        t_x += run_x * (run_x - 1) / 2;
+
+        // Within this equal-x run, count equal-y sub-runs
+        let mut k = i;
+        while k < j {
+            let mut m = k + 1;
+            while m < j && pairs[m].1 == pairs[k].1 {
+                m += 1;
+            }
+            let run_xy = (m - k) as u64;
+            t_xy += run_xy * (run_xy - 1) / 2;
+            k = m;
+        }
+        i = j;
+    }
+
+    // Extract y values in (x, y)-sorted order and count inversions (discordant pairs D) via merge sort.
+    // Because equal-x runs are already sorted by y ascending, equal-x pairs never invert.
+    let mut y_vals: Vec<f64> = pairs.iter().map(|p| p.1).collect();
+    let mut scratch = vec![0.0; n];
+    let discordant = merge_count_inversions(&mut y_vals, &mut scratch);
+
+    // y_vals is now sorted ascending; count ties in y (t_y)
+    let mut t_y: u64 = 0;
+    let mut idx = 0;
+    while idx < n {
+        let mut end = idx + 1;
+        while end < n && y_vals[end] == y_vals[idx] {
+            end += 1;
+        }
+        let run_y = (end - idx) as u64;
+        t_y += run_y * (run_y - 1) / 2;
+        idx = end;
+    }
+
+    let denom_x = total_pairs.saturating_sub(t_x) as f64;
+    let denom_y = total_pairs.saturating_sub(t_y) as f64;
+    let denom = (denom_x * denom_y).sqrt();
+    if denom == 0.0 {
+        return Ok(0.0);
+    }
+
+    let c_plus_d = (total_pairs - t_x - t_y + t_xy) as f64;
+    let tau_b = (c_plus_d - 2.0 * (discordant as f64)) / denom;
 
     Ok(tau_b.clamp(-1.0, 1.0))
+}
+
+fn merge_count_inversions(arr: &mut [f64], scratch: &mut [f64]) -> u64 {
+    let n = arr.len();
+    if n <= 1 {
+        return 0;
+    }
+    let mid = n / 2;
+    let mut inv = merge_count_inversions(&mut arr[..mid], &mut scratch[..mid]);
+    inv += merge_count_inversions(&mut arr[mid..], &mut scratch[mid..]);
+
+    let (left, right) = arr.split_at(mid);
+    let mut i = 0;
+    let mut j = 0;
+    let mut k = 0;
+
+    while i < left.len() && j < right.len() {
+        if left[i] <= right[j] {
+            scratch[k] = left[i];
+            i += 1;
+        } else {
+            scratch[k] = right[j];
+            inv += (left.len() - i) as u64;
+            j += 1;
+        }
+        k += 1;
+    }
+    while i < left.len() {
+        scratch[k] = left[i];
+        i += 1;
+        k += 1;
+    }
+    while j < right.len() {
+        scratch[k] = right[j];
+        j += 1;
+        k += 1;
+    }
+    arr.copy_from_slice(&scratch[..n]);
+    inv
 }
 
 /// Compute Kendall's tau-a (without tie correction).
