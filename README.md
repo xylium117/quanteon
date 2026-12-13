@@ -7,7 +7,7 @@
 [![CI](https://github.com/xylium117/quanteon/actions/workflows/ci.yml/badge.svg)](https://github.com/xylium117/quanteon/actions/workflows/ci.yml)
 [![TypeScript CI](https://github.com/xylium117/quanteon/actions/workflows/typescript.yml/badge.svg)](https://github.com/xylium117/quanteon/actions/workflows/typescript.yml)
 [![Documentation](https://github.com/xylium117/quanteon/actions/workflows/docs.yml/badge.svg)](https://xylium117/quanteon)
-[![Rust 1.82+](https://img.shields.io/badge/rust-1.82%2B-orange.svg)](https://www.rust-lang.org)
+[![Rust 1.89+](https://img.shields.io/badge/rust-1.89%2B-orange.svg)](https://www.rust-lang.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 [Documentation Portal](https://xylium117.github.io/quanteon/) &bull; [Documentation](./docs/ts/index.html) &bull; [Architecture](./ARCHITECTURE.md) &bull; [Changelog](./CHANGELOG.md)
@@ -163,7 +163,7 @@ flowchart LR
 
 | Layer | Rust Workspace | TypeScript Monorepo |
 | :--- | :--- | :--- |
-| **Toolchain & Language** | Rust 1.82+ (Edition 2021) | TypeScript `~7.0.2`, Node.js 20+ / 22+ |
+| **Toolchain & Language** | Rust 1.89+ (Edition 2021) | TypeScript `~7.0.2`, Node.js 20+ / 22+ |
 | **Linear Algebra & Math** | `nalgebra`, `libm`, `num-traits` | Pure-TS `Float64Array` / `Float32Array` kernels |
 | **Parallelism & Concurrency** | `rayon`, `tokio` | Web Workers (`WorkerPool`), `SharedArrayBuffer` + `Atomics` |
 | **Data & Storage** | `arrow`, `parquet`, `object_store`, `rusqlite` | Pure-TS `MemoryStorage`, `PAR1` `ParquetStorage`, embedded `DuckDBStorage` |
@@ -176,7 +176,7 @@ flowchart LR
 
 ### Prerequisites
 
-- **Rust Toolchain**: Rust `1.82` or newer (`rustup update stable`).
+- **Rust Toolchain**: Rust `1.89` or newer (`rustup update stable`).
 - **Node.js**: Node.js `20+` (or `22+`) with `npm`.
 
 ### Clone & Build
