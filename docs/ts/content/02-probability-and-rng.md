@@ -100,6 +100,9 @@ The registry (`ALL_DISTRIBUTIONS`) implements **22 distributions** (14 continuou
 | `chi-square` | $\nu > 0$ | $\frac{x^{\nu/2-1}e^{-x/2}}{2^{\nu/2}\Gamma(\nu/2)}$ | $\nu$, $2\nu$ | Gamma specialization: $\operatorname{Gamma}(\nu/2, 2)$ |
 | `student-t` | $\nu > 0$ | $\frac{\Gamma(\frac{\nu+1}{2})}{\sqrt{\nu\pi}\Gamma(\frac{\nu}{2})}\left(1+\frac{x^2}{\nu}\right)^{-(\nu+1)/2}$ | $0$ ($\nu > 1$), $\frac{\nu}{\nu-2}$ ($\nu > 2$) | Normal / Chi-Square ratio: $Z / \sqrt{\chi^2_\nu / \nu}$ |
 | `f-distribution` | $d_1 > 0,\; d_2 > 0$ | $\frac{\sqrt{\frac{(d_1 x)^{d_1} d_2^{d_2}}{(d_1 x + d_2)^{d_1+d_2}}}}{x\,B(d_1/2, d_2/2)}$ | $\frac{d_2}{d_2-2}$ ($d_2 > 2$), exact finite for $d_2 > 4$ | Scaled Chi-Square ratio: $\frac{\chi^2_{d_1}/d_1}{\chi^2_{d_2}/d_2}$ |
+| `cauchy` | $x_0 \in \mathbb{R},\; \gamma > 0$ | $\frac{1}{\pi\gamma\left[1 + \left(\frac{x-x_0}{\gamma}\right)^2\right]}$ | Undefined, Undefined | Inverse CDF: $x_0 + \gamma \tan(\pi(U - \frac{1}{2}))$ |
+| `laplace` | $\mu \in \mathbb{R},\; b > 0$ | $\frac{1}{2b} e^{-\frac{|x-\mu|}{b}}$ | $\mu$, $2b^2$ | Inverse CDF: $\mu - b\,\operatorname{sgn}(U - \frac{1}{2})\ln(1 - 2|U - \frac{1}{2}|)$ |
+| `pareto` | $x_m > 0,\; \alpha > 0$ | $\frac{\alpha x_m^\alpha}{x^{\alpha+1}}\,\mathbf{1}_{[x_m,\infty)}(x)$ | $\frac{\alpha x_m}{\alpha-1}$ ($\alpha > 1$), $\frac{x_m^2\alpha}{(\alpha-1)^2(\alpha-2)}$ ($\alpha > 2$) | Inverse CDF: $x_m (1 - U)^{-1/\alpha}$ |
 
 ### 4.2 Discrete Distributions (`src/distributions/discrete.ts`)
 
@@ -112,6 +115,7 @@ The registry (`ALL_DISTRIBUTIONS`) implements **22 distributions** (14 continuou
 | `negative-binomial` | $r > 0,\; p \in (0, 1]$ | $\binom{k+r-1}{k} p^r (1-p)^k$ | $\frac{r(1-p)}{p}$, $\frac{r(1-p)}{p^2}$ | Gamma–Poisson mixture: $\operatorname{Poisson}(\operatorname{Gamma}(r, \frac{1-p}{p}))$ |
 | `discrete-uniform` | $a \le b,\; a, b \in \mathbb{Z}$ | $\frac{1}{b-a+1},\; k \in \{a, \dots, b\}$ | $\frac{a+b}{2}$, $\frac{(b-a+1)^2-1}{12}$ | $a + \lfloor U(b - a + 1) \rfloor$ |
 | `categorical` | Probabilities $(p_1, \dots, p_K)$ | $p_k,\; \sum_k p_k = 1$ | Discrete index expectation | Cumulative probability search |
+| `hypergeometric` | $N \in \mathbb{Z}_{\ge 1},\; K \in \{0,\dots,N\},\; n \in \{0,\dots,N\}$ | $\frac{\binom{K}{k}\binom{N-K}{n-k}}{\binom{N}{n}}$ | $n\frac{K}{N}$, $n\frac{K}{N}\frac{N-K}{N}\frac{N-n}{N-1}$ | Sequential urn sampling without replacement |
 
 > **Moment Existence Note**: `Cauchy`, `Laplace`, `Pareto`, and `Hypergeometric` are implemented in `@quanteon/core/distributions` (and `quantcore`). Note that `Cauchy` has undefined mean and variance, `Pareto` has undefined mean for $\alpha \le 1$ and infinite variance for $\alpha \le 2$, and Student-$t$ has undefined mean for $\nu \le 1$ and infinite variance for $\nu \le 2$.
 
