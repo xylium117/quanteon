@@ -200,13 +200,41 @@ jobs:
           retention-days: 30
 
   # =========================================================================
-  # Stage 5: Criterion Benchmarks
+  # Stage 5: Criterion Benchmarks (Parallel Matrix by Crate & Bench Target)
   # =========================================================================
   bench:
-    name: Criterion Benchmarks
+    name: Bench (${{ matrix.crate }} / ${{ matrix.bench }})
     needs: [test]
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - crate: quantcore
+            bench: rng_bench
+            features: "bench,stats,rayon"
+          - crate: quantcore
+            bench: distribution_bench
+            features: "bench,stats,rayon"
+          - crate: quantcore
+            bench: stats_bench
+            features: "bench,stats,rayon"
+          - crate: quantcore
+            bench: compute_bench
+            features: "bench,stats,rayon"
+          - crate: quantcore
+            bench: advanced_bench
+            features: "bench,stats,rayon"
+          - crate: qexec
+            bench: microstructure_bench
+            features: ""
+          - crate: qalibrate
+            bench: calibration_benchmarks
+            features: ""
+          - crate: qvizz
+            bench: qvizz_bench
+            features: ""
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -217,43 +245,33 @@ jobs:
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@v2
 
-      - name: Build benchmarks
+      - name: Run ${{ matrix.crate }} / ${{ matrix.bench }}
         run: |
-          cargo bench --no-run -p quantcore --features bench,stats,rayon
-          cargo bench --no-run -p qexec --bench microstructure_bench
-
-      - name: Run quantcore & qexec benchmarks
-        run: |
+          FEAT_FLAG=""
+          if [ -n "${{ matrix.features }}" ]; then
+            FEAT_FLAG="--features ${{ matrix.features }}"
+          fi
           EXTRA_ARGS=""
           if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ inputs.quick_bench }}" = "true" ]; then
             EXTRA_ARGS="--sample-size 10 --warm-up-time 1 --measurement-time 2"
           fi
-          cargo bench -p quantcore --benches --features bench,stats,rayon -- $EXTRA_ARGS | tee quantcore-bench.txt
-          cargo bench -p qexec --bench microstructure_bench -- $EXTRA_ARGS | tee qexec-bench.txt
+          cargo bench -p ${{ matrix.crate }} --bench ${{ matrix.bench }} $FEAT_FLAG -- $EXTRA_ARGS | tee bench-output.txt
 
       - name: Publish benchmark summary
         run: |
           {
-            echo "## Quanteon Criterion Benchmarks"
-            echo ""
-            echo "### quantcore"
+            echo "## ${{ matrix.crate }} — ${{ matrix.bench }}"
             echo '```'
-            tail -n 60 quantcore-bench.txt
-            echo '```'
-            echo ""
-            echo "### qexec (microstructure)"
-            echo '```'
-            tail -n 40 qexec-bench.txt
+            tail -n 60 bench-output.txt
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload Criterion reports
         uses: actions/upload-artifact@v4
         with:
-          name: criterion-reports
+          name: criterion-${{ matrix.crate }}-${{ matrix.bench }}
           path: |
             target/criterion/
-            quantcore-bench.txt
-            qexec-bench.txt
+            bench-output.txt
           retention-days: 30
           if-no-files-found: warn
