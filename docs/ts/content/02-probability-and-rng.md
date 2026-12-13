@@ -83,7 +83,7 @@ Non-elementary densities, CDFs, and quantiles depend on four high-precision nume
 
 ## 4. Complete Implemented Distribution Catalog (`src/distributions/`)
 
-The registry (`ALL_DISTRIBUTIONS`) implements **18 distributions** (11 continuous, 7 discrete) with strict parameter validation (`validateDistributionParameters`).
+The registry (`ALL_DISTRIBUTIONS`) implements **22 distributions** (14 continuous, 8 discrete) with strict parameter validation (`validateDistributionParameters`).
 
 ### 4.1 Continuous Distributions (`src/distributions/continuous.ts`)
 
@@ -113,7 +113,7 @@ The registry (`ALL_DISTRIBUTIONS`) implements **18 distributions** (11 continuou
 | `discrete-uniform` | $a \le b,\; a, b \in \mathbb{Z}$ | $\frac{1}{b-a+1},\; k \in \{a, \dots, b\}$ | $\frac{a+b}{2}$, $\frac{(b-a+1)^2-1}{12}$ | $a + \lfloor U(b - a + 1) \rfloor$ |
 | `categorical` | Probabilities $(p_1, \dots, p_K)$ | $p_k,\; \sum_k p_k = 1$ | Discrete index expectation | Cumulative probability search |
 
-> **Implementation Limitation Note**: `Cauchy`, `Laplace`, `Pareto`, and `Hypergeometric` are **not implemented** in `@quanteon/core/distributions` (planned future extensions). Note also that for Student-$t$ with $\nu \le 1$, the mean is undefined; for $\nu \le 2$, the variance is infinite.
+> **Moment Existence Note**: `Cauchy`, `Laplace`, `Pareto`, and `Hypergeometric` are implemented in `@quanteon/core/distributions` (and `quantcore`). Note that `Cauchy` has undefined mean and variance, `Pareto` has undefined mean for $\alpha \le 1$ and infinite variance for $\alpha \le 2$, and Student-$t$ has undefined mean for $\nu \le 1$ and infinite variance for $\nu \le 2$.
 
 ---
 

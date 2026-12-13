@@ -23,7 +23,7 @@ Following the consolidation of UI concerns into `@quanteon/app`, the active npm 
 ```mermaid
 flowchart TB
     subgraph Tier1["Tier 1 — Mathematical & Data Foundations"]
-        CORE["@quanteon/core\nPRNG, 18 Distributions, QMC, SDEs, AAD,\nRisk, Sensitivity, 6-Tier Portfolio, Advanced Research,\nAST/JIT, SIMD, Zero-Copy SAB, WorkerPool"]
+        CORE["@quanteon/core\nPRNG, 22 Distributions, QMC, SDEs, AAD,\nRisk, Sensitivity, 6-Tier Portfolio, Advanced Research,\nAST/JIT, SIMD, Zero-Copy SAB, WorkerPool, ClusterCoordinator"]
         DATA["@quanteon/data\n7 Providers, Unifier, Brownlees-Gallo & Lee-Ready,\nBitemporal Alt-Data, Synthetic SDEs/Hawkes,\nPIT FeatureStore, Memory/Parquet/DuckDB"]
     end
 

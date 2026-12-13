@@ -64,7 +64,7 @@ Every component in Quanteon is governed by six architectural principles verified
 
 ### Probability & Distributions
 - **Rust (`quantcore`) & TypeScript (`@quanteon/core`)**: Continuous and discrete probability families with analytical PDF/PMF, CDF, quantile/inverse-CDF, analytical moments, parameter validation, and exact/rejection samplers.
-- **Implemented TypeScript Catalog (18 distributions)**: 11 continuous (`uniform`, `normal`, `exponential`, `gamma` via Marsaglia–Tsang, `beta`, `weibull`, `lognormal`, `triangular`, `chi-square`, `student-t`, `f-distribution`) and 7 discrete (`bernoulli`, `binomial`, `poisson`, `geometric`, `negative-binomial`, `discrete-uniform`, `categorical`). *(Note: `Cauchy`, `Laplace`, `Pareto`, and `Hypergeometric` are not currently implemented in `@quanteon/core`.)*
+- **Implemented TypeScript Catalog (22 distributions)**: 14 continuous (`uniform`, `normal`, `exponential`, `gamma` via Marsaglia–Tsang, `beta`, `weibull`, `lognormal`, `triangular`, `chi-square`, `student-t`, `f-distribution`, `cauchy`, `laplace`, `pareto`) and 8 discrete (`bernoulli`, `binomial`, `poisson`, `geometric`, `negative-binomial`, `discrete-uniform`, `categorical`, `hypergeometric`).
 
 ### Statistical Computing & Tail Risk
 - **Online Moments**: One-pass Terriberry–Pébay 4th-order central moment accumulators (`StatisticalAccumulator`), Vitter Algorithm R reservoir quantiles, and adaptive histograms (exact discrete binning for ≤ 12 unique values; Freedman–Diaconis rule for continuous data).
@@ -334,9 +334,11 @@ The complete mathematical and technical documentation is hosted on GitHub Pages 
 
 | Status | Area | Details |
 | :--- | :--- | :--- |
-| **Implemented** | Core Simulation, Portfolio, Backtest, Data, Web Studio | 18 distributions, QMC, AAD, VaR/CVaR/GPD, 6-tier portfolio engine, 5 frontier research modules, 7 data providers, L2/Almgren–Chriss/CPCV backtester, 14-page studio |
+| **Implemented** | Core Simulation, Portfolio, Backtest, Data, Web Studio | 22 distributions (including `Cauchy`, `Laplace`, `Pareto`, `Hypergeometric`), QMC, AAD, VaR/CVaR/GPD, 6-tier portfolio engine, 5 frontier research modules, 7 data providers, L2/Almgren–Chriss/CPCV backtester, 14-page studio |
+| **Implemented** | Multi-Node Cluster & Unified CLI | `ClusterCoordinator` in `@quanteon/core` and `quantcore`; `qnt` unified CLI linking all 6 Rust crates |
 | **Reference / CPU Fallback** | `@quanteon/gpu` & `@quanteon/wasm` | Reference WGSL shaders and WASM SIMD loader ABI implemented; runtime transparently executes verified CPU typed-array paths |
-| **Planned** | Additional Distributions & Multi-Node Cluster | `Cauchy`, `Laplace`, `Pareto`, `Hypergeometric` distributions; multi-node networked cluster coordination in `WorkerPool` |
+| **Planned** | Native WebGPU & WASM SIMD Execution | Hardware-accelerated WebGPU compute dispatch in `@quanteon/gpu` and compiled WASM SIMD kernels in `@quanteon/wasm` |
+| **Planned** | Distributed Transport & Accessibility | Networked gRPC/WebSocket transport for `ClusterCoordinator` workers; WCAG 2.1 AA contrast, `prefers-reduced-motion`, and chart narration improvements (see [ACCESSIBILITY.md](ACCESSIBILITY.md)) |
 
 ---
 
