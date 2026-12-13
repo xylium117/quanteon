@@ -2,7 +2,6 @@ name: Feature Request
 description: Suggest an idea for this project
 title: "[FEAT] "
 labels: ["enhancement", "triage"]
-assignees: ""
 body:
   - type: markdown
     attributes:
@@ -52,17 +51,25 @@ body:
   - type: dropdown
     id: crates
     attributes:
-      label: Affected Crates
-      description: Which crates would this feature affect?
+      label: Affected Crates or Packages
+      description: Which crates or packages would this feature affect?
       options:
-        - quanteon-core
-        - quanteon-data
-        - quanteon-portfolio
-        - quanteon-model-calibration
-        - quanteon-cli
+        - quantcore
+        - qdata
+        - qallocation
+        - qexec
+        - qalibrate
+        - qvizz
+        - qnt
         - quanteon-api
-        - quanteon-backtest
-        - quanteon-viz
+        - "@quanteon/core"
+        - "@quanteon/data"
+        - "@quanteon/portfolio"
+        - "@quanteon/backtest"
+        - "@quanteon/gpu"
+        - "@quanteon/app"
+        - Documentation Portal
+        - Build/CI infrastructure
         - Multiple/Other
       multiple: true
     validations:

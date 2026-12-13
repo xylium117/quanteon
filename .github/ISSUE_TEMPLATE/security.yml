@@ -2,14 +2,13 @@ name: Security Vulnerability
 description: Report a security vulnerability privately
 title: "[SECURITY] "
 labels: ["security", "triage"]
-assignees: ""
 body:
   - type: markdown
     attributes:
       value: |
         **⚠️ IMPORTANT: Do not report security vulnerabilities in public issues.**
 
-- [GitHub Security Advisories](https://github.com/xylium117/quanteon/security/advisories/new)
+        - [GitHub Security Advisories](https://github.com/xylium117/quanteon/security/advisories/new)
 
         This form is for tracking purposes only. Do not include sensitive details here.
 
@@ -55,16 +54,22 @@ body:
       label: Affected Component
       description: Which component is affected?
       options:
-        - quanteon-core
-        - quanteon-data
-        - quanteon-portfolio
-        - quanteon-model-calibration
-        - quanteon-cli
+        - quantcore
+        - qdata
+        - qallocation
+        - qexec
+        - qalibrate
+        - qvizz
+        - qnt
         - quanteon-api
-        - quanteon-backtest
-        - quanteon-viz
+        - "@quanteon/core"
+        - "@quanteon/data"
+        - "@quanteon/portfolio"
+        - "@quanteon/backtest"
+        - "@quanteon/gpu"
+        - "@quanteon/app"
+        - Documentation Portal
         - Build/CI infrastructure
-        - Documentation
         - Other
       multiple: true
     validations:

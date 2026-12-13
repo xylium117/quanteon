@@ -1,0 +1,63 @@
+name: Accessibility Issue
+description: Report an accessibility barrier in the web workbench, documentation portal, CLI, or charts
+title: "[A11Y] "
+labels: ["accessibility", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for helping make Quanteon more accessible. Please review [ACCESSIBILITY.md](https://github.com/xylium117/quanteon/blob/main/ACCESSIBILITY.md) and share as much detail as possible below.
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Affected Surface
+      description: Where did you encounter the accessibility barrier?
+      options:
+        - "@quanteon/app (Web Workbench)"
+        - Documentation Portal (docs/)
+        - qnt (Unified CLI)
+        - qvizz (Charts & Visuals)
+        - Other
+      multiple: true
+    validations:
+      required: true
+
+  - type: textarea
+    id: barrier
+    attributes:
+      label: Accessibility Barrier
+      description: Describe the issue (e.g., missing keyboard navigation, contrast issue, screen-reader announcement, focus trap, motion sensitivity).
+      placeholder: Describe what is difficult or impossible to access...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: How can a maintainer reproduce this barrier?
+      placeholder: |
+        1. Navigate to '...'
+        2. Use keyboard / screen reader / zoom '...'
+        3. Observe '...'
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Assistive Technology, Browser, and OS
+      description: List any screen reader, keyboard-only setup, browser, and OS you used.
+      placeholder: e.g., NVDA 2024.4 + Firefox 133 on Windows 11
+    validations:
+      required: false
+
+  - type: textarea
+    id: suggested_fix
+    attributes:
+      label: Suggested Fix (Optional)
+      description: If you have a recommended ARIA pattern, contrast adjustment, or keyboard shortcut, share it here.
+      placeholder: Suggested improvement...
+    validations:
+      required: false

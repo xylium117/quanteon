@@ -2,7 +2,6 @@ name: Bug Report
 description: Create a report to help us improve
 title: "[BUG] "
 labels: ["bug", "triage"]
-assignees: ""
 body:
   - type: markdown
     attributes:
@@ -72,10 +71,10 @@ body:
     id: rust_version
     attributes:
       label: Rust Version
-      description: What version of Rust are you using? (run `rustc --version`)
-      placeholder: e.g., 1.75.0
+      description: What version of Rust are you using? (run `rustc --version`, if reporting a Rust issue)
+      placeholder: e.g., 1.89.0
     validations:
-      required: true
+      required: false
 
   - type: input
     id: quanteon_version
@@ -89,17 +88,25 @@ body:
   - type: dropdown
     id: crate
     attributes:
-      label: Crate(s) Affected
-      description: Which crate(s) does this bug affect?
+      label: Crate(s) or Package(s) Affected
+      description: Which crate(s) or package(s) does this bug affect?
       options:
-        - quanteon-core
-        - quanteon-data
-        - quanteon-portfolio
-        - quanteon-model-calibration
-        - quanteon-cli
+        - quantcore
+        - qdata
+        - qallocation
+        - qexec
+        - qalibrate
+        - qvizz
+        - qnt
         - quanteon-api
-        - quanteon-backtest
-        - quanteon-viz
+        - "@quanteon/core"
+        - "@quanteon/data"
+        - "@quanteon/portfolio"
+        - "@quanteon/backtest"
+        - "@quanteon/gpu"
+        - "@quanteon/app"
+        - Documentation Portal
+        - Build/CI infrastructure
         - Multiple/Other
       multiple: true
     validations:

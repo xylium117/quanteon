@@ -2,7 +2,6 @@ name: Documentation
 description: Report missing, unclear, or incorrect documentation
 title: "[DOCS] "
 labels: ["documentation", "triage"]
-assignees: ""
 body:
   - type: markdown
     attributes:
@@ -72,17 +71,25 @@ body:
   - type: dropdown
     id: crates
     attributes:
-      label: Related Crates
-      description: Which crates does this documentation affect?
+      label: Related Crates or Packages
+      description: Which crates or packages does this documentation affect?
       options:
-        - quanteon-core
-        - quanteon-data
-        - quanteon-portfolio
-        - quanteon-model-calibration
-        - quanteon-cli
+        - quantcore
+        - qdata
+        - qallocation
+        - qexec
+        - qalibrate
+        - qvizz
+        - qnt
         - quanteon-api
-        - quanteon-backtest
-        - quanteon-viz
+        - "@quanteon/core"
+        - "@quanteon/data"
+        - "@quanteon/portfolio"
+        - "@quanteon/backtest"
+        - "@quanteon/gpu"
+        - "@quanteon/app"
+        - Documentation Portal
+        - Build/CI infrastructure
         - Multiple/Other
       multiple: true
     validations:
