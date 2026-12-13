@@ -77,17 +77,15 @@ jobs:
           crates=(
             "quantcore"
             "qdata"
-            "quanteon-portfolio"
-            "qalibrate"
+            "qallocation"
+            "qexec"
             "qvizz/crates/qvizz-core"
-            "qvizz/crates/qvizz-adapters"
             "qvizz/crates/qvizz-backends"
             "qvizz/crates/qvizz-charts"
+            "qvizz/crates/qvizz-adapters"
             "qvizz/crates/qvizz"
-            "qvizz/crates/qvizz-wasm"
-            "qvizz/crates/qvizz-python"
-            "qvizz/crates/qvizz-cli"
-            "quanteon-cli"
+            "qalibrate"
+            "qnt"
           )
 
           CHANGED_CRATES="${{ steps.changed-crates.outputs.changed_crates }}"
