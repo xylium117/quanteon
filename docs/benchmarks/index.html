@@ -789,10 +789,22 @@
             return `<strong>${s.label}</strong><br/>Rust: ${fmtNs(s.rust_median_ns)}<br/>TypeScript: ${fmtNs(s.ts_median_ns)}<br/>Speedup: <b>${s.speedup_x}x</b>`;
           },
         },
-        grid: { left: 130, right: 35, top: 20, bottom: 35 },
-        xAxis: { type: "value", name: "Speedup (x)", nameTextStyle: { color: text }, axisLabel: { color: text, formatter: "{value}x" }, splitLine: { lineStyle: { color: border } } },
+        grid: { left: 130, right: 55, top: 20, bottom: 35 },
+        xAxis: {
+          type: state.scale === "log" ? "log" : "value",
+          min: state.scale === "log" ? 1 : 0,
+          name: state.scale === "log" ? "Speedup (x, log)" : "Speedup (x)",
+          nameTextStyle: { color: text },
+          axisLabel: { color: text, formatter: (v) => (v >= 1000 ? `${(v / 1000).toFixed(0)}kx` : `${v}x`) },
+          splitLine: { lineStyle: { color: border } },
+        },
         yAxis: { type: "category", data: speedups.map((s) => s.label), axisLabel: { color: text, fontSize: 10 }, axisLine: { lineStyle: { color: border } } },
-        series: [{ type: "bar", data: speedups.map((s) => s.speedup_x), itemStyle: { color: secondary }, label: { show: true, position: "right", formatter: "{c}x", color: text } }],
+        series: [{
+          type: "bar",
+          data: speedups.map((s) => Math.max(s.speedup_x, state.scale === "log" ? 1 : 0)),
+          itemStyle: { color: secondary },
+          label: { show: true, position: "right", formatter: (p) => `${p.value >= 1000 ? p.value.toLocaleString() : p.value}x`, color: text },
+        }],
       }, true);
     }
 
