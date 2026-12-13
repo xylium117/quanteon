@@ -7,3 +7,4 @@
 
 export * from "./workerPool";
 export * from "./distributedExecutor";
+export * from "./clusterCoordinator";

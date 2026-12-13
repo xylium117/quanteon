@@ -704,6 +704,111 @@ export const fDistribution: DistributionDefinition = {
   },
 };
 
+export const cauchyDistribution: DistributionDefinition = {
+  type: "cauchy",
+  name: "Cauchy",
+  category: "continuous",
+  description: "Heavy-tailed Lorentz distribution with undefined mean and variance.",
+  parameters: [
+    { name: "location", label: "Location (x₀)", type: "number", defaultValue: 0, step: 0.1, description: "Median / peak location parameter" },
+    { name: "scale", label: "Scale (γ)", type: "positive", defaultValue: 1, min: 0.001, step: 0.1, description: "Half-width at half-maximum (> 0)", validator: (v) => typeof v === "number" && v > 0 },
+  ],
+  support: { min: "-inf", max: "+inf" },
+  pdf: (x, p) => {
+    const x0 = p.location ?? 0;
+    const g = p.scale ?? 1;
+    const z = (x - x0) / g;
+    return 1 / (Math.PI * g * (1 + z * z));
+  },
+  cdf: (x, p) => {
+    const x0 = p.location ?? 0;
+    const g = p.scale ?? 1;
+    return 0.5 + Math.atan((x - x0) / g) / Math.PI;
+  },
+  mean: () => Number.NaN,
+  variance: () => Number.NaN,
+  sample: (p, rng) => {
+    const x0 = p.location ?? 0;
+    const g = p.scale ?? 1;
+    const u = Math.min(1 - 1e-12, Math.max(1e-12, rng()));
+    return x0 + g * Math.tan(Math.PI * (u - 0.5));
+  },
+};
+
+export const laplaceDistribution: DistributionDefinition = {
+  type: "laplace",
+  name: "Laplace",
+  category: "continuous",
+  description: "Double exponential distribution with sharper peak and heavier tails than Normal.",
+  parameters: [
+    { name: "location", label: "Location (μ)", type: "number", defaultValue: 0, step: 0.1, description: "Mean and median location parameter" },
+    { name: "scale", label: "Scale (b)", type: "positive", defaultValue: 1, min: 0.001, step: 0.1, description: "Diversity / scale parameter (> 0)", validator: (v) => typeof v === "number" && v > 0 },
+  ],
+  support: { min: "-inf", max: "+inf" },
+  pdf: (x, p) => {
+    const mu = p.location ?? 0;
+    const b = p.scale ?? 1;
+    return Math.exp(-Math.abs(x - mu) / b) / (2 * b);
+  },
+  cdf: (x, p) => {
+    const mu = p.location ?? 0;
+    const b = p.scale ?? 1;
+    return x < mu ? 0.5 * Math.exp((x - mu) / b) : 1 - 0.5 * Math.exp(-(x - mu) / b);
+  },
+  mean: (p) => p.location ?? 0,
+  variance: (p) => {
+    const b = p.scale ?? 1;
+    return 2 * b * b;
+  },
+  sample: (p, rng) => {
+    const mu = p.location ?? 0;
+    const b = p.scale ?? 1;
+    const u = rng() - 0.5;
+    const sign = u < 0 ? -1 : 1;
+    return mu - b * sign * Math.log(Math.max(1e-15, 1 - 2 * Math.abs(u)));
+  },
+};
+
+export const paretoDistribution: DistributionDefinition = {
+  type: "pareto",
+  name: "Pareto",
+  category: "continuous",
+  description: "Power-law heavy-tailed distribution modeling wealth, extremes, and tail losses.",
+  parameters: [
+    { name: "scale", label: "Scale (xₘ)", type: "positive", defaultValue: 1, min: 0.001, step: 0.1, description: "Minimum possible value (> 0)", validator: (v) => typeof v === "number" && v > 0 },
+    { name: "shape", label: "Shape (α)", type: "positive", defaultValue: 3, min: 0.01, step: 0.1, description: "Tail index (> 0)", validator: (v) => typeof v === "number" && v > 0 },
+  ],
+  support: { min: 0, max: "+inf" },
+  pdf: (x, p) => {
+    const xm = p.scale ?? 1;
+    const a = p.shape ?? 3;
+    if (x < xm) return 0;
+    return (a * Math.pow(xm, a)) / Math.pow(x, a + 1);
+  },
+  cdf: (x, p) => {
+    const xm = p.scale ?? 1;
+    const a = p.shape ?? 3;
+    if (x < xm) return 0;
+    return 1 - Math.pow(xm / x, a);
+  },
+  mean: (p) => {
+    const xm = p.scale ?? 1;
+    const a = p.shape ?? 3;
+    return a > 1 ? (a * xm) / (a - 1) : Number.POSITIVE_INFINITY;
+  },
+  variance: (p) => {
+    const xm = p.scale ?? 1;
+    const a = p.shape ?? 3;
+    return a > 2 ? (xm * xm * a) / ((a - 1) * (a - 1) * (a - 2)) : Number.POSITIVE_INFINITY;
+  },
+  sample: (p, rng) => {
+    const xm = p.scale ?? 1;
+    const a = p.shape ?? 3;
+    const u = Math.max(1e-15, 1 - rng());
+    return xm / Math.pow(u, 1 / a);
+  },
+};
+
 export const CONTINUOUS_DISTRIBUTIONS: DistributionDefinition[] = [
   uniformDistribution,
   normalDistribution,
@@ -716,4 +821,7 @@ export const CONTINUOUS_DISTRIBUTIONS: DistributionDefinition[] = [
   chiSquareDistribution,
   studentTDistribution,
   fDistribution,
+  cauchyDistribution,
+  laplaceDistribution,
+  paretoDistribution,
 ];

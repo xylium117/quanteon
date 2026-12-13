@@ -72,6 +72,12 @@ export function validateDistributionParameters(
     const a = params.min ?? 1;
     const b = params.max ?? 6;
     if (a > b) return 'Discrete uniform minimum (a) cannot exceed maximum (b)';
+  } else if (type === 'hypergeometric') {
+    const N = params.population ?? 50;
+    const K = params.successes ?? 20;
+    const n = params.draws ?? 10;
+    if (K > N) return 'Hypergeometric successes (K) cannot exceed population (N)';
+    if (n > N) return 'Hypergeometric draws (n) cannot exceed population (N)';
   }
 
   return null;
@@ -271,6 +277,46 @@ export const DISTRIBUTION_MATH: Record<DistributionType, DistributionMathFormula
     latexPdf: 'P(X = k) = p_k, \\quad \\sum_{k=0}^{K-1} p_k = 1',
     latexCdf: 'F(k) = \\sum_{i=0}^k p_i',
     exampleUseCases: ['Classification labels', 'Multi-state transition modeling', 'Genetic allele frequencies'],
+  },
+  cauchy: {
+    pdfFormula: 'f(x) = 1 / [π γ (1 + ((x - x₀)/γ)²)]',
+    cdfFormula: 'F(x) = 1/2 + (1/π) arctan((x - x₀)/γ)',
+    meanFormula: 'Undefined',
+    varianceFormula: 'Undefined',
+    supportFormula: 'x ∈ (-∞, +∞)',
+    latexPdf: 'f(x) = \\frac{1}{\\pi \\gamma \\left[1 + \\left(\\frac{x - x_0}{\\gamma}\\right)^2\\right]}',
+    latexCdf: 'F(x) = \\frac{1}{2} + \\frac{1}{\\pi}\\arctan\\!\\left(\\frac{x - x_0}{\\gamma}\\right)',
+    exampleUseCases: ['Extreme fat-tailed returns', 'Resonance physics', 'Ratio of two standard normals'],
+  },
+  laplace: {
+    pdfFormula: 'f(x) = (1 / 2b) exp(-|x - μ| / b)',
+    cdfFormula: 'F(x) = 0.5 exp((x - μ)/b) for x < μ; 1 - 0.5 exp(-(x - μ)/b) for x ≥ μ',
+    meanFormula: 'E[X] = μ',
+    varianceFormula: 'Var(X) = 2b²',
+    supportFormula: 'x ∈ (-∞, +∞)',
+    latexPdf: 'f(x) = \\frac{1}{2b}\\exp\\!\\left(-\\frac{|x - \\mu|}{b}\\right)',
+    latexCdf: 'F(x) = \\begin{cases} \\frac{1}{2}e^{(x-\\mu)/b} & x < \\mu \\\\ 1 - \\frac{1}{2}e^{-(x-\\mu)/b} & x \\ge \\mu \\end{cases}',
+    exampleUseCases: ['Differential privacy noise', 'L1-regularized priors', 'High-frequency return spikes'],
+  },
+  pareto: {
+    pdfFormula: 'f(x) = α xₘ^α / x^(α + 1), x ≥ xₘ',
+    cdfFormula: 'F(x) = 1 - (xₘ / x)^α',
+    meanFormula: 'E[X] = α xₘ / (α - 1) for α > 1',
+    varianceFormula: 'Var(X) = xₘ² α / [(α - 1)² (α - 2)] for α > 2',
+    supportFormula: 'x ∈ [xₘ, +∞)',
+    latexPdf: 'f(x) = \\frac{\\alpha x_m^{\\alpha}}{x^{\\alpha+1}}, \\quad x \\ge x_m',
+    latexCdf: 'F(x) = 1 - \\left(\\frac{x_m}{x}\\right)^{\\alpha}',
+    exampleUseCases: ['Wealth & income tails', 'Catastrophe insurance severity', 'Extreme market drawdowns'],
+  },
+  hypergeometric: {
+    pdfFormula: 'P(X = k) = C(K, k) C(N - K, n - k) / C(N, n)',
+    cdfFormula: 'F(k) = Σ_{i=max(0, n+K-N)}^k P(X = i)',
+    meanFormula: 'E[X] = n K / N',
+    varianceFormula: 'Var(X) = n (K/N) (1 - K/N) (N - n)/(N - 1)',
+    supportFormula: 'k ∈ {max(0, n+K-N), ..., min(n, K)}',
+    latexPdf: 'P(X = k) = \\frac{\\binom{K}{k}\\binom{N-K}{n-k}}{\\binom{N}{n}}',
+    latexCdf: 'F(k) = \\sum_{i=\\max(0, n+K-N)}^k P(X = i)',
+    exampleUseCases: ['Quality-control sampling without replacement', 'Finite-population credit default pools', 'Card/deck probabilities'],
   },
 };
 

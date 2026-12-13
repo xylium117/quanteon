@@ -33,6 +33,7 @@ pub mod analytical;
 pub mod asian;
 pub mod barrier;
 pub mod cliquet;
+pub mod cluster;
 pub mod config;
 pub mod errors;
 pub mod european;

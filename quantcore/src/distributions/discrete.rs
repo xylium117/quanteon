@@ -1056,6 +1056,218 @@ impl Distribution for NegativeBinomial {
     }
 }
 
+/// Hypergeometric discrete distribution modeling `draws` without replacement
+/// from a finite `population` of size `N` containing `successes` `K`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct Hypergeometric {
+    population: u64,
+    successes: u64,
+    draws: u64,
+    params: (u64, u64, u64),
+}
+
+impl Hypergeometric {
+    /// Creates a new [`Hypergeometric`] distribution with `population >= 1`,
+    /// `successes <= population`, and `draws <= population`.
+    pub fn new(population: u64, successes: u64, draws: u64) -> DistributionResult<Self> {
+        if population == 0 {
+            return Err(ParameterError::OutOfBounds {
+                name: "population",
+                constraint: ">= 1",
+                value: 0.0,
+            }
+            .into());
+        }
+        if successes > population {
+            return Err(ParameterError::OutOfBounds {
+                name: "successes",
+                constraint: "<= population",
+                value: successes as f64,
+            }
+            .into());
+        }
+        if draws > population {
+            return Err(ParameterError::OutOfBounds {
+                name: "draws",
+                constraint: "<= population",
+                value: draws as f64,
+            }
+            .into());
+        }
+        Ok(Self {
+            population,
+            successes,
+            draws,
+            params: (population, successes, draws),
+        })
+    }
+
+    /// Returns total population size `N`.
+    pub fn population(&self) -> u64 {
+        self.population
+    }
+
+    /// Returns number of success states `K`.
+    pub fn successes(&self) -> u64 {
+        self.successes
+    }
+
+    /// Returns number of draws `n`.
+    pub fn draws(&self) -> u64 {
+        self.draws
+    }
+}
+
+#[inline]
+fn log_choose(n: u64, k: u64) -> f64 {
+    if k > n {
+        return f64::NEG_INFINITY;
+    }
+    libm::lgamma((n + 1) as f64) - libm::lgamma((k + 1) as f64) - libm::lgamma((n - k + 1) as f64)
+}
+
+impl Distribution for Hypergeometric {
+    type Params = (u64, u64, u64);
+
+    fn name(&self) -> &'static str {
+        "Hypergeometric"
+    }
+
+    fn category(&self) -> DistributionCategory {
+        DistributionCategory::Discrete
+    }
+
+    fn support(&self) -> Support {
+        Support::Integers {
+            max: self.draws.min(self.successes),
+        }
+    }
+
+    fn params(&self) -> &Self::Params {
+        &self.params
+    }
+
+    fn pdf(&self, x: f64) -> f64 {
+        if x < 0.0 || x.fract() != 0.0 {
+            return 0.0;
+        }
+        let k = x as u64;
+        let lo = (self.draws + self.successes).saturating_sub(self.population);
+        let hi = self.draws.min(self.successes);
+        if k < lo || k > hi {
+            return 0.0;
+        }
+        (log_choose(self.successes, k)
+            + log_choose(self.population - self.successes, self.draws - k)
+            - log_choose(self.population, self.draws))
+        .exp()
+    }
+
+    fn cdf(&self, x: f64) -> f64 {
+        let lo = (self.draws + self.successes).saturating_sub(self.population);
+        let hi = self.draws.min(self.successes);
+        if x < lo as f64 {
+            return 0.0;
+        }
+        if x >= hi as f64 {
+            return 1.0;
+        }
+        let k_max = x.floor() as u64;
+        let mut sum = 0.0;
+        for k in lo..=k_max {
+            sum += self.pdf(k as f64);
+        }
+        sum.min(1.0)
+    }
+
+    fn quantile(&self, p: f64) -> DistributionResult<f64> {
+        if !(0.0..=1.0).contains(&p) {
+            return Err(DistributionError::InvalidInput {
+                message: "quantile p must be in [0, 1]".to_string(),
+            });
+        }
+        let lo = (self.draws + self.successes).saturating_sub(self.population);
+        let hi = self.draws.min(self.successes);
+        let mut cum = 0.0;
+        for k in lo..=hi {
+            cum += self.pdf(k as f64);
+            if cum >= p {
+                return Ok(k as f64);
+            }
+        }
+        Ok(hi as f64)
+    }
+
+    fn sample<R: Rng>(&self, rng: &mut R) -> f64 {
+        let mut pop = self.population;
+        let mut succ = self.successes;
+        let mut count = 0u64;
+        for _ in 0..self.draws {
+            if pop == 0 || succ == 0 {
+                break;
+            }
+            if rng.next_f64() < (succ as f64) / (pop as f64) {
+                count += 1;
+                succ -= 1;
+            }
+            pop -= 1;
+        }
+        count as f64
+    }
+
+    fn mean(&self) -> f64 {
+        (self.draws as f64) * (self.successes as f64) / (self.population as f64)
+    }
+
+    fn variance(&self) -> f64 {
+        if self.population <= 1 {
+            return 0.0;
+        }
+        let n_pop = self.population as f64;
+        let k_succ = self.successes as f64;
+        let n_draws = self.draws as f64;
+        n_draws * k_succ * (n_pop - k_succ) * (n_pop - n_draws) / (n_pop * n_pop * (n_pop - 1.0))
+    }
+
+    fn skewness(&self) -> f64 {
+        let var = self.variance();
+        if var <= 0.0 {
+            return 0.0;
+        }
+        let n_pop = self.population as f64;
+        let k_succ = self.successes as f64;
+        let n_draws = self.draws as f64;
+        ((n_pop - 2.0 * k_succ) * (n_pop - 1.0).sqrt() * (n_pop - 2.0 * n_draws))
+            / ((n_draws * k_succ * (n_pop - k_succ) * (n_pop - n_draws)).sqrt() * (n_pop - 2.0))
+    }
+
+    fn kurtosis(&self) -> f64 {
+        0.0
+    }
+
+    fn entropy(&self) -> f64 {
+        let lo = (self.draws + self.successes).saturating_sub(self.population);
+        let hi = self.draws.min(self.successes);
+        let mut h = 0.0;
+        for k in lo..=hi {
+            let pk = self.pdf(k as f64);
+            if pk > 1e-18 {
+                h -= pk * pk.ln();
+            }
+        }
+        h
+    }
+
+    fn fit(_data: &[f64], _options: &FitOptions) -> Result<FitResult<Self>, FitError> {
+        Err(FitError::NotSupported)
+    }
+
+    fn params_count(&self) -> usize {
+        3
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

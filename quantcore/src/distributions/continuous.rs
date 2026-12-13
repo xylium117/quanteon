@@ -1546,6 +1546,406 @@ impl<'de> serde::Deserialize<'de> for Beta {
     }
 }
 
+/// Cauchy (Lorentz) continuous probability distribution with location `x0` and scale `gamma > 0`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct Cauchy {
+    location: f64,
+    scale: f64,
+    params: (f64, f64),
+}
+
+impl Cauchy {
+    /// Creates a new [`Cauchy`] distribution with `location` and `scale > 0`.
+    pub fn new(location: f64, scale: f64) -> DistributionResult<Self> {
+        if !location.is_finite() {
+            return Err(ParameterError::NotFinite {
+                name: "location",
+                value: location,
+            }
+            .into());
+        }
+        if !scale.is_finite() || scale <= 0.0 {
+            return Err(ParameterError::OutOfBounds {
+                name: "scale",
+                constraint: "> 0",
+                value: scale,
+            }
+            .into());
+        }
+        Ok(Self {
+            location,
+            scale,
+            params: (location, scale),
+        })
+    }
+
+    /// Returns the location parameter `x0`.
+    pub fn location(&self) -> f64 {
+        self.location
+    }
+
+    /// Returns the scale parameter `gamma`.
+    pub fn scale(&self) -> f64 {
+        self.scale
+    }
+}
+
+impl Distribution for Cauchy {
+    type Params = (f64, f64);
+
+    fn name(&self) -> &'static str {
+        "Cauchy"
+    }
+
+    fn category(&self) -> DistributionCategory {
+        DistributionCategory::Continuous
+    }
+
+    fn support(&self) -> Support {
+        Support::Real
+    }
+
+    fn params(&self) -> &Self::Params {
+        &self.params
+    }
+
+    fn pdf(&self, x: f64) -> f64 {
+        let z = (x - self.location) / self.scale;
+        1.0 / (std::f64::consts::PI * self.scale * (1.0 + z * z))
+    }
+
+    fn cdf(&self, x: f64) -> f64 {
+        0.5 + ((x - self.location) / self.scale).atan() / std::f64::consts::PI
+    }
+
+    fn quantile(&self, p: f64) -> DistributionResult<f64> {
+        if !(0.0..=1.0).contains(&p) {
+            return Err(DistributionError::InvalidInput {
+                message: "quantile p must be in [0, 1]".to_string(),
+            });
+        }
+        if p == 0.0 {
+            return Ok(f64::NEG_INFINITY);
+        }
+        if p == 1.0 {
+            return Ok(f64::INFINITY);
+        }
+        Ok(self.location + self.scale * (std::f64::consts::PI * (p - 0.5)).tan())
+    }
+
+    fn sample<R: Rng>(&self, rng: &mut R) -> f64 {
+        let u = rng.next_f64().clamp(1e-12, 1.0 - 1e-12);
+        self.location + self.scale * (std::f64::consts::PI * (u - 0.5)).tan()
+    }
+
+    fn mean(&self) -> f64 {
+        f64::NAN
+    }
+
+    fn variance(&self) -> f64 {
+        f64::NAN
+    }
+
+    fn skewness(&self) -> f64 {
+        f64::NAN
+    }
+
+    fn kurtosis(&self) -> f64 {
+        f64::NAN
+    }
+
+    fn entropy(&self) -> f64 {
+        (4.0 * std::f64::consts::PI * self.scale).ln()
+    }
+
+    fn fit(_data: &[f64], _options: &FitOptions) -> Result<FitResult<Self>, FitError> {
+        Err(FitError::NotSupported)
+    }
+
+    fn params_count(&self) -> usize {
+        2
+    }
+}
+
+/// Laplace (double exponential) distribution with `location` and `scale > 0`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct Laplace {
+    location: f64,
+    scale: f64,
+    params: (f64, f64),
+}
+
+impl Laplace {
+    /// Creates a new [`Laplace`] distribution with `location` and `scale > 0`.
+    pub fn new(location: f64, scale: f64) -> DistributionResult<Self> {
+        if !location.is_finite() {
+            return Err(ParameterError::NotFinite {
+                name: "location",
+                value: location,
+            }
+            .into());
+        }
+        if !scale.is_finite() || scale <= 0.0 {
+            return Err(ParameterError::OutOfBounds {
+                name: "scale",
+                constraint: "> 0",
+                value: scale,
+            }
+            .into());
+        }
+        Ok(Self {
+            location,
+            scale,
+            params: (location, scale),
+        })
+    }
+
+    /// Returns the location parameter.
+    pub fn location(&self) -> f64 {
+        self.location
+    }
+
+    /// Returns the scale parameter.
+    pub fn scale(&self) -> f64 {
+        self.scale
+    }
+}
+
+impl Distribution for Laplace {
+    type Params = (f64, f64);
+
+    fn name(&self) -> &'static str {
+        "Laplace"
+    }
+
+    fn category(&self) -> DistributionCategory {
+        DistributionCategory::Continuous
+    }
+
+    fn support(&self) -> Support {
+        Support::Real
+    }
+
+    fn params(&self) -> &Self::Params {
+        &self.params
+    }
+
+    fn pdf(&self, x: f64) -> f64 {
+        (-(x - self.location).abs() / self.scale).exp() / (2.0 * self.scale)
+    }
+
+    fn cdf(&self, x: f64) -> f64 {
+        let d = (x - self.location) / self.scale;
+        if d < 0.0 {
+            0.5 * d.exp()
+        } else {
+            1.0 - 0.5 * (-d).exp()
+        }
+    }
+
+    fn quantile(&self, p: f64) -> DistributionResult<f64> {
+        if !(0.0..=1.0).contains(&p) {
+            return Err(DistributionError::InvalidInput {
+                message: "quantile p must be in [0, 1]".to_string(),
+            });
+        }
+        if p == 0.0 {
+            return Ok(f64::NEG_INFINITY);
+        }
+        if p == 1.0 {
+            return Ok(f64::INFINITY);
+        }
+        let u = p - 0.5;
+        let sign = if u < 0.0 { -1.0 } else { 1.0 };
+        Ok(self.location - self.scale * sign * (1.0 - 2.0 * u.abs()).max(1e-15).ln())
+    }
+
+    fn sample<R: Rng>(&self, rng: &mut R) -> f64 {
+        let u = rng.next_f64() - 0.5;
+        let sign = if u < 0.0 { -1.0 } else { 1.0 };
+        self.location - self.scale * sign * (1.0 - 2.0 * u.abs()).max(1e-15).ln()
+    }
+
+    fn mean(&self) -> f64 {
+        self.location
+    }
+
+    fn variance(&self) -> f64 {
+        2.0 * self.scale * self.scale
+    }
+
+    fn skewness(&self) -> f64 {
+        0.0
+    }
+
+    fn kurtosis(&self) -> f64 {
+        3.0
+    }
+
+    fn entropy(&self) -> f64 {
+        1.0 + (2.0 * self.scale).ln()
+    }
+
+    fn fit(_data: &[f64], _options: &FitOptions) -> Result<FitResult<Self>, FitError> {
+        Err(FitError::NotSupported)
+    }
+
+    fn params_count(&self) -> usize {
+        2
+    }
+}
+
+/// Pareto Type I power-law distribution with `scale > 0` (`x_m`) and `shape > 0` (`alpha`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
+pub struct Pareto {
+    scale: f64,
+    shape: f64,
+    params: (f64, f64),
+}
+
+impl Pareto {
+    /// Creates a new [`Pareto`] distribution with `scale > 0` and `shape > 0`.
+    pub fn new(scale: f64, shape: f64) -> DistributionResult<Self> {
+        if !scale.is_finite() || scale <= 0.0 {
+            return Err(ParameterError::OutOfBounds {
+                name: "scale",
+                constraint: "> 0",
+                value: scale,
+            }
+            .into());
+        }
+        if !shape.is_finite() || shape <= 0.0 {
+            return Err(ParameterError::OutOfBounds {
+                name: "shape",
+                constraint: "> 0",
+                value: shape,
+            }
+            .into());
+        }
+        Ok(Self {
+            scale,
+            shape,
+            params: (scale, shape),
+        })
+    }
+
+    /// Returns the scale parameter `x_m`.
+    pub fn scale(&self) -> f64 {
+        self.scale
+    }
+
+    /// Returns the tail shape parameter `alpha`.
+    pub fn shape(&self) -> f64 {
+        self.shape
+    }
+}
+
+impl Distribution for Pareto {
+    type Params = (f64, f64);
+
+    fn name(&self) -> &'static str {
+        "Pareto"
+    }
+
+    fn category(&self) -> DistributionCategory {
+        DistributionCategory::Continuous
+    }
+
+    fn support(&self) -> Support {
+        Support::Positive
+    }
+
+    fn params(&self) -> &Self::Params {
+        &self.params
+    }
+
+    fn pdf(&self, x: f64) -> f64 {
+        if x < self.scale {
+            0.0
+        } else {
+            self.shape * self.scale.powf(self.shape) / x.powf(self.shape + 1.0)
+        }
+    }
+
+    fn cdf(&self, x: f64) -> f64 {
+        if x < self.scale {
+            0.0
+        } else {
+            1.0 - (self.scale / x).powf(self.shape)
+        }
+    }
+
+    fn quantile(&self, p: f64) -> DistributionResult<f64> {
+        if !(0.0..=1.0).contains(&p) {
+            return Err(DistributionError::InvalidInput {
+                message: "quantile p must be in [0, 1]".to_string(),
+            });
+        }
+        if p == 0.0 {
+            return Ok(self.scale);
+        }
+        if p == 1.0 {
+            return Ok(f64::INFINITY);
+        }
+        Ok(self.scale / (1.0 - p).powf(1.0 / self.shape))
+    }
+
+    fn sample<R: Rng>(&self, rng: &mut R) -> f64 {
+        let u = (1.0 - rng.next_f64()).max(1e-15);
+        self.scale / u.powf(1.0 / self.shape)
+    }
+
+    fn mean(&self) -> f64 {
+        if self.shape > 1.0 {
+            self.shape * self.scale / (self.shape - 1.0)
+        } else {
+            f64::INFINITY
+        }
+    }
+
+    fn variance(&self) -> f64 {
+        if self.shape > 2.0 {
+            let s1 = self.shape - 1.0;
+            self.scale * self.scale * self.shape / (s1 * s1 * (self.shape - 2.0))
+        } else {
+            f64::INFINITY
+        }
+    }
+
+    fn skewness(&self) -> f64 {
+        if self.shape > 3.0 {
+            (2.0 * (1.0 + self.shape) / (self.shape - 3.0))
+                * ((self.shape - 2.0) / self.shape).sqrt()
+        } else {
+            f64::NAN
+        }
+    }
+
+    fn kurtosis(&self) -> f64 {
+        if self.shape > 4.0 {
+            6.0 * (self.shape.powi(3) + self.shape.powi(2) - 6.0 * self.shape - 2.0)
+                / (self.shape * (self.shape - 3.0) * (self.shape - 4.0))
+        } else {
+            f64::NAN
+        }
+    }
+
+    fn entropy(&self) -> f64 {
+        (self.scale / self.shape).ln() + 1.0 + 1.0 / self.shape
+    }
+
+    fn fit(_data: &[f64], _options: &FitOptions) -> Result<FitResult<Self>, FitError> {
+        Err(FitError::NotSupported)
+    }
+
+    fn params_count(&self) -> usize {
+        2
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

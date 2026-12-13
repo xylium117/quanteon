@@ -18,11 +18,15 @@ export type DistributionType =
   | "chi-square"
   | "student-t"
   | "f-distribution"
+  | "cauchy"
+  | "laplace"
+  | "pareto"
   | "bernoulli"
   | "binomial"
   | "poisson"
   | "geometric"
   | "negative-binomial"
+  | "hypergeometric"
   | "discrete-uniform"
   | "categorical";
 

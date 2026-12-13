@@ -7,14 +7,19 @@ use quantcore::advanced::{
     simulate_rough_bergomi, solve_qubo_sqa, RoughBergomiConfig,
 };
 use quantcore::compute::aad::black_scholes_call_aad;
+use quantcore::compute::cluster::{
+    ClusterCoordinator, ClusterShard, InMemoryTransport, NodeStatus,
+};
 use quantcore::compute::gpu::{
     compute_dispatch_count, GpuExecutor, PATHGEN_SHADER_WGSL, REDUCE_SHADER_WGSL, RNG_SHADER_WGSL,
 };
 use quantcore::compute::sde::{sample_fbm_cholesky, ExactCir, ExactGbm, HestonModel};
+use quantcore::distributions::{Cauchy, Distribution, Hypergeometric, Laplace, Pareto};
 use quantcore::risk::{
     cvar_historical, fit_gpd_pot, hill_tail_index, tail_risk_summary, var_bootstrap,
     var_cornish_fisher, var_historical, var_parametric,
 };
+use quantcore::rng::{Pcg64, Rng as QuantRng};
 use quantcore::sensitivity::{oat_tornado, sobol_saltelli_indices};
 use rand::rngs::StdRng;
 use rand::SeedableRng;
@@ -152,4 +157,75 @@ fn integration_advanced_frontier_algorithms() {
     let nsde = martingale_neural_sde_path(100.0, 0.05, &[-1.2, 0.1, 0.05], 1.0, 50, &mut rng);
     assert_eq!(nsde.len(), 51);
     assert!(nsde.iter().all(|&s| s > 0.0 && s.is_finite()));
+}
+
+#[test]
+fn integration_additional_distributions_and_cluster_coordination() {
+    let mut rng = Pcg64::seed_from_u64(42);
+
+    // Cauchy
+    let cauchy = Cauchy::new(0.0, 1.0).unwrap();
+    assert!((cauchy.pdf(0.0) - std::f64::consts::FRAC_1_PI).abs() < 1e-12);
+    assert!((cauchy.cdf(0.0) - 0.5).abs() < 1e-12);
+    assert!(cauchy.mean().is_nan());
+    assert!((cauchy.quantile(0.75).unwrap() - 1.0).abs() < 1e-12);
+    assert!(cauchy.sample(&mut rng).is_finite());
+
+    // Laplace
+    let laplace = Laplace::new(1.0, 2.0).unwrap();
+    assert!((laplace.pdf(1.0) - 0.25).abs() < 1e-12);
+    assert!((laplace.cdf(1.0) - 0.5).abs() < 1e-12);
+    assert!((laplace.mean() - 1.0).abs() < 1e-12);
+    assert!((laplace.variance() - 8.0).abs() < 1e-12);
+    assert!((laplace.quantile(0.5).unwrap() - 1.0).abs() < 1e-12);
+
+    // Pareto
+    let pareto = Pareto::new(1.0, 3.0).unwrap();
+    assert!((pareto.pdf(1.0) - 3.0).abs() < 1e-12);
+    assert!((pareto.cdf(2.0) - 0.875).abs() < 1e-12);
+    assert!((pareto.mean() - 1.5).abs() < 1e-12);
+    assert!((pareto.variance() - 0.75).abs() < 1e-12);
+    assert!((pareto.quantile(0.875).unwrap() - 2.0).abs() < 1e-12);
+
+    // Hypergeometric
+    let hyp = Hypergeometric::new(50, 20, 10).unwrap();
+    assert!((hyp.mean() - 4.0).abs() < 1e-12);
+    assert!((hyp.cdf(10.0) - 1.0).abs() < 1e-12);
+    let draw = hyp.sample(&mut rng);
+    assert!((0.0..=10.0).contains(&draw));
+
+    // Multi-Node ClusterCoordinator with failover + stale eviction
+    let transport = InMemoryTransport::new();
+    transport.register_handler("node-a", |s| (s.iterations as f64) * 2.0);
+    transport.register_handler("node-b", |s| (s.iterations as f64) * 2.0);
+    transport.set_offline("node-a", true);
+
+    let mut cluster = ClusterCoordinator::new(transport, 5_000, 2);
+    cluster.register_node("node-a", "http://node-a:8080", 8, true, 1_000);
+    cluster.register_node("node-b", "http://node-b:8080", 4, false, 1_000);
+
+    let shards = vec![
+        ClusterShard {
+            shard_id: "s1".into(),
+            job_id: "j1".into(),
+            seed: 1,
+            iterations: 100,
+        },
+        ClusterShard {
+            shard_id: "s2".into(),
+            job_id: "j1".into(),
+            seed: 2,
+            iterations: 200,
+        },
+    ];
+    let results = cluster.execute_shards(&shards, 1_500).unwrap();
+    assert_eq!(results.len(), 2);
+    assert!(results.iter().all(|r| r.node_id == "node-b"));
+
+    let evicted = cluster.evict_stale_nodes(20_000);
+    assert_eq!(evicted.len(), 2);
+    assert!(cluster
+        .nodes()
+        .iter()
+        .all(|n| n.status == NodeStatus::Offline));
 }

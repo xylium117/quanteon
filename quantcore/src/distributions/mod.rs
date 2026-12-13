@@ -54,10 +54,12 @@ pub use traits::{
 };
 
 // Re-export continuous distributions
-pub use continuous::{Beta, Exponential, Gamma, LogNormal, Normal, Uniform};
+pub use continuous::{
+    Beta, Cauchy, Exponential, Gamma, Laplace, LogNormal, Normal, Pareto, Uniform,
+};
 
 // Re-export discrete distributions
-pub use discrete::{Binomial, Geometric, NegativeBinomial, Poisson};
+pub use discrete::{Binomial, Geometric, Hypergeometric, NegativeBinomial, Poisson};
 
 // Re-export transform types
 pub use traits::{Empirical, Mixture, Scaled, Shifted, ShiftedScaled, Truncated};

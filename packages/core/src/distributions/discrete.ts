@@ -410,12 +410,90 @@ export const categoricalDistribution: DistributionDefinition = {
   },
 };
 
+function logFact(n: number): number {
+  let s = 0;
+  for (let i = 2; i <= n; i++) s += Math.log(i);
+  return s;
+}
+
+function logChoose(n: number, k: number): number {
+  if (k < 0 || k > n) return Number.NEGATIVE_INFINITY;
+  return logFact(n) - logFact(k) - logFact(n - k);
+}
+
+export const hypergeometricDistribution: DistributionDefinition = {
+  type: "hypergeometric",
+  name: "Hypergeometric",
+  category: "discrete",
+  description: "Number of successes in n draws without replacement from a population of size N containing K successes.",
+  parameters: [
+    { name: "population", label: "Population (N)", type: "integer", defaultValue: 50, min: 1, step: 1, description: "Total population size N", validator: (v) => typeof v === "number" && v >= 1 && Number.isInteger(v) },
+    { name: "successes", label: "Successes (K)", type: "integer", defaultValue: 20, min: 0, step: 1, description: "Number of success states K <= N", validator: (v) => typeof v === "number" && v >= 0 && Number.isInteger(v) },
+    { name: "draws", label: "Draws (n)", type: "integer", defaultValue: 10, min: 0, step: 1, description: "Number of draws without replacement n <= N", validator: (v) => typeof v === "number" && v >= 0 && Number.isInteger(v) },
+  ],
+  support: { min: 0, max: "+inf" },
+  pdf: (x, p) => {
+    const N = Math.max(1, Math.round(p.population ?? 50));
+    const K = Math.min(N, Math.max(0, Math.round(p.successes ?? 20)));
+    const n = Math.min(N, Math.max(0, Math.round(p.draws ?? 10)));
+    const k = Math.round(x);
+    if (Math.abs(x - k) > 1e-9) return 0;
+    const lo = Math.max(0, n + K - N);
+    const hi = Math.min(n, K);
+    if (k < lo || k > hi) return 0;
+    return Math.exp(logChoose(K, k) + logChoose(N - K, n - k) - logChoose(N, n));
+  },
+  cdf: (x, p) => {
+    const N = Math.max(1, Math.round(p.population ?? 50));
+    const K = Math.min(N, Math.max(0, Math.round(p.successes ?? 20)));
+    const n = Math.min(N, Math.max(0, Math.round(p.draws ?? 10)));
+    const kMax = Math.floor(x);
+    const lo = Math.max(0, n + K - N);
+    const hi = Math.min(n, K);
+    if (kMax < lo) return 0;
+    if (kMax >= hi) return 1;
+    let sum = 0;
+    for (let k = lo; k <= kMax; k++) {
+      sum += Math.exp(logChoose(K, k) + logChoose(N - K, n - k) - logChoose(N, n));
+    }
+    return Math.min(1, sum);
+  },
+  mean: (p) => {
+    const N = Math.max(1, Math.round(p.population ?? 50));
+    const K = Math.min(N, Math.max(0, Math.round(p.successes ?? 20)));
+    const n = Math.min(N, Math.max(0, Math.round(p.draws ?? 10)));
+    return (n * K) / N;
+  },
+  variance: (p) => {
+    const N = Math.max(1, Math.round(p.population ?? 50));
+    const K = Math.min(N, Math.max(0, Math.round(p.successes ?? 20)));
+    const n = Math.min(N, Math.max(0, Math.round(p.draws ?? 10)));
+    if (N <= 1) return 0;
+    return (n * K * (N - K) * (N - n)) / (N * N * (N - 1));
+  },
+  sample: (p, rng) => {
+    let N = Math.max(1, Math.round(p.population ?? 50));
+    let K = Math.min(N, Math.max(0, Math.round(p.successes ?? 20)));
+    const n = Math.min(N, Math.max(0, Math.round(p.draws ?? 10)));
+    let successes = 0;
+    for (let i = 0; i < n; i++) {
+      if (rng() < K / N) {
+        successes++;
+        K--;
+      }
+      N--;
+    }
+    return successes;
+  },
+};
+
 export const DISCRETE_DISTRIBUTIONS: DistributionDefinition[] = [
   bernoulliDistribution,
   binomialDistribution,
   poissonDistribution,
   geometricDistribution,
   negativeBinomialDistribution,
+  hypergeometricDistribution,
   discreteUniformDistribution,
   categoricalDistribution,
 ];
