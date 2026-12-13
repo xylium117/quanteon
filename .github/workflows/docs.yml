@@ -86,9 +86,37 @@ jobs:
           retention-days: 30
 
   bench-rust:
-    name: Rust Criterion Benchmarks
+    name: Rust Bench (${{ matrix.crate }} / ${{ matrix.bench }})
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - crate: quantcore
+            bench: rng_bench
+            features: "bench,stats,rayon"
+          - crate: quantcore
+            bench: distribution_bench
+            features: "bench,stats,rayon"
+          - crate: quantcore
+            bench: stats_bench
+            features: "bench,stats,rayon"
+          - crate: quantcore
+            bench: compute_bench
+            features: "bench,stats,rayon"
+          - crate: quantcore
+            bench: advanced_bench
+            features: "bench,stats,rayon"
+          - crate: qexec
+            bench: microstructure_bench
+            features: ""
+          - crate: qalibrate
+            bench: calibration_benchmarks
+            features: ""
+          - crate: qvizz
+            bench: qvizz_bench
+            features: ""
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -99,21 +127,22 @@ jobs:
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@v2
 
-      - name: Run Rust Criterion benchmarks
+      - name: Run ${{ matrix.crate }} / ${{ matrix.bench }}
         run: |
+          FEAT_FLAG=""
+          if [ -n "${{ matrix.features }}" ]; then
+            FEAT_FLAG="--features ${{ matrix.features }}"
+          fi
           BENCH_MODE="--sample-size 10 --warm-up-time 1 --measurement-time 2"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             BENCH_MODE=""
           fi
-          cargo bench -p quantcore --benches --features bench,stats,rayon -- $BENCH_MODE
-          cargo bench -p qexec --bench microstructure_bench -- $BENCH_MODE
-          cargo bench -p qalibrate --bench calibration_benchmarks -- $BENCH_MODE
-          cargo bench -p qvizz --bench qvizz_bench -- $BENCH_MODE
+          cargo bench -p ${{ matrix.crate }} --bench ${{ matrix.bench }} $FEAT_FLAG -- $BENCH_MODE
 
       - name: Upload raw Criterion output
         uses: actions/upload-artifact@v4
         with:
-          name: rust-criterion-raw
+          name: rust-criterion-${{ matrix.crate }}-${{ matrix.bench }}
           path: target/criterion/
           retention-days: 7
 
@@ -165,7 +194,8 @@ jobs:
       - name: Download Rust Criterion output
         uses: actions/download-artifact@v4
         with:
-          name: rust-criterion-raw
+          pattern: rust-criterion-*
+          merge-multiple: true
           path: target/criterion/
 
       - name: Download TypeScript benchmarks
