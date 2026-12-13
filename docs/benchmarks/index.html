@@ -549,10 +549,13 @@
       const fastest = filtered.length
         ? filtered.reduce((best, b) => (b.throughput_ops_sec > best.throughput_ops_sec ? b : best), filtered[0])
         : null;
-      const avgSpeedup =
-        latest.speedups?.length
-          ? (latest.speedups.reduce((a, s) => a + s.speedup_x, 0) / latest.speedups.length).toFixed(1)
-          : null;
+      const validSpeedups = (latest.speedups || []).filter((s) => s.speedup_x > 0);
+      const geoSpeedup = validSpeedups.length
+        ? Math.exp(validSpeedups.reduce((a, s) => a + Math.log(s.speedup_x), 0) / validSpeedups.length)
+        : null;
+      const avgSpeedup = geoSpeedup
+        ? (geoSpeedup >= 100 ? geoSpeedup.toFixed(0) : geoSpeedup.toFixed(1))
+        : null;
 
       document.getElementById("kpi-grid").innerHTML = `
         <div class="kpi-card">
@@ -576,7 +579,7 @@
           <div class="kpi-sub mono">${fastest ? fastest.name : "-"}</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-label">Avg Rust Speedup</div>
+          <div class="kpi-label">Geom. Mean Speedup</div>
           <div class="kpi-value">${avgSpeedup ? avgSpeedup + "x" : "N/A"}</div>
           <div class="kpi-sub">Across ${latest.speedups?.length || 0} matched kernels</div>
         </div>
