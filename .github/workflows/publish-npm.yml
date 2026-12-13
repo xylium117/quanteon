@@ -58,7 +58,13 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           for pkg in packages/core packages/data packages/backtest packages/gpu; do
-            echo "Publishing $pkg..."
+            name=$(node -p "require('./$pkg/package.json').name")
+            ver=$(node -p "require('./$pkg/package.json').version")
+            if npm view "$name@$ver" version >/dev/null 2>&1; then
+              echo "Skipping $name@$ver (already published on npm)"
+              continue
+            fi
+            echo "Publishing $name@$ver..."
             if [ "${{ inputs.dry_run }}" = "true" ]; then
               npm publish --workspace="$pkg" --dry-run
             else
