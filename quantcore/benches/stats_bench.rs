@@ -33,7 +33,7 @@ use quantcore::stats::hypothesis::{
 };
 use statrs::distribution::{ContinuousCDF, Normal};
 
-const DATA_SIZES: &[usize] = &[100, 1_000, 10_000, 100_000, 1_000_000];
+const DATA_SIZES: &[usize] = &[100, 1_000, 10_000, 100_000];
 
 fn generate_test_data(size: usize) -> Vec<f64> {
     let mut rng = Pcg64::seed_from_u64(42);
