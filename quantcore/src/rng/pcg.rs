@@ -7,7 +7,7 @@
 //! References:
 //! - "PCG: A Family of Simple Fast Space-Efficient Statistically Good
 //!   Algorithms for Random Number Generation" by Melissa E. O'Neill
-//! - http://www.pcg-random.org/
+//! - <http://www.pcg-random.org/>
 
 use core::fmt::Debug;
 

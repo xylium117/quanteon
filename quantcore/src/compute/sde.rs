@@ -1,6 +1,6 @@
 //! Exact Stochastic Differential Equation (SDE) simulation & rough volatility.
 //!
-//! Implements exact transition-density samplers matching `@quanteon/core/engine`:
+//! Implements exact transition-density samplers:
 //! - Exact Geometric Brownian Motion (GBM)
 //! - Exact Cox–Ingersoll–Ross (CIR) via non-central chi-square sampling
 //! - Broadie–Kaya / QE-exact Heston stochastic volatility

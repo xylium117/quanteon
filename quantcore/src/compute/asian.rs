@@ -178,7 +178,7 @@ pub fn geometric_asian(
 ///
 /// # Notes
 /// - Assumes continuous monitoring
-/// - Moment matching: E[A] and Var[A] matched to log-normal
+/// - Moment matching: `E[A]` and `Var[A]` matched to log-normal
 /// - Better alternatives: Turnbull-Wakeman, Curran, or MC for high accuracy
 pub fn arithmetic_asian_levy(
     spot: f64,

@@ -1,4 +1,4 @@
-//! Frontier quantitative research engines mirroring `@quanteon/core/advanced`:
+//! Frontier quantitative research engines:
 //!
 //! 1. **Spectral-Markovian Rough Bergomi** (`O(M N)` multi-factor Laplace lift)
 //! 2. **Truncated Chen Path Signatures** (levels 1–2) & Signature-Kernel MMD

@@ -28,9 +28,9 @@ pub struct FactorModelSpec {
     pub loadings: DMatrix<f64>,
     /// Factor covariance Sigma_F: [n_factors x n_factors]
     pub factor_covariance: DMatrix<f64>,
-    /// Idiosyncratic variance D: [n_assets]
+    /// Idiosyncratic variance D: `[n_assets]`
     pub idiosyncratic_variance: DVector<f64>,
-    /// Factor expected returns mu_F: [n_factors]
+    /// Factor expected returns mu_F: `[n_factors]`
     pub factor_returns: DVector<f64>,
 }
 

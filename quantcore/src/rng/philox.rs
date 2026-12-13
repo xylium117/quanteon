@@ -7,7 +7,7 @@
 //! References:
 //! - "Parallel Random Numbers: As Easy as 1, 2, 3" by John K. Salmon,
 //!   Mark A. Moraes, Ron O. Dror, and David E. Shaw
-//! - Random123 library: https://www.deshawresearch.com/resources_random123.html
+//! - Random123 library: <https://www.deshawresearch.com/resources_random123.html>
 
 use core::fmt::Debug;
 

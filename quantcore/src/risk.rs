@@ -1,6 +1,6 @@
 //! Coherent tail risk metrics and Extreme Value Theory (EVT).
 //!
-//! Mirrors `@quanteon/core/risk`:
+//! Capabilities:
 //! - Historical, Parametric, Cornish–Fisher, and Bootstrap Value-at-Risk (VaR)
 //! - Conditional Value-at-Risk (CVaR / Expected Shortfall)
 //! - Hill tail-index estimator

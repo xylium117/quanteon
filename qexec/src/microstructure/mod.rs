@@ -1,6 +1,6 @@
 //! Market microstructure, transaction costs, multi-venue routing, and purged cross-validation.
 //!
-//! Mirrors `@quanteon/backtest`:
+//! Capabilities:
 //! - L2 FIFO price-time priority [`OrderBook`]
 //! - Almgren–Chriss optimal execution trajectory & Square-Root market impact + per-venue calibration
 //! - Multi-Venue Smart Order Router (`BestPrice`, `LowestCost`, `Fastest`, `SplitLiquidity`)

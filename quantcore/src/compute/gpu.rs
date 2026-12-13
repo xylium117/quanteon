@@ -1,6 +1,6 @@
 //! GPU-compatible compute kernel executor with embedded WGSL shaders and parallel CPU fallback.
 //!
-//! Mirrors `@quanteon/gpu`:
+//! Architecture:
 //! - Embeds the WebGPU Shading Language (WGSL) kernels for Xoshiro128** RNG,
 //!   GBM path generation, and parallel Welford reduction.
 //! - Computes workgroup dispatch plans (`compute_dispatch_count`).

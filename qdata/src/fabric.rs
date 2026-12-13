@@ -1,4 +1,4 @@
-//! Market Data Fabric matching `@quanteon/data`:
+//! Market Data Fabric pipelines:
 //!
 //! 1. **Multi-Source Unification**: Priority-ranked bar merging with automatic failover.
 //! 2. **Microstructure Cleaning**: Brownlees–Gallo tick outlier filter, Lee–Ready trade

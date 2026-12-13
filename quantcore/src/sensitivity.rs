@@ -1,6 +1,6 @@
 //! Global and local sensitivity analysis.
 //!
-//! Mirrors `@quanteon/core/sensitivity`:
+//! Capabilities:
 //! - Sobol–Saltelli variance-based global sensitivity indices (`S_i` first-order and `S_Ti` total-order)
 //! - One-At-A-Time (OAT) Tornado perturbation analysis
 
