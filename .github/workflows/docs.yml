@@ -105,6 +105,7 @@ jobs:
       - name: Copy TypeScript scientific docs and unified portal
         run: |
           cp docs/index.html site/index.html
+          cp docs/favicon.png site/favicon.png
           cp -r docs/ts site/ts
           touch site/.nojekyll
 
