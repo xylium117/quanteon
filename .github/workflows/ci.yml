@@ -122,6 +122,13 @@ jobs:
         if: runner.os == 'macOS'
         run: brew install openblas
 
+      - name: Install system OpenBLAS (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install openblas:x64-windows
+          "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" | Out-File -FilePath $env:GITHUB_ENV -Append
+
       - name: Install cargo-nextest
         uses: taiki-e/install-action@nextest
 
