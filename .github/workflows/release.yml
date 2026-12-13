@@ -296,9 +296,6 @@ jobs:
       version: ${{ needs.validate.outputs.version }}
       dry_run: ${{ github.event.inputs.dry_run }}
       deploy_target: "github-pages"
-    secrets:
-      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
 
   deploy-staging:
     name: Deploy to Staging
