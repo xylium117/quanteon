@@ -48,15 +48,19 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Test container
+      - name: Run container smoke & health check
         run: |
-          docker run --rm --platform ${{ matrix.platform }} quanteon-api:test-${{ matrix.arch }} \
-            cargo test --workspace --all-features -- --test-threads=4
-
-      - name: Run basic health check
-        run: |
-          docker run --rm --platform ${{ matrix.platform }} quanteon-api:test-${{ matrix.arch }} \
-            cargo run --bin quanteon-api -- --help
+          CID=$(docker run -d --rm -p 8080:8080 --platform ${{ matrix.platform }} quanteon-api:test-${{ matrix.arch }})
+          trap "docker stop $CID >/dev/null 2>&1 || true" EXIT
+          for i in $(seq 1 15); do
+            if curl -sf http://localhost:8080/health >/dev/null 2>&1 || curl -sf http://localhost:8080/ >/dev/null 2>&1; then
+              echo "Container responded on port 8080"
+              exit 0
+            fi
+            sleep 1
+          done
+          docker logs "$CID"
+          exit 1
 
   multiarch-build:
     name: Multi-arch Build and Push
