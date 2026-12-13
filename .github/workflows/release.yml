@@ -73,7 +73,7 @@ jobs:
       - name: Install dependencies (Linux)
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake libopenblas-dev liblapack-dev
+          sudo apt-get install -y cmake
           echo "CXXFLAGS=-std=c++17" >> $GITHUB_ENV
       - name: Extract version from tag
         id: extract_version
@@ -81,13 +81,13 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             echo "version=${{ github.event.inputs.version }}" >> $GITHUB_OUTPUT
           else
-            echo "version=${GITHUB_REF
+            echo "version=${GITHUB_REF#refs/tags/}" >> "$GITHUB_OUTPUT"
           fi
       - name: Extract version without v prefix
         id: extract_version_no_v
         run: |
           VERSION="${{ steps.extract_version.outputs.version }}"
-          echo "version_no_v=${VERSION
+          echo "version_no_v=${VERSION#v}" >> "$GITHUB_OUTPUT"
       - name: Extract crate names
         id: extract_crates
         run: |
@@ -124,7 +124,7 @@ jobs:
       - name: Install dependencies (Linux)
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake libopenblas-dev liblapack-dev
+          sudo apt-get install -y cmake
           echo "CXXFLAGS=-std=c++17" >> $GITHUB_ENV
       - name: Cache cargo registry
         uses: actions/cache@v4
