@@ -106,6 +106,7 @@ jobs:
         run: |
           cp docs/index.html site/index.html
           cp docs/favicon.png site/favicon.png
+          cp docs/opengraph.png site/opengraph.png
           cp -r docs/ts site/ts
           touch site/.nojekyll
 
