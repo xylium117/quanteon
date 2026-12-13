@@ -40,32 +40,35 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-2022]
         include:
           - os: ubuntu-latest
-            target: manylinux2014
+            maturin_args: "--compatibility manylinux2014"
+            rust_target: ""
           - os: macos-latest
-            target: macosx-universal2
-          - os: windows-2022
-            target: win32
+            maturin_args: "--target universal2-apple-darwin"
+            rust_target: "aarch64-apple-darwin,x86_64-apple-darwin"
+          - os: windows-latest
+            maturin_args: ""
+            rust_target: ""
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - name: Check for Python crate
         id: check-python
+        shell: bash
         run: |
           if [ -f "./qvizz/crates/qvizz-python/Cargo.toml" ]; then
-            echo "has_python=true" >> $GITHUB_OUTPUT
+            echo "has_python=true" >> "$GITHUB_OUTPUT"
           else
-            echo "has_python=false" >> $GITHUB_OUTPUT
+            echo "has_python=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Install Rust toolchain
         if: steps.check-python.outputs.has_python == 'true'
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target == 'macosx-universal2' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+          targets: ${{ matrix.rust_target }}
 
       - name: Install Python
         if: steps.check-python.outputs.has_python == 'true'
@@ -80,8 +83,7 @@ jobs:
       - name: Build wheels
         if: steps.check-python.outputs.has_python == 'true'
         working-directory: ./qvizz/crates/qvizz-python
-        run: |
-          maturin build --release --target ${{ matrix.target }} --out dist
+        run: maturin build --release ${{ matrix.maturin_args }} --out dist
 
       - name: Upload wheels
         if: steps.check-python.outputs.has_python == 'true'
@@ -96,7 +98,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: build-wheels
-    if: inputs.dry_run != 'true' && needs.build-wheels.outputs.has_python == 'true'
+    if: inputs.dry_run != true && inputs.dry_run != 'true' && needs.build-wheels.outputs.has_python == 'true'
     steps:
       - name: Download all wheels
         uses: actions/download-artifact@v4
