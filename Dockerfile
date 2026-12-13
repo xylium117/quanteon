@@ -16,7 +16,6 @@ WORKDIR /app
 
 # Copy workspace files
 COPY Cargo.toml ./
-COPY patches/ ./patches/
 COPY quantcore/ ./quantcore/
 COPY qdata/ ./qdata/
 COPY qallocation/ ./qallocation/
