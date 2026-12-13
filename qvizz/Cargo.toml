@@ -12,7 +12,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
 rust-version = "1.75"
 license = "MIT"
@@ -22,11 +22,11 @@ categories = ["visualization", "graphics", "finance", "science"]
 
 [workspace.dependencies]
 # Internal crates
-qvizz = { path = "crates/qvizz", version = "0.1.0" }
-qvizz-core = { path = "crates/qvizz-core", version = "0.1.0" }
-qvizz-adapters = { path = "crates/qvizz-adapters", version = "0.1.0" }
-qvizz-charts = { path = "crates/qvizz-charts", version = "0.1.0" }
-qvizz-backends = { path = "crates/qvizz-backends", version = "0.1.0" }
+qvizz = { path = "crates/qvizz", version = "1.0.0" }
+qvizz-core = { path = "crates/qvizz-core", version = "1.0.0" }
+qvizz-adapters = { path = "crates/qvizz-adapters", version = "1.0.0" }
+qvizz-charts = { path = "crates/qvizz-charts", version = "1.0.0" }
+qvizz-backends = { path = "crates/qvizz-backends", version = "1.0.0" }
 
 # Core
 serde = { version = "1.0", features = ["derive"] }

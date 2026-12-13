@@ -1,7 +1,7 @@
 {
   "name": "@quanteon/app",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,10 +11,10 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
-    "@quanteon/backtest": "^0.1.0",
-    "@quanteon/core": "^0.1.0",
-    "@quanteon/data": "^0.1.0",
-    "@quanteon/gpu": "^0.1.0",
+    "@quanteon/backtest": "^1.0.0",
+    "@quanteon/core": "^1.0.0",
+    "@quanteon/data": "^1.0.0",
+    "@quanteon/gpu": "^1.0.0",
     "@vercel/analytics": "^2.0.1",
     "@vercel/speed-insights": "^2.1.1",
     "framer-motion": "^14.14.0",

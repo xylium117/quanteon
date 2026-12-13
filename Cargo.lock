@@ -4085,7 +4085,7 @@ dependencies = [
 
 [[package]]
 name = "qalibrate"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "nalgebra",
  "qallocation",
@@ -4101,7 +4101,7 @@ dependencies = [
 
 [[package]]
 name = "qallocation"
-version = "0.1.3"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -4129,7 +4129,7 @@ dependencies = [
 
 [[package]]
 name = "qdata"
-version = "0.1.3"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -4183,7 +4183,7 @@ dependencies = [
 
 [[package]]
 name = "qexec"
-version = "0.1.1"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "arc-swap",
@@ -4232,7 +4232,7 @@ dependencies = [
 
 [[package]]
 name = "quantcore"
-version = "0.2.5"
+version = "1.0.0"
 dependencies = [
  "approx",
  "criterion",
@@ -4251,7 +4251,7 @@ dependencies = [
 
 [[package]]
 name = "quanteon-api"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "anyhow",
  "async-compression",
@@ -4411,7 +4411,7 @@ dependencies = [
 
 [[package]]
 name = "qvizz"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "qvizz-adapters",
  "qvizz-backends",
@@ -4421,7 +4421,7 @@ dependencies = [
 
 [[package]]
 name = "qvizz-adapters"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "qallocation",
  "qdata",
@@ -4432,7 +4432,7 @@ dependencies = [
 
 [[package]]
 name = "qvizz-backends"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "js-sys",
  "qvizz-core",
@@ -4443,14 +4443,14 @@ dependencies = [
 
 [[package]]
 name = "qvizz-charts"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "qvizz-core",
 ]
 
 [[package]]
 name = "qvizz-cli"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "clap",
  "csv",
@@ -4461,7 +4461,7 @@ dependencies = [
 
 [[package]]
 name = "qvizz-core"
-version = "0.1.0"
+version = "1.0.0"
 dependencies = [
  "serde",
  "serde_json",

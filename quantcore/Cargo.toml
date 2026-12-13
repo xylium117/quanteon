@@ -1,6 +1,6 @@
 [package]
 name = "quantcore"
-version = "0.2.5"
+version = "1.0.0"
 edition = "2021"
 description = "Quantitative finance core: RNGs, probability distributions, statistics, Monte Carlo simulation, and analytical option pricing"
 license = "MIT"

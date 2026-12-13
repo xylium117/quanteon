@@ -1,6 +1,6 @@
 [package]
 name = "qvizz-charts"
-version = "0.1.0"
+version = "1.0.0"
 edition = "2021"
 rust-version = "1.75"
 license = "MIT"
@@ -12,4 +12,4 @@ unused_crate_dependencies = "warn"
 unused_imports = "warn"
 
 [dependencies]
-qvizz-core = { path = "../qvizz-core", version = "0.1.0" }
+qvizz-core = { path = "../qvizz-core", version = "1.0.0" }
