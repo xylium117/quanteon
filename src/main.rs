@@ -2,10 +2,6 @@
 
 #![allow(unused_crate_dependencies)]
 
-// lapack-src provides BLAS/LAPACK linking for ndarray-linalg (used via ndarray-linalg transitive dep)
-// Import is not directly used but ensures the crate is linked for BLAS/LAPACK symbols
-use lapack_src as _;
-
 use chrono::Utc;
 use quanteon_api::api::auth::{AuthConfig, AuthService};
 use quanteon_api::api::rate_limit::{RateLimiter, RedisRateLimiter, TokenBucketLimiter};

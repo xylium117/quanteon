@@ -114,21 +114,6 @@ jobs:
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@v2
 
-      - name: Install system OpenBLAS (Linux)
-        if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libopenblas-dev liblapack-dev
-
-      - name: Install system OpenBLAS (macOS)
-        if: runner.os == 'macOS'
-        run: brew install openblas
-
-      - name: Install system OpenBLAS (Windows)
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          & "$env:VCPKG_INSTALLATION_ROOT\vcpkg.exe" install openblas:x64-windows
-          "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" | Out-File -FilePath $env:GITHUB_ENV -Append
-
       - name: Install cargo-nextest
         uses: taiki-e/install-action@nextest
 
@@ -173,9 +158,6 @@ jobs:
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@v2
 
-      - name: Install system OpenBLAS (Linux)
-        run: sudo apt-get update && sudo apt-get install -y libopenblas-dev liblapack-dev
-
       - name: Run workspace doctests
         run: cargo test --workspace --doc
 
@@ -206,9 +188,6 @@ jobs:
 
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@v2
-
-      - name: Install system OpenBLAS (Linux)
-        run: sudo apt-get update && sudo apt-get install -y libopenblas-dev liblapack-dev
 
       - name: Generate LCOV coverage report
         run: cargo llvm-cov --workspace --lib --lcov --output-path lcov.info
