@@ -176,44 +176,21 @@ jobs:
       changelog: ${{ steps.generate.outputs.changelog }}
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Install dependencies (Linux)
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake libopenblas-dev liblapack-dev
-          echo "CXXFLAGS=-std=c++17" >> $GITHUB_ENV
-      - name: Build changelog generator
-        run: cargo build --manifest-path scripts/Cargo.toml --release
-      - name: Generate changelog
+      - name: Extract version changelog
         id: generate
         run: |
           VERSION="${{ needs.validate.outputs.version }}"
-          VERSION_NO_V="${VERSION
-
-          ./target/release/changelog CHANGELOG_TEMP.md "https://github.com/${{ github.repository }}" 20
-
+          VERSION_NO_V="${VERSION#v}"
           awk -v ver="$VERSION_NO_V" '
-            /^
-              if (found && $0 !~ "\\[" ver "\\]") exit
+            /^## \[/ {
+              if (found) exit
               if ($0 ~ "\\[" ver "\\]") found=1
             }
             found { print }
-          ' CHANGELOG_TEMP.md > CHANGELOG_VERSION.md
-
-          if [ ! -s CHANGELOG_VERSION.md ]; then
-            awk '
-              /^
-              /^
-              found { print }
-            ' CHANGELOG_TEMP.md > CHANGELOG_VERSION.md
-          fi
-
-          CHANGELOG_CONTENT=$(cat CHANGELOG_VERSION.md)
-          echo "changelog<<EOF" >> $GITHUB_OUTPUT
-          echo "$CHANGELOG_CONTENT" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
+          ' CHANGELOG.md > CHANGELOG_VERSION.md
+          echo "changelog<<EOF" >> "$GITHUB_OUTPUT"
+          cat CHANGELOG_VERSION.md >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
 
   github-release:
     name: Create GitHub Release
