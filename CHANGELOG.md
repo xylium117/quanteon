@@ -4,6 +4,22 @@ All notable changes to **Quanteon** are documented in this file.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-13
+
+### Release Highlights
+- **Unified v1.0.0 Release**: Bumped all Rust workspace crates (`quantcore`, `qdata`, `qallocation`, `qexec`, `qalibrate`, `qvizz`, `qvizz-*`, `qnt`, `quanteon-api`) and TypeScript packages (`@quanteon/core`, `@quanteon/data`, `@quanteon/portfolio`, `@quanteon/backtest`, `@quanteon/gpu`, `@quanteon/wasm`, `@quanteon/app`) to `1.0.0`.
+- **Statistical & Algorithmic Upgrades**:
+  - Upgraded `kendall_tau` and `_kendall_tau_a` in `quantcore` from $O(n^2)$ to Knight's (1966) **$O(n \log n)$** merge-sort inversion counting with exact $\tau_b$ tie handling (`4d1147df`, `ed2ead78`).
+  - Parallelized `correlation_matrix` upper-triangular pair computation with `rayon` (`ed2ead78`).
+  - Added `Cauchy`, `Laplace`, `Pareto`, `Hypergeometric` distributions and multi-node `ClusterCoordinator` across both Rust and TypeScript (`39b9ba3a`).
+- **Graphical Benchmarks & Documentation Portal**:
+  - Added interactive ECharts **Benchmarks & Statistical Analysis** dashboard (`docs/benchmarks/index.html`) with Tukey boxplots, mild/severe outlier scatter, 95% CIs, log–log scaling curves, geometric-mean Rust-vs-TS speedups, and commit-over-commit regression trends (`978ebe51`, `8c996cb3`, `773ff307`).
+  - Added `ACCESSIBILITY.md` and updated GitHub Issue Templates (`eeb0b1c0`).
+- **CI/CD & Packaging Fixes**:
+  - Removed unused `openblas-src`, `lapack-src`, and Windows `build.rs` (`f552001f`).
+  - Parallelized Criterion benchmarks across crates/targets in `ci.yml` and `docs.yml` (`946a21b3`, `8f9ca731`).
+  - Fixed `publish-crates.yml` (`CARGO_REGISTRY_TOKEN`, `--dry-run`, topological order), `publish-pypi.yml` (`maturin` flags & Windows shell), `wasm.yml` (`taiki-e/install-action@wasm-pack`), and `container.yml` (detached health check) (`a297ef1c`, `d8212fbf`, `e157a3c7`).
+
 ### Features
 
 - feat(app): floating rounded glass sidebar & topbar, inline KaTeX math paragraphs in PageGuideModal (`1cc7c41c`)
