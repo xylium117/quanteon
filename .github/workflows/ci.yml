@@ -52,7 +52,7 @@ jobs:
   # Stage 1: Format, Clippy & Dependency Policy (Fast-Fail)
   # =========================================================================
   lint:
-    name: 1. Format & Lint
+    name: Format & Lint
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -86,7 +86,7 @@ jobs:
   # Stage 2: Cross-Platform Matrix Build, Unit, Property, Integration & MSRV
   # =========================================================================
   test:
-    name: 2. Test (${{ matrix.os }}, ${{ matrix.rust }})
+    name: Test (${{ matrix.os }}, ${{ matrix.rust }})
     needs: [lint]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
@@ -144,7 +144,7 @@ jobs:
   # Stage 3: Doctests & Rustdoc Verification
   # =========================================================================
   doctest:
-    name: 3. Doctests & Rustdoc
+    name: Doctests & Rustdoc
     needs: [test]
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -170,8 +170,8 @@ jobs:
   # Stage 4: Code Coverage (cargo-llvm-cov)
   # =========================================================================
   coverage:
-    name: 4. Code Coverage
-    needs: [doctest]
+    name: Code Coverage
+    needs: [test]
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -203,8 +203,8 @@ jobs:
   # Stage 5: Criterion Benchmarks
   # =========================================================================
   bench:
-    name: 5. Criterion Benchmarks
-    needs: [coverage]
+    name: Criterion Benchmarks
+    needs: [test]
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
