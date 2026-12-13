@@ -85,8 +85,8 @@ jobs:
           path: target/doc/
           retention-days: 30
 
-  build-benchmarks:
-    name: Build Benchmarks & Graphical Telemetry
+  bench-rust:
+    name: Rust Criterion Benchmarks
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -95,12 +95,6 @@ jobs:
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          cache: npm
 
       - name: Cache cargo registry and target
         uses: Swatinem/rust-cache@v2
@@ -116,7 +110,28 @@ jobs:
           cargo bench -p qalibrate --bench calibration_benchmarks -- $BENCH_MODE
           cargo bench -p qvizz --bench qvizz_bench -- $BENCH_MODE
 
-      - name: Build & run TypeScript benchmarks (@quanteon/core)
+      - name: Upload raw Criterion output
+        uses: actions/upload-artifact@v4
+        with:
+          name: rust-criterion-raw
+          path: target/criterion/
+          retention-days: 7
+
+  bench-ts:
+    name: TypeScript Benchmarks (@quanteon/core)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Build & run TypeScript benchmarks
         run: |
           npm ci --ignore-scripts
           npx tsc -b packages/core
@@ -125,6 +140,39 @@ jobs:
             TS_FLAG=""
           fi
           node scripts/run-ts-benchmarks.mjs $TS_FLAG --out target/ts-benchmarks.json
+
+      - name: Upload raw TypeScript benchmarks
+        uses: actions/upload-artifact@v4
+        with:
+          name: ts-benchmarks-raw
+          path: target/ts-benchmarks.json
+          retention-days: 7
+
+  collect-benchmarks:
+    name: Collect Benchmark Telemetry & Boxplots
+    needs: [bench-rust, bench-ts]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Download Rust Criterion output
+        uses: actions/download-artifact@v4
+        with:
+          name: rust-criterion-raw
+          path: target/criterion/
+
+      - name: Download TypeScript benchmarks
+        uses: actions/download-artifact@v4
+        with:
+          name: ts-benchmarks-raw
+          path: target/
 
       - name: Collect statistics, boxplots, outliers & history
         run: |
@@ -138,7 +186,7 @@ jobs:
             find . -path "*/report/*" -type f -exec cp --parents {} ../../benchmarks-out/criterion/ \;
           fi
 
-      - name: Upload benchmarks artifact
+      - name: Upload benchmarks bundle
         uses: actions/upload-artifact@v4
         with:
           name: benchmarks-bundle
@@ -147,7 +195,7 @@ jobs:
 
   deploy-docs:
     name: Deploy to GitHub Pages
-    needs: [build-docs, build-benchmarks]
+    needs: [build-docs, collect-benchmarks]
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
