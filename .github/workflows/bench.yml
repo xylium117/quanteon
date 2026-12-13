@@ -3,9 +3,28 @@ name: Benchmarks
 on:
   push:
     branches: [main]
+    paths:
+      - 'quantcore/**'
+      - 'qexec/**'
+      - 'qallocation/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - '.github/workflows/bench.yml'
   pull_request:
     branches: [main]
+    paths:
+      - 'quantcore/**'
+      - 'qexec/**'
+      - 'qallocation/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
   workflow_dispatch:
+    inputs:
+      quick:
+        description: "Run quick benchmarks (--quick)"
+        required: false
+        type: boolean
+        default: true
   schedule:
     - cron: '0 2 * * 0'
 
@@ -15,112 +34,10 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  RUSTFLAGS: "-D warnings"
 
 jobs:
   benchmark:
     name: Criterion Benchmarks
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Cache cargo registry and target
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-            ~/.cache/criterion
-          key: ${{ runner.os }}-cargo-bench-${{ hashFiles('**/Cargo.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-cargo-bench-
-
-      - name: Install cargo-criterion
-        run: cargo install cargo-criterion --locked
-
-      - name: Build benchmarks
-        run: cargo bench --workspace --all-features -- --no-run
-
-      - name: Run benchmarks
-        run: cargo bench --workspace --all-features -- --output-format=json > benchmark-results.json
-
-      - name: Save baseline
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          mkdir -p .criterion-baselines
-          cp -r target/criterion .criterion-baselines/${{ github.sha }}
-          echo "Baseline saved for commit ${{ github.sha }}"
-
-      - name: Compare with baseline
-        if: github.event_name == 'pull_request'
-        run: |
-          BASELINE_SHA=$(git merge-base origin/main HEAD)
-          echo "Comparing against baseline from $BASELINE_SHA"
-
-          if [ -d "target/criterion" ] && [ -d ".criterion-baselines/$BASELINE_SHA" ]; then
-            cargo install criterion-compare --locked || true
-
-            criterion-compare \
-              --baseline .criterion-baselines/$BASELINE_SHA \
-              --current target/criterion \
-              --output markdown > benchmark-comparison.md || true
-
-            cat benchmark-comparison.md
-          else
-            echo "No baseline found for comparison"
-          fi
-
-      - name: Upload benchmark results (JSON)
-        uses: actions/upload-artifact@v4
-        with:
-          name: benchmark-results
-          path: benchmark-results.json
-          retention-days: 90
-
-      - name: Upload criterion data
-        uses: actions/upload-artifact@v4
-        with:
-          name: criterion-data
-          path: target/criterion/
-          retention-days: 90
-
-      - name: Upload comparison report
-        if: github.event_name == 'pull_request'
-        uses: actions/upload-artifact@v4
-        with:
-          name: benchmark-comparison
-          path: benchmark-comparison.md
-          retention-days: 90
-
-      - name: Comment on PR with benchmark comparison
-        if: github.event_name == 'pull_request' && success()
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const path = 'benchmark-comparison.md';
-
-            if (fs.existsSync(path)) {
-              const content = fs.readFileSync(path, 'utf8');
-
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.payload.pull_request.number,
-                body: `## 📊 Benchmark Comparison\n\n${content}`
-              });
-            }
-
-  microbenchmarks:
-    name: Microbenchmarks
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -137,17 +54,54 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-microbench-${{ hashFiles('**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-bench-${{ hashFiles('**/Cargo.lock') }}
           restore-keys: |
-            ${{ runner.os }}-cargo-microbench-
+            ${{ runner.os }}-cargo-bench-
 
-      - name: Run microbenchmarks
+      - name: Build benchmarks
         run: |
-          cargo bench --workspace --all-features -- --quick
+          cargo bench --no-run -p quantcore --features bench,stats,rayon
+          cargo bench --no-run -p qexec --bench microstructure_bench
 
-      - name: Upload microbenchmark results
+      - name: Run quantcore benchmarks
+        run: |
+          EXTRA_ARGS=""
+          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ inputs.quick }}" = "true" ]; then
+            EXTRA_ARGS="--quick"
+          fi
+          cargo bench -p quantcore --features bench,stats,rayon -- $EXTRA_ARGS | tee quantcore-bench.txt
+
+      - name: Run qexec microstructure benchmarks
+        run: |
+          EXTRA_ARGS=""
+          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ inputs.quick }}" = "true" ]; then
+            EXTRA_ARGS="--quick"
+          fi
+          cargo bench -p qexec --bench microstructure_bench -- $EXTRA_ARGS | tee qexec-bench.txt
+
+      - name: Publish benchmark summary
+        run: |
+          {
+            echo "## Quanteon Criterion Benchmarks"
+            echo ""
+            echo "### quantcore"
+            echo '```'
+            tail -n 60 quantcore-bench.txt
+            echo '```'
+            echo ""
+            echo "### qexec (microstructure)"
+            echo '```'
+            tail -n 40 qexec-bench.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Criterion reports
         uses: actions/upload-artifact@v4
         with:
-          name: microbenchmark-results
-          path: target/criterion/
+          name: criterion-reports
+          path: |
+            target/criterion/
+            quantcore-bench.txt
+            qexec-bench.txt
           retention-days: 30
+          if-no-files-found: warn
