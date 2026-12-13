@@ -111,7 +111,7 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             BENCH_MODE=""
           fi
-          cargo bench -p quantcore --features bench,stats,rayon -- $BENCH_MODE
+          cargo bench -p quantcore --benches --features bench,stats,rayon -- $BENCH_MODE
           cargo bench -p qexec --bench microstructure_bench -- $BENCH_MODE
           cargo bench -p qalibrate --bench calibration_benchmarks -- $BENCH_MODE
           cargo bench -p qvizz --bench qvizz_bench -- $BENCH_MODE

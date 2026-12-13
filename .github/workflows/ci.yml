@@ -228,7 +228,7 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ inputs.quick_bench }}" = "true" ]; then
             EXTRA_ARGS="--quick"
           fi
-          cargo bench -p quantcore --features bench,stats,rayon -- $EXTRA_ARGS | tee quantcore-bench.txt
+          cargo bench -p quantcore --benches --features bench,stats,rayon -- $EXTRA_ARGS | tee quantcore-bench.txt
           cargo bench -p qexec --bench microstructure_bench -- $EXTRA_ARGS | tee qexec-bench.txt
 
       - name: Publish benchmark summary
