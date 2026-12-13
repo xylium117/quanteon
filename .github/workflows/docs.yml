@@ -52,7 +52,9 @@ jobs:
           echo "CXXFLAGS=-std=c++17" >> $GITHUB_ENV
 
       - name: Generate documentation
-        run: cargo doc --workspace --all-features --no-deps --document-private-items
+        run: |
+          cargo doc --workspace --all-features --no-deps --document-private-items
+          cargo doc --manifest-path qnt/Cargo.toml --no-deps --target-dir target
 
       - name: Check for broken links
         continue-on-error: true
