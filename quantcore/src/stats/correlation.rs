@@ -206,7 +206,7 @@ pub fn spearman(x: &[f64], y: &[f64], config: Option<&CorrelationConfig>) -> Sta
 ///
 /// # Notes
 /// - Uses tau-b which accounts for ties.
-/// - O(n^2) implementation for correctness with ties.
+/// - O(n log n) implementation using Knight's (1966) merge-sort inversion counting with exact tie handling.
 /// - More robust than Pearson/Spearman for small samples.
 pub fn kendall_tau(x: &[f64], y: &[f64], config: Option<&CorrelationConfig>) -> StatsResult<f64> {
     let config = config.cloned().unwrap_or_default();
@@ -218,7 +218,11 @@ pub fn kendall_tau(x: &[f64], y: &[f64], config: Option<&CorrelationConfig>) -> 
     }
 
     // Knight's (1966) O(n log n) algorithm for Kendall's tau-b with exact tie handling.
-    let mut pairs: Vec<(f64, f64)> = x_clean.iter().copied().zip(y_clean.iter().copied()).collect();
+    let mut pairs: Vec<(f64, f64)> = x_clean
+        .iter()
+        .copied()
+        .zip(y_clean.iter().copied())
+        .collect();
     pairs.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.total_cmp(&b.1)));
 
     let n_u64 = n as u64;
@@ -328,29 +332,60 @@ fn merge_count_inversions(arr: &mut [f64], scratch: &mut [f64]) -> u64 {
 ///
 /// Simpler version that doesn't correct for ties.
 fn _kendall_tau_a(x: &[f64], y: &[f64]) -> f64 {
-    let pairs: Vec<(f64, f64)> = x.iter().copied().zip(y.iter().copied()).collect();
-    let n = pairs.len();
-    let mut concordant = 0;
-    let mut discordant = 0;
-
-    for i in 0..n {
-        for j in (i + 1)..n {
-            let dx = pairs[i].0 - pairs[j].0;
-            let dy = pairs[i].1 - pairs[j].1;
-            if dx * dy > 0.0 {
-                concordant += 1;
-            } else if dx * dy < 0.0 {
-                discordant += 1;
-            }
-        }
+    let n = x.len().min(y.len());
+    if n < 2 {
+        return 0.0;
     }
+    let mut pairs: Vec<(f64, f64)> = x[..n].iter().copied().zip(y[..n].iter().copied()).collect();
+    pairs.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then_with(|| a.1.total_cmp(&b.1)));
 
-    let total = n * (n - 1) / 2;
+    let n_u64 = n as u64;
+    let total = n_u64 * (n_u64 - 1) / 2;
     if total == 0 {
-        0.0
-    } else {
-        (concordant - discordant) as f64 / total as f64
+        return 0.0;
     }
+
+    let mut t_x: u64 = 0;
+    let mut t_xy: u64 = 0;
+    let mut i = 0;
+    while i < n {
+        let mut j = i + 1;
+        while j < n && pairs[j].0 == pairs[i].0 {
+            j += 1;
+        }
+        let run_x = (j - i) as u64;
+        t_x += run_x * (run_x - 1) / 2;
+        let mut k = i;
+        while k < j {
+            let mut m = k + 1;
+            while m < j && pairs[m].1 == pairs[k].1 {
+                m += 1;
+            }
+            let run_xy = (m - k) as u64;
+            t_xy += run_xy * (run_xy - 1) / 2;
+            k = m;
+        }
+        i = j;
+    }
+
+    let mut y_vals: Vec<f64> = pairs.iter().map(|p| p.1).collect();
+    let mut scratch = vec![0.0; n];
+    let discordant = merge_count_inversions(&mut y_vals, &mut scratch);
+
+    let mut t_y: u64 = 0;
+    let mut idx = 0;
+    while idx < n {
+        let mut end = idx + 1;
+        while end < n && y_vals[end] == y_vals[idx] {
+            end += 1;
+        }
+        let run_y = (end - idx) as u64;
+        t_y += run_y * (run_y - 1) / 2;
+        idx = end;
+    }
+
+    let c_plus_d = (total - t_x - t_y + t_xy) as f64;
+    (c_plus_d - 2.0 * (discordant as f64)) / (total as f64)
 }
 
 /// Rank data with average ranks for ties.
@@ -526,25 +561,43 @@ pub fn correlation_matrix(
         }
     }
 
-    let mut matrix = vec![vec![0.0; n_vars]; n_vars];
+    if !matches!(method, "pearson" | "spearman" | "kendall") {
+        return Err(StatisticalError::invalid_parameter(
+            "method",
+            "must be 'pearson', 'spearman', or 'kendall'",
+        ));
+    }
 
-    for i in 0..n_vars {
-        matrix[i][i] = 1.0;
-        for j in (i + 1)..n_vars {
-            let corr = match method {
-                "pearson" => pearson(&data[i], &data[j], config)?,
-                "spearman" => spearman(&data[i], &data[j], config)?,
-                "kendall" => kendall_tau(&data[i], &data[j], config)?,
-                _ => {
-                    return Err(StatisticalError::invalid_parameter(
-                        "method",
-                        "must be 'pearson', 'spearman', or 'kendall'",
-                    ));
-                }
-            };
-            matrix[i][j] = corr;
-            matrix[j][i] = corr;
-        }
+    let mut matrix = vec![vec![0.0; n_vars]; n_vars];
+    for (i, row) in matrix.iter_mut().enumerate() {
+        row[i] = 1.0;
+    }
+
+    let pairs: Vec<(usize, usize)> = (0..n_vars)
+        .flat_map(|i| ((i + 1)..n_vars).map(move |j| (i, j)))
+        .collect();
+
+    let compute_pair = |&(i, j): &(usize, usize)| -> StatsResult<(usize, usize, f64)> {
+        let corr = match method {
+            "pearson" => pearson(&data[i], &data[j], config)?,
+            "spearman" => spearman(&data[i], &data[j], config)?,
+            "kendall" => kendall_tau(&data[i], &data[j], config)?,
+            _ => unreachable!(),
+        };
+        Ok((i, j, corr))
+    };
+
+    #[cfg(feature = "rayon")]
+    let results: StatsResult<Vec<(usize, usize, f64)>> = {
+        use rayon::prelude::*;
+        pairs.par_iter().map(compute_pair).collect()
+    };
+    #[cfg(not(feature = "rayon"))]
+    let results: StatsResult<Vec<(usize, usize, f64)>> = pairs.iter().map(compute_pair).collect();
+
+    for (i, j, corr) in results? {
+        matrix[i][j] = corr;
+        matrix[j][i] = corr;
     }
 
     Ok(matrix)
