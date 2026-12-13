@@ -198,7 +198,9 @@ jobs:
       changelog: ${{ steps.generate.outputs.changelog }}
     steps:
       - uses: actions/checkout@v4
-      - name: Extract version changelog
+        with:
+          fetch-depth: 0
+      - name: Extract or generate version changelog
         id: generate
         run: |
           VERSION="${{ needs.validate.outputs.version }}"
@@ -210,6 +212,33 @@ jobs:
             }
             found { print }
           ' CHANGELOG.md > CHANGELOG_VERSION.md
+
+          if [ ! -s CHANGELOG_VERSION.md ]; then
+            PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+            RANGE="${PREV_TAG:+$PREV_TAG..}HEAD"
+            {
+              echo "## [${VERSION_NO_V}] - $(date -u +%Y-%m-%d)"
+              echo ""
+              git log "$RANGE" --no-merges --pretty=format:"- %s (\`%h\`)"
+              echo ""
+            } > CHANGELOG_VERSION.md
+
+            if [ "${{ github.event.inputs.dry_run }}" != "true" ]; then
+              python3 -c "
+          import pathlib
+          entry = pathlib.Path('CHANGELOG_VERSION.md').read_text()
+          cl = pathlib.Path('CHANGELOG.md').read_text()
+          cl = cl.replace('## [Unreleased]', '## [Unreleased]\n\n' + entry, 1) if '## [Unreleased]' in cl else entry + '\n' + cl
+          pathlib.Path('CHANGELOG.md').write_text(cl)
+          "
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add CHANGELOG.md
+              git commit -m "docs(changelog): add ${VERSION} release notes [skip ci]" || true
+              git push || true
+            fi
+          fi
+
           echo "changelog<<EOF" >> "$GITHUB_OUTPUT"
           cat CHANGELOG_VERSION.md >> "$GITHUB_OUTPUT"
           echo "EOF" >> "$GITHUB_OUTPUT"
