@@ -117,7 +117,7 @@ The registry (`ALL_DISTRIBUTIONS`) implements **22 distributions** (14 continuou
 | `categorical` | Probabilities $(p_1, \dots, p_K)$ | $p_k,\; \sum_k p_k = 1$ | Discrete index expectation | Cumulative probability search |
 | `hypergeometric` | $N \in \mathbb{Z}_{\ge 1},\; K \in \{0,\dots,N\},\; n \in \{0,\dots,N\}$ | $\frac{\binom{K}{k}\binom{N-K}{n-k}}{\binom{N}{n}}$ | $n\frac{K}{N}$, $n\frac{K}{N}\frac{N-K}{N}\frac{N-n}{N-1}$ | Sequential urn sampling without replacement |
 
-> **Moment Existence Note**: `Cauchy` has undefined mean and variance, `Pareto` has undefined mean for $\alpha \le 1$ and infinite variance for $\alpha \le 2$, and Student-$t$ has undefined mean for $\nu \le 1$ and infinite variance for $\nu \le 2$.
+> **Note**: `Cauchy` has undefined mean and variance, `Pareto` has undefined mean for $\alpha \le 1$ and infinite variance for $\alpha \le 2$, and Student-$t$ has undefined mean for $\nu \le 1$ and infinite variance for $\nu \le 2$.
 
 ---
 
