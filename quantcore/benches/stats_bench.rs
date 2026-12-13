@@ -231,7 +231,11 @@ fn bench_hypothesis_t_tests(c: &mut Criterion) {
 
     for size in DATA_SIZES {
         let data = generate_test_data(*size);
-        let data2 = generate_test_data(*size);
+        let data2: Vec<f64> = generate_test_data(*size)
+            .into_iter()
+            .enumerate()
+            .map(|(i, x)| x + ((i % 7) as f64 - 3.0) * 0.05)
+            .collect();
         group.throughput(Throughput::Elements(*size as u64));
 
         // One-sample t-test
@@ -324,7 +328,11 @@ fn bench_effect_sizes(c: &mut Criterion) {
 
     for size in DATA_SIZES {
         let data = generate_test_data(*size);
-        let data2 = generate_test_data(*size);
+        let data2: Vec<f64> = generate_test_data(*size)
+            .into_iter()
+            .enumerate()
+            .map(|(i, x)| x + ((i % 7) as f64 - 3.0) * 0.05)
+            .collect();
         group.throughput(Throughput::Elements(*size as u64));
 
         group.bench_with_input(
