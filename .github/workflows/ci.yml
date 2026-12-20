@@ -229,6 +229,9 @@ jobs:
           - crate: quantcore
             bench: experimental_bench
             features: "bench,stats,rayon"
+          - crate: qallocation
+            bench: experimental_bench
+            features: ""
           - crate: qexec
             bench: microstructure_bench
             features: ""

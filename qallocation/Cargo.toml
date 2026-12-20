@@ -51,9 +51,12 @@ metrics = "0.21"
 metrics-exporter-prometheus = "0.14"
 
 # Testing
-#[dev-dependencies]
-# proptest = "1.0"
-# criterion = "0.5"
+[dev-dependencies]
+criterion = "0.5"
+
+[[bench]]
+name = "experimental_bench"
+harness = false
 
 [features]
 default = ["std"]
