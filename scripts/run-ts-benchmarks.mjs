@@ -663,6 +663,160 @@ if (shouldRun("experimental")) {
   }
 }
 
+// 8. Workspace Package Suites (@quanteon/data, @quanteon/backtest, @quanteon/gpu, @quanteon/wasm)
+if (shouldRun("packages")) {
+  // @quanteon/data
+  const dataDistPath = path.resolve("packages/data/dist/src/index.js");
+  const dataDistAlt = path.resolve("packages/data/dist/index.js");
+  const dataEntry = fs.existsSync(dataDistPath) ? dataDistPath : fs.existsSync(dataDistAlt) ? dataDistAlt : null;
+  if (dataEntry) {
+    try {
+      const dataPkg = await import(pathToFileURL(dataEntry).href);
+      if (typeof dataPkg.SyntheticDataGenerator?.generateGBM === "function") {
+        const startDate = new Date("2025-01-01T00:00:00Z");
+        results.push(
+          measure(
+            { crate: "@quanteon/data", group: "ts_data", name: "synthetic_gbm_bars", parameter: "1000", elements: 1000 },
+            () =>
+              dataPkg.SyntheticDataGenerator.generateGBM({
+                symbol: "SPY",
+                startDate,
+                steps: 1000,
+                intervalMs: 86_400_000,
+                initialPrice: 100,
+                mu: 0.08,
+                sigma: 0.2,
+                seed: 42,
+              }).length,
+            quick ? 10 : 30,
+            2,
+          ),
+        );
+        if (typeof dataPkg.FeatureStore === "function" && dataPkg.BuiltinFeatures) {
+          const bars = dataPkg.SyntheticDataGenerator.generateGBM({
+            symbol: "SPY",
+            startDate,
+            steps: 500,
+            intervalMs: 86_400_000,
+            initialPrice: 100,
+            mu: 0.08,
+            sigma: 0.2,
+            seed: 42,
+          });
+          results.push(
+            measure(
+              { crate: "@quanteon/data", group: "ts_data", name: "feature_store_compute", parameter: "500", elements: 500 },
+              () => {
+                const store = new dataPkg.FeatureStore();
+                store.registerFeature(dataPkg.BuiltinFeatures.logReturn(1));
+                store.registerFeature(dataPkg.BuiltinFeatures.realizedVolatility(10));
+                store.registerFeature(dataPkg.BuiltinFeatures.rsi(14));
+                return store.computeAndStore(bars);
+              },
+              quick ? 10 : 30,
+              2,
+            ),
+          );
+        }
+      }
+    } catch {
+      // Skip if @quanteon/data dist is unavailable or has unbuilt optional deps
+    }
+  }
+
+  // @quanteon/backtest
+  const btDistPath = path.resolve("packages/backtest/dist/src/index.js");
+  const btDistAlt = path.resolve("packages/backtest/dist/index.js");
+  const btEntry = fs.existsSync(btDistPath) ? btDistPath : fs.existsSync(btDistAlt) ? btDistAlt : null;
+  if (btEntry) {
+    try {
+      const btPkg = await import(pathToFileURL(btEntry).href);
+      if (typeof btPkg.OrderBook === "function") {
+        results.push(
+          measure(
+            { crate: "@quanteon/backtest", group: "ts_backtest", name: "order_book_updates", parameter: "1000", elements: 1000 },
+            () => {
+              const ob = new btPkg.OrderBook("SPY");
+              for (let i = 0; i < 1000; i++) {
+                const bid = 100 - (i % 50) * 0.01;
+                ob.updateLevel?.("bid", bid, 100 + i);
+              }
+              return ob.getBestBid?.() ?? 0;
+            },
+            quick ? 10 : 30,
+            2,
+          ),
+        );
+      }
+    } catch {
+      // Skip if @quanteon/backtest dist is unavailable
+    }
+  }
+
+  // @quanteon/gpu
+  const gpuDistPath = path.resolve("packages/gpu/dist/src/index.js");
+  const gpuDistAlt = path.resolve("packages/gpu/dist/index.js");
+  const gpuEntry = fs.existsSync(gpuDistPath) ? gpuDistPath : fs.existsSync(gpuDistAlt) ? gpuDistAlt : null;
+  if (gpuEntry) {
+    try {
+      const gpuPkg = await import(pathToFileURL(gpuEntry).href);
+      if (typeof gpuPkg.selectOptimalBackend === "function" && typeof gpuPkg.calculateDispatch === "function") {
+        results.push(
+          measure(
+            { crate: "@quanteon/gpu", group: "ts_gpu", name: "adaptive_dispatch_routing", parameter: "10000", elements: 10000 },
+            () => {
+              let gpuCount = 0;
+              for (let i = 1; i <= 10000; i++) {
+                const b = gpuPkg.selectOptimalBackend(i * 16, true, true);
+                if (b === "webgpu") gpuCount++;
+              }
+              return gpuCount + gpuPkg.calculateDispatch(10000, 64)[0];
+            },
+            quick ? 15 : 40,
+            3,
+          ),
+        );
+      }
+    } catch {
+      // Skip if @quanteon/gpu dist is unavailable
+    }
+  }
+
+  // @quanteon/wasm (when built via wasm-pack into packages/wasm/pkg)
+  const wasmPkgPath = path.resolve("packages/wasm/pkg/quanteon_wasm.js");
+  if (fs.existsSync(wasmPkgPath)) {
+    try {
+      const wasmMod = await import(pathToFileURL(wasmPkgPath).href);
+      if (typeof wasmMod.default === "function") {
+        const wasmBytes = fs.readFileSync(path.resolve("packages/wasm/pkg/quanteon_wasm_bg.wasm"));
+        await wasmMod.default(wasmBytes);
+      }
+      if (typeof wasmMod.hbpi_heston_call_mc === "function") {
+        results.push(
+          measure(
+            { crate: "@quanteon/wasm", group: "wasm_experimental", name: "hbpi_heston_call", parameter: "32", elements: 64000 },
+            () => wasmMod.hbpi_heston_call_mc(100, 0.04, 0.5, 0.04, 1.0, 0.05, -0.7, 1.0, 100, 32, 2000, 42n).price,
+            quick ? 8 : 25,
+            2,
+          ),
+        );
+      }
+      if (typeof wasmMod.gem_cn_american_put === "function") {
+        results.push(
+          measure(
+            { crate: "@quanteon/wasm", group: "wasm_experimental", name: "gem_cn_american_put", parameter: "128", elements: 16384 },
+            () => wasmMod.gem_cn_american_put(100, 100, 0.05, 0.2, 1.0, 128, 128, 400, 1e-4, 2, 0.2).price,
+            quick ? 8 : 25,
+            2,
+          ),
+        );
+      }
+    } catch {
+      // Skip if WASM module fails to load in Node environment
+    }
+  }
+}
+
 const payload = {
   generated_at: new Date().toISOString(),
   node_version: process.version,

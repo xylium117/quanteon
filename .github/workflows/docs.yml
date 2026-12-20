@@ -169,7 +169,7 @@ jobs:
       - name: Build & run TypeScript benchmarks
         run: |
           npm ci --ignore-scripts
-          npx tsc -b packages/core
+          npx tsc -b packages/core packages/data packages/backtest packages/gpu
           TS_FLAG="--quick"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             TS_FLAG=""

@@ -147,13 +147,15 @@ jobs:
             import fs from 'node:fs';
             const glue = fs.readFileSync('quanteon-wasm-pkg/quanteon_wasm.js', 'utf8');
             for (const sym of [
-              'export default',
-              'export function hbpi_heston_call_mc',
-              'export function gem_cn_american_put',
-              'export function sclhr_optimize_wasm',
-              'export function wasserstein_dro_solve_wasm',
+              'hbpi_heston_call_mc',
+              'gem_cn_american_put',
+              'sclhr_optimize_wasm',
+              'wasserstein_dro_solve_wasm',
             ]) {
               if (!glue.includes(sym)) throw new Error('Missing WASM export: ' + sym);
+            }
+            if (!glue.includes('export default') && !glue.includes('as default')) {
+              throw new Error('Missing default WASM init export');
             }
             console.log('Verified unified quanteon_wasm.js exports');
           "
