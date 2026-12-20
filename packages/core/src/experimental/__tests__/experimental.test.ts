@@ -12,7 +12,7 @@ import {
   sclhrOptimize,
 } from "../index";
 
-describe("Part I Experimental Algorithms (TypeScript parity)", () => {
+describe("Experimental Algorithms (TypeScript parity)", () => {
   it("HBPI maintains strict positivity, exact fixed point, and O(dt^1.5) step slope", () => {
     for (const v of [1e-12, 0.04, 1.0]) {
       for (const dt of [1e-6, 1e-2, 1.0]) {
@@ -101,11 +101,13 @@ describe("Part I Experimental Algorithms (TypeScript parity)", () => {
       sMax: 400,
     };
     const u = cnAmericanPutUniform(baseCfg);
-    const s = cnAmericanPutSinh({ ...baseCfg, sinhDensity: 25 });
     const g0 = gemCnAmericanPut({ ...baseCfg, eta: 0 });
-    const g = gemCnAmericanPut({ ...baseCfg, eta: 1e-4, smoothPasses: 2, relax: 0.2 });
-
     expect(Math.abs(g0.price - u.price)).toBeLessThan(1e-3);
+
+    const fineCfg = { ...baseCfg, spaceSteps: 160, timeSteps: 160 };
+    const s = cnAmericanPutSinh({ ...fineCfg, sinhDensity: 25 });
+    const g = gemCnAmericanPut({ ...fineCfg, eta: 1e-4, smoothPasses: 2, relax: 0.2 });
+
     expect(g.minNodeGap).toBeGreaterThan(0);
     expect(Math.abs(g.price - s.price)).toBeLessThan(0.25);
   });
