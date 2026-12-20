@@ -329,8 +329,19 @@ function collectRustCriterion() {
 
 function collectTypeScriptBenchmarks() {
   if (!fs.existsSync(tsFile)) return [];
-  const raw = JSON.parse(fs.readFileSync(tsFile, "utf8"));
-  return (raw.benchmarks || []).map((b) => {
+  const stat = fs.statSync(tsFile);
+  let rawBenchmarks = [];
+  if (stat.isDirectory()) {
+    for (const entry of fs.readdirSync(tsFile).sort()) {
+      if (!entry.endsWith(".json")) continue;
+      const parsed = JSON.parse(fs.readFileSync(path.join(tsFile, entry), "utf8"));
+      rawBenchmarks.push(...(parsed.benchmarks || []));
+    }
+  } else {
+    const raw = JSON.parse(fs.readFileSync(tsFile, "utf8"));
+    rawBenchmarks = raw.benchmarks || [];
+  }
+  return rawBenchmarks.map((b) => {
     const stats = computeSampleStats(b.samples_ns || []);
     return {
       id: b.id,

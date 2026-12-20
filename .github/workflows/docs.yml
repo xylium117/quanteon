@@ -153,9 +153,13 @@ jobs:
           retention-days: 7
 
   bench-ts:
-    name: TypeScript Benchmarks (Workspace)
+    name: TS Bench (${{ matrix.suite }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [rng, distributions, stats, compute, advanced, experimental, risk, packages]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -166,7 +170,7 @@ jobs:
           node-version: "22"
           cache: npm
 
-      - name: Build & run TypeScript benchmarks
+      - name: Build & run TypeScript benchmark (${{ matrix.suite }})
         run: |
           npm ci --ignore-scripts
           npx tsc -b packages/core packages/data packages/backtest packages/gpu
@@ -174,13 +178,13 @@ jobs:
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [[ "${{ github.ref }}" == refs/tags/v* ]]; then
             TS_FLAG=""
           fi
-          node scripts/run-ts-benchmarks.mjs $TS_FLAG --out target/ts-benchmarks.json
+          node scripts/run-ts-benchmarks.mjs --suite "${{ matrix.suite }}" $TS_FLAG --out "target/ts-benchmarks-${{ matrix.suite }}.json"
 
-      - name: Upload raw TypeScript benchmarks
+      - name: Upload raw TypeScript benchmark (${{ matrix.suite }})
         uses: actions/upload-artifact@v4
         with:
-          name: ts-benchmarks-raw
-          path: target/ts-benchmarks.json
+          name: ts-benchmarks-${{ matrix.suite }}
+          path: target/ts-benchmarks-${{ matrix.suite }}.json
           retention-days: 7
 
   collect-benchmarks:
@@ -207,14 +211,15 @@ jobs:
       - name: Download TypeScript benchmarks
         uses: actions/download-artifact@v4
         with:
-          name: ts-benchmarks-raw
-          path: target/
+          pattern: ts-benchmarks-*
+          merge-multiple: true
+          path: target/ts-benchmarks/
 
       - name: Collect statistics, boxplots, outliers & history
         run: |
           node scripts/collect-benchmarks.mjs \
             --criterion-dir target/criterion \
-            --ts-file target/ts-benchmarks.json \
+            --ts-file target/ts-benchmarks \
             --out-dir benchmarks-out/data
           if [ -d target/criterion ]; then
             mkdir -p benchmarks-out/criterion
