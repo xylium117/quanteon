@@ -72,60 +72,59 @@ fn philox4x32_round(counter: &mut [u32; 4], key: &[u32; 2]) {
     counter[3] = (hi0 >> 32) as u32;
 }
 
-/// Philox4x64 constants
+/// Philox4x64 constants (Random123 canonical Philox4x64-10)
 const PHILOX4X64_ROUNDS: u32 = 10;
-const PHILOX4X64_MUL0: u128 = 0xD2B74407B1CE6E93;
+const PHILOX4X64_MUL0: u128 = 0xD2E7470EE14C6C93;
 const PHILOX4X64_MUL1: u128 = 0xCA5A826395121157;
+const PHILOX4X64_W0: u64 = 0x9E3779B97F4A7C15;
+const PHILOX4X64_W1: u64 = 0xBB67AE8584CAA73B;
+const PHILOX4X32_W0: u32 = 0x9E3779B9;
+const PHILOX4X32_W1: u32 = 0xBB67AE85;
 
-/// Philox4x64 quarter round
+/// Canonical Philox4x64 single round
 #[inline]
-fn philox4x64_round(counter: &mut [u64; 4], key: &[u64; 4]) {
-    let hi0 = (counter[0] as u128).wrapping_mul(PHILOX4X64_MUL0);
-    let hi1 = (counter[2] as u128).wrapping_mul(PHILOX4X64_MUL1);
+fn philox4x64_round(counter: &mut [u64; 4], key: &[u64; 2]) {
+    let p0 = (counter[0] as u128).wrapping_mul(PHILOX4X64_MUL0);
+    let p1 = (counter[2] as u128).wrapping_mul(PHILOX4X64_MUL1);
 
-    // Low 64 bits of hi1 XORed with counter[1] and key[0]
-    counter[0] = (hi1 as u64) ^ counter[1] ^ key[0];
-    // High 64 bits of hi1 become counter[1]
-    counter[1] = (hi1 >> 64) as u64;
-    // Low 64 bits of hi0 XORed with counter[3] and key[1]
-    counter[2] = (hi0 as u64) ^ counter[3] ^ key[1];
-    // High 64 bits of hi0 become counter[3]
-    counter[3] = (hi0 >> 64) as u64;
+    let hi0 = (p0 >> 64) as u64;
+    let lo0 = p0 as u64;
+    let hi1 = (p1 >> 64) as u64;
+    let lo1 = p1 as u64;
 
-    // Second half of the round
-    let hi0 = (counter[0] as u128).wrapping_mul(PHILOX4X64_MUL0);
-    let hi1 = (counter[2] as u128).wrapping_mul(PHILOX4X64_MUL1);
-
-    counter[0] = (hi1 as u64) ^ counter[1] ^ key[2];
-    counter[1] = (hi1 >> 64) as u64;
-    counter[2] = (hi0 as u64) ^ counter[3] ^ key[3];
-    counter[3] = (hi0 >> 64) as u64;
+    *counter = [
+        hi1 ^ counter[1] ^ key[0],
+        lo1,
+        hi0 ^ counter[3] ^ key[1],
+        lo0,
+    ];
 }
 
-/// Generate a Philox4x32 block
+/// Generate a canonical Philox4x32-10 block (with per-round Weyl key schedule).
 fn philox4x32_generate(counter: &[u32; 4], key: &[u32; 2]) -> [u32; 4] {
     let mut c = *counter;
-    for _ in 0..PHILOX4X32_ROUNDS {
-        philox4x32_round(&mut c, key);
+    let mut k = *key;
+    for r in 0..PHILOX4X32_ROUNDS {
+        philox4x32_round(&mut c, &k);
+        if r + 1 < PHILOX4X32_ROUNDS {
+            k[0] = k[0].wrapping_add(PHILOX4X32_W0);
+            k[1] = k[1].wrapping_add(PHILOX4X32_W1);
+        }
     }
-    // Add the original counter (as in the original Philox)
-    c[0] = c[0].wrapping_add(counter[0]);
-    c[1] = c[1].wrapping_add(counter[1]);
-    c[2] = c[2].wrapping_add(counter[2]);
-    c[3] = c[3].wrapping_add(counter[3]);
     c
 }
 
-/// Generate a Philox4x64 block
+/// Generate a canonical Philox4x64-10 block (with per-round Weyl key schedule).
 fn philox4x64_generate(counter: &[u64; 4], key: &[u64; 4]) -> [u64; 4] {
     let mut c = *counter;
-    for _ in 0..PHILOX4X64_ROUNDS {
-        philox4x64_round(&mut c, key);
+    let mut k = [key[0] ^ key[2], key[1] ^ key[3]];
+    for r in 0..PHILOX4X64_ROUNDS {
+        philox4x64_round(&mut c, &k);
+        if r + 1 < PHILOX4X64_ROUNDS {
+            k[0] = k[0].wrapping_add(PHILOX4X64_W0);
+            k[1] = k[1].wrapping_add(PHILOX4X64_W1);
+        }
     }
-    c[0] = c[0].wrapping_add(counter[0]);
-    c[1] = c[1].wrapping_add(counter[1]);
-    c[2] = c[2].wrapping_add(counter[2]);
-    c[3] = c[3].wrapping_add(counter[3]);
     c
 }
 

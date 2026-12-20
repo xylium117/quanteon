@@ -164,8 +164,41 @@ export function solveQP(
     if (maxGrad < tol) break;
   }
 
-  // Final projection
-  projectBounds(x, lb, ub);
+  // Final projection preserving box bounds AND equality budget constraint (Aeq * x = beq)
+  if (constraints.Aeq.length === nVars && constraints.beq.length === 1) {
+    const target = constraints.beq[0]!;
+    let lo = -1e12;
+    let hi = 1e12;
+    let minSum = 0;
+    let maxSum = 0;
+    for (let i = 0; i < nVars; i++) {
+      const a = constraints.Aeq[i]!;
+      if (a > 0) {
+        minSum += a * (lb[i] ?? 0);
+        maxSum += a * (ub[i] ?? 1);
+      }
+    }
+    const feasibleTarget = Math.min(Math.max(target, minSum), maxSum);
+    for (let iter = 0; iter < 80; iter++) {
+      const mid = 0.5 * (lo + hi);
+      let s = 0;
+      for (let i = 0; i < nVars; i++) {
+        const a = constraints.Aeq[i]!;
+        const xi = Math.min(Math.max(x[i]! - mid * a, lb[i]!), ub[i]!);
+        s += a * xi;
+      }
+      if (s > feasibleTarget) lo = mid;
+      else hi = mid;
+      if (Math.abs(hi - lo) < 1e-13) break;
+    }
+    const lam = 0.5 * (lo + hi);
+    for (let i = 0; i < nVars; i++) {
+      const a = constraints.Aeq[i]!;
+      x[i] = Math.min(Math.max(x[i]! - lam * a, lb[i]!), ub[i]!);
+    }
+  } else {
+    projectBounds(x, lb, ub);
+  }
   return x;
 }
 

@@ -42,6 +42,73 @@ export interface GPUExecutorConfig {
   fallbackToCPU?: boolean;
   workgroupSize?: number;
   maxPathsPerDispatch?: number;
+  /** Minimum total work items (nPaths * nSteps) before preferring GPU over CPU. */
+  cpuCrossoverThreshold?: number;
+}
+
+/**
+ * Adaptive GPU-vs-CPU backend selector.
+ * Uses CPU when the workload is below the crossover threshold (where WebGPU
+ * dispatch + readback latency dominates) or when WebGPU is unavailable.
+ */
+export const DEFAULT_GPU_CROSSOVER_THRESHOLD = 65_536;
+
+export function selectOptimalBackend(
+  workItems: number,
+  gpuAvailable: boolean,
+  preferGPU: boolean = true,
+  crossoverThreshold: number = DEFAULT_GPU_CROSSOVER_THRESHOLD,
+): "webgpu" | "cpu" {
+  if (!gpuAvailable || !preferGPU) return "cpu";
+  return workItems >= crossoverThreshold ? "webgpu" : "cpu";
+}
+
+interface BackendTimingSample {
+  workItems: number;
+  elapsedMs: number;
+}
+
+/**
+ * Tracks observed CPU vs. GPU wall-clock timings and dynamically adjusts the
+ * crossover threshold so the faster backend is chosen automatically.
+ */
+export class AdaptiveBackendSelector {
+  private cpuSamples: BackendTimingSample[] = [];
+  private gpuSamples: BackendTimingSample[] = [];
+  private threshold: number;
+
+  constructor(initialThreshold: number = DEFAULT_GPU_CROSSOVER_THRESHOLD) {
+    this.threshold = initialThreshold;
+  }
+
+  getThreshold(): number {
+    return this.threshold;
+  }
+
+  record(backend: "webgpu" | "cpu", workItems: number, elapsedMs: number): void {
+    const arr = backend === "webgpu" ? this.gpuSamples : this.cpuSamples;
+    arr.push({ workItems, elapsedMs: Math.max(elapsedMs, 1e-3) });
+    if (arr.length > 32) arr.shift();
+
+    if (this.cpuSamples.length > 0 && this.gpuSamples.length > 0) {
+      const avgCpuRate =
+        this.cpuSamples.reduce((s, x) => s + x.workItems / x.elapsedMs, 0) /
+        this.cpuSamples.length;
+      const avgGpuRate =
+        this.gpuSamples.reduce((s, x) => s + x.workItems / x.elapsedMs, 0) /
+        this.gpuSamples.length;
+      // If CPU throughput exceeds GPU throughput, raise crossover threshold.
+      if (avgCpuRate > avgGpuRate) {
+        this.threshold = Math.min(this.threshold * 2, 16_777_216);
+      } else {
+        this.threshold = Math.max(Math.floor(this.threshold * 0.75), 4_096);
+      }
+    }
+  }
+
+  select(workItems: number, gpuAvailable: boolean, preferGPU: boolean = true): "webgpu" | "cpu" {
+    return selectOptimalBackend(workItems, gpuAvailable, preferGPU, this.threshold);
+  }
 }
 
 export interface SimulationConfig {

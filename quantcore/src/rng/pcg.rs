@@ -55,17 +55,21 @@ impl Pcg64 {
     /// The multiplier constant for PCG64
     const MULTIPLIER: u128 = 0x2360ED051FC65DA443848884B0F839A3;
 
-    /// Create a new PCG64 from raw state and increment
+    /// Create a new PCG64 from raw state and increment.
+    /// Forces `inc` to be odd (`inc | 1`) to guarantee the full `2^128` LCG period.
     pub const fn new(state: u128, inc: u128) -> Self {
-        Self { state, inc }
+        Self {
+            state,
+            inc: inc | 1,
+        }
     }
 
-    /// The output permutation function (PCG RXS M XS 64)
+    /// Canonical PCG64 output permutation (XSL RR 128/64).
     #[inline]
     fn output(state: u128) -> u64 {
-        let xorshifted = (((state >> 18) ^ state) >> 27) as u64;
-        let rot = (state >> 59) as u64;
-        xorshifted.rotate_right(rot as u32)
+        let xorshifted = ((state >> 64) ^ state) as u64;
+        let rot = (state >> 122) as u32;
+        xorshifted.rotate_right(rot)
     }
 
     /// Advance the state by one step

@@ -10,7 +10,7 @@
 [![Rust 1.89+](https://img.shields.io/badge/rust-1.89%2B-orange.svg)](https://www.rust-lang.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-[Documentation Portal](https://xylium117.github.io/quanteon/) &bull; [Documentation](./docs/ts/index.html) &bull; [Architecture](./ARCHITECTURE.md) &bull; [Changelog](./CHANGELOG.md)
+[Documentation Portal](https://xylium117.github.io/quanteon/) &bull; [Experimental Algorithms](./docs/EXPERIMENTAL_ALGORITHMS.md) &bull; [Architecture](./ARCHITECTURE.md) &bull; [Changelog](./CHANGELOG.md)
 
 </div>
 

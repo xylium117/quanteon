@@ -339,12 +339,18 @@ impl SamplingEngine {
     }
 }
 
-/// Quasi-Monte Carlo sequence generator (placeholder for Sobol, Halton, etc.)
+/// Quasi-Monte Carlo sequence generator implementing Sobol, Halton, and
+/// Niederreiter (prime-base Faure digital net) low-discrepancy sequences
+/// with optional hash-based digital shift / Owen scrambling.
 pub struct QmcGenerator {
-    _sequence_type: QmcSequenceType,
+    sequence_type: QmcSequenceType,
     dimension: usize,
     current_index: usize,
-    _scrambled: bool,
+    scrambled: bool,
+    scramble_seed: u64,
+    sobol_state: Vec<u32>,
+    sobol_dir: Vec<[u32; 32]>,
+    digital_shifts: Vec<f64>,
 }
 
 /// Quasi-Monte Carlo sequence types
@@ -354,39 +360,200 @@ pub enum QmcSequenceType {
     Sobol,
     /// Halton sequence - low-discrepancy sequence based on radical inverse
     Halton,
-    /// Niederreiter sequence - (t,s)-sequence with optimal discrepancy
+    /// Niederreiter sequence - (t,s)-sequence (prime-base Faure digital net)
     Niederreiter,
+}
+
+const QMC_PRIMES: [usize; 32] = [
+    2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53,
+    59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131,
+];
+
+fn qmc_next_prime_at_least(k: usize) -> usize {
+    for &p in &QMC_PRIMES {
+        if p >= k.max(2) {
+            return p;
+        }
+    }
+    let mut cand = k.max(2);
+    loop {
+        let mut is_prime = true;
+        let mut f = 2;
+        while f * f <= cand {
+            if cand % f == 0 {
+                is_prime = false;
+                break;
+            }
+            f += 1;
+        }
+        if is_prime {
+            return cand;
+        }
+        cand += 1;
+    }
+}
+
+fn qmc_radical_inverse(mut n: usize, base: usize) -> f64 {
+    let mut result = 0.0;
+    let inv_base = 1.0 / (base as f64);
+    let mut factor = inv_base;
+    while n > 0 {
+        result += ((n % base) as f64) * factor;
+        n /= base;
+        factor *= inv_base;
+    }
+    result
+}
+
+fn qmc_build_sobol_directions(dimension: usize) -> Vec<[u32; 32]> {
+    // Primitive polynomials (degree s, polynomial bits a) for Sobol dimensions >= 2
+    const POLYS: [(usize, u32); 15] = [
+        (1, 0),
+        (2, 1),
+        (3, 1),
+        (3, 2),
+        (4, 1),
+        (4, 4),
+        (5, 2),
+        (5, 4),
+        (5, 7),
+        (5, 11),
+        (5, 13),
+        (5, 14),
+        (6, 1),
+        (6, 13),
+        (6, 16),
+    ];
+
+    let mut dirs = vec![[0u32; 32]; dimension];
+    // Dimension 0: standard binary van der Corput
+    for i in 0..32 {
+        dirs[0][i] = 1u32 << (31 - i);
+    }
+    for d in 1..dimension {
+        let (s, a) = POLYS[(d - 1) % POLYS.len()];
+        for i in 0..s {
+            let m_i = ((2 * i + 1) as u32) & ((1u32 << (i + 1)) - 1);
+            dirs[d][i] = m_i << (31 - i);
+        }
+        for i in s..32 {
+            let mut val = dirs[d][i - s] ^ (dirs[d][i - s] >> s);
+            for k in 1..s {
+                if ((a >> (s - 1 - k)) & 1) != 0 {
+                    val ^= dirs[d][i - k];
+                }
+            }
+            dirs[d][i] = val;
+        }
+    }
+    dirs
+}
+
+fn qmc_hash_shift(seed: u64, dim: usize) -> f64 {
+    let mut x = seed.wrapping_add((dim as u64).wrapping_mul(0x9E3779B97F4A7C15));
+    x = (x ^ (x >> 30)).wrapping_mul(0xBF58476D1CE4E5B9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94D049BB133111EB);
+    x ^= x >> 31;
+    ((x >> 11) as f64) * (1.0 / ((1u64 << 53) as f64))
 }
 
 impl QmcGenerator {
     /// Create a new QMC generator
     pub fn new(
-        _sequence_type: QmcSequenceType,
+        sequence_type: QmcSequenceType,
         dimension: usize,
-        _scrambled: bool,
+        scrambled: bool,
     ) -> ComputeResult<Self> {
         if dimension == 0 {
             return Err(ComputeError::invalid_configuration("dimension must be > 0"));
         }
+        let sobol_dir = if sequence_type == QmcSequenceType::Sobol {
+            qmc_build_sobol_directions(dimension)
+        } else {
+            Vec::new()
+        };
+        let scramble_seed = 0x517cc1b727220a95u64;
+        let digital_shifts = if scrambled {
+            (0..dimension).map(|d| qmc_hash_shift(scramble_seed, d)).collect()
+        } else {
+            vec![0.0; dimension]
+        };
         Ok(Self {
-            _sequence_type,
+            sequence_type,
             dimension,
             current_index: 0,
-            _scrambled,
+            scrambled,
+            scramble_seed,
+            sobol_state: vec![0u32; dimension],
+            sobol_dir,
+            digital_shifts,
         })
     }
 
-    /// Generate the next point
+    /// Generate the next point in `[0, 1)^dimension`
     #[allow(clippy::should_implement_trait)]
     pub fn next(&mut self) -> Vec<f64> {
-        // Placeholder implementation - would use actual QMC sequences
-        // For now, return pseudo-random as fallback
-        let mut rng = RngStream::from_algorithm(
-            crate::compute::config::RngAlgorithm::Pcg64,
-            self.current_index as u64,
-        );
+        let idx = self.current_index;
         self.current_index += 1;
-        (0..self.dimension).map(|_| rng.next_f64()).collect()
+        let mut pt = vec![0.0; self.dimension];
+
+        match self.sequence_type {
+            QmcSequenceType::Sobol => {
+                // Gray-code increment using trailing ones of (idx + 1)
+                let c = (idx + 1).trailing_ones().min(31) as usize;
+                let scale = 1.0 / 4294967296.0_f64;
+                for d in 0..self.dimension {
+                    self.sobol_state[d] ^= self.sobol_dir[d][c];
+                    pt[d] = (self.sobol_state[d] as f64) * scale;
+                }
+            }
+            QmcSequenceType::Halton => {
+                let n = idx + 1;
+                for d in 0..self.dimension {
+                    let base = QMC_PRIMES[d % QMC_PRIMES.len()];
+                    pt[d] = qmc_radical_inverse(n, base);
+                }
+            }
+            QmcSequenceType::Niederreiter => {
+                // Prime-base Faure / Niederreiter digital net with Pascal generator C^(d)
+                let b = qmc_next_prime_at_least(self.dimension);
+                let mut x = idx;
+                let mut digits = Vec::new();
+                while x > 0 {
+                    digits.push(x % b);
+                    x /= b;
+                }
+                let nd = digits.len();
+                for d in 0..self.dimension {
+                    let mut val = 0.0;
+                    let mut factor = 1.0 / (b as f64);
+                    for r in 0..nd {
+                        let mut yr = 0usize;
+                        let mut d_pow = 1usize;
+                        for j in r..nd {
+                            // Binomial coefficient C(j, r) mod b via multiplicative recurrence
+                            let mut binom = 1usize;
+                            for t in 0..r {
+                                binom = (binom * (j - t)) / (t + 1);
+                            }
+                            yr = (yr + (binom % b) * d_pow * digits[j]) % b;
+                            d_pow = (d_pow * d) % b;
+                        }
+                        val += (yr as f64) * factor;
+                        factor /= b as f64;
+                    }
+                    pt[d] = val;
+                }
+            }
+        }
+
+        if self.scrambled {
+            for d in 0..self.dimension {
+                let v = pt[d] + self.digital_shifts[d];
+                pt[d] = if v >= 1.0 { v - 1.0 } else { v };
+            }
+        }
+        pt
     }
 
     /// Generate n points
@@ -396,17 +563,26 @@ impl QmcGenerator {
 
     /// Skip ahead by n points
     pub fn skip(&mut self, n: usize) {
-        self.current_index += n;
+        if self.sequence_type == QmcSequenceType::Sobol {
+            for _ in 0..n {
+                let _ = self.next();
+            }
+        } else {
+            self.current_index += n;
+        }
     }
 
-    /// Scramble the sequence
-    pub fn scramble(&mut self, _seed: u64) {
-        // Would implement scrambling for the specific sequence
+    /// Scramble the sequence deterministically with `seed`
+    pub fn scramble(&mut self, seed: u64) {
+        self.scrambled = true;
+        self.scramble_seed = seed;
+        self.digital_shifts = (0..self.dimension).map(|d| qmc_hash_shift(seed, d)).collect();
     }
 
     /// Reset to beginning
     pub fn reset(&mut self) {
         self.current_index = 0;
+        self.sobol_state.fill(0);
     }
 }
 

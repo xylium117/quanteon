@@ -146,24 +146,26 @@ impl OnlineMoments {
         self.variance().map(|v| (v / self.count as f64).sqrt())
     }
 
-    /// Get the sample skewness.
+    /// Get the sample skewness (adjusted Fisher-Pearson G1).
     pub fn skewness(&self) -> Option<f64> {
         if self.count < 3 || self.m2 <= 0.0 {
             None
         } else {
             let n = self.count as f64;
-            Some((n * self.m3) / ((n - 1.0) * (n - 2.0) * self.m2.sqrt() * self.m2))
+            let g1 = (n.sqrt() * self.m3) / (self.m2 * self.m2.sqrt());
+            Some((n - 1.0).sqrt() * n.sqrt() / (n - 2.0) * g1)
         }
     }
 
-    /// Get the sample excess kurtosis.
+    /// Get the sample excess kurtosis (unbiased G2, 0 for normal).
     pub fn kurtosis(&self) -> Option<f64> {
         if self.count < 4 || self.m2 <= 0.0 {
             None
         } else {
             let n = self.count as f64;
-            let numerator = n * (n + 1.0) * self.m4 - 3.0 * (n - 1.0) * self.m2 * self.m2;
-            let denominator = (n - 1.0) * (n - 2.0) * (n - 3.0) * self.m2 * self.m2;
+            let m2_sq = self.m2 * self.m2;
+            let numerator = (n - 1.0) * (n * (n + 1.0) * self.m4 - 3.0 * (n - 1.0) * m2_sq);
+            let denominator = (n - 2.0) * (n - 3.0) * m2_sq;
             Some(numerator / denominator)
         }
     }
@@ -749,5 +751,22 @@ mod tests {
         assert!((log1p(1e-10) - 1e-10).abs() < 1e-20);
         // expm1_over_x for small x
         assert!((expm1_over_x(1e-10) - 1.0).abs() < 1e-10);
+    }
+
+    #[test]
+    fn test_d2_online_moments_skew_kurt() {
+        let mut sym = OnlineMoments::new();
+        for x in [1.0, 2.0, 3.0, 4.0, 5.0] {
+            sym.add(x);
+        }
+        assert!(sym.skewness().unwrap().abs() < 1e-12);
+        assert!((sym.kurtosis().unwrap() - (-1.2)).abs() < 1e-10);
+
+        let mut sk = OnlineMoments::new();
+        for x in [1.0, 1.0, 1.0, 2.0, 10.0] {
+            sk.add(x);
+        }
+        assert!(sk.skewness().unwrap() > 1.8);
+        assert!(sk.kurtosis().unwrap() > 3.5);
     }
 }

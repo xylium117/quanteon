@@ -243,8 +243,8 @@ pub fn mc_lr_greeks_bs(p: &OptionParams, n_paths: usize, seed: u64) -> GreeksRes
 
         let score_s0 = centered / (p.s0 * var);
         let score_gamma = (score_s0 * score_s0) - 1.0 / (p.s0 * p.s0 * var) - score_s0 / p.s0;
-        let score_sigma = -1.0 / p.sigma + (centered * centered) / (p.sigma * var * p.sigma)
-            - (p.t * centered) / var;
+        let score_sigma = -1.0 / p.sigma + (centered * centered) / (p.sigma * var)
+            - (p.sigma * p.t * centered) / var;
         let score_r = (p.t * centered) / var;
 
         let dp = disc * payoff;
@@ -302,4 +302,30 @@ pub fn aggregate_portfolio_greeks(positions: &[OptionPosition]) -> PortfolioGree
         agg.net_rho += g.rho * scale;
     }
     agg
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_d19_mc_lr_vega_matches_bs() {
+        let p = OptionParams {
+            s0: 100.0,
+            k: 100.0,
+            r: 0.05,
+            q: 0.0,
+            sigma: 0.2,
+            t: 1.0,
+            is_call: true,
+        };
+        let exact = bs_greeks(&p);
+        let lr = mc_lr_greeks_bs(&p, 50_000, 42);
+        assert!(
+            (lr.vega - exact.vega).abs() < 3.0,
+            "D19 regression: expected LR vega ~ {}, got {}",
+            exact.vega,
+            lr.vega
+        );
+    }
 }

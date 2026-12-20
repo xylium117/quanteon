@@ -243,51 +243,79 @@ export class TailRiskMetricsCalculator {
       beta = mean;
     }
 
-    // Newton-Raphson optimization
+    // Fisher scoring optimization for GPD log-likelihood:
+    //   l(xi, beta) = -n ln(beta) - (1 + 1/xi) sum ln(1 + xi * y_i / beta)
+    // Expected Fisher info (SPD for xi > -0.5):
+    //   I_11 = 2n / ((1 + xi)(1 + 2xi)), I_12 = n / (beta(1 + xi)(1 + 2xi)), I_22 = n / (beta^2 (1 + 2xi))
+    xi = Math.max(-0.45, Math.min(2.0, xi));
     for (let iter = 0; iter < 100; iter++) {
-      // Score functions
-      let s1 = 0, s2 = 0;
-      let h11 = 0, h12 = 0, h22 = 0;
+      let s1 = 0;
+      let s2 = 0;
+      let invalid = false;
 
       for (const y of exceedances) {
-        const ratio = 1 + xi * y / beta;
-        if (ratio <= 0) {
-          // Invalid, adjust and break
-          xi = Math.max(-0.99, xi - 0.01);
-          beta = Math.max(0.01, beta * 1.01);
-          continue;
+        const z = (xi * y) / beta;
+        const ratio = 1 + z;
+        if (ratio <= 1e-12) {
+          invalid = true;
+          break;
         }
-
-        const logRatio = Math.log(ratio);
         const invRatio = 1 / ratio;
-
-        // Score components
-        const s1_i = (1 / xi) * (1 - invRatio) - (y / beta) * invRatio;
-        const s2_i = -1 / beta + (1 + 1 / xi) * (y / (beta * beta)) * invRatio;
-
-        s1 += s1_i;
-        s2 += s2_i;
-
-        // Hessian components (observed information)
-        h11 += -1 / (xi * xi) * (1 - invRatio) - (y / beta) * s1_i;
-        h12 += -y / (beta * beta) * invRatio * (1 + 1 / xi);
-        h22 += 1 / (beta * beta) - 2 * (1 + 1 / xi) * (y / (beta * beta * beta)) * invRatio;
+        if (Math.abs(xi) < 1e-6) {
+          // Smooth limit as xi -> 0 (exponential tail)
+          const yb = y / beta;
+          s1 += 0.5 * yb * yb - yb;
+          s2 += (yb - 1) / beta;
+        } else {
+          const logRatio = Math.log(ratio);
+          s1 += logRatio / (xi * xi) - (1 + 1 / xi) * (y / beta) * invRatio;
+          s2 += -1 / beta + (1 + 1 / xi) * (y / (beta * beta)) * invRatio;
+        }
       }
 
-      const det = h11 * h22 - h12 * h12;
-      if (Math.abs(det) < 1e-10) break;
+      if (invalid) {
+        xi = Math.max(-0.45, xi + 0.05);
+        beta *= 1.1;
+        continue;
+      }
 
-      const deltaXi = (h22 * s1 - h12 * s2) / det;
-      const deltaBeta = (-h12 * s1 + h11 * s2) / det;
+      const denom = (1 + xi) * (1 + 2 * xi);
+      const i11 = (2 * n) / denom;
+      const i12 = n / (beta * denom);
+      const i22 = n / (beta * beta * (1 + 2 * xi));
+      const det = i11 * i22 - i12 * i12;
+      if (Math.abs(det) < 1e-18 || !isFinite(det)) break;
 
-      xi += deltaXi;
-      beta += deltaBeta;
+      // Fisher scoring step: delta = I^{-1} * score (backtrack if step leaves valid domain)
+      const deltaXi = (i22 * s1 - i12 * s2) / det;
+      const deltaBeta = (-i12 * s1 + i11 * s2) / det;
 
-      // Constraints
-      if (beta <= 0) beta = 0.001;
-      if (xi < -0.5) xi = -0.5; // GPD requires xi > -1 for finite mean
+      let step = 1.0;
+      let accepted = false;
+      for (let ls = 0; ls < 12; ls++) {
+        const candXi = Math.max(-0.45, Math.min(5.0, xi + step * deltaXi));
+        const candBeta = beta + step * deltaBeta;
+        if (candBeta > 1e-12) {
+          let ok = true;
+          for (const y of exceedances) {
+            if (1 + (candXi * y) / candBeta <= 1e-12) {
+              ok = false;
+              break;
+            }
+          }
+          if (ok) {
+            xi = candXi;
+            beta = candBeta;
+            accepted = true;
+            break;
+          }
+        }
+        step *= 0.5;
+      }
 
-      if (Math.abs(deltaXi) < 1e-6 && Math.abs(deltaBeta) < 1e-6) break;
+      if (!accepted || (Math.abs(step * deltaXi) < 1e-7 && Math.abs(step * deltaBeta) < 1e-7)) {
+        break;
+      }
     }
 
     return { shape: xi, scale: beta };

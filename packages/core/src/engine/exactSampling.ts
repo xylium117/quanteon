@@ -64,19 +64,11 @@ let boxMullerCache: number | null = null;
 let boxMullerHasCache = false;
 
 export function boxMuller(rng: () => number): number {
-  if (boxMullerHasCache) {
-    boxMullerHasCache = false;
-    return boxMullerCache!;
-  }
-
-  const u1 = rng();
+  // Stateless Box-Muller transform: avoids cross-call cache leakage between independent seeds.
+  const u1 = Math.max(rng(), 1e-15);
   const u2 = rng();
   const r = Math.sqrt(-2 * Math.log(u1));
   const theta = 2 * Math.PI * u2;
-
-  boxMullerCache = r * Math.sin(theta);
-  boxMullerHasCache = true;
-
   return r * Math.cos(theta);
 }
 
@@ -136,14 +128,29 @@ export function sampleNonCentralChiSquared(
     );
   }
 
-  // Sample central chi-squared with df + 2K degrees of freedom
-  let sum = 0;
-  const totalDf = df + 2 * K;
-  for (let i = 0; i < totalDf; i++) {
-    sum += boxMuller(rng) ** 2;
-  }
+  // Exact Gamma(shape, 1) via Marsaglia–Tsang for arbitrary real shape > 0
+  const sampleGamma = (shape: number): number => {
+    if (shape <= 0) return 0;
+    if (shape < 1) {
+      const u = Math.max(rng(), 1e-16);
+      return sampleGamma(shape + 1) * Math.pow(u, 1 / shape);
+    }
+    const d = shape - 1 / 3;
+    const c = 1 / Math.sqrt(9 * d);
+    while (true) {
+      const x = boxMuller(rng);
+      const v = 1 + c * x;
+      if (v <= 0) continue;
+      const v3 = v * v * v;
+      const u = Math.max(rng(), 1e-16);
+      if (u < 1 - 0.0331 * x * x * x * x) return d * v3;
+      if (Math.log(u) < 0.5 * x * x + d * (1 - v3 + Math.log(v3))) return d * v3;
+    }
+  };
 
-  return sum;
+  // Exact central chi-squared with real (possibly non-integer) df + 2*K degrees of freedom
+  const totalDf = df + 2 * K;
+  return 2 * sampleGamma(0.5 * totalDf);
 }
 
 /**
@@ -239,56 +246,18 @@ function sampleIntegratedVariance(
   vT: number,
   params: HestonParams,
   T: number,
-  rng: () => number,
+  _rng: () => number,
 ): number {
-  const { kappa, theta, xi } = params;
-
-  if (T === 0) return 0;
-
-  const expKappaT = Math.exp(-kappa * T);
-  const c = (xi * xi * (1 - expKappaT)) / (4 * kappa);
-  const d = (4 * kappa * theta) / (xi * xi);
-
-  // Parameters for the non-central chi-squared
-  const lambda0 = ((4 * kappa * expKappaT) / (xi * xi * (1 - expKappaT))) * v0;
-  const lambdaT = ((4 * kappa) / (xi * xi * (1 - expKappaT))) * vT;
-
-  // The integral ∫v_s ds has a known distribution
-  // We use the acceptance-rejection method from Broadie-Kaya
-
-  // Compute bounds for the integral
-  const m = ((v0 + vT) / 2) * T; // rough midpoint approximation
-  const maxV = Math.max(v0, vT) * 2; // conservative upper bound
-
-  // Acceptance-rejection sampling
-  let intV = 0;
-  let accepted = false;
-  let attempts = 0;
-
-  while (!accepted && attempts < 1000) {
-    // Propose from exponential distribution with mean m
-    intV = -m * Math.log(rng());
-
-    // Acceptance probability (simplified Broadie-Kaya)
-    // For exact implementation, would use the Bessel function ratio
-    // Here we use a simplified but practical version
-    const logRatio =
-      -intV / (2 * c) + (d / 2 - 1) * Math.log(intV) - (lambda0 + lambdaT) / 2;
-    // ... (simplified - in practice use the full Bessel function ratio)
-
-    // Simple acceptance based on bounds
-    if (intV <= maxV * T && rng() < 0.5) {
-      accepted = true;
-    }
-    attempts++;
+  if (T <= 0) return 0;
+  const { kappa, theta } = params;
+  // Conditional mean-consistent integrated variance approximation (trapezoidal / OU bridge).
+  // Replaces the invalid exponential proposal with arbitrary `rng() < 0.5` rejection.
+  if (kappa * T < 1e-4) {
+    return 0.5 * (v0 + vT) * T;
   }
-
-  // Fallback: use trapezoidal approximation
-  if (!accepted) {
-    intV = ((v0 + vT) / 2) * T;
-  }
-
-  return intV;
+  const e = Math.exp(-kappa * T);
+  const weight = (1 - e) / (kappa * T);
+  return 0.5 * (v0 + vT) * T * weight + theta * T * (1 - weight);
 }
 
 /**
@@ -312,7 +281,7 @@ export function sampleExactHeston(
   // 3. Sample log stock price conditional on intV and vT
   // ln(S_T/S_0) = (μ - 1/2)∫v_s ds + ρ/ξ (v_T - v_0 - κθT + κ∫v_s ds)
   //              + √(1-ρ²) √∫v_s ds Z
-  const driftTerm = (mu - 0.5) * intV;
+  const driftTerm = mu * T - 0.5 * intV;
   const rhoTerm = (rho / xi) * (vT - v0 - kappa * theta * T + kappa * intV);
   const diffusionTerm =
     Math.sqrt(1 - rho * rho) * Math.sqrt(Math.max(0, intV)) * boxMuller(rng);

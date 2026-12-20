@@ -185,9 +185,17 @@ export class SpectralRoughVolatilityEngine {
     // Markovian Ornstein-Uhlenbeck factor states Y_m(t)
     const factors = new Float64Array(M);
     const decay = new Float64Array(M);
+    const ouStds = new Float64Array(M);
+    const decPow = new Float64Array(M);
     for (let m = 0; m < M; m++) {
-      decay[m] = Math.exp(-this.kernel.meanReversions[m]! * dt);
+      const lam = this.kernel.meanReversions[m]!;
+      const dec = Math.exp(-lam * dt);
+      decay[m] = dec;
+      ouStds[m] = Math.sqrt(Math.max(1e-12, (1 - dec * dec) / (2 * lam)));
+      decPow[m] = 1.0;
     }
+    // Exact discrete variance of `volterraDriver` so E[v_t] = v0 holds at every step.
+    let varDriver = 0.0;
 
     prices[0] = s0;
     variances[0] = v0;
@@ -202,18 +210,20 @@ export class SpectralRoughVolatilityEngine {
 
       const z1 = rng();
       const z2 = rng();
-      const dW = sqrtDt * z1;
       const dB = sqrtDt * (rho * z1 + rhoBar * z2);
 
-      // Update Markovian OU factors in O(M)
+      // Update Markovian OU factors in O(M) and accumulate exact driver variance
       let volterraDriver = 0;
+      let lagCoeff = 0;
       for (let m = 0; m < M; m++) {
-        const lam = this.kernel.meanReversions[m]!;
         const dec = decay[m]!;
-        const ouStd = Math.sqrt(Math.max(1e-12, (1 - dec * dec) / (2 * lam)));
+        const ouStd = ouStds[m]!;
+        lagCoeff += this.kernel.weights[m]! * decPow[m]! * ouStd;
+        decPow[m] = decPow[m]! * dec;
         factors[m] = dec * factors[m]! + ouStd * z1;
         volterraDriver += this.kernel.weights[m]! * factors[m]!;
       }
+      varDriver += lagCoeff * lagCoeff;
 
       // Adaptive state-dependent Hurst modulation
       let hEff = hurst;
@@ -229,16 +239,16 @@ export class SpectralRoughVolatilityEngine {
       }
       effectiveHurst[i] = hEff;
 
-      // Exact log-spot update with current variance
+      // Exact log-spot update with predictable left-endpoint variance `v`
       const vClamped = Math.max(1e-8, Math.min(4.0, v));
       logS += (rate - 0.5 * vClamped) * dt + Math.sqrt(vClamped) * dB;
       prices[i] = Math.exp(logS);
 
-      // Wick-exponential variance update: v_t = v0 * exp(η * W_H(t) - 0.5 * η^2 * t^{2H})
+      // Exact Wick-exponential compensator using `varDriver`: E[v_t] = v0
       const scale = Math.sqrt(2 * hEff);
       const exponent = Math.max(
         -8,
-        Math.min(8, eta * scale * volterraDriver - 0.5 * eta * eta * Math.pow(t, 2 * hEff)),
+        Math.min(8, eta * scale * volterraDriver - 0.5 * eta * eta * scale * scale * varDriver),
       );
       v = v0 * Math.exp(exponent);
       variances[i] = v;

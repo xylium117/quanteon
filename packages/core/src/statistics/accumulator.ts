@@ -60,6 +60,15 @@ export class StatisticalAccumulator {
   /**
    * Pushes a single observation using Terriberry / Welford online update
    */
+  private rngState: number = 0x9e3779b9;
+
+  private nextRandom(): number {
+    let t = (this.rngState = (this.rngState + 0x6d2b79f5) | 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
   public push(x: number): void {
     if (isNaN(x) || !isFinite(x)) return;
 
@@ -83,8 +92,8 @@ export class StatisticalAccumulator {
     if (this.samples.length < this.maxStoredSamples) {
       this.samples.push(x);
     } else {
-      // Reservoir sampling (Algorithm R)
-      const j = Math.floor(Math.random() * this.n);
+      // Deterministic reservoir sampling (Algorithm R) — avoids global Math.random()
+      const j = Math.floor(this.nextRandom() * this.n);
       if (j < this.maxStoredSamples) {
         this.samples[j] = x;
       }
@@ -121,7 +130,7 @@ export class StatisticalAccumulator {
       if (this.samples.length < this.maxStoredSamples) {
         this.samples.push(x);
       } else {
-        const j = Math.floor(Math.random() * this.n);
+        const j = Math.floor(this.nextRandom() * this.n);
         if (j < this.maxStoredSamples) {
           this.samples[j] = x;
         }
@@ -180,8 +189,11 @@ export class StatisticalAccumulator {
     if (this.n < 4) return 0;
     const variance = this.m2 / (this.n - 1);
     if (variance === 0) return 0;
-    // Excess kurtosis
-    const term = (this.n * (this.n + 1) * this.m4) / (this.m2 * this.m2) - 3 * Math.pow(this.n - 1, 2);
+    // Unbiased sample excess kurtosis (Joanes & Gill G2, 0 for normal)
+    const m2Sq = this.m2 * this.m2;
+    const term =
+      ((this.n - 1) * this.n * (this.n + 1) * this.m4) / m2Sq -
+      3 * (this.n - 1) * (this.n - 1);
     return term / ((this.n - 2) * (this.n - 3));
   }
 

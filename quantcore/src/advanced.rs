@@ -59,19 +59,22 @@ pub fn simulate_rough_bergomi<R: Rng + ?Sized>(
     let ratio = (r_max / r_min).powf(1.0 / (m - 1) as f64);
     for k in 0..m {
         let xk = r_min * ratio.powi(k as i32);
+        let trap = if k == 0 || k == m - 1 { 0.5 } else { 1.0 };
         nodes.push(xk);
-        weights.push(xk.powf(alpha - 1.0) * ratio.ln() / libm::tgamma(alpha));
-    }
-    let w_norm: f64 = weights.iter().sum::<f64>().max(1e-12);
-    for w in &mut weights {
-        *w /= w_norm;
+        // Log-frequency substitution u = ln(x) => dx = x du, so x^{alpha-1} dx = x^alpha du.
+        weights.push(trap * xk.powf(alpha) * ratio.ln() / libm::tgamma(alpha));
     }
 
     let mut factors = vec![0.0; m];
     let mut log_s = cfg.s0.ln();
+    let mut v_prev = cfg.xi0;
     let one_minus_rho2 = (1.0 - cfg.rho * cfg.rho).max(0.0).sqrt();
+    let decays: Vec<f64> = nodes.iter().map(|&xk| (-xk * dt).exp()).collect();
+    // Exact discrete variance accumulator for Y_t so E[v_t] = xi_0 holds exactly.
+    let mut var_y_t = 0.0_f64;
+    let mut decay_pow = vec![1.0_f64; m];
 
-    for step in 0..steps {
+    for _step in 0..steps {
         let u1 = rng.gen::<f64>().max(1e-15);
         let u2 = rng.gen::<f64>();
         let z1 = (-2.0 * u1.ln()).sqrt() * (std::f64::consts::TAU * u2).cos();
@@ -79,18 +82,22 @@ pub fn simulate_rough_bergomi<R: Rng + ?Sized>(
         let dw_vol = sqrt_dt * z1;
         let dw_spot = sqrt_dt * (cfg.rho * z1 + one_minus_rho2 * z2);
 
+        // Itô left-endpoint variance `v_prev` avoids lookahead correlation bias with `dw_spot`.
+        log_s += -0.5 * v_prev * dt + v_prev.sqrt() * dw_spot;
+
+        let mut kernel_lag = 0.0;
         let mut y_t = 0.0;
         for k in 0..m {
-            let decay = (-nodes[k] * dt).exp();
-            factors[k] = decay * factors[k] + dw_vol;
+            kernel_lag += weights[k] * decay_pow[k];
+            decay_pow[k] *= decays[k];
+            factors[k] = decays[k] * factors[k] + dw_vol;
             y_t += weights[k] * factors[k];
         }
+        var_y_t += kernel_lag * kernel_lag * dt;
 
-        let t_next = (step + 1) as f64 * dt;
-        let v_t = (cfg.xi0
-            * (cfg.eta * y_t - 0.5 * cfg.eta * cfg.eta * t_next.powf(2.0 * cfg.hurst)).exp())
-        .clamp(1e-8, 25.0);
-        log_s += -0.5 * v_t * dt + v_t.sqrt() * dw_spot;
+        let v_t = (cfg.xi0 * (cfg.eta * y_t - 0.5 * cfg.eta * cfg.eta * var_y_t).exp())
+            .clamp(1e-8, 25.0);
+        v_prev = v_t;
 
         s_path.push(log_s.exp());
         v_path.push(v_t);
@@ -532,5 +539,38 @@ mod tests {
             .map(|(&zi, &ti)| 3.5 * ti + 1.2 * zi)
             .collect();
         assert!((double_ml_ate(&t, &y, &z) - 3.5).abs() < 1e-10);
+    }
+
+    #[test]
+    fn test_d15_d16_rough_bergomi_martingale() {
+        use rand::rngs::StdRng;
+        use rand::SeedableRng;
+        let mut rng = StdRng::seed_from_u64(42);
+        let cfg = RoughBergomiConfig {
+            s0: 100.0,
+            xi0: 0.04,
+            hurst: 0.1,
+            eta: 1.5,
+            rho: -0.7,
+            num_factors: 8,
+        };
+        let n_paths = 4000;
+        let mut sum_s = 0.0;
+        let mut sum_v = 0.0;
+        for _ in 0..n_paths {
+            let (s, v) = simulate_rough_bergomi(cfg, 1.0, 32, &mut rng);
+            sum_s += *s.last().unwrap();
+            sum_v += *v.last().unwrap();
+        }
+        let mean_s = sum_s / n_paths as f64;
+        let mean_v = sum_v / n_paths as f64;
+        assert!(
+            (mean_v - 0.04).abs() < 0.008,
+            "D15 regression: expected E[v_T] ~ 0.04, got {mean_v}"
+        );
+        assert!(
+            (mean_s - 100.0).abs() < 3.0,
+            "D16 regression: expected E[S_T] ~ 100.0, got {mean_s}"
+        );
     }
 }

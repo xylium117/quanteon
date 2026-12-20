@@ -145,6 +145,7 @@ flowchart TB
 - **`distributions/`**: Continuous and discrete probability distributions with PDF, CDF, quantile (inverse CDF), moments, and sampling traits.
 - **`stats/`**: Descriptive statistics, online accumulators, hypothesis tests (e.g., Kolmogorov-Smirnov), and dependence measures.
 - **`compute/`**: Numerical kernels, parallelized execution primitives (feature-gated via `rayon`), and vectorizable array operations.
+- **`baselines/` & `experimental/`**: Reference textbook methods (`thomas`, `heston_ft`, `crank_nicolson`) are quarantined under `baselines/`, while research algorithms (`hbpi`, `gem_cn`, `msoe_mlmc`, `sig_sde`, `cheb_tt_pde`, `aad_vibrato`) live under `experimental/`. Portfolio equivalents (`sclhr`, `wasserstein_dro`) mirror the same layout in `qallocation/src/` and `packages/core/src/`. See [docs/EXPERIMENTAL_ALGORITHMS.md](./docs/EXPERIMENTAL_ALGORITHMS.md).
 
 ### 4.2 TypeScript Core (`packages/core/src/`)
 

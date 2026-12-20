@@ -4,6 +4,26 @@ All notable changes to **Quanteon** are documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **Baseline & Experimental Separation (`quantcore`, `qallocation`, `@quanteon/core`):** Quarantined reference textbook methods under `baselines/` (`thomas`, `heston_ft`, `crank_nicolson`, Duchi simplex projection, Markowitz, Ledoit–Wolf, HRP) and added `experimental/` implementations across both Rust and TypeScript: `hbpi`, `sclhr`, `gem_cn`, `msoe_mlmc` (`msoeMlmc.ts`), `sig_sde` (`sigSde.ts`), `wasserstein_dro` (`wassersteinDro.ts`), `cheb_tt_pde` (`chebTtPde.ts`), and `aad_vibrato` (`aadVibrato.ts`). See `docs/EXPERIMENTAL_ALGORITHMS.md`.
+- **Adaptive GPU/CPU Selection (`@quanteon/gpu`):** Added `selectOptimalBackend()` and `AdaptiveBackendSelector` in `packages/gpu/src/gpuExecutor.ts` to route small or readback-bound workloads to CPU automatically.
+- **Research Lab (`@quanteon/app`):** Added an `experimental` tab running live HBPI, GEM-CN, mSOE-MLMC, Chebyshev-Lobatto defect correction, and AAD–Vibrato calculations.
+- **Distribution Parameter Validation (`@quanteon/core`):** Added `assertKnownParams()` to reject unknown parameter names.
+
+### Fixed
+- **Numerical & Statistical Correctness (`D1–D34`):**
+  - Fixed excess kurtosis and skewness formulas in `quantcore::compute::utils::OnlineMoments` and `packages/core/src/statistics/accumulator.ts` (`D1`, `D2`).
+  - Fixed Sobol 32-bit shift scaling, prime-base Faure generator matrix, and hash-based Owen scrambling in `packages/core/src/sampling/quasiMonteCarlo.ts` (`D4–D6`).
+  - Replaced `QmcGenerator` placeholder with Sobol, Halton, and Niederreiter sequences with digital-shift scrambling (`D7`).
+  - Fixed unweighted importance sampling bias, Gaussian mixture Cholesky vector draw, and `executor.ts` inverse-CDF routing for non-IID strategies (`D8–D10`).
+  - Fixed non-integer chi-square sampling (Marsaglia–Tsang gamma), Heston drift `(mu * T - 0.5 * intV)`, and OU-bridge integrated variance in `exactSampling.ts` and `broadieKaya.ts` (`D11–D13`).
+  - Fixed rough Bergomi quadrature Jacobian, exact discrete variance compensator, and left-endpoint variance to remove lookahead bias in both Rust and TypeScript (`D15`, `D16`).
+  - Fixed reverse-topological traversal and negative-argument normal CDF in `adjointAD.ts`, pathwise/LR Greeks in `differentiableMC.ts`, and LR vega in `qallocation/src/greeks.rs` (`D17–D19`).
+  - Fixed `Pcg64` odd-increment enforcement and XSL-RR output permutation (`D20`), and canonical Philox4x32-10 / Philox4x64-10 key scheduling (`D21`).
+  - Fixed VaR/CVaR sign convention, GPD MLE Fisher scoring, risk-parity square-root damping, HRP double-permutation, equality-constrained box projection, and Almgren–Chriss initial-holdings rate (`D22–D26`, `D28`).
+  - Made reservoir sampling and Box-Muller stateless/deterministic, prevented CV train ranges from spanning test folds, and made feature restatements append-only and tick cleaning causal by default (`D3`, `D14`, `D29`, `D31`).
+  - Implemented `workerPool.ts` parallel moment merging (`D27`), honest `.col.json` columnar output in `data/src/storage.ts` (`D32`), valid pure-`u32` / workgroup-memory WGSL shaders across both `packages/gpu/src/` and `quantcore/src/compute/shaders/` (`D33`), and a pure-Rust primal-dual log-barrier `InteriorPointSolver` (`D34`).
+
 ## [1.0.0] - 2026-12-13
 
 ### Release Highlights

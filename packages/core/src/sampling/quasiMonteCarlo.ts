@@ -154,17 +154,18 @@ export function createSobolState(
 export function sobolNext(state: SobolState): Float64Array {
   const dim = state.x.length;
   const result = new Float64Array(dim);
-  const scale = 1.0 / (1 << state.maxBits);
+  // Avoid JS 32-bit shift wrapping: (1 << 32) === 1!
+  const scale = Math.pow(2, -state.maxBits);
 
   // Gray code increment: find least significant zero bit
   let c = 0;
   const n = state.index + 1;
-  while ((n >> c) & 1) c++;
+  while (((n >>> c) & 1) !== 0) c++;
 
-  // Update X using direction numbers
+  // Update X using direction numbers (unsigned 32-bit)
   for (let d = 0; d < dim; d++) {
-    state.x[d] ^= state.V[d][c];
-    result[d] = state.x[d] * scale;
+    state.x[d] = (state.x[d] ^ state.V[d][c]) >>> 0;
+    result[d] = (state.x[d] >>> 0) * scale;
   }
 
   state.index++;
@@ -234,8 +235,27 @@ export function haltonGenerate(
 }
 
 // ============================================================================
-// Faure Sequence (Base 2, Digital Net)
+// Faure Sequence (Prime base b >= dims, Pascal generator matrix)
 // ============================================================================
+
+function nextPrimeAtLeast(k: number): number {
+  const target = Math.max(2, k);
+  for (const p of PRIMES) {
+    if (p >= target) return p;
+  }
+  let cand = target;
+  while (true) {
+    let isPrime = true;
+    for (let f = 2; f * f <= cand; f++) {
+      if (cand % f === 0) {
+        isPrime = false;
+        break;
+      }
+    }
+    if (isPrime) return cand;
+    cand++;
+  }
+}
 
 export function faureGenerate(
   n: number,
@@ -243,19 +263,41 @@ export function faureGenerate(
   skip: number = 0,
 ): Float64Array {
   const data = new Float64Array(n * dims);
+  const b = nextPrimeAtLeast(dims);
+  const maxDigits = Math.max(1, Math.ceil(Math.log(Math.max(n + skip, 2)) / Math.log(b)) + 1);
+
+  // Precompute binomial coefficients C(j, i) mod b (upper-triangular Pascal matrix)
+  const binom: number[][] = Array.from({ length: maxDigits }, () => new Array(maxDigits).fill(0));
+  for (let j = 0; j < maxDigits; j++) {
+    binom[0][j] = 1;
+    for (let i = 1; i <= j; i++) {
+      binom[i][j] = (binom[i - 1][j - 1] + binom[i][j - 1]) % b;
+    }
+  }
+
+  const digits = new Int32Array(maxDigits);
   for (let i = 0; i < n; i++) {
-    const idx = i + skip;
+    let x = i + skip;
+    let numDigits = 0;
+    while (x > 0 && numDigits < maxDigits) {
+      digits[numDigits++] = x % b;
+      x = Math.floor(x / b);
+    }
+
     for (let d = 0; d < dims; d++) {
+      // C^(d) applied to base-b digit vector: y_r = sum_{j>=r} C(j, r) * d^{j-r} * a_j (mod b)
       let val = 0;
-      let factor = 0.5;
-      let x = idx;
-      while (x > 0) {
-        val += (x % 2) * factor;
-        x = Math.floor(x / 2);
-        factor *= 0.5;
+      let factor = 1 / b;
+      for (let r = 0; r < numDigits; r++) {
+        let yr = 0;
+        let dPow = 1;
+        for (let j = r; j < numDigits; j++) {
+          yr = (yr + binom[r][j] * dPow * digits[j]) % b;
+          dPow = (dPow * d) % b;
+        }
+        val += yr * factor;
+        factor /= b;
       }
-      // Apply permutation for dimension d
-      // Simplified: just use radical inverse in base 2
       data[i * dims + d] = val;
     }
   }
@@ -267,8 +309,8 @@ export function faureGenerate(
 // ============================================================================
 
 /**
- * Nested uniform scrambling (Owen 1995)
- * Preserves low-discrepancy properties while adding randomization
+ * Nested uniform scrambling (Owen 1995) using O(1)-memory lazy hash-tree bits.
+ * Avoids JS 32-bit shift overflow (`1 << 33 === 2`) and supports full depth up to 32 bits.
  */
 export function owenScramble(
   samples: Float64Array,
@@ -278,16 +320,15 @@ export function owenScramble(
 ): Float64Array {
   const n = samples.length / dims;
   const result = new Float64Array(samples.length);
+  const depth = Math.min(Math.max(1, treeDepth), 32);
 
   for (let d = 0; d < dims; d++) {
-    // Create scrambling tree for this dimension
-    const tree = buildScrambleTree(treeDepth, rng);
-
+    const dimSeed = (Math.floor(rng() * 0x100000000) >>> 0) || 0x9e3779b9;
     for (let i = 0; i < n; i++) {
-      result[i * dims + d] = scrambleValue(
+      result[i * dims + d] = scrambleValueHashed(
         samples[i * dims + d],
-        tree,
-        treeDepth,
+        dimSeed,
+        depth,
       );
     }
   }
@@ -295,35 +336,27 @@ export function owenScramble(
   return result;
 }
 
-function buildScrambleTree(depth: number, rng: () => number): Uint32Array {
-  // Each level has 2^level nodes, each node is a random permutation bit
-  const totalNodes = (1 << (depth + 1)) - 1;
-  const tree = new Uint32Array(totalNodes);
-
-  // Fill with random bits
-  for (let i = 0; i < totalNodes; i++) {
-    tree[i] = rng() < 0.5 ? 0 : 1;
-  }
-
-  return tree;
+function hashScrambleBit(seed: number, level: number, prefix: number): number {
+  let h = (seed ^ Math.imul(level + 1, 0x85ebca6b) ^ Math.imul(prefix + 1, 0xc2b2ae35)) >>> 0;
+  h ^= h >>> 16;
+  h = Math.imul(h, 0x7feb352d) >>> 0;
+  h ^= h >>> 15;
+  h = Math.imul(h, 0x846ca68b) >>> 0;
+  h ^= h >>> 16;
+  return h & 1;
 }
 
-function scrambleValue(x: number, tree: Uint32Array, depth: number): number {
-  // x is in [0, 1)
-  // Convert to binary path through the tree
+function scrambleValueHashed(x: number, seed: number, depth: number): number {
   let result = 0;
   let factor = 0.5;
-  let nodeIndex = 0;
+  let prefix = 0;
 
   for (let level = 0; level < depth; level++) {
-    const bit = Math.floor(x * 2);
+    const bit = Math.floor(x * 2) & 1;
     x = x * 2 - bit;
-    // Apply scrambling: bit XOR tree[nodeIndex]
-    const scrambledBit = bit ^ tree[nodeIndex];
+    const scrambledBit = bit ^ hashScrambleBit(seed, level, prefix);
     result += scrambledBit * factor;
-
-    // Move to child node
-    nodeIndex = 2 * nodeIndex + 1 + scrambledBit;
+    prefix = ((prefix << 1) | bit) >>> 0;
     factor *= 0.5;
   }
 

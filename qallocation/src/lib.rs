@@ -46,9 +46,11 @@ use tracing as _;
 use tracing_subscriber as _;
 
 pub mod analytics;
+pub mod baselines;
 pub mod builder;
 pub mod constraints;
 pub mod deep;
+pub mod experimental;
 pub mod graph;
 pub mod greeks;
 pub mod mpc;

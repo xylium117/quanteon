@@ -61,8 +61,10 @@ use thiserror as _;
 use rayon as _;
 
 pub mod advanced;
+pub mod baselines;
 pub mod compute;
 pub mod distributions;
+pub mod experimental;
 pub mod risk;
 pub mod rng;
 pub mod sensitivity;

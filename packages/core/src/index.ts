@@ -139,3 +139,7 @@ export * from "./simulationService";
 
 // Advanced Computational Methods (Rough Volatility, Signatures, Neural Operators, Quantum-Inspired, Causal Inference)
 export * from "./advanced";
+
+// Reference Baselines & Experimental Algorithms (Rust/TS parity)
+export * from "./baselines";
+export * from "./experimental";

@@ -28,6 +28,8 @@ export interface TickCleaningConfig {
   thresholdMultiplier: number;
   /** Deduplicate identical timestamp + price + size ticks */
   deduplicate: boolean;
+  /** Use causal backward-only window (no future tick lookahead). Default: true. */
+  causal?: boolean;
 }
 
 export const DEFAULT_TICK_CLEANING_CONFIG: TickCleaningConfig = {
@@ -109,8 +111,14 @@ export class MicrostructureCleaner {
     const k = cfg.windowHalfSize;
 
     for (let i = 0; i < deduped.length; i++) {
-      const start = Math.max(0, i - k);
-      const end = Math.min(deduped.length - 1, i + k);
+      // Causal backward-only window by default to avoid future-tick lookahead bias (D31).
+      const isCausal = cfg.causal !== false;
+      const start = isCausal ? Math.max(0, i - 2 * k) : Math.max(0, i - k);
+      const end = isCausal ? i - 1 : Math.min(deduped.length - 1, i + k);
+      if (isCausal && end < start) {
+        cleaned.push(deduped[i]!);
+        continue;
+      }
       const neighbors: number[] = [];
       for (let j = start; j <= end; j++) {
         if (j !== i) neighbors.push(deduped[j]!.price);

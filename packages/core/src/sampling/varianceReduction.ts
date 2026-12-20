@@ -282,16 +282,18 @@ export class GaussianMixtureProposal implements ImportanceProposal {
     // Cholesky decomposition of covariance
     const L = this.cholesky(cov);
 
+    // Draw independent standard normal vector z ~ N(0, I_d), then compute mean + L * z
+    const z = new Float64Array(this.dims);
     for (let i = 0; i < this.dims; i++) {
-      // Generate standard normal
-      const u1 = rng();
+      const u1 = Math.max(rng(), 1e-15);
       const u2 = rng();
-      const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+      z[i] = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
+    }
 
-      // Transform: mean + L * z
+    for (let i = 0; i < this.dims; i++) {
       let val = mean[i];
       for (let j = 0; j <= i; j++) {
-        val += L[i][j] * z;
+        val += L[i][j] * z[j];
       }
       result[i] = val;
     }

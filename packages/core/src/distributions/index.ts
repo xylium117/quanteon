@@ -2,6 +2,7 @@
  * Distribution Registry and Utility Functions
  */
 
+export { assertKnownParams } from './validation';
 import { CONTINUOUS_DISTRIBUTIONS } from './continuous';
 import { DISCRETE_DISTRIBUTIONS } from './discrete';
 import type { DistributionDefinition, DistributionType } from '../types';

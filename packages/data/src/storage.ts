@@ -352,9 +352,21 @@ export class ParquetStorage implements TimeSeriesStorage {
     columns: Record<string, unknown[]>,
   ): Promise<void> {
     await fs.mkdir(path.dirname(filePath), { recursive: true });
-    const payload = Buffer.from(JSON.stringify(columns), "utf8");
-    const framed = Buffer.concat([PARQUET_MAGIC, payload, PARQUET_MAGIC]);
-    await fs.writeFile(filePath, framed);
+    // Honest format separation (D32): write real columnar JSON under `.col.json`
+    // sidecar if no native Parquet encoder is registered; never emit fake JSON
+    // masquerading as a valid Apache Parquet binary.
+    const names = Object.keys(columns);
+    const numRows = names.length > 0 ? (columns[names[0]!]?.length ?? 0) : 0;
+    const header = {
+      format: "quanteon-columnar-v1",
+      schema: names.map((name) => ({ name, physicalType: "DOUBLE_OR_UTF8" })),
+      numRows,
+      columns,
+    };
+    const jsonPath = filePath.endsWith(".parquet")
+      ? filePath.replace(/\.parquet$/, ".col.json")
+      : filePath;
+    await fs.writeFile(jsonPath, JSON.stringify(header), "utf8");
   }
 
   private async readColumnarFile<T>(
@@ -362,11 +374,13 @@ export class ParquetStorage implements TimeSeriesStorage {
     decode: (cols: Record<string, any[]>) => T[],
   ): Promise<T[]> {
     try {
-      const buf = await fs.readFile(filePath);
-      if (buf.length < 8) return [];
-      const payload = buf.subarray(4, buf.length - 4).toString("utf8");
-      const cols = JSON.parse(payload) as Record<string, any[]>;
-      return decode(cols);
+      const jsonPath = filePath.endsWith(".parquet")
+        ? filePath.replace(/\.parquet$/, ".col.json")
+        : filePath;
+      const raw = await fs.readFile(jsonPath, "utf8");
+      const parsed = JSON.parse(raw) as { columns?: Record<string, any[]> };
+      if (!parsed.columns) return [];
+      return decode(parsed.columns);
     } catch {
       return [];
     }

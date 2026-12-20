@@ -175,7 +175,11 @@ export class FeatureStore {
           storedCount++;
         }
       }
-      symbolMap.set(def.name, records);
+      // Append-only bitemporal history: preserve prior versions on restatements (D31).
+      const existing = symbolMap.get(def.name) ?? [];
+      existing.push(...records);
+      existing.sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+      symbolMap.set(def.name, existing);
     }
 
     return storedCount;

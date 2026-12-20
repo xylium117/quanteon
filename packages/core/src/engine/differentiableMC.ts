@@ -136,8 +136,8 @@ export function computePathwiseGreeksBS(
   // Pathwise fails for gamma on discontinuous payoffs
   const gamma = 0;
 
-  // Vega = e^{-rT} * 1_{ST>K} * ST * (σT - Z√T) / σ
-  const vega = (discount * indicator * ST * (sigma * T - Z * sqrtT)) / sigma;
+  // Vega = e^{-rT} * 1_{ST>K} * ST * (-σT + Z√T)
+  const vega = discount * indicator * ST * (-sigma * T + Z * sqrtT);
 
   // Vanna = d²/dS dσ
   // d/dσ(delta) = d/dσ[e^{-rT} * 1_{ST>K} * ST/S0]
@@ -201,22 +201,24 @@ export function computeLRGreeksBS(
 
   // Score functions
   const scoreS0 = centered / (S0 * variance);
-  const scoreSigma = -1 / sigma + (centered * centered) / (sigma * variance);
+  const scoreSigma =
+    -1 / sigma +
+    (centered * centered) / (sigma * variance) -
+    (sigma * T * centered) / variance;
   const scoreR = (T * centered) / variance;
   const scoreQ = (-T * centered) / variance;
 
   // Payoff
   const payoff = isCall ? Math.max(0, ST - K) : Math.max(0, K - ST);
 
-  // For gamma: use second order score or density method
-  // f''(S0) = f(S0) * (scoreS0² - 1/(S0²) - scoreS0/S0)
+  // For gamma: second-order score w.r.t. S0
   const scoreS0Sq = scoreS0 * scoreS0;
-  const secondScoreS0 = scoreS0Sq - 1 / (S0 * S0) - scoreS0 / S0;
+  const secondScoreS0 = scoreS0Sq - 1 / (S0 * S0 * variance) - scoreS0 / S0;
 
   const delta = discount * payoff * scoreS0;
   const gamma = discount * payoff * secondScoreS0;
   const vega = discount * payoff * scoreSigma;
-  const rho = discount * payoff * scoreR;
+  const rho = discount * payoff * (scoreR - T);
 
   // Vanna = E[payoff * scoreS0 * scoreSigma] (cross derivative)
   const vanna = discount * payoff * scoreS0 * scoreSigma;

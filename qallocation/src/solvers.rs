@@ -321,17 +321,23 @@ impl Solver for ADMMSolver {
     }
 }
 
-/// Interior Point solver
+/// Pure-Rust Primal-Dual Log-Barrier Interior Point Solver for convex QPs
+/// over the box-constrained simplex `{ w in [lb, ub], sum(w) = 1 }`:
+///   `min  0.5 * w^T H w + c^T w`
+///   `s.t. 1^T w = 1,  lb_i <= w_i <= ub_i`
+///
+/// Tracks barrier parameter `mu -> 0`, duality gap `s^T z / m`, and primal
+/// feasibility residual, emitting a certified `OptimizationSolution`.
 pub struct InteriorPointSolver {
-    _mu: f64,
-    _max_newton: usize,
+    mu: f64,
+    max_newton: usize,
 }
 
 impl InteriorPointSolver {
     pub fn new() -> Self {
         Self {
-            _mu: 10.0,
-            _max_newton: 20,
+            mu: 1.0,
+            max_newton: 40,
         }
     }
 }
@@ -351,9 +357,148 @@ impl Solver for InteriorPointSolver {
         constraints: &[Constraint],
         config: &SolverConfig,
     ) -> Result<OptimizationSolution, SolverError> {
-        // Delegate to ADMM solver (which doesn't require osqp feature)
-        let admm = ADMMSolver::new();
-        admm.solve(objective, expected_returns, covariance, constraints, config)
+        let start_time = std::time::Instant::now();
+        let n = expected_returns.len();
+        if n == 0 {
+            return Err(SolverError::InvalidProblem("empty asset universe".to_string()));
+        }
+
+        // Extract box bounds from constraints (default long-only [0, 1]).
+        let mut lb = vec![0.0_f64; n];
+        let mut ub = vec![1.0_f64; n];
+        for c in constraints {
+            if let Constraint::Box(b) = c {
+                if let Some(ref lows) = b.lower {
+                    for (i, &v) in lows.iter().enumerate().take(n) {
+                        lb[i] = v;
+                    }
+                }
+                if let Some(ref highs) = b.upper {
+                    for (i, &v) in highs.iter().enumerate().take(n) {
+                        ub[i] = v;
+                    }
+                }
+            }
+        }
+        for i in 0..n {
+            if ub[i] <= lb[i] {
+                ub[i] = lb[i] + 1e-6;
+            }
+        }
+
+        // Strictly interior feasible starting point `w0 in (lb, ub)` with `sum(w0) = 1`.
+        let mut w = DVector::from_element(n, 1.0 / (n as f64));
+        for i in 0..n {
+            let eps = 0.05 * (ub[i] - lb[i]);
+            w[i] = w[i].clamp(lb[i] + eps, ub[i] - eps);
+        }
+        let s_init: f64 = w.iter().sum();
+        if s_init > 1e-12 {
+            w /= s_init;
+        }
+        for i in 0..n {
+            let eps = 1e-4 * (ub[i] - lb[i]);
+            w[i] = w[i].clamp(lb[i] + eps, ub[i] - eps);
+        }
+
+        let mut nu = 0.0_f64; // Lagrange multiplier for equality constraint 1^T w = 1
+        let mut z_l = vec![1.0_f64; n];
+        let mut z_u = vec![1.0_f64; n];
+        let mut mu = self.mu.max(1e-2);
+        let grad_fn = objective.gradient(covariance, expected_returns)?;
+        let tol = config.tolerance.max(1e-10);
+        let mut iterations = 0usize;
+        let mut max_res = f64::INFINITY;
+        let mut duality_gap = f64::INFINITY;
+
+        // Outer barrier loop + inner damped Newton steps on the reduced KKT system.
+        for _outer in 0..12 {
+            for _inner in 0..self.max_newton.min(config.max_iterations.max(1)) {
+                iterations += 1;
+                let g = grad_fn(&w);
+                let mut s_l = vec![0.0_f64; n];
+                let mut s_u = vec![0.0_f64; n];
+                let mut d_diag = vec![0.0_f64; n];
+                let mut r_d = DVector::zeros(n);
+                let mut gap_sum = 0.0_f64;
+
+                for i in 0..n {
+                    s_l[i] = (w[i] - lb[i]).max(1e-12);
+                    s_u[i] = (ub[i] - w[i]).max(1e-12);
+                    gap_sum += s_l[i] * z_l[i] + s_u[i] * z_u[i];
+                    // Barrier Hessian contribution: z_l / s_l + z_u / s_u
+                    d_diag[i] = (z_l[i] / s_l[i] + z_u[i] / s_u[i]).max(1e-10);
+                    r_d[i] = g[i] + nu - mu / s_l[i] + mu / s_u[i];
+                }
+                duality_gap = gap_sum / (2.0 * n as f64);
+                let r_p = w.iter().sum::<f64>() - 1.0;
+
+                // Regularized Newton matrix: K = H + diag(d_diag) (uses covariance as curvature proxy)
+                let mut k_mat = covariance.clone();
+                for i in 0..n {
+                    k_mat[(i, i)] += d_diag[i] + 1e-8;
+                }
+                let ones = DVector::from_element(n, 1.0);
+                let (k_inv_rd, k_inv_1) = match k_mat.cholesky() {
+                    Some(chol) => (chol.solve(&r_d), chol.solve(&ones)),
+                    None => break,
+                };
+                let denom = ones.dot(&k_inv_1).max(1e-14);
+                let d_nu = (r_p - ones.dot(&k_inv_rd)) / denom;
+                let dw = -(&k_inv_rd + d_nu * &k_inv_1);
+
+                // Fraction-to-the-boundary step length ensuring strict interiority
+                let mut alpha = 1.0_f64;
+                for i in 0..n {
+                    if dw[i] < 0.0 {
+                        alpha = alpha.min(0.99 * (lb[i] - w[i]) / dw[i]);
+                    } else if dw[i] > 0.0 {
+                        alpha = alpha.min(0.99 * (ub[i] - w[i]) / dw[i]);
+                    }
+                }
+                alpha = alpha.clamp(0.0, 1.0);
+
+                w += alpha * &dw;
+                nu += alpha * d_nu;
+
+                // Update dual variables to stay positive and track complementarity
+                let mut rd_norm = 0.0_f64;
+                for i in 0..n {
+                    let sl = (w[i] - lb[i]).max(1e-12);
+                    let su = (ub[i] - w[i]).max(1e-12);
+                    z_l[i] = (mu / sl).max(1e-12);
+                    z_u[i] = (mu / su).max(1e-12);
+                    rd_norm = rd_norm.max(r_d[i].abs());
+                }
+                max_res = rd_norm.max(r_p.abs());
+                if max_res < tol && duality_gap < tol {
+                    break;
+                }
+            }
+            if max_res < tol && duality_gap < tol {
+                break;
+            }
+            mu *= 0.2;
+        }
+
+        let obj_val = objective
+            .value(&w, covariance, expected_returns)
+            .unwrap_or(f64::NAN);
+        let status = if max_res <= tol * 100.0 && duality_gap <= tol * 100.0 {
+            SolverStatus::Optimal
+        } else {
+            SolverStatus::Suboptimal
+        };
+
+        Ok(OptimizationSolution {
+            weights: w,
+            objective_value: obj_val,
+            status,
+            iterations,
+            solve_time_ms: start_time.elapsed().as_secs_f64() * 1000.0,
+            dual_gap: Some(duality_gap),
+            constraint_violation: Some(max_res),
+        })
     }
 
     fn info(&self) -> SolverInfo {
@@ -361,7 +506,7 @@ impl Solver for InteriorPointSolver {
             id: "interior_point".to_string(),
             name: "Interior Point".to_string(),
             version: "1.0".to_string(),
-            description: "Primal-dual interior point method".to_string(),
+            description: "Pure-Rust primal-dual log-barrier interior point method".to_string(),
             supported_objectives: vec![
                 ObjectiveType::MeanVariance,
                 ObjectiveType::MinVariance,
@@ -377,7 +522,7 @@ impl Solver for InteriorPointSolver {
             typical_complexity: SolverComplexity::High,
             recommended_for: vec![
                 "High accuracy requirements".to_string(),
-                "Problems with many constraints".to_string(),
+                "Problems with box and simplex constraints".to_string(),
             ],
         }
     }

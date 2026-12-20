@@ -113,11 +113,8 @@ export function hrpAllocation(
     fullConfig.regularization,
   );
 
-  // Reorder weights back to original asset order
-  const finalWeights = new Float64Array(nAssets);
-  for (let i = 0; i < nAssets; i++) {
-    finalWeights[assetOrder[i]] = weights[i];
-  }
+  // `recursiveBisection` already indexes `weights` in original asset order via `assetOrder`.
+  const finalWeights = Float64Array.from(weights);
 
   // Compute risk contributions and diversification ratio
   const rc = riskContributions(asWeights(finalWeights), cov);
@@ -237,11 +234,8 @@ export function meanHRPAllocation(
     fullConfig.regularization,
   );
 
-  // Reorder weights back
-  const finalWeights = new Float64Array(nAssets);
-  for (let i = 0; i < nAssets; i++) {
-    finalWeights[assetOrder[i]] = weights[i];
-  }
+  // `recursiveBisectionWithMean` already indexes `weights` in original asset order via `assetOrder`.
+  const finalWeights = Float64Array.from(weights);
 
   const rc = riskContributions(asWeights(finalWeights), cov);
   const divRatio = diversificationRatio(asWeights(finalWeights), cov);
@@ -368,10 +362,7 @@ export function hrpRiskParity(
     fullConfig.minClusterSize,
   );
 
-  const finalWeights = new Float64Array(nAssets);
-  for (let i = 0; i < nAssets; i++) {
-    finalWeights[assetOrder[i]] = weights[i];
-  }
+  const finalWeights = Float64Array.from(weights);
 
   const rc = riskContributions(asWeights(finalWeights), cov);
   const divRatio = diversificationRatio(asWeights(finalWeights), cov);

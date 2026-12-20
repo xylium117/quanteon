@@ -428,10 +428,16 @@ export class PurgedKFoldValidator {
 
       if (trainIndices.length === 0 || testIndices.length === 0) continue;
 
-      // Create date ranges
-      const trainStartDate = this.eventDates[trainIndices[0]!];
+      // Pick the longest contiguous training segment strictly disjoint from the test fold
+      // so trainConfig never spans across held-out test dates (D29).
+      const before = trainIndices.filter((i) => i < testStart);
+      const after = trainIndices.filter((i) => i >= testEnd);
+      const activeTrain = before.length >= after.length ? before : after;
+      if (activeTrain.length === 0) continue;
+
+      const trainStartDate = this.eventDates[activeTrain[0]!];
       const trainEndDate =
-        this.eventDates[trainIndices[trainIndices.length - 1]!];
+        this.eventDates[activeTrain[activeTrain.length - 1]!];
       const testStartDate = this.eventDates[testIndices[0]!];
       const testEndDate = this.eventDates[testIndices[testIndices.length - 1]!];
 
@@ -582,11 +588,19 @@ export class CombinatorialPurgedCV {
       if (purgedTrainDates.length === 0 || purgedTestDates.length === 0)
         continue;
 
-      // Create configs
+      // Pick the longest contiguous training interval strictly disjoint from testDates (D29).
+      const testStartMs = purgedTestDates[0]!.getTime();
+      const testEndMs = purgedTestDates[purgedTestDates.length - 1]!.getTime();
+      const beforeTrain = purgedTrainDates.filter((d) => d.getTime() < testStartMs);
+      const afterTrain = purgedTrainDates.filter((d) => d.getTime() > testEndMs);
+      const activeTrainDates =
+        beforeTrain.length >= afterTrain.length ? beforeTrain : afterTrain;
+      if (activeTrainDates.length === 0) continue;
+
       const trainConfig: BacktestConfig = {
         ...this.baseConfig,
-        startDate: purgedTrainDates[0]!,
-        endDate: purgedTrainDates[purgedTrainDates.length - 1]!,
+        startDate: activeTrainDates[0]!,
+        endDate: activeTrainDates[activeTrainDates.length - 1]!,
       };
 
       const testConfig: BacktestConfig = {

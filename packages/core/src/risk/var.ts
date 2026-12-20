@@ -86,9 +86,9 @@ export function calculateVaRParametric(mean: number, std: number, confidence: nu
   }
 
   // For normal distribution, z-score at confidence level
-  // VaR = -(mean + z * std) for the left tail
+  // VaR = -mean + z * std (positive loss convention)
   const z = inverseNormalCDF(confidence);
-  const varValue = -(mean + z * std);
+  const varValue = -mean + z * std;
 
   return Math.max(0, varValue);
 }

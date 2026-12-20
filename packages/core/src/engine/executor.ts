@@ -143,14 +143,16 @@ export class SimulationExecutor {
           const dist = varDistributions[d]!;
           const u = uniformMatrix[i * numVars + d]!;
 
-          // Use distribution sampler with pseudo-random seed or quantile
+          // Use inverse-CDF quantile transform for all structured/QMC/variance-reduction strategies
+          // (avoids Box-Muller degeneracy () => u and ensures Sobol/Halton/Faure/antithetic are respected).
           let sampleVal: number;
-          if (
-            config.samplingMethod === "latin-hypercube" ||
-            config.samplingMethod === "stratified"
-          ) {
-            // Transform uniform quantile u in [0, 1] through custom quantile or sample
-            sampleVal = dist.sample(varConfig.parameters, () => u);
+          if (config.samplingMethod !== "monte-carlo") {
+            const uClamped = Math.min(Math.max(u, 1e-12), 1 - 1e-12);
+            if (typeof dist.quantile === "function") {
+              sampleVal = dist.quantile(uClamped, varConfig.parameters);
+            } else {
+              sampleVal = dist.sample(varConfig.parameters, rng);
+            }
           } else {
             sampleVal = dist.sample(varConfig.parameters, rng);
           }

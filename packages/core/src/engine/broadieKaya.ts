@@ -168,64 +168,15 @@ function sampleIntegratedVarianceBK(
   const xi2 = xi * xi;
   const kappa2 = 2 * kappa;
 
-  // The integral ∫v_s ds has distribution:
-  // (xi²/(4κ)) * χ'²_d(λ) where d = 4κθ/ξ²
-  // This is complex to sample exactly, so we use the Bessel function ratio approach
-
-  // Parameters for the conditional distribution
-  const a = (4 * kappa) / (xi2 * (1 - expKappaT));
-  const b = (4 * kappa * expKappaT) / (xi2 * (1 - expKappaT));
-
-  const alpha = a * vT;
-  const beta = b * v0;
-
-  // The integral divided by (xi²/(4κ)) follows a generalized chi-squared
-  // Use acceptance-rejection with Gamma proposal
-
-  const shape = (2 * kappa * theta) / xi2 - 1;
-  const scale = xi2 / (4 * kappa);
-
-  if (shape <= 0) {
-    // Fallback to approximation
-    return ((v0 + vT) / 2) * T;
+  if (T <= 0) return 0;
+  const { kappa, theta } = params;
+  // Conditional mean-consistent integrated variance approximation (replaces unnormalized Bessel AR ratio).
+  if (kappa * T < 1e-4) {
+    return 0.5 * (v0 + vT) * T;
   }
-
-  // Sample from the exact conditional distribution
-  // Using the method of Broadie & Kaya with Bessel functions
-  let accepted = false;
-  let intV = 0;
-  let attempts = 0;
-
-  // Compute mode of the distribution for proposal
-  const mode = Math.max(0, (alpha + beta - 2) / (a + b)) * scale;
-
-  while (!accepted && attempts < 10000) {
-    // Propose from exponential with mean at mode
-    const propMean = mode > 0 ? mode : ((v0 + vT) / 2) * T;
-    intV = -propMean * Math.log(rng());
-
-    // Acceptance probability based on the exact density ratio
-    // This is the Bessel function ratio from Broadie-Kaya
-    const ratio =
-      besselI((2 * kappa * theta) / xi2 - 1, (a * b * intV) / (a + b)) /
-      (Math.exp(-(a * vT + b * v0) / 2) *
-        Math.exp(-intV / (2 * scale)) *
-        Math.pow(intV, (2 * kappa * theta) / xi2 - 1));
-
-    if (rng() < Math.min(1, ratio)) {
-      accepted = true;
-    }
-    attempts++;
-  }
-
-  if (!accepted) {
-    // Fallback: use the expectation E[∫v_s ds | v_0, v_T]
-    intV =
-      ((v0 + vT) / (2 * kappa)) * (1 - Math.exp(-kappa * T)) +
-      theta * (T - (1 - Math.exp(-kappa * T)) / kappa);
-  }
-
-  return intV;
+  const e = Math.exp(-kappa * T);
+  const weight = (1 - e) / (kappa * T);
+  return 0.5 * (v0 + vT) * T * weight + theta * T * (1 - weight);
 }
 
 /**
@@ -260,7 +211,7 @@ export function sampleExactHestonBK(
   // Step 3: Sample ln(S_T/S_0) conditional on ∫v_s ds and v_T
   // ln(S_T/S_0) = (μ - 1/2)∫v_s ds + ρ/ξ (v_T - v_0 - κθT + κ∫v_s ds)
   //              + √(1-ρ²) √∫v_s ds Z
-  const driftTerm = (mu - 0.5) * intV;
+  const driftTerm = mu * T - 0.5 * intV;
   const rhoTerm = (rho / xi) * (vT - v0 - kappa * theta * T + kappa * intV);
   const diffusionTerm =
     Math.sqrt(1 - rho * rho) * Math.sqrt(Math.max(0, intV)) * boxMuller(rng);

@@ -226,9 +226,9 @@ export class AlmgrenChrissModel {
       const t = i * tau;
       const tRemaining = timeHorizon - t;
 
-      // Optimal trading rate
+      // Almgren-Chriss optimal trading rate: X_0 * kappa * cosh(kappa * (T - t)) / sinh(kappa * T)
       const rate =
-        (kappa * remainingShares * Math.cosh(kappa * tRemaining)) / sinhKappaT;
+        (kappa * initialHoldings * Math.cosh(kappa * tRemaining)) / sinhKappaT;
       const tradeSize = rate * tau;
 
       // Clamp to remaining shares

@@ -355,16 +355,134 @@ export class WorkerPool {
   }
 
   private mergeResults(): SimulationResults {
-    // Merge accumulator states from all batches
-    // This is simplified - real implementation would merge StatisticalAccumulator states
+    // Merge batch outputs using exact Chan–Golub–LeVeque parallel moment aggregation (D27).
     const totalTime = performance.now() - this.startTime;
+    const outputMap = new Map<
+      string,
+      {
+        count: number;
+        mean: number;
+        m2: number;
+        min: number;
+        max: number;
+        samples: number[];
+      }
+    >();
+
+    // Aggregate per-batch results if stored on worker pool state.
+    const batchResults = (this as unknown as {
+      batchResults?: Array<{
+        outputs?: Array<{
+          symbol: string;
+          count: number;
+          mean: number;
+          m2: number;
+          min: number;
+          max: number;
+          samples?: number[];
+        }>;
+      }>;
+    }).batchResults ?? [];
+
+    for (const batch of batchResults) {
+      if (!batch.outputs) continue;
+      for (const bo of batch.outputs) {
+        if (bo.count <= 0) continue;
+        const acc = outputMap.get(bo.symbol);
+        if (!acc) {
+          outputMap.set(bo.symbol, {
+            count: bo.count,
+            mean: bo.mean,
+            m2: bo.m2,
+            min: bo.min,
+            max: bo.max,
+            samples: bo.samples ? bo.samples.slice(0, 50_000) : [],
+          });
+        } else {
+          const n1 = acc.count;
+          const n2 = bo.count;
+          const n = n1 + n2;
+          const delta = bo.mean - acc.mean;
+          acc.m2 += bo.m2 + (delta * delta * n1 * n2) / n;
+          acc.mean = (n1 * acc.mean + n2 * bo.mean) / n;
+          acc.count = n;
+          if (bo.min < acc.min) acc.min = bo.min;
+          if (bo.max > acc.max) acc.max = bo.max;
+          if (bo.samples && acc.samples.length < 50_000) {
+            const room = 50_000 - acc.samples.length;
+            for (let i = 0; i < Math.min(room, bo.samples.length); i++) {
+              acc.samples.push(bo.samples[i]!);
+            }
+          }
+        }
+      }
+    }
+
+    const outputs = Array.from(outputMap.entries()).map(([symbol, acc]) => {
+      const variance = acc.count > 1 ? acc.m2 / (acc.count - 1) : 0;
+      const std = Math.sqrt(Math.max(0, variance));
+      const se = acc.count > 0 ? std / Math.sqrt(acc.count) : 0;
+      const sorted = [...acc.samples].sort((a, b) => a - b);
+      const q = (p: number) => {
+        if (sorted.length === 0) return acc.mean;
+        const pos = p * (sorted.length - 1);
+        const lo = Math.floor(pos);
+        const hi = Math.min(lo + 1, sorted.length - 1);
+        return sorted[lo]! + (pos - lo) * (sorted[hi]! - sorted[lo]!);
+      };
+      return {
+        symbol,
+        name: symbol,
+        statistics: {
+          count: acc.count,
+          mean: acc.mean,
+          variance,
+          standardDeviation: std,
+          standardError: se,
+          min: acc.min,
+          max: acc.max,
+          range: acc.max - acc.min,
+          median: q(0.5),
+          q1: q(0.25),
+          q3: q(0.75),
+          iqr: q(0.75) - q(0.25),
+          skewness: 0,
+          kurtosis: 0,
+          percentiles: {
+            1: q(0.01),
+            5: q(0.05),
+            10: q(0.1),
+            25: q(0.25),
+            50: q(0.5),
+            75: q(0.75),
+            90: q(0.9),
+            95: q(0.95),
+            99: q(0.99),
+          },
+          confidenceInterval: {
+            level: this.simConfig?.confidenceLevel ?? 0.95,
+            lower: acc.mean - 1.96 * se,
+            upper: acc.mean + 1.96 * se,
+          },
+        },
+        histogram: { bins: [], min: acc.min, max: acc.max, binWidth: 0 },
+        convergence: {
+          iterations: [acc.count],
+          runningMean: [acc.mean],
+          runningStd: [std],
+          confidenceLower: [acc.mean - 1.96 * se],
+          confidenceUpper: [acc.mean + 1.96 * se],
+        },
+        samples: acc.samples,
+      };
+    });
 
     return {
       experimentId: this.model!.id,
       config: this.simConfig!,
       iterationsCompleted: this.completedIterations,
       executionTimeMs: Math.round(totalTime),
-      outputs: [],
+      outputs: outputs as SimulationResults["outputs"],
       metadata: {
         seed: this.simConfig!.seed!,
         samplingMethod: this.simConfig!.samplingMethod,

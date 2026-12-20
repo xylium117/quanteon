@@ -112,8 +112,8 @@ export function calculateCVaRParametric(mean: number, std: number, confidence: n
   // Standard normal PDF at z
   const phi = Math.exp(-0.5 * z * z) / Math.sqrt(2 * Math.PI);
 
-  // ES for normal distribution
-  const es = -(mean + std * phi / alpha);
+  // ES for normal distribution (positive loss convention)
+  const es = -mean + (std * phi) / alpha;
   return Math.max(0, es);
 }
 

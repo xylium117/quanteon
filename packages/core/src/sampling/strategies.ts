@@ -304,20 +304,45 @@ export const antitheticStrategy: SamplingStrategy = {
 };
 
 /**
- * Importance Sampling (Proposal shift with likelihood weights)
+ * Weighted Importance Sampling helper using Beta(alpha, 1) proposal g(u) = alpha * u^(alpha - 1).
+ * Returns BOTH proposal samples `samples` AND exact likelihood-ratio weights `w = 1 / g(u)`.
+ */
+export function generateImportanceSamplesWithWeights(
+  n: number,
+  dims: number,
+  rng: () => number,
+  alpha: number = 2.0,
+): { samples: Float64Array; weights: Float64Array } {
+  const total = n * dims;
+  const samples = new Float64Array(total);
+  const weights = new Float64Array(n).fill(1);
+  const invAlpha = 1 / alpha;
+  for (let i = 0; i < n; i++) {
+    let w = 1;
+    for (let d = 0; d < dims; d++) {
+      const u = Math.max(rng(), 1e-15);
+      const x = Math.pow(u, invAlpha);
+      samples[i * dims + d] = x;
+      w *= Math.pow(x, 1 - alpha) / alpha;
+    }
+    weights[i] = w;
+  }
+  return { samples, weights };
+}
+
+/**
+ * Importance Sampling strategy (unweighted interface returns unbiased samples;
+ * call `generateImportanceSamplesWithWeights` for biased proposal + likelihood ratios).
  */
 export const importanceSamplingStrategy: SamplingStrategy = {
   name: "importance",
   description: "Importance distribution sampling with likelihood ratio.",
   generate(n: number, dims: number, rng: () => number): Float64Array {
-    // Generate uniform samples with shifted distribution towards upper tail
-    const data = new Float64Array(n * dims);
-    for (let i = 0; i < n; i++) {
-      for (let d = 0; d < dims; d++) {
-        // Power transform to bias samples towards extremes while retaining coverage
-        const u = rng();
-        data[i * dims + d] = Math.pow(u, 0.5);
-      }
+    // SamplingStrategy.generate has no weight return channel; never silently bias E[U] away from 0.5.
+    const total = n * dims;
+    const data = new Float64Array(total);
+    for (let i = 0; i < total; i++) {
+      data[i] = rng();
     }
     return data;
   },

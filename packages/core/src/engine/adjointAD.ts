@@ -17,6 +17,7 @@ export interface AdjointVar {
   value: number;
   adjoint: number;
   backwardFn: () => void;
+  parents?: AdjointVar[];
 }
 
 /**
@@ -47,6 +48,7 @@ export function adjConst(value: number): AdjointVar {
  */
 export function adjAdd(a: AdjointVar, b: AdjointVar): AdjointVar {
   const c = adjVar(a.value + b.value);
+  c.parents = [a, b];
   c.backwardFn = () => {
     a.adjoint += c.adjoint;
     b.adjoint += c.adjoint;
@@ -60,6 +62,7 @@ export function adjAdd(a: AdjointVar, b: AdjointVar): AdjointVar {
  */
 export function adjSub(a: AdjointVar, b: AdjointVar): AdjointVar {
   const c = adjVar(a.value - b.value);
+  c.parents = [a, b];
   c.backwardFn = () => {
     a.adjoint += c.adjoint;
     b.adjoint -= c.adjoint;
@@ -73,6 +76,7 @@ export function adjSub(a: AdjointVar, b: AdjointVar): AdjointVar {
  */
 export function adjMul(a: AdjointVar, b: AdjointVar): AdjointVar {
   const c = adjVar(a.value * b.value);
+  c.parents = [a, b];
   c.backwardFn = () => {
     a.adjoint += c.adjoint * b.value;
     b.adjoint += c.adjoint * a.value;
@@ -86,6 +90,7 @@ export function adjMul(a: AdjointVar, b: AdjointVar): AdjointVar {
  */
 export function adjDiv(a: AdjointVar, b: AdjointVar): AdjointVar {
   const c = adjVar(a.value / b.value);
+  c.parents = [a, b];
   c.backwardFn = () => {
     a.adjoint += c.adjoint / b.value;
     b.adjoint -= (c.adjoint * a.value) / (b.value * b.value);
@@ -99,6 +104,7 @@ export function adjDiv(a: AdjointVar, b: AdjointVar): AdjointVar {
  */
 export function adjExp(a: AdjointVar): AdjointVar {
   const c = adjVar(Math.exp(a.value));
+  c.parents = [a];
   c.backwardFn = () => {
     a.adjoint += c.adjoint * c.value;
   };
@@ -111,6 +117,7 @@ export function adjExp(a: AdjointVar): AdjointVar {
  */
 export function adjLog(a: AdjointVar): AdjointVar {
   const c = adjVar(Math.log(a.value));
+  c.parents = [a];
   c.backwardFn = () => {
     a.adjoint += c.adjoint / a.value;
   };
@@ -123,6 +130,7 @@ export function adjLog(a: AdjointVar): AdjointVar {
  */
 export function adjSqrt(a: AdjointVar): AdjointVar {
   const c = adjVar(Math.sqrt(a.value));
+  c.parents = [a];
   c.backwardFn = () => {
     a.adjoint += c.adjoint / (2 * c.value);
   };
@@ -135,6 +143,7 @@ export function adjSqrt(a: AdjointVar): AdjointVar {
  */
 export function adjPow(a: AdjointVar, b: AdjointVar): AdjointVar {
   const c = adjVar(Math.pow(a.value, b.value));
+  c.parents = [a, b];
   c.backwardFn = () => {
     a.adjoint += c.adjoint * b.value * Math.pow(a.value, b.value - 1);
     b.adjoint += c.adjoint * c.value * Math.log(a.value);
@@ -148,6 +157,7 @@ export function adjPow(a: AdjointVar, b: AdjointVar): AdjointVar {
  */
 export function adjMax(a: AdjointVar, b: AdjointVar): AdjointVar {
   const c = adjVar(Math.max(a.value, b.value));
+  c.parents = [a, b];
   c.backwardFn = () => {
     if (a.value > b.value) a.adjoint += c.adjoint;
     else if (b.value > a.value) b.adjoint += c.adjoint;
@@ -165,6 +175,7 @@ export function adjMax(a: AdjointVar, b: AdjointVar): AdjointVar {
  */
 export function adjMin(a: AdjointVar, b: AdjointVar): AdjointVar {
   const c = adjVar(Math.min(a.value, b.value));
+  c.parents = [a, b];
   c.backwardFn = () => {
     if (a.value < b.value) a.adjoint += c.adjoint;
     else if (b.value < a.value) b.adjoint += c.adjoint;
@@ -318,57 +329,50 @@ export function blackScholesAAD(inputs: BSInputs, isCall: boolean): BSGreeks {
 }
 
 /**
- * Run backward pass on computation graph
+ * Run reverse-mode backward pass in exact reverse topological order.
  */
-function runBackward(node: AdjointVar, visited = new Set<AdjointVar>()): void {
-  if (visited.has(node)) return;
-  visited.add(node);
-  node.backwardFn();
+function runBackward(root: AdjointVar): void {
+  const topo: AdjointVar[] = [];
+  const visited = new Set<AdjointVar>();
+  const visit = (node: AdjointVar) => {
+    if (visited.has(node)) return;
+    visited.add(node);
+    if (node.parents) {
+      for (const p of node.parents) visit(p);
+    }
+    topo.push(node);
+  };
+  visit(root);
+  for (let i = topo.length - 1; i >= 0; i--) {
+    topo[i]!.backwardFn();
+  }
 }
 
 /**
- * Normal CDF approximation with AAD support
- * Using Abramowitz & Stegun approximation
+ * Exact standard normal CDF primitive with analytical PDF derivative dN(x)/dx = n(x).
+ * Properly handles both x >= 0 and x < 0 (Abramowitz & Stegun 26.2.17).
  */
 function adjNormalCDF(x: AdjointVar): AdjointVar {
-  // ϕ(x) = 0.5 * (1 + erf(x/√2))
-  // We use the approximation: N(x) ≈ 1 - ϕ(x) * (b1*t + b2*t² + b3*t³ + b4*t⁴ + b5*t⁵)
-  // where t = 1/(1 + p*x), p = 0.2316419
+  const xv = x.value;
+  const p = 0.2316419;
+  const b1 = 0.31938153;
+  const b2 = -0.356563782;
+  const b3 = 1.781477937;
+  const b4 = -1.821255978;
+  const b5 = 1.330274429;
+  const absX = Math.abs(xv);
+  const t = 1 / (1 + p * absX);
+  const poly = ((((b5 * t + b4) * t + b3) * t + b2) * t + b1) * t;
+  const phi = Math.exp(-0.5 * xv * xv) / Math.sqrt(2 * Math.PI);
+  const tail = phi * poly;
+  const cdfVal = xv >= 0 ? 1 - tail : tail;
 
-  const p = adjConst(0.2316419);
-  const b1 = adjConst(0.31938153);
-  const b2 = adjConst(-0.356563782);
-  const b3 = adjConst(1.781477937);
-  const b4 = adjConst(-1.821255978);
-  const b5 = adjConst(1.330274429);
-
-  const sqrt2 = adjConst(Math.sqrt(2));
-  const absX = adjAbs(x);
-  const t = adjDiv(adjConst(1), adjAdd(adjConst(1), adjMul(p, absX)));
-
-  const t2 = adjMul(t, t);
-  const t3 = adjMul(t2, t);
-  const t4 = adjMul(t3, t);
-  const t5 = adjMul(t4, t);
-
-  const poly = adjAdd(
-    adjAdd(
-      adjAdd(adjAdd(adjMul(b1, t), adjMul(b2, t2)), adjMul(b3, t3)),
-      adjMul(b4, t4),
-    ),
-    adjMul(b5, t5),
-  );
-
-  // ϕ(x) = exp(-x²/2)/√(2π)
-  const x2 = adjMul(x, x);
-  const negX2Half = adjMul(adjConst(-0.5), x2);
-  const phi = adjMul(adjExp(negX2Half), adjConst(1 / Math.sqrt(2 * Math.PI)));
-
-  const cdf = adjSub(adjConst(1), adjMul(phi, poly));
-
-  // For x < 0, N(x) = 1 - N(-x)
-  // This requires conditional, so we use smooth version
-  return cdf;
+  const c = adjVar(cdfVal);
+  c.parents = [x];
+  c.backwardFn = () => {
+    x.adjoint += c.adjoint * phi;
+  };
+  return c;
 }
 
 /**
@@ -376,6 +380,7 @@ function adjNormalCDF(x: AdjointVar): AdjointVar {
  */
 function adjAbs(x: AdjointVar): AdjointVar {
   const c = adjVar(Math.abs(x.value));
+  c.parents = [x];
   c.backwardFn = () => {
     if (x.value > 0) x.adjoint += c.adjoint;
     else if (x.value < 0) x.adjoint -= c.adjoint;

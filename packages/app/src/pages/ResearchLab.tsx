@@ -32,6 +32,11 @@ import {
   estimateCausalEffectDML,
   discoverCausalDAG,
   runStructuralCounterfactual,
+  hbpiHestonCallMc,
+  gemCnAmericanPut,
+  runMsoeMlmc,
+  solveChebTtDefectCorrection3d,
+  digitalCallAadVibrato,
 } from "@quanteon/core";
 import {
   GlassCard,
@@ -44,16 +49,74 @@ import {
   CHART_COLORS,
 } from "../components/GlassPrimitives";
 
-type ResearchTab = "rough" | "signatures" | "neural" | "annealing" | "causal";
+type ResearchTab = "experimental" | "rough" | "signatures" | "neural" | "annealing" | "causal";
 
 export const ResearchLabPage: React.FC = () => {
-  const [tab, setTab] = useState<ResearchTab>("rough");
+  const [tab, setTab] = useState<ResearchTab>("experimental");
 
   // Rough Vol Controls
   const [hurst, setHurst] = useState(0.12);
   const [eta, setEta] = useState(1.6);
   const [rho, setRho] = useState(-0.75);
   const [adaptiveHurst, setAdaptiveHurst] = useState(true);
+
+  // Experimental Algorithms Live Summary
+  const experimentalSummary = useMemo(() => {
+    const hbpi = hbpiHestonCallMc(
+      { s0: 100, v0: 0.04, kappa: 0.5, theta: 0.04, xi: 1.0, rate: 0.05, rho: -0.7, maturity: 1.0 },
+      100,
+      32,
+      500,
+      42,
+    );
+    const gem = gemCnAmericanPut({
+      s0: 100,
+      strike: 100,
+      rate: 0.05,
+      vol: 0.2,
+      maturity: 1.0,
+      spaceSteps: 64,
+      timeSteps: 64,
+      sMax: 400,
+      eta: 1e-4,
+      smoothPasses: 2,
+      relax: 0.2,
+    });
+    const mlmc = runMsoeMlmc(
+      {
+        s0: 100,
+        strike: 100,
+        xi0: 0.04,
+        hurst,
+        eta,
+        rho,
+        maturity: 0.5,
+        baseSteps: 8,
+        refineFactor: 2,
+        maxLevels: 3,
+        baseRank: 3,
+        targetRmse: 0.1,
+        seed: 42,
+      },
+      64,
+    );
+    const cheb = solveChebTtDefectCorrection3d({
+      nodesPerDim: 7,
+      sMax: 200,
+      strike: 100,
+      rate: 0.05,
+      vols: [0.2, 0.25, 0.2],
+      dt: 0.02,
+      correctionSweeps: 4,
+      damping: 0.7,
+    });
+    const vib = digitalCallAadVibrato(
+      { s0: 100, strike: 100, rate: 0.05, vol: 0.2, maturity: 1.0, steps: 8 },
+      1000,
+      42,
+    );
+    return { hbpi, gem, mlmc, cheb, vib };
+  }, [hurst, eta, rho]);
 
   // Annealing Controls
   const [trotterSlices, setTrotterSlices] = useState(8);

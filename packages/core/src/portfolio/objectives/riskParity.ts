@@ -243,10 +243,11 @@ export function computeRiskParityWeights(
 
     if (maxDiff < tol) break;
 
-    // Update weights: w_i ← w_i * (targetRC / RC_i)
+    // Damped multiplicative update: w_i <- w_i * sqrt(targetRC / RC_i)
+    // Prevents 2-cycle oscillation on diagonal/low-correlation covariances.
     for (let i = 0; i < numAssets; i++) {
       if (riskContrib[i] > 0) {
-        weights[i] *= targetRC / riskContrib[i];
+        weights[i] *= Math.sqrt(targetRC / riskContrib[i]);
       }
     }
 
