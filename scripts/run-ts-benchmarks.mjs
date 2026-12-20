@@ -96,7 +96,7 @@ const results = [];
 if (shouldRun("rng")) {
   const createRng = core.createRNG;
   if (typeof createRng === "function") {
-    for (const n of [1000, 10000, 100000]) {
+    for (const n of [100, 1000, 10000, 100000, 1000000]) {
       results.push(
         measure(
           {
@@ -110,6 +110,49 @@ if (shouldRun("rng")) {
             const rng = createRng(42);
             let acc = 0;
             for (let i = 0; i < n; i++) acc += rng();
+            return acc;
+          },
+          n >= 1000000 ? (quick ? 8 : 25) : undefined,
+        ),
+      );
+    }
+    for (const size of [1024, 8192, 65536]) {
+      results.push(
+        measure(
+          { group: "ts_rng", name: "fill_f64_buffer", parameter: String(size), elements: size },
+          () => {
+            const rng = createRng(42);
+            const buf = new Float64Array(size);
+            for (let i = 0; i < size; i++) buf[i] = rng();
+            return buf[0];
+          },
+        ),
+      );
+    }
+  }
+  if (typeof core.SeededRng === "function") {
+    for (const n of [1000, 10000, 100000]) {
+      results.push(
+        measure(
+          { group: "ts_rng", name: "splitmix64_next_uniform", parameter: String(n), elements: n },
+          () => {
+            const rng = new core.SeededRng(42);
+            let acc = 0;
+            for (let i = 0; i < n; i++) acc += rng.nextUniform();
+            return acc;
+          },
+        ),
+      );
+      results.push(
+        measure(
+          { group: "ts_rng", name: "splitmix64_normal_pair", parameter: String(n), elements: n },
+          () => {
+            const rng = new core.SeededRng(42);
+            let acc = 0;
+            for (let i = 0; i < n / 2; i++) {
+              const [a, b] = rng.nextNormalPair();
+              acc += a + b;
+            }
             return acc;
           },
         ),
@@ -146,6 +189,7 @@ if (shouldRun("distributions")) {
     { key: "hypergeometric", params: { population: 100, successes: 30, draws: 15 }, compareKey: null },
   ];
 
+  const distSizes = [100, 1000, 10000, 100000];
   if (typeof getDist === "function" && typeof createRng === "function") {
     for (const spec of distSpecs) {
       const def = getDist(spec.key);
@@ -153,61 +197,65 @@ if (shouldRun("distributions")) {
       const params =
         spec.params ??
         Object.fromEntries((def.parameters ?? []).map((p) => [p.name, p.defaultValue]));
-      const N = 10000;
-      results.push(
-        measure(
-          {
-            group: "ts_distributions",
-            name: spec.key,
-            parameter: String(N),
-            elements: N,
-            compareKey: spec.compareKey,
-          },
-          () => {
-            const rng = createRng(1337);
-            let sum = 0;
-            for (let i = 0; i < N; i++) sum += def.sample(params, rng);
-            return sum;
-          },
-        ),
-      );
-    }
+      for (const N of distSizes) {
+        results.push(
+          measure(
+            {
+              group: "ts_distributions",
+              name: spec.key,
+              parameter: String(N),
+              elements: N,
+              compareKey: N === 10000 ? spec.compareKey : null,
+            },
+            () => {
+              const rng = createRng(1337);
+              let sum = 0;
+              for (let i = 0; i < N; i++) sum += def.sample(params, rng);
+              return sum;
+            },
+            N >= 100000 ? (quick ? 10 : 30) : undefined,
+          ),
+        );
+      }
 
-    // PDF / CDF / Quantile micro-benchmarks for Normal (matching normal_pdf_cdf)
-    const norm = getDist("normal");
-    if (norm?.pdf && norm?.cdf && norm?.quantile) {
-      const nParams = { mean: 0, stdDev: 1 };
-      const evalN = 10000;
-      results.push(
-        measure(
-          { group: "ts_distributions", name: "normal_pdf", parameter: String(evalN), elements: evalN },
-          () => {
-            let s = 0;
-            for (let i = 0; i < evalN; i++) s += norm.pdf(-3 + (6 * i) / evalN, nParams);
-            return s;
-          },
-        ),
-      );
-      results.push(
-        measure(
-          { group: "ts_distributions", name: "normal_cdf", parameter: String(evalN), elements: evalN },
-          () => {
-            let s = 0;
-            for (let i = 0; i < evalN; i++) s += norm.cdf(-3 + (6 * i) / evalN, nParams);
-            return s;
-          },
-        ),
-      );
-      results.push(
-        measure(
-          { group: "ts_distributions", name: "normal_quantile", parameter: String(evalN), elements: evalN },
-          () => {
-            let s = 0;
-            for (let i = 1; i < evalN; i++) s += norm.quantile(i / evalN, nParams);
-            return s;
-          },
-        ),
-      );
+      // PDF / CDF / Quantile evaluations for every distribution that implements them
+      const evalN = 1000;
+      if (typeof def.pdf === "function") {
+        results.push(
+          measure(
+            { group: "ts_distributions", name: `${spec.key}_pdf`, parameter: String(evalN), elements: evalN },
+            () => {
+              let s = 0;
+              for (let i = 1; i < evalN; i++) s += def.pdf(0.01 + (2.0 * i) / evalN, params);
+              return s;
+            },
+          ),
+        );
+      }
+      if (typeof def.cdf === "function") {
+        results.push(
+          measure(
+            { group: "ts_distributions", name: `${spec.key}_cdf`, parameter: String(evalN), elements: evalN },
+            () => {
+              let s = 0;
+              for (let i = 1; i < evalN; i++) s += def.cdf(0.01 + (2.0 * i) / evalN, params);
+              return s;
+            },
+          ),
+        );
+      }
+      if (typeof def.quantile === "function") {
+        results.push(
+          measure(
+            { group: "ts_distributions", name: `${spec.key}_quantile`, parameter: String(evalN), elements: evalN },
+            () => {
+              let s = 0;
+              for (let i = 1; i < evalN; i++) s += def.quantile(i / evalN, params);
+              return s;
+            },
+          ),
+        );
+      }
     }
   }
 }
