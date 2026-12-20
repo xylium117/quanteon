@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
- * Builds `docs/benchmarks/data/paper_metrics.json` reproducibly from
- * `Quanteon_paper_source/experiments/raw_outputs/`.
+ * Builds `docs/benchmarks/data/paper_metrics.json` reproducibly from a local
+ * directory of raw benchmark outputs (`qmc.json`, `refqmc.json`, `analysis.json`,
+ * `webgpu.json`, `telemetry.txt`).
  *
  * Also computes actual repository language byte shares dynamically from
- * source files (`rs`, `ts`/`tsx`, `wgsl`, other) instead of hardcoding them.
+ * source files (`rs`, `ts`/`tsx`, `wgsl`, other).
  *
  * Usage:
- *   node scripts/build-paper-metrics.mjs
+ *   node scripts/build-paper-metrics.mjs --raw-dir <path-to-raw-outputs>
  */
 
 import fs from "node:fs";
@@ -19,9 +20,12 @@ function getArg(name, fallback) {
   return idx >= 0 && args[idx + 1] ? args[idx + 1] : fallback;
 }
 
-const rawDir = path.resolve(
-  getArg("--raw-dir", "Quanteon_paper_source/experiments/raw_outputs"),
-);
+const rawDirArg = getArg("--raw-dir", "");
+if (!rawDirArg) {
+  console.error("Usage: node scripts/build-paper-metrics.mjs --raw-dir <path-to-raw-outputs> [--out <file>]");
+  process.exit(1);
+}
+const rawDir = path.resolve(rawDirArg);
 const outFile = path.resolve(
   getArg("--out", "docs/benchmarks/data/paper_metrics.json"),
 );
