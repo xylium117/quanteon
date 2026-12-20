@@ -355,7 +355,7 @@ if (shouldRun("advanced")) {
         },
         () => {
           const sig = core.computePathSignature(path100, 2);
-          return sig?.level1?.[0] ?? 0;
+          return sig?.signature?.[1] ?? 0;
         },
         sSamples,
         sWarmup,
@@ -365,14 +365,16 @@ if (shouldRun("advanced")) {
 
   if (typeof core.solveQUBOSimulatedQuantumAnnealing === "function") {
     const n = 8;
-    const q = Array.from({ length: n }, () => new Array(n).fill(0));
+    const Q = Array.from({ length: n }, () => new Array(n).fill(0));
+    const c = new Array(n).fill(0);
     for (let i = 0; i < n; i++) {
-      q[i][i] = -1.5;
+      Q[i][i] = -1.5;
       if (i + 1 < n) {
-        q[i][i + 1] = 2.0;
-        q[i + 1][i] = 2.0;
+        Q[i][i + 1] = 2.0;
+        Q[i + 1][i] = 2.0;
       }
     }
+    const problem = { Q, c };
     results.push(
       measure(
         {
@@ -382,7 +384,7 @@ if (shouldRun("advanced")) {
           compareKey: "adv_sqa_qubo",
         },
         () => {
-          const res = core.solveQUBOSimulatedQuantumAnnealing(q, {
+          const res = core.solveQUBOSimulatedQuantumAnnealing(problem, {
             trotterSlices: 4,
             sweeps: 30,
             seed: 11,
@@ -397,13 +399,18 @@ if (shouldRun("advanced")) {
 
   if (typeof core.SpectralRoughVolatilityEngine === "function") {
     const engine = new core.SpectralRoughVolatilityEngine({
+      s0: 100,
+      v0: 0.04,
       hurst: 0.1,
       eta: 1.5,
       rho: -0.7,
-      xi0: 0.04,
+      rate: 0.05,
+      maturity: 1.0,
+      steps: 100,
       numFactors: 8,
+      seed: 99,
     });
-    if (typeof engine.simulatePaths === "function") {
+    if (typeof engine.simulatePath === "function") {
       results.push(
         measure(
           {
@@ -413,8 +420,8 @@ if (shouldRun("advanced")) {
             compareKey: "adv_rough_bergomi",
           },
           () => {
-            const p = engine.simulatePaths(1, 100, 1.0, 100, 99);
-            return p?.spotPaths?.[0]?.[100] ?? 0;
+            const p = engine.simulatePath(1);
+            return p?.prices?.[100] ?? 0;
           },
           sSamples,
           sWarmup,
