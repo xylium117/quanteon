@@ -4,11 +4,15 @@ on:
   push:
     branches: [main, develop]
     paths:
+      - 'quanteon-wasm/**'
+      - 'quantcore/**'
       - 'qvizz/crates/qvizz-wasm/**'
       - '.github/workflows/wasm.yml'
   pull_request:
     branches: [main, develop]
     paths:
+      - 'quanteon-wasm/**'
+      - 'quantcore/**'
       - 'qvizz/crates/qvizz-wasm/**'
       - '.github/workflows/wasm.yml'
   workflow_dispatch:

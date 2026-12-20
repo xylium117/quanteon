@@ -169,7 +169,8 @@ export function calculateVaRCornishFisher(samples: number[], confidence: number)
   const skewness = samples.reduce((sum, x) => sum + ((x - mean) / std) ** 3, 0) / n;
   const kurtosis = samples.reduce((sum, x) => sum + ((x - mean) / std) ** 4, 0) / n - 3;
 
-  const z = inverseNormalCDF(confidence);
+  // Left-tail quantile z_alpha = Phi^{-1}(1 - confidence) < 0 so negative skewness increases VaR
+  const z = inverseNormalCDF(1 - confidence);
 
   // Cornish-Fisher expansion for quantile
   const z_cf = z +

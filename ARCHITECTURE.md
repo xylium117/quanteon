@@ -230,7 +230,7 @@ flowchart LR
 ## 12. Testing and Validation Architecture
 
 - **Rust**: Unit and integration tests executed via `cargo nextest run --workspace --lib --bins` in CI (`.github/workflows/test.yml`).
-- **TypeScript**: `vitest` unit and integration suites across `@quanteon/core` (119 tests), `@quanteon/data` (10 tests), `@quanteon/backtest` (10 tests), and `@quanteon/gpu` (5 tests), orchestrated via `.github/workflows/typescript.yml` (`typecheck` -> `lint` -> `test` -> `build`).
+- **TypeScript**: `vitest` unit and integration suites across `@quanteon/core` (128 tests), `@quanteon/data` (10 tests), `@quanteon/backtest` (10 tests), and `@quanteon/gpu` (5 tests), orchestrated via `.github/workflows/typescript.yml` (`typecheck` -> `lint` -> `test` -> `build`).
 
 ---
 

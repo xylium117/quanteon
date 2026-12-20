@@ -16,6 +16,7 @@ members = [
     "qallocation",
     "qexec",
     "qalibrate",
+    "quanteon-wasm",
     "qvizz/crates/qvizz",
     "qvizz/crates/qvizz-core",
     "qvizz/crates/qvizz-adapters",

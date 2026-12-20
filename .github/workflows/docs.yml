@@ -254,6 +254,8 @@ jobs:
           cp docs/favicon.png site/favicon.png
           cp docs/opengraph.png site/opengraph.png
           cp docs/benchmarks/index.html site/benchmarks/index.html
+          mkdir -p site/benchmarks/data
+          node scripts/build-paper-metrics.mjs --out site/benchmarks/data/paper_metrics.json || cp docs/benchmarks/data/paper_metrics.json site/benchmarks/data/paper_metrics.json
           cp -r docs/ts site/ts
           touch site/.nojekyll
 

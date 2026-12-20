@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: quanteon-api
+    env: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    plan: free
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: "8080"
+      - key: RUST_LOG
+        value: info
+      - key: ALLOW_ANONYMOUS_DEV
+        value: "true"

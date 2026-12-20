@@ -412,6 +412,45 @@
         <div id="chart-history" class="chart-box" style="height:340px;"></div>
       </section>
 
+      <section class="panel" id="paper-metrics-section" style="display:none;">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Convergence, Stability &amp; WebGPU Crossover</div>
+            <div class="panel-desc">Interactive reproductions from <code>data/paper_metrics.json</code> (QMC RMSE, Welford cancellation stability, WebGPU latency crossover, language mix).</div>
+          </div>
+        </div>
+        <div class="chart-grid-2">
+          <div>
+            <div class="panel-title" style="font-size:0.9rem;margin-bottom:0.35rem;">QMC &amp; Variance Reduction — Smooth Product (d = 4)</div>
+            <div id="chart-qmc-prod" class="chart-box" style="height:310px;"></div>
+          </div>
+          <div>
+            <div class="panel-title" style="font-size:0.9rem;margin-bottom:0.35rem;">QMC &amp; Variance Reduction — Asian Call (d = 4)</div>
+            <div id="chart-qmc-asian" class="chart-box" style="height:310px;"></div>
+          </div>
+        </div>
+        <div class="chart-grid-2" style="margin-top:1.1rem;">
+          <div>
+            <div class="panel-title" style="font-size:0.9rem;margin-bottom:0.35rem;">Variance Cancellation Error vs. Mean Offset (Gaussian)</div>
+            <div id="chart-stability-normal" class="chart-box" style="height:290px;"></div>
+          </div>
+          <div>
+            <div class="panel-title" style="font-size:0.9rem;margin-bottom:0.35rem;">Variance Cancellation Error vs. Mean Offset (Student-t&#8323;)</div>
+            <div id="chart-stability-t3" class="chart-box" style="height:290px;"></div>
+          </div>
+        </div>
+        <div class="chart-grid-2" style="margin-top:1.1rem;">
+          <div>
+            <div class="panel-title" style="font-size:0.9rem;margin-bottom:0.35rem;">WebGPU vs. CPU Latency Crossover (1 step)</div>
+            <div id="chart-gpu-1" class="chart-box" style="height:290px;"></div>
+          </div>
+          <div>
+            <div class="panel-title" style="font-size:0.9rem;margin-bottom:0.35rem;">WebGPU vs. CPU Latency Crossover (64 steps)</div>
+            <div id="chart-gpu-64" class="chart-box" style="height:290px;"></div>
+          </div>
+        </div>
+      </section>
+
       <section class="panel">
         <div class="panel-head">
           <div>
@@ -1063,12 +1102,145 @@
         });
 
         renderAll();
+        try {
+          const pmRes = await fetch("./data/paper_metrics.json");
+          if (pmRes.ok) {
+            const pm = await pmRes.json();
+            renderPaperMetrics(pm);
+          }
+        } catch (_) {}
       } catch {
         document.getElementById("dashboard-content").style.display = "none";
         document.getElementById("no-data").style.display = "block";
         document.getElementById("env-badge").textContent = "No benchmark data loaded";
       }
     }
+    function renderPaperMetrics(pm) {
+      const section = document.getElementById("paper-metrics-section");
+      if (!section || !pm) return;
+      section.style.display = "block";
+      const text = cssVar("--q-text");
+      const muted = cssVar("--q-text-muted");
+      const gridLine = "rgba(148,163,184,0.16)";
+      const baseAxis = {
+        axisLabel: { color: muted, fontSize: 10 },
+        splitLine: { lineStyle: { color: gridLine } },
+        axisLine: { lineStyle: { color: gridLine } },
+      };
+
+      const seriesMeta = [
+        ["mc", "IID MC", "#94a3b8", "solid"],
+        ["antithetic", "Antithetic", "#f59e0b", "solid"],
+        ["lhs", "LHS", "#34d399", "solid"],
+        ["cv", "Control Variate", "#a78bfa", "solid"],
+        ["halton", "Halton", "#22d3ee", "solid"],
+        ["faure", "Faure", "#fb7185", "dashed"],
+        ["ref_sobol", "Sobol + Owen (ref)", "#f0f6ff", "dotted"],
+      ];
+      const renderQmc = (elId, idx, yLabel) => {
+        const rows = pm.qmc_rows || [];
+        const series = seriesMeta.map(([key, name, color, type]) => ({
+          name,
+          type: "line",
+          showSymbol: true,
+          symbolSize: 5,
+          lineStyle: { color, width: 1.8, type },
+          itemStyle: { color },
+          data: rows.filter((r) => r[0] === key && r[idx] != null).map((r) => [r[1], r[idx]]),
+        })).filter((s) => s.data.length > 0);
+        const ch = getChart(elId);
+        ch.setOption({
+          backgroundColor: "transparent",
+          tooltip: { trigger: "axis" },
+          legend: { type: "scroll", bottom: 0, textStyle: { color: muted, fontSize: 10 } },
+          grid: { top: 18, right: 16, bottom: 48, left: 56 },
+          xAxis: { type: "log", name: "N", nameTextStyle: { color: muted }, ...baseAxis },
+          yAxis: { type: "log", name: yLabel, nameTextStyle: { color: muted }, ...baseAxis },
+          series,
+        });
+      };
+      renderQmc("chart-qmc-prod", 3, "RMSE");
+      renderQmc("chart-qmc-asian", 2, "RMSE");
+
+      const mom = pm.mom || [];
+      const pct = (arr, p) => {
+        if (!arr.length) return 1e-16;
+        const s = [...arr].sort((a, b) => a - b);
+        return s[Math.min(s.length - 1, Math.floor((p / 100) * s.length))];
+      };
+      const renderStab = (elId, family) => {
+        const defs = [
+          [6, "Naive two-sum", "#fb7185"],
+          [3, "One-pass Welford", "#22d3ee"],
+          [5, "Merged 64-block", "#34d399"],
+        ];
+        const series = defs.map(([col, name, color]) => ({
+          name,
+          type: "line",
+          symbolSize: 5,
+          lineStyle: { color, width: 1.8 },
+          itemStyle: { color },
+          data: Array.from({ length: 10 }, (_, e) => {
+            const vals = mom.filter((r) => r[0] === family && r[1] === e).map((r) => Math.max(r[col], 1e-16));
+            return [Math.pow(10, e), pct(vals, 50)];
+          }),
+        }));
+        const ch = getChart(elId);
+        ch.setOption({
+          backgroundColor: "transparent",
+          tooltip: { trigger: "axis" },
+          legend: { bottom: 0, textStyle: { color: muted, fontSize: 10 } },
+          grid: { top: 18, right: 16, bottom: 44, left: 58 },
+          xAxis: { type: "log", name: "μ₀", nameTextStyle: { color: muted }, ...baseAxis },
+          yAxis: { type: "log", name: "Rel. err", nameTextStyle: { color: muted }, ...baseAxis },
+          series,
+        });
+      };
+      renderStab("chart-stability-normal", "normal");
+      renderStab("chart-stability-t3", "t3");
+
+      const wg = pm.webgpu || {};
+      const renderGpu = (elId, steps, cross) => {
+        const rows = (wg.out || []).filter((z) => z[0] === steps);
+        const ch = getChart(elId);
+        ch.setOption({
+          backgroundColor: "transparent",
+          tooltip: { trigger: "axis" },
+          legend: { bottom: 0, textStyle: { color: muted, fontSize: 10 } },
+          grid: { top: 24, right: 16, bottom: 44, left: 54 },
+          xAxis: { type: "log", name: "Paths N", nameTextStyle: { color: muted }, ...baseAxis },
+          yAxis: { type: "log", name: "ms", nameTextStyle: { color: muted }, ...baseAxis },
+          series: [
+            {
+              name: "CPU (1 thread)",
+              type: "line",
+              symbolSize: 5,
+              lineStyle: { color: "#f59e0b", width: 1.8 },
+              itemStyle: { color: "#f59e0b" },
+              data: rows.map((r) => [r[1], Math.max(r[6], 0.1)]),
+            },
+            {
+              name: "WebGPU (total)",
+              type: "line",
+              symbolSize: 5,
+              lineStyle: { color: "#22d3ee", width: 1.8 },
+              itemStyle: { color: "#22d3ee" },
+              data: rows.map((r) => [r[1], Math.max(r[2], 0.1)]),
+              markLine: cross ? {
+                silent: true,
+                symbol: "none",
+                lineStyle: { color: text, type: "dashed", opacity: 0.45 },
+                label: { color: muted, fontSize: 10, formatter: `crossover ≈ ${Math.round(cross).toLocaleString()}` },
+                data: [{ xAxis: cross }],
+              } : undefined,
+            },
+          ],
+        });
+      };
+      renderGpu("chart-gpu-1", 1, wg.cross1);
+      renderGpu("chart-gpu-64", 64, wg.cross64);
+    }
+
     boot();
   </script>
 </body>

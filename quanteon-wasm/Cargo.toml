@@ -1,0 +1,19 @@
+[package]
+name = "quanteon-wasm"
+version = "1.0.0"
+edition = "2021"
+description = "WebAssembly bindings for Quanteon quantitative finance kernels (quantcore baselines, experimental algorithms, and zero-dependency portfolio optimizers)"
+license = "MIT"
+repository = "https://github.com/xylium117/quanteon"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+quantcore = { path = "../quantcore", version = "1.0.0", features = ["serde"] }
+wasm-bindgen = "0.2"
+serde = { workspace = true }
+serde-wasm-bindgen = "0.6"
+
+[dev-dependencies]
+wasm-bindgen-test = "0.3"

@@ -32,9 +32,12 @@ export type {
   ReductionResult,
 } from "./webgpu";
 
-// GPU Executor
+// GPU Executor & Adaptive CPU/GPU Selection
 export {
   GPUAcceleratedExecutor,
+  AdaptiveBackendSelector,
+  selectOptimalBackend,
+  DEFAULT_GPU_CROSSOVER_THRESHOLD,
   getGPUExecutor,
   createGPUExecutor,
   runGPUSimulation,

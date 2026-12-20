@@ -8,7 +8,11 @@ All notable changes to **Quanteon** are documented in this file.
 - **Baseline & Experimental Separation (`quantcore`, `qallocation`, `@quanteon/core`):** Quarantined reference textbook methods under `baselines/` (`thomas`, `heston_ft`, `crank_nicolson`, Duchi simplex projection, Markowitz, Ledoit–Wolf, HRP) and added `experimental/` implementations across both Rust and TypeScript: `hbpi`, `sclhr`, `gem_cn`, `msoe_mlmc` (`msoeMlmc.ts`), `sig_sde` (`sigSde.ts`), `wasserstein_dro` (`wassersteinDro.ts`), `cheb_tt_pde` (`chebTtPde.ts`), and `aad_vibrato` (`aadVibrato.ts`). See `docs/EXPERIMENTAL_ALGORITHMS.md`.
 - **Adaptive GPU/CPU Selection (`@quanteon/gpu`):** Added `selectOptimalBackend()` and `AdaptiveBackendSelector` in `packages/gpu/src/gpuExecutor.ts` to route small or readback-bound workloads to CPU automatically.
 - **Research Lab (`@quanteon/app`):** Added an `experimental` tab running live HBPI, GEM-CN, mSOE-MLMC, Chebyshev-Lobatto defect correction, and AAD–Vibrato calculations.
-- **Distribution Parameter Validation (`@quanteon/core`):** Added `assertKnownParams()` to reject unknown parameter names.
+- **Distribution Parameter Validation (`@quanteon/core`):** Added `assertKnownParams()` and wrapped all registered distributions in `DISTRIBUTION_MAP` to reject unknown parameter names.
+- **WebAssembly Crate (`quanteon-wasm` & `@quanteon/wasm`):** Added full `wasm-bindgen` bindings for `quantcore` baselines, experimental algorithms, AAD/Vibrato Greeks, signature calibration, and zero-dependency portfolio kernels (`sclhr`, `wasserstein_dro`, `project_simplex_duchi`), with lazy frontend loading and transparent TS fallback.
+- **Render Deployment & Cargo Config:** Added `render.yaml` for `quanteon-api` and `.cargo/config.toml` (`CARGO_INCREMENTAL = "0"`) to avoid incremental cache hard-link warnings.
+- **Benchmark Portal & Generators:** Added `scripts/build-paper-metrics.mjs`, wired it into `docs.yml`, added interactive ECharts convergence/stability/WebGPU crossover panels to `docs/benchmarks/index.html`, and removed the duplicate `docs/benchmarks/data/data/` directory.
+- **Documentation Alignment:** Integrated `docs/ts/content/11-experimental-algorithms.md` (moving bibliography to `12-references.md`), removed unused `publish-pypi.yml` and its references in `release.yml`, and corrected TypeScript test counts in `README.md` (`153` tests) and `ARCHITECTURE.md` (`128` in `@quanteon/core`).
 
 ### Fixed
 - **Numerical & Statistical Correctness (`D1–D34`):**

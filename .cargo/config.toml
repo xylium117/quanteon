@@ -1,0 +1,4 @@
+# Disable incremental compilation hard-linking so Cargo builds cleanly on
+# filesystems that do not support hard links without reformatting disk.
+[env]
+CARGO_INCREMENTAL = "0"

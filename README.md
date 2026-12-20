@@ -306,7 +306,7 @@ npx oxlint --deny-warnings packages/app packages/backtest packages/core packages
 npm run test
 ```
 
-The TypeScript workspace currently passes `288` Vitest unit and integration tests across `@quanteon/core` (238), `@quanteon/backtest` (20), `@quanteon/data` (20), and `@quanteon/gpu` (10).
+The TypeScript workspace currently defines `153` Vitest unit and integration tests across `@quanteon/core` (128), `@quanteon/backtest` (10), `@quanteon/data` (10), and `@quanteon/gpu` (5).
 
 ---
 

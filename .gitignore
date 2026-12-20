@@ -36,3 +36,6 @@ coverage/
 
 # Generated benchmark telemetry (built by CI into site/benchmarks/)
 docs/benchmarks/data/
+
+# Local paper source and raw experiment archives
+Quanteon_paper_source/

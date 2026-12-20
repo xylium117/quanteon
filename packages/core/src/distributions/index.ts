@@ -2,7 +2,6 @@
  * Distribution Registry and Utility Functions
  */
 
-export { assertKnownParams } from './validation';
 import { CONTINUOUS_DISTRIBUTIONS } from './continuous';
 import { DISCRETE_DISTRIBUTIONS } from './discrete';
 import type { DistributionDefinition, DistributionType } from '../types';
@@ -12,8 +11,36 @@ export const ALL_DISTRIBUTIONS: DistributionDefinition[] = [
   ...DISCRETE_DISTRIBUTIONS,
 ];
 
+import { assertKnownParams } from './validation';
+export { assertKnownParams };
+
+function wrapWithParamValidation(dist: DistributionDefinition): DistributionDefinition {
+  const allowed = dist.parameters.map((p) => p.name);
+  return {
+    ...dist,
+    sample: (params, rng) => {
+      assertKnownParams(dist.type, params, allowed);
+      return dist.sample(params, rng);
+    },
+    pdf: (x, params) => {
+      assertKnownParams(dist.type, params, allowed);
+      return dist.pdf(x, params);
+    },
+    cdf: (x, params) => {
+      assertKnownParams(dist.type, params, allowed);
+      return dist.cdf(x, params);
+    },
+    quantile: dist.quantile
+      ? (p, params) => {
+          assertKnownParams(dist.type, params, allowed);
+          return dist.quantile!(p, params);
+        }
+      : undefined,
+  };
+}
+
 const DISTRIBUTION_MAP = new Map<DistributionType, DistributionDefinition>(
-  ALL_DISTRIBUTIONS.map((d) => [d.type, d])
+  ALL_DISTRIBUTIONS.map((d) => [d.type, wrapWithParamValidation(d)])
 );
 
 export function getDistribution(type: DistributionType): DistributionDefinition {
