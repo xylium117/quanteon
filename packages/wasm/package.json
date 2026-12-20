@@ -11,10 +11,15 @@
     "registry": "https://registry.npmjs.org",
     "access": "public"
   },
-  "description": "WASM SIMD kernels for Quanteon Monte Carlo acceleration",
-  "main": "./pkg/quanteon_wasm.js",
-  "types": "./pkg/quanteon_wasm.d.ts",
+  "description": "WASM bindings and TS fallback runtime for Quanteon numerical kernels",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./runtime": "./src/runtime.ts"
+  },
   "files": [
+    "src/",
     "pkg/"
   ],
   "scripts": {

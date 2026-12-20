@@ -70,7 +70,7 @@ export const ResearchLabPage: React.FC = () => {
 
   useEffect(() => {
     let active = true;
-    ensureWasmReady().then((ok) => {
+    ensureWasmReady().then((ok: boolean) => {
       if (active) setWasmReady(ok);
     });
     return () => {
