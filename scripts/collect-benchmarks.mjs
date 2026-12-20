@@ -181,14 +181,39 @@ function inferRustCrate(group, fullId) {
 function inferCompareKey(group, name, parameter) {
   const s = `${group}/${name}/${parameter ?? ""}`.toLowerCase();
   if ((s.includes("xoshiro") || s.includes("rng")) && s.includes("10000")) return "prng_10k";
-  if (s.includes("normal") && s.includes("10000")) return "dist_normal_10k";
+  if (s.includes("normal") && s.includes("10000") && !s.includes("pdf") && !s.includes("cdf") && !s.includes("quantile")) return "dist_normal_10k";
+  if (s.includes("uniform") && !s.includes("discrete") && !s.includes("cn_") && s.includes("10000")) return "dist_uniform_10k";
   if (s.includes("gamma") && s.includes("10000")) return "dist_gamma_10k";
   if (s.includes("beta") && s.includes("10000")) return "dist_beta_10k";
   if (s.includes("exponential") && s.includes("10000")) return "dist_exponential_10k";
+  if (s.includes("binomial") && !s.includes("negative") && s.includes("10000")) return "dist_binomial_10k";
   if (s.includes("poisson") && s.includes("10000")) return "dist_poisson_10k";
-  if ((s.includes("welford") || s.includes("stats") || s.includes("accumulator")) && s.includes("10000")) return "stats_welford_10k";
+  if ((s.includes("welford") || s.includes("online_moments") || s.includes("accumulator")) && s.includes("10000")) return "stats_welford_10k";
+  if (s.includes("kendall") && s.includes("1000")) return "stats_kendall_1k";
   if (s.includes("sobol") && s.includes("10000")) return "qmc_sobol_10k";
   if ((s.includes("var") || s.includes("cvar") || s.includes("risk")) && s.includes("10000")) return "risk_var_10k";
+  // Advanced suite parity
+  if (s.includes("path_signature_level2")) return "adv_path_sig_l2";
+  if (s.includes("qubo_sqa")) return "adv_sqa_qubo";
+  if (s.includes("rough_bergomi")) return "adv_rough_bergomi";
+  // Experimental vs. baseline parity
+  if (s.includes("hbpi_vs_heston_ft/hbpi/32") || s.includes("hbpi_heston_call/32")) return "exp_hbpi_32";
+  if (s.includes("hbpi_vs_heston_ft/hbpi/128") || s.includes("hbpi_heston_call/128")) return "exp_hbpi_128";
+  if (s.includes("hbpi_vs_heston_ft/heston_ft/32") || s.includes("heston_ft_call/32")) return "exp_heston_ft_32";
+  if (s.includes("hbpi_vs_heston_ft/heston_ft/128") || s.includes("heston_ft_call/128")) return "exp_heston_ft_128";
+  if (s.includes("gem_cn_vs_static/gem_cn/64") || s.includes("gem_cn_american_put/64")) return "exp_gem_cn_64";
+  if (s.includes("gem_cn_vs_static/gem_cn/128") || s.includes("gem_cn_american_put/128")) return "exp_gem_cn_128";
+  if (s.includes("gem_cn_vs_static/uniform/64") || s.includes("cn_american_put_uniform/64")) return "exp_cn_uniform_64";
+  if (s.includes("gem_cn_vs_static/uniform/128") || s.includes("cn_american_put_uniform/128")) return "exp_cn_uniform_128";
+  if (s.includes("gem_cn_vs_static/sinh/64") || s.includes("cn_american_put_sinh/64")) return "exp_cn_sinh_64";
+  if (s.includes("gem_cn_vs_static/sinh/128") || s.includes("cn_american_put_sinh/128")) return "exp_cn_sinh_128";
+  if (s.includes("msoe_mlmc")) return "exp_msoe_mlmc";
+  if (s.includes("cheb_tt_pde_3d")) return "exp_cheb_tt_3d";
+  if (s.includes("aad_vibrato")) return "exp_aad_vibrato";
+  if (s.includes("sclhr") && s.includes("n50")) return "exp_sclhr_n50";
+  if (s.includes("sclhr") && s.includes("n200")) return "exp_sclhr_n200";
+  if ((s.includes("wasserstein_dro") || s.includes("wdro")) && s.includes("n50")) return "exp_wdro_n50";
+  if ((s.includes("wasserstein_dro") || s.includes("wdro")) && s.includes("n200")) return "exp_wdro_n200";
   return null;
 }
 
@@ -338,6 +363,15 @@ function collectTypeScriptBenchmarks() {
   });
 }
 
+function classifyDomain(key) {
+  if (key.startsWith("prng_") || key.startsWith("risk_")) return "Core & Risk";
+  if (key.startsWith("dist_")) return "Distributions";
+  if (key.startsWith("stats_") || key.startsWith("qmc_")) return "Stats & QMC";
+  if (key.startsWith("adv_")) return "Advanced";
+  if (key.startsWith("exp_")) return "Experimental";
+  return "Other";
+}
+
 function computeSpeedups(benchmarks) {
   const byKey = new Map();
   for (const b of benchmarks) {
@@ -355,18 +389,101 @@ function computeSpeedups(benchmarks) {
   const speedups = [];
   for (const [key, pair] of byKey.entries()) {
     if (pair.rust && pair.typescript && pair.rust.median_ns > 0) {
+      const r = pair.rust;
+      const t = pair.typescript;
+      const rLow = r.ci_low_ns || r.median_ns;
+      const rHigh = r.ci_high_ns || r.median_ns;
+      const tLow = t.ci_low_ns || t.median_ns;
+      const tHigh = t.ci_high_ns || t.median_ns;
       speedups.push({
         key,
+        domain: classifyDomain(key),
         label: key.replace(/_/g, " ").toUpperCase(),
-        rust_id: pair.rust.id,
-        ts_id: pair.typescript.id,
-        rust_median_ns: pair.rust.median_ns,
-        ts_median_ns: pair.typescript.median_ns,
-        speedup_x: Number((pair.typescript.median_ns / pair.rust.median_ns).toFixed(2)),
+        rust_id: r.id,
+        ts_id: t.id,
+        rust_median_ns: r.median_ns,
+        ts_median_ns: t.median_ns,
+        rust_ci_low_ns: rLow,
+        rust_ci_high_ns: rHigh,
+        ts_ci_low_ns: tLow,
+        ts_ci_high_ns: tHigh,
+        rust_p99_ns: r.p99_ns ?? null,
+        ts_p99_ns: t.p99_ns ?? null,
+        rust_tail_ratio: r.p99_ns && r.median_ns > 0 ? Number((r.p99_ns / r.median_ns).toFixed(2)) : null,
+        ts_tail_ratio: t.p99_ns && t.median_ns > 0 ? Number((t.p99_ns / t.median_ns).toFixed(2)) : null,
+        speedup_x: Number((t.median_ns / r.median_ns).toFixed(2)),
+        ci_low_x: rHigh > 0 ? Number((tLow / rHigh).toFixed(2)) : null,
+        ci_high_x: rLow > 0 ? Number((tHigh / rLow).toFixed(2)) : null,
       });
     }
   }
   return speedups;
+}
+
+function computeBaselineVsExperimental(benchmarks) {
+  const specs = [
+    { id: "hbpi_vs_ft_32", label: "HBPI vs. Heston FT (32 steps)", expKey: "exp_hbpi_32", baseKey: "exp_heston_ft_32", tradeoff: "Guaranteed strict positivity (v > 0); slight implicit quadratic cost" },
+    { id: "hbpi_vs_ft_128", label: "HBPI vs. Heston FT (128 steps)", expKey: "exp_hbpi_128", baseKey: "exp_heston_ft_128", tradeoff: "Guaranteed strict positivity (v > 0); zero truncation bias" },
+    { id: "gem_vs_unif_64", label: "GEM-CN vs. Uniform CN (64)", expKey: "exp_gem_cn_64", baseKey: "exp_cn_uniform_64", tradeoff: "Adaptive mesh tracks free boundary; extra tridiagonal equidistribution pass" },
+    { id: "gem_vs_sinh_64", label: "GEM-CN vs. Sinh CN (64)", expKey: "exp_gem_cn_64", baseKey: "exp_cn_sinh_64", tradeoff: "Moves with S*(tau) vs. fixed sinh clustering" },
+    { id: "gem_vs_unif_128", label: "GEM-CN vs. Uniform CN (128)", expKey: "exp_gem_cn_128", baseKey: "exp_cn_uniform_128", tradeoff: "Adaptive mesh tracks free boundary; extra tridiagonal equidistribution pass" },
+    { id: "gem_vs_sinh_128", label: "GEM-CN vs. Sinh CN (128)", expKey: "exp_gem_cn_128", baseKey: "exp_cn_sinh_128", tradeoff: "Moves with S*(tau) vs. fixed sinh clustering" },
+  ];
+  const byStackKey = new Map();
+  for (const b of benchmarks) {
+    if (!b.compareKey) continue;
+    const k = `${b.stack}:${b.compareKey}`;
+    const prev = byStackKey.get(k);
+    if (!prev || b.median_ns < prev.median_ns) byStackKey.set(k, b);
+  }
+  const rows = [];
+  for (const sp of specs) {
+    for (const stack of ["rust", "typescript"]) {
+      const exp = byStackKey.get(`${stack}:${sp.expKey}`);
+      const base = byStackKey.get(`${stack}:${sp.baseKey}`);
+      if (exp && base && base.median_ns > 0) {
+        rows.push({
+          id: `${sp.id}_${stack}`,
+          label: sp.label,
+          stack,
+          exp_name: exp.name,
+          base_name: base.name,
+          exp_median_ns: exp.median_ns,
+          base_median_ns: base.median_ns,
+          overhead_x: Number((exp.median_ns / base.median_ns).toFixed(2)),
+          tradeoff: sp.tradeoff,
+        });
+      }
+    }
+  }
+  return rows;
+}
+
+function computeDistributionMatrix(benchmarks) {
+  const tsDists = benchmarks.filter(
+    (b) => b.stack === "typescript" && b.group === "ts_distributions" && b.parameter === "10000" && !b.name.includes("_pdf") && !b.name.includes("_cdf") && !b.name.includes("_quantile")
+  );
+  const rustByKey = new Map();
+  for (const b of benchmarks) {
+    if (b.stack === "rust" && b.compareKey && b.compareKey.startsWith("dist_")) {
+      const prev = rustByKey.get(b.compareKey);
+      if (!prev || b.median_ns < prev.median_ns) rustByKey.set(b.compareKey, b);
+    }
+  }
+  return tsDists.map((t) => {
+    const r = t.compareKey ? rustByKey.get(t.compareKey) ?? null : null;
+    return {
+      name: t.name,
+      compareKey: t.compareKey ?? null,
+      ts_median_ns: t.median_ns,
+      ts_ops_per_sec: t.elements && t.median_ns > 0 ? Math.round((t.elements * 1e9) / t.median_ns) : null,
+      ts_tail_ratio: t.p99_ns && t.median_ns > 0 ? Number((t.p99_ns / t.median_ns).toFixed(2)) : null,
+      ts_outlier_pct: t.outlier_rate_pct ?? 0,
+      rust_median_ns: r?.median_ns ?? null,
+      rust_ops_per_sec: r && r.elements && r.median_ns > 0 ? Math.round((r.elements * 1e9) / r.median_ns) : null,
+      speedup_x: r && r.median_ns > 0 ? Number((t.median_ns / r.median_ns).toFixed(2)) : null,
+    };
+  });
 }
 
 async function fetchExistingHistory(url) {
@@ -414,8 +531,12 @@ const totalOutliers = allBenchmarks.reduce(
   0
 );
 
+const speedups = computeSpeedups(allBenchmarks);
+const baselineVsExperimental = computeBaselineVsExperimental(allBenchmarks);
+const distributionMatrix = computeDistributionMatrix(allBenchmarks);
+
 const latestPayload = {
-  schema_version: 1,
+  schema_version: 2,
   generated_at: timestamp,
   commit: {
     sha: commitSha,
@@ -436,8 +557,13 @@ const latestPayload = {
     total_samples: totalSamples,
     total_outliers: totalOutliers,
     overall_outlier_rate_pct: totalSamples > 0 ? Number(((totalOutliers / totalSamples) * 100).toFixed(2)) : 0,
+    matched_pairs: speedups.length,
+    distributions_ts: distributionMatrix.length,
+    distributions_paired: distributionMatrix.filter((d) => d.rust_median_ns !== null).length,
   },
-  speedups: computeSpeedups(allBenchmarks),
+  speedups,
+  baseline_vs_experimental: baselineVsExperimental,
+  distribution_matrix: distributionMatrix,
   benchmarks: allBenchmarks,
 };
 

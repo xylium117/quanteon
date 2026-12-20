@@ -12,7 +12,9 @@
     "build:wasm": "npm run build:wasm -w @quanteon/wasm",
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "typecheck": "tsc -b packages/core && npm run typecheck --workspaces --if-present"
+    "typecheck": "tsc -b packages/core && npm run typecheck --workspaces --if-present",
+    "bench": "npm run build -w @quanteon/core && node scripts/run-ts-benchmarks.mjs --out target/ts-benchmarks.json",
+    "bench:quick": "node scripts/run-ts-benchmarks.mjs --quick --out target/ts-benchmarks.json"
   },
   "devDependencies": {
     "@types/node": "^22.13.0",

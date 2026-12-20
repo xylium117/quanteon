@@ -394,10 +394,65 @@
           <div class="panel-head">
             <div>
               <div class="panel-title">Rust vs. TypeScript Speedup Multiplier</div>
-              <div class="panel-desc">Direct kernel comparison (TypeScript median / Rust median).</div>
+              <div class="panel-desc" id="speedup-geomean-desc">Direct kernel comparison (TypeScript median / Rust median).</div>
             </div>
+            <select id="speedup-domain-select" aria-label="Filter speedup by domain">
+              <option value="all">All Domains</option>
+              <option value="Core &amp; Risk">Core &amp; Risk</option>
+              <option value="Distributions">Distributions</option>
+              <option value="Stats &amp; QMC">Stats &amp; QMC</option>
+              <option value="Advanced">Advanced</option>
+              <option value="Experimental">Experimental</option>
+            </select>
           </div>
           <div id="chart-speedup" class="chart-box" style="height:360px;"></div>
+        </section>
+      </div>
+
+      <section class="panel" id="exp-vs-base-panel">
+        <div class="panel-head">
+          <div>
+            <div class="panel-title">Baseline vs. Experimental Head-to-Head</div>
+            <div class="panel-desc">Runtime overhead multiplier (experimental median / baseline median) across Rust and TypeScript. Values &gt; 1.0x indicate extra compute cost for positivity, adaptivity, or certification guarantees.</div>
+          </div>
+        </div>
+        <div id="chart-exp-vs-base" class="chart-box" style="height:320px;"></div>
+        <div class="table-wrap" style="margin-top:0.85rem;">
+          <table>
+            <thead>
+              <tr>
+                <th>Matchup</th>
+                <th>Stack</th>
+                <th>Baseline</th>
+                <th>Experimental</th>
+                <th>Overhead</th>
+                <th>Trade-Off</th>
+              </tr>
+            </thead>
+            <tbody id="exp-vs-base-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="chart-grid-2">
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Distribution Throughput (21 TS / Paired Rust)</div>
+              <div class="panel-desc">Samples per second across all 21 scalar distributions (10k draws each).</div>
+            </div>
+          </div>
+          <div id="chart-dist-parity" class="chart-box" style="height:360px;"></div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">Tail-Latency Amplification (p99 / p50)</div>
+              <div class="panel-desc">Median latency vs. tail jitter ratio colored by stack (Rust vs. TypeScript).</div>
+            </div>
+          </div>
+          <div id="chart-tail-ratio" class="chart-box" style="height:360px;"></div>
         </section>
       </div>
 
@@ -449,6 +504,16 @@
             <div id="chart-gpu-64" class="chart-box" style="height:290px;"></div>
           </div>
         </div>
+      </section>
+
+      <section class="panel">
+        <details>
+          <summary style="cursor:pointer;font-weight:600;color:var(--q-text);">Methodology &amp; Reproducibility</summary>
+          <div style="margin-top:0.75rem;font-size:0.86rem;color:var(--q-text-muted);line-height:1.55;">
+            <p id="methodology-env">Environment metadata loads from <code>data/latest.json</code>.</p>
+            <p style="margin-top:0.4rem;">Reproduce locally with <code>cargo bench --workspace</code>, <code>npm run bench</code> (or <code>npm run bench:quick</code>), and <code>node scripts/collect-benchmarks.mjs</code>. Scheduled/push CI runs use <code>--quick</code> sampling; release tags and manual dispatches run full 80-sample Criterion/Node collections.</p>
+          </div>
+        </details>
       </section>
 
       <section class="panel">
@@ -819,8 +884,21 @@
       const secondary = cssVar("--q-secondary");
       const text = cssVar("--q-text-muted");
       const border = cssVar("--q-border");
+      const domainSel = document.getElementById("speedup-domain-select")?.value || "all";
+      const allSpeedups = state.latest?.speedups || [];
+      const speedups = domainSel === "all" ? allSpeedups : allSpeedups.filter((s) => (s.domain || "Other") === domainSel);
 
-      const speedups = state.latest?.speedups || [];
+      const descEl = document.getElementById("speedup-geomean-desc");
+      if (descEl) {
+        if (speedups.length > 0) {
+          const logSum = speedups.reduce((a, s) => a + Math.log(Math.max(s.speedup_x, 0.01)), 0);
+          const geo = Math.exp(logSum / speedups.length);
+          descEl.textContent = `${speedups.length} paired kernels · geometric mean ${geo.toFixed(2)}x (TS / Rust).`;
+        } else {
+          descEl.textContent = "No matched Rust/TS pairs for this domain.";
+        }
+      }
+
       chart.setOption({
         backgroundColor: "transparent",
         tooltip: {
@@ -828,10 +906,11 @@
           formatter: (items) => {
             const s = speedups[items[0]?.dataIndex];
             if (!s) return "";
-            return `<strong>${s.label}</strong><br/>Rust: ${fmtNs(s.rust_median_ns)}<br/>TypeScript: ${fmtNs(s.ts_median_ns)}<br/>Speedup: <b>${s.speedup_x}x</b>`;
+            const ciStr = s.ci_low_x != null && s.ci_high_x != null ? ` (95% CI: ${s.ci_low_x}x–${s.ci_high_x}x)` : "";
+            return `<strong>${s.label}</strong> [${s.domain || "Other"}]<br/>Rust: ${fmtNs(s.rust_median_ns)}<br/>TypeScript: ${fmtNs(s.ts_median_ns)}<br/>Speedup: <b>${s.speedup_x}x</b>${ciStr}`;
           },
         },
-        grid: { left: 130, right: 55, top: 20, bottom: 35 },
+        grid: { left: 150, right: 60, top: 20, bottom: 35 },
         xAxis: {
           type: state.scale === "log" ? "log" : "value",
           min: state.scale === "log" ? 1 : 0,
@@ -847,6 +926,107 @@
           itemStyle: { color: secondary },
           label: { show: true, position: "right", formatter: (p) => `${p.value >= 1000 ? p.value.toLocaleString() : p.value}x`, color: text },
         }],
+      }, true);
+    }
+
+    function renderExpVsBase() {
+      const rows = state.latest?.baseline_vs_experimental || [];
+      const panel = document.getElementById("exp-vs-base-panel");
+      if (panel) panel.style.display = rows.length ? "" : "none";
+      const tbody = document.getElementById("exp-vs-base-body");
+      if (tbody) {
+        tbody.innerHTML = rows
+          .map(
+            (r) => `<tr>
+              <td>${r.label}</td>
+              <td>${r.stack}</td>
+              <td>${fmtNs(r.base_median_ns)}</td>
+              <td>${fmtNs(r.exp_median_ns)}</td>
+              <td><strong>${r.overhead_x}x</strong></td>
+              <td style="color:var(--q-text-muted);font-size:0.82rem;">${r.tradeoff}</td>
+            </tr>`
+          )
+          .join("");
+      }
+      const chart = getChart("chart-exp-vs-base");
+      if (!chart || !rows.length) return;
+      const text = cssVar("--q-text-muted");
+      const border = cssVar("--q-border");
+      const primary = cssVar("--q-primary");
+      const secondary = cssVar("--q-secondary");
+      const labels = [...new Set(rows.map((r) => r.label))];
+      const rustMap = new Map(rows.filter((r) => r.stack === "rust").map((r) => [r.label, r.overhead_x]));
+      const tsMap = new Map(rows.filter((r) => r.stack === "typescript").map((r) => [r.label, r.overhead_x]));
+      chart.setOption({
+        backgroundColor: "transparent",
+        tooltip: { trigger: "axis" },
+        legend: { textStyle: { color: text }, top: 4 },
+        grid: { left: 190, right: 30, top: 34, bottom: 32 },
+        xAxis: { type: "value", name: "Overhead (x)", nameTextStyle: { color: text }, axisLabel: { color: text, formatter: (v) => `${v}x` }, splitLine: { lineStyle: { color: border } } },
+        yAxis: { type: "category", data: labels, axisLabel: { color: text, fontSize: 10 }, axisLine: { lineStyle: { color: border } } },
+        series: [
+          { name: "Rust", type: "bar", data: labels.map((l) => rustMap.get(l) ?? null), itemStyle: { color: primary } },
+          { name: "TypeScript", type: "bar", data: labels.map((l) => tsMap.get(l) ?? null), itemStyle: { color: secondary } },
+        ],
+      }, true);
+    }
+
+    function renderDistParity() {
+      const chart = getChart("chart-dist-parity");
+      if (!chart) return;
+      const dists = state.latest?.distribution_matrix || [];
+      const text = cssVar("--q-text-muted");
+      const border = cssVar("--q-border");
+      const primary = cssVar("--q-primary");
+      const secondary = cssVar("--q-secondary");
+      chart.setOption({
+        backgroundColor: "transparent",
+        tooltip: {
+          trigger: "axis",
+          formatter: (items) => {
+            const d = dists[items[0]?.dataIndex];
+            if (!d) return "";
+            const rStr = d.rust_ops_per_sec ? `${(d.rust_ops_per_sec / 1e6).toFixed(2)}M/s` : "—";
+            const tStr = d.ts_ops_per_sec ? `${(d.ts_ops_per_sec / 1e6).toFixed(2)}M/s` : "—";
+            return `<strong>${d.name}</strong><br/>TS: ${tStr} (p99/p50=${d.ts_tail_ratio ?? "—"}x)<br/>Rust: ${rStr}`;
+          },
+        },
+        legend: { textStyle: { color: text }, top: 4 },
+        grid: { left: 120, right: 24, top: 34, bottom: 32 },
+        xAxis: { type: "log", name: "samples/sec", nameTextStyle: { color: text }, axisLabel: { color: text, formatter: (v) => (v >= 1e6 ? `${(v / 1e6).toFixed(0)}M` : v >= 1e3 ? `${(v / 1e3).toFixed(0)}k` : v) }, splitLine: { lineStyle: { color: border } } },
+        yAxis: { type: "category", data: dists.map((d) => d.name), axisLabel: { color: text, fontSize: 10 }, axisLine: { lineStyle: { color: border } } },
+        series: [
+          { name: "TypeScript", type: "bar", data: dists.map((d) => d.ts_ops_per_sec || null), itemStyle: { color: secondary } },
+          { name: "Rust", type: "bar", data: dists.map((d) => d.rust_ops_per_sec || null), itemStyle: { color: primary } },
+        ],
+      }, true);
+    }
+
+    function renderTailRatio(filtered) {
+      const chart = getChart("chart-tail-ratio");
+      if (!chart) return;
+      const text = cssVar("--q-text-muted");
+      const border = cssVar("--q-border");
+      const primary = cssVar("--q-primary");
+      const secondary = cssVar("--q-secondary");
+      const toPts = (stack) =>
+        filtered
+          .filter((b) => b.stack === stack && b.median_ns > 0 && b.p99_ns > 0)
+          .map((b) => ({ name: b.id, value: [b.median_ns, Number((b.p99_ns / b.median_ns).toFixed(2))] }));
+      chart.setOption({
+        backgroundColor: "transparent",
+        tooltip: {
+          trigger: "item",
+          formatter: (p) => `<strong>${p.data.name}</strong><br/>Median: ${fmtNs(p.data.value[0])}<br/>p99 / p50: <b>${p.data.value[1]}x</b>`,
+        },
+        legend: { textStyle: { color: text }, top: 4 },
+        grid: { left: 55, right: 20, top: 34, bottom: 38 },
+        xAxis: { type: "log", name: "Median (ns)", nameTextStyle: { color: text }, axisLabel: { color: text, formatter: (v) => fmtNs(v) }, splitLine: { lineStyle: { color: border } } },
+        yAxis: { type: "value", name: "p99 / p50", nameTextStyle: { color: text }, axisLabel: { color: text, formatter: (v) => `${v}x` }, splitLine: { lineStyle: { color: border } } },
+        series: [
+          { name: "Rust", type: "scatter", symbolSize: 8, data: toPts("rust"), itemStyle: { color: primary } },
+          { name: "TypeScript", type: "scatter", symbolSize: 8, data: toPts("typescript"), itemStyle: { color: secondary } },
+        ],
       }, true);
     }
 
@@ -1015,10 +1195,21 @@
       renderCIChart(filtered);
       renderScalingChart(filtered);
       renderSpeedupChart();
+      renderExpVsBase();
+      renderDistParity();
+      renderTailRatio(filtered);
       renderHistoryChart();
       renderTable(filtered);
+      const envEl = document.getElementById("methodology-env");
+      if (envEl && state.latest?.environment) {
+        const e = state.latest.environment;
+        const c = state.latest.commit || {};
+        envEl.innerHTML = `Commit <code>${c.short || "local"}</code> (${c.branch || "main"}) &middot; Generated <code>${state.latest.generated_at || "—"}</code> &middot; OS: <code>${e.os}</code> &middot; CPU: <code>${e.cpu}</code> (${e.cpu_cores} cores) &middot; <code>${e.rustc || "rustc"}</code> &middot; Node <code>${e.node || "—"}</code>.`;
+      }
     }
     window.__renderAllCharts = renderAll;
+
+    document.getElementById("speedup-domain-select")?.addEventListener("change", () => renderSpeedupChart());
 
     document.querySelectorAll("[data-stack]").forEach((btn) =>
       btn.addEventListener("click", () => {
