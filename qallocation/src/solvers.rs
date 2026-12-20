@@ -360,23 +360,21 @@ impl Solver for InteriorPointSolver {
         let start_time = std::time::Instant::now();
         let n = expected_returns.len();
         if n == 0 {
-            return Err(SolverError::InvalidProblem("empty asset universe".to_string()));
+            return Err(SolverError::ProblemConstructionFailed(
+                "empty asset universe".to_string(),
+            ));
         }
 
         // Extract box bounds from constraints (default long-only [0, 1]).
         let mut lb = vec![0.0_f64; n];
         let mut ub = vec![1.0_f64; n];
         for c in constraints {
-            if let Constraint::Box(b) = c {
-                if let Some(ref lows) = b.lower {
-                    for (i, &v) in lows.iter().enumerate().take(n) {
-                        lb[i] = v;
-                    }
+            if let Some(ref bc) = c.box_constraints {
+                for (slot, &val) in lb.iter_mut().zip(bc.lower.iter()) {
+                    *slot = val;
                 }
-                if let Some(ref highs) = b.upper {
-                    for (i, &v) in highs.iter().enumerate().take(n) {
-                        ub[i] = v;
-                    }
+                for (slot, &val) in ub.iter_mut().zip(bc.upper.iter()) {
+                    *slot = val;
                 }
             }
         }
@@ -484,20 +482,40 @@ impl Solver for InteriorPointSolver {
         let obj_val = objective
             .value(&w, covariance, expected_returns)
             .unwrap_or(f64::NAN);
-        let status = if max_res <= tol * 100.0 && duality_gap <= tol * 100.0 {
+        let is_optimal = max_res <= tol * 100.0 && duality_gap <= tol * 100.0;
+        let status = if is_optimal {
             SolverStatus::Optimal
         } else {
-            SolverStatus::Suboptimal
+            SolverStatus::MaxIterations
+        };
+        let mut viol = Vec::new();
+        for i in 0..n {
+            if w[i] < lb[i] {
+                viol.push(lb[i] - w[i]);
+            }
+            if w[i] > ub[i] {
+                viol.push(w[i] - ub[i]);
+            }
+        }
+        let violations = if viol.is_empty() {
+            DVector::zeros(0)
+        } else {
+            DVector::from_vec(viol)
         };
 
         Ok(OptimizationSolution {
+            problem_id: uuid::Uuid::new_v4().to_string(),
             weights: w,
             objective_value: obj_val,
             status,
             iterations,
             solve_time_ms: start_time.elapsed().as_secs_f64() * 1000.0,
-            dual_gap: Some(duality_gap),
-            constraint_violation: Some(max_res),
+            constraint_violations: violations,
+            lagrange_multipliers_equality: Some(DVector::from_element(1, nu)),
+            lagrange_multipliers_inequality: Some(DVector::from_vec(z_l)),
+            diagnostics: None,
+            is_optimal,
+            optimality_gap: Some(duality_gap),
         })
     }
 

@@ -9,7 +9,7 @@
 //! 2. Applies light 3-point spatial smoothing to prevent grid tangling.
 //! 3. Solves the strictly diagonally dominant `O(N)` tridiagonal equidistribution
 //!    system for `S^{k+1}` via Thomas:
-//!      `M_{i+1/2}^k (S_{i+1}^{k+1} - S_i^{k+1}) - M_{i-1/2}^k (S_i^{k+1} - S_{i-1}^{k+1}) = 0`
+//!    `M_{i+1/2}^k (S_{i+1}^{k+1} - S_i^{k+1}) - M_{i-1/2}^k (S_i^{k+1} - S_{i-1}^{k+1}) = 0`
 //! 4. Solves the moving-frame Crank-Nicolson step in `O(N)` via Thomas with
 //!    Péclet-adaptive upwind stabilization on the grid-velocity advection term `S_dot * V_S`.
 

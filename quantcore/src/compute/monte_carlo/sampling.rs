@@ -365,8 +365,8 @@ pub enum QmcSequenceType {
 }
 
 const QMC_PRIMES: [usize; 32] = [
-    2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53,
-    59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131,
+    2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97,
+    101, 103, 107, 109, 113, 127, 131,
 ];
 
 fn qmc_next_prime_at_least(k: usize) -> usize {
@@ -380,7 +380,7 @@ fn qmc_next_prime_at_least(k: usize) -> usize {
         let mut is_prime = true;
         let mut f = 2;
         while f * f <= cand {
-            if cand % f == 0 {
+            if cand.is_multiple_of(f) {
                 is_prime = false;
                 break;
             }
@@ -427,23 +427,23 @@ fn qmc_build_sobol_directions(dimension: usize) -> Vec<[u32; 32]> {
 
     let mut dirs = vec![[0u32; 32]; dimension];
     // Dimension 0: standard binary van der Corput
-    for i in 0..32 {
-        dirs[0][i] = 1u32 << (31 - i);
+    for (i, slot) in dirs[0].iter_mut().enumerate() {
+        *slot = 1u32 << (31 - i);
     }
-    for d in 1..dimension {
+    for (d, dir_d) in dirs.iter_mut().enumerate().skip(1) {
         let (s, a) = POLYS[(d - 1) % POLYS.len()];
-        for i in 0..s {
+        for (i, slot) in dir_d.iter_mut().enumerate().take(s) {
             let m_i = ((2 * i + 1) as u32) & ((1u32 << (i + 1)) - 1);
-            dirs[d][i] = m_i << (31 - i);
+            *slot = m_i << (31 - i);
         }
         for i in s..32 {
-            let mut val = dirs[d][i - s] ^ (dirs[d][i - s] >> s);
+            let mut val = dir_d[i - s] ^ (dir_d[i - s] >> s);
             for k in 1..s {
                 if ((a >> (s - 1 - k)) & 1) != 0 {
-                    val ^= dirs[d][i - k];
+                    val ^= dir_d[i - k];
                 }
             }
-            dirs[d][i] = val;
+            dir_d[i] = val;
         }
     }
     dirs
@@ -474,7 +474,9 @@ impl QmcGenerator {
         };
         let scramble_seed = 0x517cc1b727220a95u64;
         let digital_shifts = if scrambled {
-            (0..dimension).map(|d| qmc_hash_shift(scramble_seed, d)).collect()
+            (0..dimension)
+                .map(|d| qmc_hash_shift(scramble_seed, d))
+                .collect()
         } else {
             vec![0.0; dimension]
         };
@@ -502,16 +504,16 @@ impl QmcGenerator {
                 // Gray-code increment using trailing ones of (idx + 1)
                 let c = (idx + 1).trailing_ones().min(31) as usize;
                 let scale = 1.0 / 4294967296.0_f64;
-                for d in 0..self.dimension {
+                for (d, slot) in pt.iter_mut().enumerate() {
                     self.sobol_state[d] ^= self.sobol_dir[d][c];
-                    pt[d] = (self.sobol_state[d] as f64) * scale;
+                    *slot = (self.sobol_state[d] as f64) * scale;
                 }
             }
             QmcSequenceType::Halton => {
                 let n = idx + 1;
-                for d in 0..self.dimension {
+                for (d, slot) in pt.iter_mut().enumerate() {
                     let base = QMC_PRIMES[d % QMC_PRIMES.len()];
-                    pt[d] = qmc_radical_inverse(n, base);
+                    *slot = qmc_radical_inverse(n, base);
                 }
             }
             QmcSequenceType::Niederreiter => {
@@ -524,33 +526,33 @@ impl QmcGenerator {
                     x /= b;
                 }
                 let nd = digits.len();
-                for d in 0..self.dimension {
+                for (d, slot) in pt.iter_mut().enumerate() {
                     let mut val = 0.0;
                     let mut factor = 1.0 / (b as f64);
                     for r in 0..nd {
                         let mut yr = 0usize;
                         let mut d_pow = 1usize;
-                        for j in r..nd {
+                        for (j, &digit_j) in digits.iter().enumerate().take(nd).skip(r) {
                             // Binomial coefficient C(j, r) mod b via multiplicative recurrence
                             let mut binom = 1usize;
                             for t in 0..r {
                                 binom = (binom * (j - t)) / (t + 1);
                             }
-                            yr = (yr + (binom % b) * d_pow * digits[j]) % b;
+                            yr = (yr + (binom % b) * d_pow * digit_j) % b;
                             d_pow = (d_pow * d) % b;
                         }
                         val += (yr as f64) * factor;
                         factor /= b as f64;
                     }
-                    pt[d] = val;
+                    *slot = val;
                 }
             }
         }
 
         if self.scrambled {
-            for d in 0..self.dimension {
-                let v = pt[d] + self.digital_shifts[d];
-                pt[d] = if v >= 1.0 { v - 1.0 } else { v };
+            for (d, slot) in pt.iter_mut().enumerate() {
+                let v = *slot + self.digital_shifts[d];
+                *slot = if v >= 1.0 { v - 1.0 } else { v };
             }
         }
         pt
@@ -576,7 +578,9 @@ impl QmcGenerator {
     pub fn scramble(&mut self, seed: u64) {
         self.scrambled = true;
         self.scramble_seed = seed;
-        self.digital_shifts = (0..self.dimension).map(|d| qmc_hash_shift(seed, d)).collect();
+        self.digital_shifts = (0..self.dimension)
+            .map(|d| qmc_hash_shift(seed, d))
+            .collect();
     }
 
     /// Reset to beginning

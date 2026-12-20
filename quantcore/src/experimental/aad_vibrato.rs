@@ -7,8 +7,8 @@
 //!    backward passes regardless of parameter count `P`.
 //! 2. **Terminal discontinuity (`t_{N-1} -> t_N`):** Switches automatically to a
 //!    conditional Gaussian Vibrato / Likelihood-Ratio (score-function) estimator:
-//!      `d/d_mu E[f(mu + sigma Z)] = E[f(mu + sigma Z) * Z / sigma]`
-//!      `d/d_sigma E[f(mu + sigma Z)] = E[f(mu + sigma Z) * (Z^2 - 1) / sigma]`
+//!    `d/d_mu E[f(mu + sigma Z)] = E[f(mu + sigma Z) * Z / sigma]`
+//!    `d/d_sigma E[f(mu + sigma Z)] = E[f(mu + sigma Z) * (Z^2 - 1) / sigma]`
 //!    avoiding hand-smoothed payoff hacks for digital / barrier options.
 
 use crate::compute::aad::Tape;
@@ -63,11 +63,7 @@ fn next_normal_pair(rng: &mut Pcg64) -> (f64, f64) {
 /// Computes unbiased price, Delta, and Vega of a cash-or-nothing digital call
 /// (`1_{S_T > K}`) using reverse-mode AAD on `[0, t_{N-1}]` coupled to a conditional
 /// Gaussian Vibrato / Likelihood-Ratio estimator on the terminal step `[t_{N-1}, T]`.
-pub fn digital_call_aad_vibrato(
-    p: VibratoParams,
-    paths: usize,
-    seed: u64,
-) -> VibratoGreeks {
+pub fn digital_call_aad_vibrato(p: VibratoParams, paths: usize, seed: u64) -> VibratoGreeks {
     assert!(p.steps >= 1 && paths >= 1);
     let mut rng = Pcg64::new(seed as u128, 0xda3e39cb94b95bdb_u128);
     let dt = p.maturity / (p.steps as f64);
@@ -115,8 +111,16 @@ pub fn digital_call_aad_vibrato(
 
         // Vibrato estimator on the terminal transition using antithetic normal (z, -z).
         let (z, _) = next_normal_pair(&mut rng);
-        let pay_p = if (mu + std * z).exp() > p.strike { disc } else { 0.0 };
-        let pay_m = if (mu - std * z).exp() > p.strike { disc } else { 0.0 };
+        let pay_p = if (mu + std * z).exp() > p.strike {
+            disc
+        } else {
+            0.0
+        };
+        let pay_m = if (mu - std * z).exp() > p.strike {
+            disc
+        } else {
+            0.0
+        };
 
         let payoff = 0.5 * (pay_p + pay_m);
         // Likelihood-ratio weights for mu and std:

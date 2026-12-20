@@ -182,17 +182,22 @@ mod tests {
         }
 
         let cache = OfflineSignatureCache::build(&paths, 1e-4);
-        assert!(cache.n_active < cache.dense_dim, "expected L1 pruning to reduce dimension");
+        assert!(
+            cache.n_active < cache.dense_dim,
+            "expected L1 pruning to reduce dimension"
+        );
 
         let esig = cache.expected_signature();
         assert_eq!(esig.len(), cache.n_active);
 
-        let theta_true: Vec<f64> = (0..cache.n_active).map(|i| 0.5 + (i as f64) * 0.25).collect();
+        let theta_true: Vec<f64> = (0..cache.n_active)
+            .map(|i| 0.5 + (i as f64) * 0.25)
+            .collect();
         let mut targets = vec![0.0; cache.n_paths];
-        for r in 0..cache.n_paths {
+        for (r, target) in targets.iter_mut().enumerate().take(cache.n_paths) {
             let row = &cache.features[r * cache.n_active..(r + 1) * cache.n_active];
             for j in 0..cache.n_active {
-                targets[r] += row[j] * theta_true[j];
+                *target += row[j] * theta_true[j];
             }
         }
 

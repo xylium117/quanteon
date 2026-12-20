@@ -83,6 +83,7 @@ pub struct HbpiResult {
 /// For any finite `v_n > 0`, `dt > 0`, `gamma > 0`, and `z in (-inf, +inf)`,
 /// guarantees `v_{n+1} > 0` strictly.
 #[inline]
+#[allow(clippy::too_many_arguments)]
 pub fn hbpi_variance_step(
     v_n: f64,
     kappa: f64,

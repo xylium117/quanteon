@@ -17,9 +17,7 @@ pub use aad_vibrato::{digital_call_aad_vibrato, VibratoGreeks, VibratoParams};
 pub use cheb_tt_pde::{
     chebyshev_lobatto_nodes, solve_cheb_tt_defect_correction_3d, ChebTtPdeConfig, ChebTtPdeResult,
 };
-pub use gem_cn::{
-    gem_cn_american_put, gem_cn_barrier_discrete_div, GemCnConfig, GemCnResult,
-};
+pub use gem_cn::{gem_cn_american_put, gem_cn_barrier_discrete_div, GemCnConfig, GemCnResult};
 pub use hbpi::{hbpi_heston_call_mc, hbpi_variance_step, HbpiParams, HbpiResult};
 pub use msoe_mlmc::{run_msoe_mlmc, MlmcLevelStat, MsoeKernel, MsoeMlmcConfig, MsoeMlmcResult};
 pub use sig_sde::OfflineSignatureCache;

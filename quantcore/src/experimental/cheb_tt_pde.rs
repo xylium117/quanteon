@@ -88,7 +88,9 @@ fn apply_implicit_3d(
         let b = -2.0 * d / (hm * hp);
         let g = 2.0 * d / (hp * sh);
         let drift = cfg.rate * s;
-        lu += a * u[idx3(i - 1, j, k, m)] + b * u0 + g * u[idx3(i + 1, j, k, m)]
+        lu += a * u[idx3(i - 1, j, k, m)]
+            + b * u0
+            + g * u[idx3(i + 1, j, k, m)]
             + drift * (u[idx3(i + 1, j, k, m)] - u[idx3(i - 1, j, k, m)]) / sh;
         diag_l += b;
     }
@@ -103,7 +105,9 @@ fn apply_implicit_3d(
         let b = -2.0 * d / (hm * hp);
         let g = 2.0 * d / (hp * sh);
         let drift = cfg.rate * s;
-        lu += a * u[idx3(i, j - 1, k, m)] + b * u0 + g * u[idx3(i, j + 1, k, m)]
+        lu += a * u[idx3(i, j - 1, k, m)]
+            + b * u0
+            + g * u[idx3(i, j + 1, k, m)]
             + drift * (u[idx3(i, j + 1, k, m)] - u[idx3(i, j - 1, k, m)]) / sh;
         diag_l += b;
     }
@@ -118,7 +122,9 @@ fn apply_implicit_3d(
         let b = -2.0 * d / (hm * hp);
         let g = 2.0 * d / (hp * sh);
         let drift = cfg.rate * s;
-        lu += a * u[idx3(i, j, k - 1, m)] + b * u0 + g * u[idx3(i, j, k + 1, m)]
+        lu += a * u[idx3(i, j, k - 1, m)]
+            + b * u0
+            + g * u[idx3(i, j, k + 1, m)]
             + drift * (u[idx3(i, j, k + 1, m)] - u[idx3(i, j, k - 1, m)]) / sh;
         diag_l += b;
     }

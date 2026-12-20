@@ -95,8 +95,8 @@ pub fn simulate_rough_bergomi<R: Rng + ?Sized>(
         }
         var_y_t += kernel_lag * kernel_lag * dt;
 
-        let v_t = (cfg.xi0 * (cfg.eta * y_t - 0.5 * cfg.eta * cfg.eta * var_y_t).exp())
-            .clamp(1e-8, 25.0);
+        let v_t =
+            (cfg.xi0 * (cfg.eta * y_t - 0.5 * cfg.eta * cfg.eta * var_y_t).exp()).clamp(1e-8, 25.0);
         v_prev = v_t;
 
         s_path.push(log_s.exp());

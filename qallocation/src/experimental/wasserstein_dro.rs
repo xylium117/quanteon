@@ -137,9 +137,9 @@ pub fn wasserstein_dro_solve(
     assert!(t_len > 0 && n > 0);
     assert_eq!(returns_row_major.len(), t_len * n);
     let gamma = cfg.l2_reg.max(1e-8);
-    let delta = cfg
-        .fixed_delta
-        .unwrap_or_else(|| estimate_adaptive_delta(returns_row_major, t_len, n, cfg.adaptive_scale));
+    let delta = cfg.fixed_delta.unwrap_or_else(|| {
+        estimate_adaptive_delta(returns_row_major, t_len, n, cfg.adaptive_scale)
+    });
     let cap = cfg.upper_bound.max(1.0 / (n as f64));
 
     // Nominal loss gradient c = -mu_hat
@@ -275,7 +275,10 @@ mod tests {
 
         let sum: f64 = res.weights.iter().sum();
         assert!((sum - 1.0).abs() < 1e-9);
-        assert!(res.weights.iter().all(|&w| w >= -1e-12 && w <= 0.05 + 1e-12));
+        assert!(res
+            .weights
+            .iter()
+            .all(|&w| (-1e-12..=0.05 + 1e-12).contains(&w)));
         assert!(
             res.primal_dual_gap <= 1e-4,
             "expected tight primal-dual gap at n=500, got {}",

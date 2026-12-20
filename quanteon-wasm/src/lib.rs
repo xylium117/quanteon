@@ -439,7 +439,17 @@ pub fn sclhr_optimize_wasm(
     max_iters: usize,
     tol: f64,
 ) -> Result<JsValue, JsValue> {
-    let r = portfolio::sclhr_optimize(returns_row_major, t_len, n, mu, alpha, beta, lambda, max_iters, tol);
+    let r = portfolio::sclhr_optimize(
+        returns_row_major,
+        t_len,
+        n,
+        mu,
+        alpha,
+        beta,
+        lambda,
+        max_iters,
+        tol,
+    );
     to_js(&r)
 }
 

@@ -165,8 +165,8 @@ fn simulate_payoff_from_increments(
             y_t += kernel.weights[k] * factors[k];
         }
         let t_next = (i + 1) as f64 * dt;
-        let v_t = (cfg.xi0 * (cfg.eta * y_t - half_eta2 * t_next.powf(two_h)).exp())
-            .clamp(1e-8, 25.0);
+        let v_t =
+            (cfg.xi0 * (cfg.eta * y_t - half_eta2 * t_next.powf(two_h)).exp()).clamp(1e-8, 25.0);
         log_s += -0.5 * v_t * dt + v_t.sqrt() * d_ws;
     }
     (log_s.exp() - cfg.strike).max(0.0)
@@ -379,7 +379,10 @@ mod tests {
         let k = MsoeKernel::build(0.1, 1.0, 1.0 / 64.0, 12);
         assert_eq!(k.nodes.len(), 12);
         assert!(k.nodes.iter().all(|&x| x > 0.0 && x.is_finite()));
-        assert!(k.eval(0.25) > k.eval(0.75), "kernel must decay monotonically");
+        assert!(
+            k.eval(0.25) > k.eval(0.75),
+            "kernel must decay monotonically"
+        );
 
         let res = run_msoe_mlmc(
             MsoeMlmcConfig {

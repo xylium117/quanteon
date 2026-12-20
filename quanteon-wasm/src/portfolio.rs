@@ -93,6 +93,7 @@ fn rho_sclhr_deriv(loss: f64, alpha: f64, beta: f64) -> f64 {
     (u - v) / (beta * u + alpha * v)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn eval_sclhr(
     returns: &[f64],
     t_len: usize,
@@ -129,6 +130,7 @@ fn eval_sclhr(
 }
 
 /// FISTA with adaptive gradient restart and exact Duchi simplex projection.
+#[allow(clippy::too_many_arguments)]
 pub fn sclhr_optimize(
     returns: &[f64],
     t_len: usize,
@@ -208,6 +210,7 @@ pub struct WassersteinDroWasmResult {
 }
 
 /// Certified order-1 Wasserstein DRO over the capped simplex via PDHG.
+#[allow(clippy::too_many_arguments)]
 pub fn wasserstein_dro_solve(
     returns: &[f64],
     t_len: usize,
@@ -221,7 +224,12 @@ pub fn wasserstein_dro_solve(
     let gamma = l2_reg.max(1e-8);
     let total = (t_len * n) as f64;
     let mean = returns.iter().sum::<f64>() / total;
-    let std = (returns.iter().map(|&r| (r - mean) * (r - mean)).sum::<f64>() / total).sqrt();
+    let std = (returns
+        .iter()
+        .map(|&r| (r - mean) * (r - mean))
+        .sum::<f64>()
+        / total)
+        .sqrt();
     let delta = adaptive_scale.max(0.0) * std / (t_len as f64).sqrt();
     let cap = upper_bound.max(1.0 / (n as f64));
 
