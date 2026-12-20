@@ -109,14 +109,25 @@ if (typeof createRng === "function") {
 const getDist = core.getDistribution;
 const distSpecs = [
   { key: "normal", params: { mean: 0, stdDev: 1 }, compareKey: "dist_normal_10k" },
+  { key: "uniform", params: null, compareKey: null },
   { key: "gamma", params: { shape: 2.5, scale: 1.5 }, compareKey: "dist_gamma_10k" },
   { key: "beta", params: { alpha: 2, beta: 5 }, compareKey: "dist_beta_10k" },
   { key: "exponential", params: { rate: 1.5 }, compareKey: "dist_exponential_10k" },
+  { key: "weibull", params: null, compareKey: null },
   { key: "lognormal", params: { mean: 0, stdDev: 0.5 }, compareKey: null },
+  { key: "triangular", params: null, compareKey: null },
+  { key: "chi-square", params: null, compareKey: null },
+  { key: "student-t", params: null, compareKey: null },
+  { key: "f-distribution", params: null, compareKey: null },
   { key: "cauchy", params: { location: 0, scale: 1 }, compareKey: null },
   { key: "laplace", params: { location: 0, scale: 1 }, compareKey: null },
   { key: "pareto", params: { scale: 1, shape: 3 }, compareKey: null },
+  { key: "bernoulli", params: null, compareKey: null },
+  { key: "binomial", params: null, compareKey: null },
   { key: "poisson", params: { lambda: 12 }, compareKey: "dist_poisson_10k" },
+  { key: "geometric", params: null, compareKey: null },
+  { key: "negative-binomial", params: null, compareKey: null },
+  { key: "discrete-uniform", params: null, compareKey: null },
   { key: "hypergeometric", params: { population: 100, successes: 30, draws: 15 }, compareKey: null },
 ];
 
@@ -124,6 +135,11 @@ if (typeof getDist === "function" && typeof createRng === "function") {
   for (const spec of distSpecs) {
     const def = getDist(spec.key);
     if (!def || typeof def.sample !== "function") continue;
+    const params =
+      spec.params ??
+      Object.fromEntries(
+        (def.parameters ?? []).map((p) => [p.name, p.defaultValue])
+      );
     const N = 10000;
     results.push(
       measure(
@@ -138,7 +154,7 @@ if (typeof getDist === "function" && typeof createRng === "function") {
           const rng = createRng(1337);
           let sum = 0;
           for (let i = 0; i < N; i++) {
-            sum += def.sample(spec.params, rng);
+            sum += def.sample(params, rng);
           }
           return sum;
         }
