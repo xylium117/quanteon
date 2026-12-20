@@ -12,9 +12,7 @@
       "@quanteon/data": ["../data/src"],
       "@quanteon/data/*": ["../data/src/*"],
       "@quanteon/gpu": ["../gpu/src"],
-      "@quanteon/gpu/*": ["../gpu/src/*"],
-      "@quanteon/wasm": ["../wasm/src"],
-      "@quanteon/wasm/*": ["../wasm/src/*"]
+      "@quanteon/gpu/*": ["../gpu/src/*"]
     }
   },
   "include": ["src/**/*", "vite.config.ts"],
