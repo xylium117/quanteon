@@ -153,7 +153,7 @@ jobs:
           retention-days: 7
 
   bench-ts:
-    name: TypeScript Benchmarks (@quanteon/core)
+    name: TypeScript Benchmarks (Workspace)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

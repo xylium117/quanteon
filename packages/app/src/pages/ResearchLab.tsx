@@ -33,7 +33,11 @@ import {
   discoverCausalDAG,
   runStructuralCounterfactual,
   hbpiHestonCallMc,
+  hbpiVarianceStep,
+  hestonFullTruncationCallMc,
   gemCnAmericanPut,
+  cnAmericanPutUniform,
+  cnAmericanPutSinh,
   runMsoeMlmc,
   solveChebTtDefectCorrection3d,
   digitalCallAadVibrato,
@@ -79,61 +83,83 @@ export const ResearchLabPage: React.FC = () => {
   const [rho, setRho] = useState(-0.75);
   const [adaptiveHurst, setAdaptiveHurst] = useState(true);
 
+  // Experimental Algorithm Controls
+  const [expSteps, setExpSteps] = useState(32);
+  const [gemEtaExp, setGemEtaExp] = useState(-4);
+  const [gemRelax, setGemRelax] = useState(0.2);
+
   // Experimental Algorithms Live Summary (WASM when loaded, TS fallback otherwise)
   const experimentalSummary = useMemo(() => {
+    const gemEta = Math.pow(10, gemEtaExp);
+    const hestonCfg = { s0: 100, v0: 0.04, kappa: 0.5, theta: 0.04, xi: 1.0, rate: 0.05, rho: -0.7, maturity: 1.0 };
     const hbpi = runHbpiWithFallback(
-      {
-        s0: 100,
-        v0: 0.04,
-        kappa: 0.5,
-        theta: 0.04,
-        xi: 1.0,
-        rate: 0.05,
-        rho: -0.7,
-        maturity: 1.0,
-        strike: 100,
-        steps: 32,
-        paths: 500,
-        seed: 42,
-      },
-      () =>
-        hbpiHestonCallMc(
-          { s0: 100, v0: 0.04, kappa: 0.5, theta: 0.04, xi: 1.0, rate: 0.05, rho: -0.7, maturity: 1.0 },
-          100,
-          32,
-          500,
-          42,
-        ),
+      { ...hestonCfg, strike: 100, steps: expSteps, paths: 500, seed: 42 },
+      () => hbpiHestonCallMc(hestonCfg, 100, expSteps, 500, 42),
     );
-    const gem = runGemCnWithFallback(
-      {
-        s0: 100,
-        strike: 100,
-        rate: 0.05,
-        vol: 0.2,
-        maturity: 1.0,
-        spaceSteps: 64,
-        timeSteps: 64,
-        sMax: 400,
-        eta: 1e-4,
-        smoothPasses: 2,
-        relax: 0.2,
-      },
-      () =>
-        gemCnAmericanPut({
-          s0: 100,
-          strike: 100,
-          rate: 0.05,
-          vol: 0.2,
-          maturity: 1.0,
-          spaceSteps: 64,
-          timeSteps: 64,
-          sMax: 400,
-          eta: 1e-4,
-          smoothPasses: 2,
-          relax: 0.2,
-        }),
-    );
+    const hestonFt = hestonFullTruncationCallMc(hestonCfg, 100, expSteps, 500, 42);
+
+    // Sample single variance trajectory under severe Feller violation (HBPI vs Euler FT)
+    const dtPath = 1.0 / expSteps;
+    const sqrtDtPath = Math.sqrt(dtPath);
+    let vHbpi = 0.04;
+    let vFt = 0.04;
+    let rngState = 1337;
+    const nextN = () => {
+      const u = () => {
+        let t = (rngState += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return Math.max(1e-9, ((t ^ (t >>> 14)) >>> 0) / 4294967296);
+      };
+      return Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u());
+    };
+    const variancePath: { step: number; hbpi: number; fullTrunc: number }[] = [
+      { step: 0, hbpi: vHbpi, fullTrunc: vFt },
+    ];
+    for (let i = 1; i <= expSteps; i++) {
+      const z = nextN();
+      vHbpi = hbpiVarianceStep(vHbpi, 0.5, 0.04, 1.0, 0.25, dtPath, sqrtDtPath, z);
+      const vPos = Math.max(vFt, 0);
+      vFt = Math.max(0, vFt + 0.5 * (0.04 - vPos) * dtPath + Math.sqrt(vPos * dtPath) * z);
+      variancePath.push({
+        step: i,
+        hbpi: Number(vHbpi.toFixed(5)),
+        fullTrunc: Number(vFt.toFixed(5)),
+      });
+    }
+
+    const gemCfg = {
+      s0: 100,
+      strike: 100,
+      rate: 0.05,
+      vol: 0.2,
+      maturity: 1.0,
+      spaceSteps: 64,
+      timeSteps: 64,
+      sMax: 400,
+      eta: gemEta,
+      smoothPasses: 2,
+      relax: gemRelax,
+    };
+    const gemRaw = gemCnAmericanPut(gemCfg);
+    const cnUnif = cnAmericanPutUniform(gemCfg);
+    const cnSinh = cnAmericanPutSinh({ ...gemCfg, sinhDensity: 25 });
+    const gem = runGemCnWithFallback(gemCfg, () => gemRaw);
+
+    // Build adaptive mesh spacing curve ΔS vs spot S (showing clustering near strike K=100)
+    const uniformGap = gemCfg.sMax / gemCfg.spaceSteps;
+    const meshProfile: { spot: number; adaptiveGap: number; uniformGap: number }[] = [];
+    for (let i = 1; i < gemRaw.grid.length; i++) {
+      const sMid = 0.5 * (gemRaw.grid[i - 1]! + gemRaw.grid[i]!);
+      if (sMid <= 220) {
+        meshProfile.push({
+          spot: Number(sMid.toFixed(1)),
+          adaptiveGap: Number((gemRaw.grid[i]! - gemRaw.grid[i - 1]!).toFixed(3)),
+          uniformGap: Number(uniformGap.toFixed(3)),
+        });
+      }
+    }
+
     const mlmc = runMsoEMlmcWithFallback(
       {
         s0: 100,
@@ -213,8 +239,35 @@ export const ResearchLabPage: React.FC = () => {
           42,
         ),
     );
-    return { hbpi, gem, mlmc, cheb, vib, wasmReady };
-  }, [hurst, eta, rho, wasmReady]);
+
+    const priceComparison = [
+      { method: "HBPI Call", price: Number(hbpi.result.price.toFixed(3)), fill: CHART_COLORS.primary },
+      { method: "Heston FT", price: Number(hestonFt.price.toFixed(3)), fill: CHART_COLORS.muted },
+      { method: "GEM-CN Put", price: Number(gem.result.price.toFixed(3)), fill: CHART_COLORS.secondary },
+      { method: "CN Sinh", price: Number(cnSinh.price.toFixed(3)), fill: CHART_COLORS.accent },
+      { method: "CN Unif", price: Number(cnUnif.price.toFixed(3)), fill: CHART_COLORS.warning },
+    ];
+    const residualBars = [
+      { stage: "Initial TT", residual: Number(cheb.result.initialResidualLinf.toExponential(3)) },
+      { stage: "After 4 Sweeps", residual: Number(cheb.result.finalResidualLinf.toExponential(3)) },
+    ];
+
+    return {
+      hbpi,
+      hestonFt,
+      gem,
+      cnUnif,
+      cnSinh,
+      mlmc,
+      cheb,
+      vib,
+      wasmReady,
+      variancePath,
+      meshProfile,
+      priceComparison,
+      residualBars,
+    };
+  }, [hurst, eta, rho, wasmReady, expSteps, gemEtaExp, gemRelax]);
 
   // Annealing Controls
   const [trotterSlices, setTrotterSlices] = useState(8);
@@ -399,43 +452,162 @@ export const ResearchLabPage: React.FC = () => {
 
       {/* TAB 0: EXPERIMENTAL ALGORITHMS */}
       {tab === "experimental" && (
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3.5">
-          <StatTile
-            label="HBPI Heston Call"
-            value={`$${experimentalSummary.hbpi.result.price.toFixed(3)}`}
-            sublabel={`${experimentalSummary.hbpi.backend.toUpperCase()} · min v_t: ${experimentalSummary.hbpi.result.minVariance.toExponential(2)}`}
-            icon={Waves}
-            accent="primary"
-          />
-          <StatTile
-            label="GEM-CN American Put"
-            value={`$${experimentalSummary.gem.result.price.toFixed(3)}`}
-            sublabel={`${experimentalSummary.gem.backend.toUpperCase()} · min gap: ${experimentalSummary.gem.result.minNodeGap.toFixed(4)}`}
-            icon={Sigma}
-            accent="secondary"
-          />
-          <StatTile
-            label="mSOE-MLMC Rough Call"
-            value={`$${experimentalSummary.mlmc.result.price.toFixed(3)}`}
-            sublabel={`${experimentalSummary.mlmc.backend.toUpperCase()} · SE: ±${experimentalSummary.mlmc.result.stdError.toFixed(3)}`}
-            icon={Sparkles}
-            accent="accent"
-          />
-          <StatTile
-            label="Cheb-TT 3D Basket"
-            value={`$${experimentalSummary.cheb.result.centerPrice.toFixed(3)}`}
-            sublabel={`${experimentalSummary.cheb.backend.toUpperCase()} · L∞ res: ${experimentalSummary.cheb.result.finalResidualLinf.toExponential(2)}`}
-            icon={Atom}
-            accent="warning"
-          />
-          <StatTile
-            label="AAD–Vibrato Digital"
-            value={`$${experimentalSummary.vib.result.price.toFixed(3)}`}
-            sublabel={`${experimentalSummary.vib.backend.toUpperCase()} · Delta: ${experimentalSummary.vib.result.delta.toFixed(4)}`}
-            icon={Brain}
-            accent="primary"
-          />
-        </div>
+        <>
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-3.5">
+            <StatTile
+              label="HBPI Heston Call"
+              value={`$${experimentalSummary.hbpi.result.price.toFixed(3)}`}
+              sublabel={`${experimentalSummary.hbpi.backend.toUpperCase()} · min v_t: ${experimentalSummary.hbpi.result.minVariance.toExponential(2)} · FT trunc: ${(experimentalSummary.hestonFt.truncationRate * 100).toFixed(1)}%`}
+              icon={Waves}
+              accent="primary"
+            />
+            <StatTile
+              label="GEM-CN American Put"
+              value={`$${experimentalSummary.gem.result.price.toFixed(3)}`}
+              sublabel={`${experimentalSummary.gem.backend.toUpperCase()} · min gap: ${experimentalSummary.gem.result.minNodeGap.toFixed(3)} · ratio: ${experimentalSummary.gem.result.meshRatio.toFixed(1)}x`}
+              icon={Sigma}
+              accent="secondary"
+            />
+            <StatTile
+              label="mSOE-MLMC Rough Call"
+              value={`$${experimentalSummary.mlmc.result.price.toFixed(3)}`}
+              sublabel={`${experimentalSummary.mlmc.backend.toUpperCase()} · SE: ±${experimentalSummary.mlmc.result.stdError.toFixed(3)}`}
+              icon={Sparkles}
+              accent="accent"
+            />
+            <StatTile
+              label="Cheb-TT 3D Basket"
+              value={`$${experimentalSummary.cheb.result.centerPrice.toFixed(3)}`}
+              sublabel={`${experimentalSummary.cheb.backend.toUpperCase()} · L∞ res: ${experimentalSummary.cheb.result.finalResidualLinf.toExponential(2)}`}
+              icon={Atom}
+              accent="warning"
+            />
+            <StatTile
+              label="AAD–Vibrato Digital"
+              value={`$${experimentalSummary.vib.result.price.toFixed(3)}`}
+              sublabel={`${experimentalSummary.vib.backend.toUpperCase()} · Delta: ${experimentalSummary.vib.result.delta.toFixed(4)}`}
+              icon={Brain}
+              accent="primary"
+            />
+          </div>
+
+          <GlassCard title="Interactive Algorithm Controls" icon={Sparkles}>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <RangeControl
+                label="HBPI Time Steps"
+                value={expSteps}
+                min={16}
+                max={96}
+                step={8}
+                onChange={setExpSteps}
+              />
+              <RangeControl
+                label="GEM-CN Monitor η (10^x)"
+                value={gemEtaExp}
+                min={-6}
+                max={-2}
+                step={0.5}
+                format={(v) => `1e${v.toFixed(1)}`}
+                onChange={setGemEtaExp}
+              />
+              <RangeControl
+                label="GEM-CN Mesh Relaxation"
+                value={gemRelax}
+                min={0.05}
+                max={0.6}
+                step={0.05}
+                format={(v) => v.toFixed(2)}
+                onChange={setGemRelax}
+              />
+            </div>
+          </GlassCard>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <GlassCard
+              title="HBPI vs. Full-Truncation Variance Path"
+              subtitle="Severe Feller violation (2κθ = 0.04 ≪ ξ² = 1.0): HBPI stays strictly positive without clamping"
+              icon={Waves}
+              accent="primary"
+            >
+              <ChartFrame height={260}>
+                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={200}>
+                  <ComposedChart data={experimentalSummary.variancePath} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} />
+                    <XAxis dataKey="step" tick={{ fill: CHART_COLORS.muted, fontSize: 10 }} />
+                    <YAxis tick={{ fill: CHART_COLORS.muted, fontSize: 10 }} />
+                    <Tooltip content={<GlassTooltip labelPrefix="Step " />} />
+                    <Area type="monotone" dataKey="hbpi" name="HBPI v_t" stroke={CHART_COLORS.primary} fill={CHART_COLORS.primary} fillOpacity={0.18} />
+                    <Line type="monotone" dataKey="fullTrunc" name="Full-Trunc v_t" stroke={CHART_COLORS.warning} dot={false} strokeDasharray="4 4" />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </ChartFrame>
+            </GlassCard>
+
+            <GlassCard
+              title="GEM-CN Adaptive Mesh Spacing (ΔS)"
+              subtitle="Equidistributed nodes cluster tightly near strike K = 100 where Dollar-Gamma peaks"
+              icon={Sigma}
+              accent="secondary"
+            >
+              <ChartFrame height={260}>
+                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={200}>
+                  <ComposedChart data={experimentalSummary.meshProfile} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} />
+                    <XAxis dataKey="spot" tick={{ fill: CHART_COLORS.muted, fontSize: 10 }} />
+                    <YAxis tick={{ fill: CHART_COLORS.muted, fontSize: 10 }} />
+                    <Tooltip content={<GlassTooltip labelPrefix="S = " valueFormatter={(v) => `ΔS = ${v}`} />} />
+                    <Area type="monotone" dataKey="adaptiveGap" name="GEM-CN ΔS" stroke={CHART_COLORS.secondary} fill={CHART_COLORS.secondary} fillOpacity={0.2} />
+                    <Line type="monotone" dataKey="uniformGap" name="Uniform ΔS" stroke={CHART_COLORS.muted} dot={false} strokeDasharray="4 4" />
+                  </ComposedChart>
+                </ResponsiveContainer>
+              </ChartFrame>
+            </GlassCard>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <GlassCard
+              title="Experimental vs. Baseline Pricing"
+              subtitle="Live side-by-side option prices on identical parameters"
+              icon={Sparkles}
+              accent="accent"
+            >
+              <ChartFrame height={240}>
+                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={190}>
+                  <BarChart data={experimentalSummary.priceComparison} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} vertical={false} />
+                    <XAxis dataKey="method" tick={{ fill: CHART_COLORS.muted, fontSize: 10 }} />
+                    <YAxis tick={{ fill: CHART_COLORS.muted, fontSize: 10 }} />
+                    <Tooltip content={<GlassTooltip valueFormatter={(v) => `$${v}`} />} />
+                    <Bar dataKey="price" name="Price ($)" radius={[4, 4, 0, 0]}>
+                      {experimentalSummary.priceComparison.map((entry, idx) => (
+                        <Cell key={idx} fill={entry.fill} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </ChartFrame>
+            </GlassCard>
+
+            <GlassCard
+              title="Chebyshev-TT 3D Defect Correction Residual"
+              subtitle="Deterministic L∞ PDE residual before and after implicit correction sweeps"
+              icon={Atom}
+              accent="warning"
+            >
+              <ChartFrame height={240}>
+                <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={190}>
+                  <BarChart data={experimentalSummary.residualBars} margin={{ top: 8, right: 12, left: 0, bottom: 8 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} vertical={false} />
+                    <XAxis dataKey="stage" tick={{ fill: CHART_COLORS.muted, fontSize: 11 }} />
+                    <YAxis tick={{ fill: CHART_COLORS.muted, fontSize: 10 }} />
+                    <Tooltip content={<GlassTooltip />} />
+                    <Bar dataKey="residual" name="L∞ Residual" fill={CHART_COLORS.warning} radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </ChartFrame>
+            </GlassCard>
+          </div>
+        </>
       )}
 
       {/* TAB 1: ROUGH VOLATILITY */}
