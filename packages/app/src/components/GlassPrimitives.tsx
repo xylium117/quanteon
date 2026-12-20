@@ -353,7 +353,7 @@ export const RangeControl: React.FC<RangeControlProps> = ({
           onPointerUp={() => setActive(false)}
           onBlur={() => setActive(false)}
           onChange={(e) => onChange(parseFloat(e.target.value))}
-          aria-label={label}
+          aria-label={typeof label === "string" ? label : undefined}
           className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
         />
       </div>
