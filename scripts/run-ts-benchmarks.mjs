@@ -112,7 +112,7 @@ const distSpecs = [
   { key: "gamma", params: { shape: 2.5, scale: 1.5 }, compareKey: "dist_gamma_10k" },
   { key: "beta", params: { alpha: 2, beta: 5 }, compareKey: "dist_beta_10k" },
   { key: "exponential", params: { rate: 1.5 }, compareKey: "dist_exponential_10k" },
-  { key: "lognormal", params: { mu: 0, sigma: 0.5 }, compareKey: null },
+  { key: "lognormal", params: { mean: 0, stdDev: 0.5 }, compareKey: null },
   { key: "cauchy", params: { location: 0, scale: 1 }, compareKey: null },
   { key: "laplace", params: { location: 0, scale: 1 }, compareKey: null },
   { key: "pareto", params: { scale: 1, shape: 3 }, compareKey: null },
