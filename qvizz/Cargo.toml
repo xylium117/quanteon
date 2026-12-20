@@ -6,7 +6,6 @@ members = [
     "crates/qvizz-adapters",
     "crates/qvizz-backends",
     "crates/qvizz-charts",
-    "crates/qvizz-wasm",
     "crates/qvizz-cli",
 ]
 

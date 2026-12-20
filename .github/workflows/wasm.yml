@@ -6,14 +6,12 @@ on:
     paths:
       - 'quanteon-wasm/**'
       - 'quantcore/**'
-      - 'qvizz/crates/qvizz-wasm/**'
       - '.github/workflows/wasm.yml'
   pull_request:
     branches: [main, develop]
     paths:
       - 'quanteon-wasm/**'
       - 'quantcore/**'
-      - 'qvizz/crates/qvizz-wasm/**'
       - '.github/workflows/wasm.yml'
   workflow_dispatch:
 
@@ -46,43 +44,28 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-            qvizz/crates/qvizz-wasm/pkg
-          key: ${{ runner.os }}-cargo-wasm-${{ hashFiles('qvizz/crates/qvizz-wasm/Cargo.toml', '**/Cargo.lock') }}
+            packages/wasm/pkg
+          key: ${{ runner.os }}-cargo-wasm-${{ hashFiles('quanteon-wasm/Cargo.toml', '**/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-cargo-wasm-
 
       - name: Install wasm-pack
         uses: taiki-e/install-action@wasm-pack
 
-      - name: Build WASM package (release)
-        run: |
-          cd qvizz/crates/qvizz-wasm
-          wasm-pack build --target web --release --out-dir pkg
-
       - name: Build quanteon-wasm package (release)
         run: |
           cd quanteon-wasm
           wasm-pack build --target web --release --out-dir ../packages/wasm/pkg
 
-      - name: Build WASM package (dev)
+      - name: Build quanteon-wasm package (dev)
         run: |
-          cd qvizz/crates/qvizz-wasm
-          wasm-pack build --target web --dev --out-dir pkg-dev
+          cd quanteon-wasm
+          wasm-pack build --target web --dev --out-dir ../packages/wasm/pkg-dev
 
       - name: Verify package contents
         run: |
-          cd qvizz/crates/qvizz-wasm
-          ls -la pkg/
-          cat pkg/package.json
-          echo "--- quanteon-wasm ---"
-          ls -la ../../../packages/wasm/pkg/
-
-      - name: Upload WASM package (release)
-        uses: actions/upload-artifact@v4
-        with:
-          name: wasm-pkg-release
-          path: qvizz/crates/qvizz-wasm/pkg/
-          retention-days: 30
+          ls -la packages/wasm/pkg/
+          cat packages/wasm/pkg/package.json
 
       - name: Upload quanteon-wasm package (release)
         uses: actions/upload-artifact@v4
@@ -91,11 +74,11 @@ jobs:
           path: packages/wasm/pkg/
           retention-days: 30
 
-      - name: Upload WASM package (dev)
+      - name: Upload quanteon-wasm package (dev)
         uses: actions/upload-artifact@v4
         with:
-          name: wasm-pkg-dev
-          path: qvizz/crates/qvizz-wasm/pkg-dev/
+          name: quanteon-wasm-pkg-dev
+          path: packages/wasm/pkg-dev/
           retention-days: 30
 
   wasm-test:
@@ -119,7 +102,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ${{ runner.os }}-cargo-wasm-test-${{ hashFiles('qvizz/crates/qvizz-wasm/Cargo.toml', '**/Cargo.lock') }}
+          key: ${{ runner.os }}-cargo-wasm-test-${{ hashFiles('quanteon-wasm/Cargo.toml', '**/Cargo.lock') }}
           restore-keys: |
             ${{ runner.os }}-cargo-wasm-test-
 
@@ -128,23 +111,15 @@ jobs:
 
       - name: Run WASM tests (headless Firefox)
         run: |
-          cd qvizz/crates/qvizz-wasm
+          cd quanteon-wasm
           wasm-pack test --headless --firefox --release
 
       - name: Run WASM tests (headless Chrome)
         run: |
-          cd qvizz/crates/qvizz-wasm
+          cd quanteon-wasm
           wasm-pack test --headless --chrome --release
 
-      - name: Upload test results
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: wasm-test-results
-          path: qvizz/crates/qvizz-wasm/target/wasm32-unknown-unknown/test-results/
-          retention-days: 30
-
-  wasm-browser-test:
+  wasm-smoke-check:
     name: WASM Artifact Smoke Check
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -152,12 +127,6 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Download qvizz-wasm package
-        uses: actions/download-artifact@v4
-        with:
-          name: wasm-pkg-release
-          path: wasm-pkg/
 
       - name: Download quanteon-wasm package
         uses: actions/download-artifact@v4
@@ -170,47 +139,50 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Verify WASM binaries and JS glue modules
+      - name: Verify WASM binary and JS glue module
         run: |
-          test -s wasm-pkg/qvizz_wasm_bg.wasm
-          test -s wasm-pkg/qvizz_wasm.js
           test -s quanteon-wasm-pkg/quanteon_wasm_bg.wasm
           test -s quanteon-wasm-pkg/quanteon_wasm.js
           node --input-type=module -e "
             import fs from 'node:fs';
-            const qvizz = fs.readFileSync('wasm-pkg/qvizz_wasm.js', 'utf8');
-            const quanteon = fs.readFileSync('quanteon-wasm-pkg/quanteon_wasm.js', 'utf8');
-            if (!qvizz.includes('export default') || !quanteon.includes('export function hbpi_heston_call_mc')) {
-              throw new Error('Expected WASM exports missing');
+            const glue = fs.readFileSync('quanteon-wasm-pkg/quanteon_wasm.js', 'utf8');
+            for (const sym of [
+              'export default',
+              'export function hbpi_heston_call_mc',
+              'export function gem_cn_american_put',
+              'export function sclhr_optimize_wasm',
+              'export function wasserstein_dro_solve_wasm',
+            ]) {
+              if (!glue.includes(sym)) throw new Error('Missing WASM export: ' + sym);
             }
-            console.log('Verified qvizz_wasm.js and quanteon_wasm.js exports');
+            console.log('Verified unified quanteon_wasm.js exports');
           "
 
   wasm-publish:
     name: Publish to npm
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    needs: [wasm-build, wasm-test, wasm-browser-test]
+    needs: [wasm-build, wasm-test, wasm-smoke-check]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download WASM package
+      - name: Download quanteon-wasm package
         uses: actions/download-artifact@v4
         with:
-          name: wasm-pkg-release
-          path: wasm-pkg/
+          name: quanteon-wasm-pkg-release
+          path: quanteon-wasm-pkg/
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           registry-url: 'https://registry.npmjs.org'
 
       - name: Publish to npm
         run: |
-          cd wasm-pkg
+          cd quanteon-wasm-pkg
           npm publish --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
