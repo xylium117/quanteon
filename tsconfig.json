@@ -1,7 +1,10 @@
 {
   "files": [],
   "references": [
-    { "path": "./tsconfig.app.json" },
-    { "path": "./tsconfig.node.json" }
+    { "path": "./packages/core" },
+    { "path": "./packages/data" },
+    { "path": "./packages/backtest" },
+    { "path": "./packages/gpu" },
+    { "path": "./packages/app" }
   ]
 }

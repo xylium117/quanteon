@@ -13,6 +13,7 @@ export default defineConfig({
       "@quanteon/backtest": path.resolve(rootDir, "../backtest/src"),
       "@quanteon/data": path.resolve(rootDir, "../data/src"),
       "@quanteon/gpu": path.resolve(rootDir, "../gpu/src"),
+      "@quanteon/wasm": path.resolve(rootDir, "../wasm/src"),
     },
     dedupe: ["react", "react-dom"],
   },
