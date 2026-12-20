@@ -117,7 +117,7 @@ const distSpecs = [
   { key: "laplace", params: { location: 0, scale: 1 }, compareKey: null },
   { key: "pareto", params: { scale: 1, shape: 3 }, compareKey: null },
   { key: "poisson", params: { lambda: 12 }, compareKey: "dist_poisson_10k" },
-  { key: "hypergeometric", params: { populationSize: 100, successStates: 30, draws: 15 }, compareKey: null },
+  { key: "hypergeometric", params: { population: 100, successes: 30, draws: 15 }, compareKey: null },
 ];
 
 if (typeof getDist === "function" && typeof createRng === "function") {
