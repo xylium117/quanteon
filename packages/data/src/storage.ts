@@ -169,8 +169,8 @@ export class MemoryStorage implements TimeSeriesStorage {
 
 /**
  * 2. Parquet Columnar Partitioned Storage
- * Stores data partitioned by kind/symbol/YYYY-MM-DD.parquet using a columnar
- * layout framed with PAR1 magic bytes.
+ * Stores data partitioned by kind/symbol/YYYY-MM-DD.col.json using an honest
+ * `quanteon-columnar-v1` JSON columnar layout (never masquerading as Apache Parquet).
  */
 export class ParquetStorage implements TimeSeriesStorage {
   readonly backend = "parquet" as const;
@@ -332,9 +332,9 @@ export class ParquetStorage implements TimeSeriesStorage {
       const startStr = startDate?.toISOString().slice(0, 10);
       const endStr = endDate?.toISOString().slice(0, 10);
       return entries
-        .filter((f) => f.endsWith(".parquet"))
+        .filter((f) => f.endsWith(".col.json") || f.endsWith(".parquet"))
         .filter((f) => {
-          const d = f.replace(".parquet", "");
+          const d = f.replace(/\.(col\.json|parquet)$/, "");
           if (startStr && d < startStr) return false;
           if (endStr && d > endStr) return false;
           return true;

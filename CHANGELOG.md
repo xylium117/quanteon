@@ -18,6 +18,7 @@ All notable changes to **Quanteon** are documented in this file.
 
 ### Fixed
 - **TypeScript CI & Research Lab UI:** Added optional `quantile?` to `DistributionDefinition`, guarded optional `pdf`/`cdf` wrappers, removed unused `PARQUET_MAGIC` and `boxMullerCache` variables, and wired the missing `experimental` tab panel in `ResearchLab.tsx`.
+- **Parquet/Columnar Partition Listing (`@quanteon/data`, `D32`):** Updated `listPartitionFiles()` in `packages/data/src/storage.ts` to match `.col.json` sidecar partitions (in addition to `.parquet`) and strip either extension when filtering date ranges; updated `typescript.yml` test matrix to Node `22`/`24` because Vitest 5's reporter uses `Map.groupBy`.
 - **Rust Formatting & Clippy (`quantcore`, `qallocation`, `quanteon-wasm`):** Ran `cargo fmt --all` and resolved clippy warnings across `quantcore`, `qallocation`, and `quanteon-wasm`, including fixing `InteriorPointSolver` field/error types in `qallocation/src/solvers.rs` and `manual_range_contains` in `wasserstein_dro.rs`.
 - **Numerical & Statistical Correctness (`D1–D34`):**
   - Fixed excess kurtosis and skewness formulas in `quantcore::compute::utils::OnlineMoments` and `packages/core/src/statistics/accumulator.ts` (`D1`, `D2`).
