@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   ResponsiveContainer,
   ComposedChart,
@@ -39,6 +39,14 @@ import {
   digitalCallAadVibrato,
 } from "@quanteon/core";
 import {
+  ensureWasmReady,
+  runHbpiWithFallback,
+  runGemCnWithFallback,
+  runMsoEMlmcWithFallback,
+  runChebTtWithFallback,
+  runAadVibratoWithFallback,
+} from "@quanteon/wasm";
+import {
   GlassCard,
   StatTile,
   RangeControl,
@@ -53,6 +61,17 @@ type ResearchTab = "experimental" | "rough" | "signatures" | "neural" | "anneali
 
 export const ResearchLabPage: React.FC = () => {
   const [tab, setTab] = useState<ResearchTab>("experimental");
+  const [wasmReady, setWasmReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    ensureWasmReady().then((ok) => {
+      if (active) setWasmReady(ok);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Rough Vol Controls
   const [hurst, setHurst] = useState(0.12);
@@ -60,29 +79,62 @@ export const ResearchLabPage: React.FC = () => {
   const [rho, setRho] = useState(-0.75);
   const [adaptiveHurst, setAdaptiveHurst] = useState(true);
 
-  // Experimental Algorithms Live Summary
+  // Experimental Algorithms Live Summary (WASM when loaded, TS fallback otherwise)
   const experimentalSummary = useMemo(() => {
-    const hbpi = hbpiHestonCallMc(
-      { s0: 100, v0: 0.04, kappa: 0.5, theta: 0.04, xi: 1.0, rate: 0.05, rho: -0.7, maturity: 1.0 },
-      100,
-      32,
-      500,
-      42,
+    const hbpi = runHbpiWithFallback(
+      {
+        s0: 100,
+        v0: 0.04,
+        kappa: 0.5,
+        theta: 0.04,
+        xi: 1.0,
+        rate: 0.05,
+        rho: -0.7,
+        maturity: 1.0,
+        strike: 100,
+        steps: 32,
+        paths: 500,
+        seed: 42,
+      },
+      () =>
+        hbpiHestonCallMc(
+          { s0: 100, v0: 0.04, kappa: 0.5, theta: 0.04, xi: 1.0, rate: 0.05, rho: -0.7, maturity: 1.0 },
+          100,
+          32,
+          500,
+          42,
+        ),
     );
-    const gem = gemCnAmericanPut({
-      s0: 100,
-      strike: 100,
-      rate: 0.05,
-      vol: 0.2,
-      maturity: 1.0,
-      spaceSteps: 64,
-      timeSteps: 64,
-      sMax: 400,
-      eta: 1e-4,
-      smoothPasses: 2,
-      relax: 0.2,
-    });
-    const mlmc = runMsoeMlmc(
+    const gem = runGemCnWithFallback(
+      {
+        s0: 100,
+        strike: 100,
+        rate: 0.05,
+        vol: 0.2,
+        maturity: 1.0,
+        spaceSteps: 64,
+        timeSteps: 64,
+        sMax: 400,
+        eta: 1e-4,
+        smoothPasses: 2,
+        relax: 0.2,
+      },
+      () =>
+        gemCnAmericanPut({
+          s0: 100,
+          strike: 100,
+          rate: 0.05,
+          vol: 0.2,
+          maturity: 1.0,
+          spaceSteps: 64,
+          timeSteps: 64,
+          sMax: 400,
+          eta: 1e-4,
+          smoothPasses: 2,
+          relax: 0.2,
+        }),
+    );
+    const mlmc = runMsoEMlmcWithFallback(
       {
         s0: 100,
         strike: 100,
@@ -92,31 +144,77 @@ export const ResearchLabPage: React.FC = () => {
         rho,
         maturity: 0.5,
         baseSteps: 8,
-        refineFactor: 2,
         maxLevels: 3,
         baseRank: 3,
         targetRmse: 0.1,
+        pilotPaths: 64,
         seed: 42,
       },
-      64,
+      () =>
+        runMsoeMlmc(
+          {
+            s0: 100,
+            strike: 100,
+            xi0: 0.04,
+            hurst,
+            eta,
+            rho,
+            maturity: 0.5,
+            baseSteps: 8,
+            refineFactor: 2,
+            maxLevels: 3,
+            baseRank: 3,
+            targetRmse: 0.1,
+            seed: 42,
+          },
+          64,
+        ),
     );
-    const cheb = solveChebTtDefectCorrection3d({
-      nodesPerDim: 7,
-      sMax: 200,
-      strike: 100,
-      rate: 0.05,
-      vols: [0.2, 0.25, 0.2],
-      dt: 0.02,
-      correctionSweeps: 4,
-      damping: 0.7,
-    });
-    const vib = digitalCallAadVibrato(
-      { s0: 100, strike: 100, rate: 0.05, vol: 0.2, maturity: 1.0, steps: 8 },
-      1000,
-      42,
+    const cheb = runChebTtWithFallback(
+      {
+        nodesPerDim: 7,
+        sMax: 200,
+        strike: 100,
+        rate: 0.05,
+        vol0: 0.2,
+        vol1: 0.25,
+        vol2: 0.2,
+        dt: 0.02,
+        correctionSweeps: 4,
+        damping: 0.7,
+      },
+      () =>
+        solveChebTtDefectCorrection3d({
+          nodesPerDim: 7,
+          sMax: 200,
+          strike: 100,
+          rate: 0.05,
+          vols: [0.2, 0.25, 0.2],
+          dt: 0.02,
+          correctionSweeps: 4,
+          damping: 0.7,
+        }),
     );
-    return { hbpi, gem, mlmc, cheb, vib };
-  }, [hurst, eta, rho]);
+    const vib = runAadVibratoWithFallback(
+      {
+        s0: 100,
+        strike: 100,
+        rate: 0.05,
+        vol: 0.2,
+        maturity: 1.0,
+        steps: 8,
+        paths: 1000,
+        seed: 42,
+      },
+      () =>
+        digitalCallAadVibrato(
+          { s0: 100, strike: 100, rate: 0.05, vol: 0.2, maturity: 1.0, steps: 8 },
+          1000,
+          42,
+        ),
+    );
+    return { hbpi, gem, mlmc, cheb, vib, wasmReady };
+  }, [hurst, eta, rho, wasmReady]);
 
   // Annealing Controls
   const [trotterSlices, setTrotterSlices] = useState(8);
@@ -304,36 +402,36 @@ export const ResearchLabPage: React.FC = () => {
         <div className="grid grid-cols-2 lg:grid-cols-3 gap-3.5">
           <StatTile
             label="HBPI Heston Call"
-            value={`$${experimentalSummary.hbpi.price.toFixed(3)}`}
-            sublabel={`min v_t: ${experimentalSummary.hbpi.minVariance.toExponential(2)}`}
+            value={`$${experimentalSummary.hbpi.result.price.toFixed(3)}`}
+            sublabel={`${experimentalSummary.hbpi.backend.toUpperCase()} · min v_t: ${experimentalSummary.hbpi.result.minVariance.toExponential(2)}`}
             icon={Waves}
             accent="primary"
           />
           <StatTile
             label="GEM-CN American Put"
-            value={`$${experimentalSummary.gem.price.toFixed(3)}`}
-            sublabel={`min gap: ${experimentalSummary.gem.minNodeGap.toFixed(4)}`}
+            value={`$${experimentalSummary.gem.result.price.toFixed(3)}`}
+            sublabel={`${experimentalSummary.gem.backend.toUpperCase()} · min gap: ${experimentalSummary.gem.result.minNodeGap.toFixed(4)}`}
             icon={Sigma}
             accent="secondary"
           />
           <StatTile
             label="mSOE-MLMC Rough Call"
-            value={`$${experimentalSummary.mlmc.price.toFixed(3)}`}
-            sublabel={`SE: ±${experimentalSummary.mlmc.stdError.toFixed(3)}`}
+            value={`$${experimentalSummary.mlmc.result.price.toFixed(3)}`}
+            sublabel={`${experimentalSummary.mlmc.backend.toUpperCase()} · SE: ±${experimentalSummary.mlmc.result.stdError.toFixed(3)}`}
             icon={Sparkles}
             accent="accent"
           />
           <StatTile
             label="Cheb-TT 3D Basket"
-            value={`$${experimentalSummary.cheb.centerPrice.toFixed(3)}`}
-            sublabel={`L∞ res: ${experimentalSummary.cheb.finalResidualLinf.toExponential(2)}`}
+            value={`$${experimentalSummary.cheb.result.centerPrice.toFixed(3)}`}
+            sublabel={`${experimentalSummary.cheb.backend.toUpperCase()} · L∞ res: ${experimentalSummary.cheb.result.finalResidualLinf.toExponential(2)}`}
             icon={Atom}
             accent="warning"
           />
           <StatTile
             label="AAD–Vibrato Digital"
-            value={`$${experimentalSummary.vib.price.toFixed(3)}`}
-            sublabel={`Delta: ${experimentalSummary.vib.delta.toFixed(4)}`}
+            value={`$${experimentalSummary.vib.result.price.toFixed(3)}`}
+            sublabel={`${experimentalSummary.vib.backend.toUpperCase()} · Delta: ${experimentalSummary.vib.result.delta.toFixed(4)}`}
             icon={Brain}
             accent="primary"
           />

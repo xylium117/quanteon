@@ -8,6 +8,7 @@
 
 export * from "./simd-loader";
 export type { WasmSimdModule } from "./simd-loader";
+export * from "./runtime";
 
 export interface QuanteonWasmBindings {
   hbpi_heston_call_mc(

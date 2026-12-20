@@ -13,6 +13,8 @@ import {
   checkWebGPUSupport,
   calculateDispatch,
   runGPUSimulation,
+  selectOptimalBackend,
+  DEFAULT_GPU_CROSSOVER_THRESHOLD,
   type SimulationResult as GPUSimResult,
 } from "@quanteon/gpu";
 import {
@@ -62,6 +64,22 @@ export const ComputeAcceleratorPage: React.FC = () => {
   }, []);
 
   const dispatch = useMemo(() => calculateDispatch(nPaths, 64), [nPaths]);
+  const workItems = nPaths * nSteps;
+  const recommendedBackend = useMemo(
+    () =>
+      selectOptimalBackend(
+        workItems,
+        gpuSupported,
+        true,
+        DEFAULT_GPU_CROSSOVER_THRESHOLD,
+      ),
+    [workItems, gpuSupported],
+  );
+  const routerReason = !gpuSupported
+    ? "no WebGPU adapter"
+    : workItems >= DEFAULT_GPU_CROSSOVER_THRESHOLD
+      ? `>= ${(DEFAULT_GPU_CROSSOVER_THRESHOLD / 1024).toFixed(0)}k items`
+      : `< ${(DEFAULT_GPU_CROSSOVER_THRESHOLD / 1024).toFixed(0)}k items`;
 
   const histogramData = useMemo(() => {
     if (!result || result.terminalValues.length === 0) return [];
@@ -109,7 +127,7 @@ export const ComputeAcceleratorPage: React.FC = () => {
         <StatTile
           label="Active Backend"
           value={result ? result.backend.toUpperCase() : gpuSupported ? "WEBGPU" : "CPU"}
-          sublabel={gpuSupported ? "Hardware WebGPU detected" : "Deterministic CPU fallback"}
+          sublabel={`Router: ${recommendedBackend.toUpperCase()} (${routerReason})`}
           icon={Cpu}
           accent={gpuSupported ? "secondary" : "primary"}
         />
