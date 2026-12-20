@@ -167,9 +167,10 @@ describe("Deep Learning Portfolio Allocation", () => {
     });
 
     it("should generate random normal", () => {
-      const t = randomNormal([1000], 0, 1);
-      const mean = t.data.reduce((a, b) => a + b, 0) / 1000;
-      const std = Math.sqrt(t.data.reduce((a, b) => a + b * b, 0) / 1000);
+      const n = 10000;
+      const t = randomNormal([n], 0, 1);
+      const mean = t.data.reduce((a, b) => a + b, 0) / n;
+      const std = Math.sqrt(t.data.reduce((a, b) => a + (b - mean) * (b - mean), 0) / n);
       expect(Math.abs(mean)).toBeLessThan(0.1);
       expect(Math.abs(std - 1)).toBeLessThan(0.1);
     });
