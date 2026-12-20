@@ -98,9 +98,9 @@ export const GlassCard: React.FC<GlassCardProps> = ({
 };
 
 export interface StatTileProps {
-  label: string;
-  value: string | number;
-  sublabel?: string;
+  label: React.ReactNode;
+  value: React.ReactNode;
+  sublabel?: React.ReactNode;
   icon?: LucideIcon;
   accent?: "primary" | "secondary" | "accent" | "warning" | "danger";
 }
@@ -277,7 +277,7 @@ export const FloatingModal: React.FC<FloatingModalProps> = ({
 };
 
 export interface RangeControlProps {
-  label: string;
+  label: React.ReactNode;
   value: number;
   min: number;
   max: number;
@@ -693,7 +693,7 @@ export const GlassNumberInput: React.FC<GlassNumberInputProps> = ({
 export interface GlassCheckboxProps {
   checked: boolean;
   onChange: (checked: boolean) => void;
-  label?: string;
+  label?: React.ReactNode;
   description?: string;
   children?: React.ReactNode;
   className?: string;
@@ -780,7 +780,7 @@ export const GlassTooltip: React.FC<{
     color?: string;
   }>;
   label?: string | number;
-  labelPrefix?: string;
+  labelPrefix?: React.ReactNode;
   valueFormatter?: (v: number) => string;
 }> = ({
   active,

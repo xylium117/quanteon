@@ -26,6 +26,7 @@ import {
   GlassTooltip,
   CHART_COLORS,
 } from "../components/GlassPrimitives";
+import { MathTex } from "../components/MathTex";
 
 export const ComputeAcceleratorPage: React.FC = () => {
   const [gpuSupported, setGpuSupported] = useState<boolean>(false);
@@ -197,7 +198,7 @@ export const ComputeAcceleratorPage: React.FC = () => {
               <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} vertical={false} />
               <XAxis dataKey="bucket" tick={{ fill: CHART_COLORS.muted, fontSize: 10 }} />
               <YAxis tick={{ fill: CHART_COLORS.muted, fontSize: 11 }} />
-              <Tooltip content={<GlassTooltip labelPrefix="S_T ≈ " valueFormatter={(v) => `${v} paths`} />} />
+              <Tooltip content={<GlassTooltip labelPrefix={<><MathTex tex="S_T" /> ≈ </>} valueFormatter={(v) => `${v} paths`} />} />
               <Bar dataKey="count" name="Paths" fill={CHART_COLORS.primary} radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>

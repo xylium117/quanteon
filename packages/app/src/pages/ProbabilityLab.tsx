@@ -32,6 +32,7 @@ import {
   GlassTooltip,
   CHART_COLORS,
 } from "../components/GlassPrimitives";
+import { MathTex } from "../components/MathTex";
 
 type LabMode = "lln" | "clt" | "walk" | "monty";
 
@@ -332,7 +333,7 @@ export const ProbabilityLabPage: React.FC = () => {
       {mode === "walk" && (
         <GlassCard
           title="3 Symmetric 1D Random Walk Trajectories"
-          subtitle="Brownian scaling: E[|S_t|] ∝ √t"
+          subtitle={<>Brownian scaling: <MathTex tex="\mathbb{E}[|S_t|] \propto \sqrt{t}" /></>}
           icon={TrendingUp}
           accent="primary"
         >

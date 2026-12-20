@@ -60,6 +60,7 @@ import {
   GlassTooltip,
   CHART_COLORS,
 } from "../components/GlassPrimitives";
+import { MathTex } from "../components/MathTex";
 
 type ResearchTab = "experimental" | "rough" | "signatures" | "neural" | "annealing" | "causal";
 
@@ -457,7 +458,7 @@ export const ResearchLabPage: React.FC = () => {
             <StatTile
               label="HBPI Heston Call"
               value={`$${experimentalSummary.hbpi.result.price.toFixed(3)}`}
-              sublabel={`${experimentalSummary.hbpi.backend.toUpperCase()} · min v_t: ${experimentalSummary.hbpi.result.minVariance.toExponential(2)} · FT trunc: ${(experimentalSummary.hestonFt.truncationRate * 100).toFixed(1)}%`}
+              sublabel={<>{experimentalSummary.hbpi.backend.toUpperCase()} · min <MathTex tex="v_t" />: {experimentalSummary.hbpi.result.minVariance.toExponential(2)} · FT trunc: {(experimentalSummary.hestonFt.truncationRate * 100).toFixed(1)}%</>}
               icon={Waves}
               accent="primary"
             />
@@ -478,7 +479,7 @@ export const ResearchLabPage: React.FC = () => {
             <StatTile
               label="Cheb-TT 3D Basket"
               value={`$${experimentalSummary.cheb.result.centerPrice.toFixed(3)}`}
-              sublabel={`${experimentalSummary.cheb.backend.toUpperCase()} · L∞ res: ${experimentalSummary.cheb.result.finalResidualLinf.toExponential(2)}`}
+              sublabel={<>{experimentalSummary.cheb.backend.toUpperCase()} · <MathTex tex="L_\infty" /> res: {experimentalSummary.cheb.result.finalResidualLinf.toExponential(2)}</>}
               icon={Atom}
               accent="warning"
             />
@@ -502,7 +503,7 @@ export const ResearchLabPage: React.FC = () => {
                 onChange={setExpSteps}
               />
               <RangeControl
-                label="GEM-CN Monitor η (10^x)"
+                label={<>GEM-CN Monitor <MathTex tex="\eta\;(10^x)" /></>}
                 value={gemEtaExp}
                 min={-6}
                 max={-2}
@@ -525,7 +526,7 @@ export const ResearchLabPage: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <GlassCard
               title="HBPI vs. Full-Truncation Variance Path"
-              subtitle="Severe Feller violation (2κθ = 0.04 ≪ ξ² = 1.0): HBPI stays strictly positive without clamping"
+              subtitle={<>Severe Feller violation (<MathTex tex="2\kappa\theta = 0.04 \ll \xi^2 = 1.0" />): HBPI stays strictly positive without clamping</>}
               icon={Waves}
               accent="primary"
             >
@@ -544,8 +545,8 @@ export const ResearchLabPage: React.FC = () => {
             </GlassCard>
 
             <GlassCard
-              title="GEM-CN Adaptive Mesh Spacing (ΔS)"
-              subtitle="Equidistributed nodes cluster tightly near strike K = 100 where Dollar-Gamma peaks"
+              title={<>GEM-CN Adaptive Mesh Spacing (<MathTex tex="\Delta S" />)</>}
+              subtitle={<>Equidistributed nodes cluster tightly near strike <MathTex tex="K = 100" /> where Dollar-Gamma peaks</>}
               icon={Sigma}
               accent="secondary"
             >
@@ -590,7 +591,7 @@ export const ResearchLabPage: React.FC = () => {
 
             <GlassCard
               title="Chebyshev-TT 3D Defect Correction Residual"
-              subtitle="Deterministic L∞ PDE residual before and after implicit correction sweeps"
+              subtitle={<>Deterministic <MathTex tex="L_\infty" /> PDE residual before and after implicit correction sweeps</>}
               icon={Atom}
               accent="warning"
             >
@@ -637,7 +638,7 @@ export const ResearchLabPage: React.FC = () => {
             />
             <StatTile
               label="Complexity"
-              value="O(M·N)"
+              value={<MathTex tex="O(M \cdot N)" />}
               sublabel="Spectral-Markovian lift"
               icon={Atom}
               accent="warning"
@@ -676,7 +677,7 @@ export const ResearchLabPage: React.FC = () => {
               <GlassCheckbox
                 checked={adaptiveHurst}
                 onChange={setAdaptiveHurst}
-                label="Adaptive Stress Hurst H(v_t)"
+                label={<>Adaptive Stress Hurst <MathTex tex="H(v_t)" /></>}
               />
             </div>
           </GlassCard>
@@ -801,9 +802,9 @@ export const ResearchLabPage: React.FC = () => {
               accent="primary"
             />
             <StatTile
-              label="Neural SDE Mean S_T"
+              label={<>Neural SDE Mean <MathTex tex="S_T" /></>}
               value={`$${neuralData.ensemble.discountedMean.toFixed(2)}`}
-              sublabel={`Discounted E[e^-rT S_T] ≈ $100`}
+              sublabel={<>Discounted <MathTex tex="\mathbb{E}[e^{-rT} S_T] \approx \$100" /></>}
               icon={Waves}
               accent="accent"
             />
