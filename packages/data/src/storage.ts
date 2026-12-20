@@ -166,7 +166,6 @@ export class MemoryStorage implements TimeSeriesStorage {
   }
 }
 
-const PARQUET_MAGIC = Buffer.from("PAR1");
 
 /**
  * 2. Parquet Columnar Partitioned Storage

@@ -57,12 +57,8 @@ export function generateExactGBMPath(
 }
 
 /**
- * Box-Muller transform for standard normal
- * Returns one normal variate (caches the second for next call)
+ * Box-Muller transform for standard normal (stateless; no cross-seed cache leakage).
  */
-let boxMullerCache: number | null = null;
-let boxMullerHasCache = false;
-
 export function boxMuller(rng: () => number): number {
   // Stateless Box-Muller transform: avoids cross-call cache leakage between independent seeds.
   const u1 = Math.max(rng(), 1e-15);
@@ -73,11 +69,10 @@ export function boxMuller(rng: () => number): number {
 }
 
 /**
- * Reset Box-Muller cache (useful for reproducibility)
+ * Reset Box-Muller cache (retained as no-op for API compatibility).
  */
 export function resetBoxMullerCache(): void {
-  boxMullerCache = null;
-  boxMullerHasCache = false;
+  // Box-Muller is stateless.
 }
 
 /**

@@ -53,6 +53,7 @@ export interface DistributionDefinition {
   support: { min: number | "-inf"; max: number | "+inf" };
   pdf?: (x: number, params: Record<string, number>) => number;
   cdf?: (x: number, params: Record<string, number>) => number;
+  quantile?: (p: number, params: Record<string, number>) => number;
   mean: (params: Record<string, number>) => number;
   variance: (params: Record<string, number>) => number;
   sample: (params: Record<string, number>, rng: () => number) => number;

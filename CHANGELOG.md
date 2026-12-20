@@ -15,6 +15,8 @@ All notable changes to **Quanteon** are documented in this file.
 - **Documentation Alignment:** Integrated `docs/ts/content/11-experimental-algorithms.md` (moving bibliography to `12-references.md`), removed unused `publish-pypi.yml` and its references in `release.yml`, and corrected TypeScript test counts in `README.md` (`153` tests) and `ARCHITECTURE.md` (`128` in `@quanteon/core`).
 
 ### Fixed
+- **TypeScript CI & Research Lab UI:** Added optional `quantile?` to `DistributionDefinition`, guarded optional `pdf`/`cdf` wrappers, removed unused `PARQUET_MAGIC` and `boxMullerCache` variables, and wired the missing `experimental` tab panel in `ResearchLab.tsx`.
+- **Rust Formatting:** Ran `cargo fmt --all` across `quantcore`, `qallocation`, and `quanteon-wasm`.
 - **Numerical & Statistical Correctness (`D1–D34`):**
   - Fixed excess kurtosis and skewness formulas in `quantcore::compute::utils::OnlineMoments` and `packages/core/src/statistics/accumulator.ts` (`D1`, `D2`).
   - Fixed Sobol 32-bit shift scaling, prime-base Faure generator matrix, and hash-based Owen scrambling in `packages/core/src/sampling/quasiMonteCarlo.ts` (`D4–D6`).

@@ -22,14 +22,18 @@ function wrapWithParamValidation(dist: DistributionDefinition): DistributionDefi
       assertKnownParams(dist.type, params, allowed);
       return dist.sample(params, rng);
     },
-    pdf: (x, params) => {
-      assertKnownParams(dist.type, params, allowed);
-      return dist.pdf(x, params);
-    },
-    cdf: (x, params) => {
-      assertKnownParams(dist.type, params, allowed);
-      return dist.cdf(x, params);
-    },
+    pdf: dist.pdf
+      ? (x, params) => {
+          assertKnownParams(dist.type, params, allowed);
+          return dist.pdf!(x, params);
+        }
+      : undefined,
+    cdf: dist.cdf
+      ? (x, params) => {
+          assertKnownParams(dist.type, params, allowed);
+          return dist.cdf!(x, params);
+        }
+      : undefined,
     quantile: dist.quantile
       ? (p, params) => {
           assertKnownParams(dist.type, params, allowed);

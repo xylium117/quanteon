@@ -287,6 +287,7 @@ export const ResearchLabPage: React.FC = () => {
         </div>
         <PillTabs
           tabs={[
+            { id: "experimental", label: "Experimental", icon: Sparkles },
             { id: "rough", label: "Rough Vol", icon: Waves },
             { id: "signatures", label: "Path Signatures", icon: Sigma },
             { id: "neural", label: "FNO & Neural SDE", icon: Brain },
@@ -297,6 +298,47 @@ export const ResearchLabPage: React.FC = () => {
           onChange={setTab}
         />
       </div>
+
+      {/* TAB 0: EXPERIMENTAL ALGORITHMS */}
+      {tab === "experimental" && (
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <StatTile
+            label="HBPI Heston Call"
+            value={`$${experimentalSummary.hbpi.price.toFixed(3)}`}
+            sublabel={`min v_t: ${experimentalSummary.hbpi.minVariance.toExponential(2)}`}
+            icon={Waves}
+            accent="primary"
+          />
+          <StatTile
+            label="GEM-CN American Put"
+            value={`$${experimentalSummary.gem.price.toFixed(3)}`}
+            sublabel={`min gap: ${experimentalSummary.gem.minNodeGap.toFixed(4)}`}
+            icon={Sigma}
+            accent="secondary"
+          />
+          <StatTile
+            label="mSOE-MLMC Rough Call"
+            value={`$${experimentalSummary.mlmc.price.toFixed(3)}`}
+            sublabel={`SE: ±${experimentalSummary.mlmc.stdError.toFixed(3)}`}
+            icon={Sparkles}
+            accent="accent"
+          />
+          <StatTile
+            label="Cheb-TT 3D Basket"
+            value={`$${experimentalSummary.cheb.centerPrice.toFixed(3)}`}
+            sublabel={`L∞ res: ${experimentalSummary.cheb.finalResidualLinf.toExponential(2)}`}
+            icon={Atom}
+            accent="warning"
+          />
+          <StatTile
+            label="AAD–Vibrato Digital"
+            value={`$${experimentalSummary.vib.price.toFixed(3)}`}
+            sublabel={`Delta: ${experimentalSummary.vib.delta.toFixed(4)}`}
+            icon={Brain}
+            accent="primary"
+          />
+        </div>
+      )}
 
       {/* TAB 1: ROUGH VOLATILITY */}
       {tab === "rough" && (
