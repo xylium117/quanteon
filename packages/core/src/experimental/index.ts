@@ -372,8 +372,8 @@ export function gemCnAmericanPut(cfg: GemCnConfig): GemCnResult {
   const smoothPasses = cfg.smoothPasses ?? 2;
   const relax = cfg.relax ?? 0.2;
 
-  let grid = uniformGrid(cfg.sMax, n);
-  let gridNext = Float64Array.from(grid);
+  let grid: Float64Array = uniformGrid(cfg.sMax, n);
+  let gridNext: Float64Array = new Float64Array(grid);
   let v = new Float64Array(n + 1);
   for (let i = 0; i <= n; i++) v[i] = Math.max(cfg.strike - grid[i], 0);
   let vNext = new Float64Array(n + 1);

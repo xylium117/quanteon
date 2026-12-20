@@ -431,6 +431,9 @@ export class WorkerPool {
         return sorted[lo]! + (pos - lo) * (sorted[hi]! - sorted[lo]!);
       };
       return {
+        variableId: symbol,
+        variableName: symbol,
+        variableSymbol: symbol,
         symbol,
         name: symbol,
         statistics: {
@@ -482,7 +485,7 @@ export class WorkerPool {
       config: this.simConfig!,
       iterationsCompleted: this.completedIterations,
       executionTimeMs: Math.round(totalTime),
-      outputs: outputs as SimulationResults["outputs"],
+      outputs: outputs as unknown as SimulationResults["outputs"],
       metadata: {
         seed: this.simConfig!.seed!,
         samplingMethod: this.simConfig!.samplingMethod,

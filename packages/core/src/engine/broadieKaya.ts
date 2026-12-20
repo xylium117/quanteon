@@ -169,7 +169,6 @@ function sampleIntegratedVarianceBK(
   const kappa2 = 2 * kappa;
 
   if (T <= 0) return 0;
-  const { kappa, theta } = params;
   // Conditional mean-consistent integrated variance approximation (replaces unnormalized Bessel AR ratio).
   if (kappa * T < 1e-4) {
     return 0.5 * (v0 + vT) * T;
