@@ -22,6 +22,7 @@ COPY qallocation/ ./qallocation/
 COPY qexec/ ./qexec/
 COPY qalibrate/ ./qalibrate/
 COPY qvizz/ ./qvizz/
+COPY quanteon-wasm/ ./quanteon-wasm/
 
 # Copy API source (root crate)
 COPY src/ ./src/

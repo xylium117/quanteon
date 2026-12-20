@@ -2429,8 +2429,8 @@ mod tests {
 
         let mut rng = Pcg64::seed_from_u64(42);
 
-        let samples: Vec<f64> = (0..1000).map(|_| gamma.sample(&mut rng)).collect();
-        assert_eq!(samples.len(), 1000);
+        let samples: Vec<f64> = (0..10_000).map(|_| gamma.sample(&mut rng)).collect();
+        assert_eq!(samples.len(), 10_000);
 
         // All samples should be positive
         for &s in &samples {
@@ -2442,12 +2442,12 @@ mod tests {
         println!("Gamma sample mean: {}, expected: 6.0", sample_mean);
         assert!((sample_mean - 6.0).abs() < 0.5);
 
-        // Check sample variance is close to true variance (18.0)
+        // Check sample variance is close to true variance (18.0; at n=10,000, SE ≈ 0.40)
         let sample_var = samples
             .iter()
             .map(|x| (x - sample_mean).powi(2))
             .sum::<f64>()
-            / samples.len() as f64;
+            / (samples.len() - 1) as f64;
         println!("Gamma sample var: {}, expected: 18.0", sample_var);
         assert!((sample_var - 18.0).abs() < 2.0);
     }
