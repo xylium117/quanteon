@@ -152,22 +152,34 @@ fn simulate_payoff_from_increments(
     factors[..m].fill(0.0);
 
     let mut log_s = cfg.s0.ln();
-    let two_h = 2.0 * cfg.hurst;
     let half_eta2 = 0.5 * cfg.eta * cfg.eta;
+    let sqrt_2h = (2.0 * cfg.hurst).sqrt();
+    let mut v_prev = cfg.xi0;
+    let mut var_y_t = 0.0;
 
+    // Precompute exact discrete variance increment:
+    //   y_t = sqrt(2H) * sum_k w_k * factor_k,  factor_k(i) = sum_{j=0}^{i-1} e^{-x_k (i-1-j) dt} dw1[j]
+    // so Var(y_t) accumulates sum_{j=0}^{i-1} (sum_k w_k e^{-x_k j dt})^2 * dt * 2H.
     for i in 0..steps {
         let d_wv = dw1[i];
         let d_ws = cfg.rho * dw1[i] + one_minus_rho2 * dw2[i];
 
+        // 1. Update spot using F_{t_i}-adapted left-endpoint variance `v_prev` (no anticipating drift).
+        log_s += -0.5 * v_prev * dt + v_prev.sqrt() * d_ws;
+
+        // 2. Advance Ornstein-Uhlenbeck kernel factors and exact discrete variance compensator.
         let mut y_t = 0.0;
+        let mut k_lag = 0.0;
         for k in 0..m {
-            factors[k] = decays[k] * factors[k] + d_wv;
-            y_t += kernel.weights[k] * factors[k];
+            let decay = decays[k];
+            factors[k] = decay * factors[k] + d_wv;
+            let wk = kernel.weights[k];
+            y_t += wk * factors[k];
+            k_lag += wk * decay.powi(i as i32);
         }
-        let t_next = (i + 1) as f64 * dt;
-        let v_t =
-            (cfg.xi0 * (cfg.eta * y_t - half_eta2 * t_next.powf(two_h)).exp()).clamp(1e-8, 25.0);
-        log_s += -0.5 * v_t * dt + v_t.sqrt() * d_ws;
+        y_t *= sqrt_2h;
+        var_y_t += 2.0 * cfg.hurst * k_lag * k_lag * dt;
+        v_prev = (cfg.xi0 * (cfg.eta * y_t - half_eta2 * var_y_t).exp()).clamp(1e-8, 25.0);
     }
     (log_s.exp() - cfg.strike).max(0.0)
 }
