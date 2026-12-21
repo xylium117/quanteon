@@ -156,4 +156,4 @@ jobs:
         uses: hadolint/hadolint-action@v3.1.0
         with:
           dockerfile: Dockerfile
-          failure_threshold: error
+          failure-threshold: error

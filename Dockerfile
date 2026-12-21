@@ -3,7 +3,8 @@
 FROM rust:1.89-slim-bookworm AS builder
 
 # Install build dependencies (including LAPACK/BLAS for nalgebra/lax used by qvizz)
-RUN apt-get update && apt-get install -y \
+# hadolint ignore=DL3008
+RUN apt-get update && apt-get install -y --no-install-recommends \
     pkg-config \
     libssl-dev \
     libpq-dev \
@@ -34,7 +35,8 @@ RUN cargo build --workspace --release --bin quanteon-api --exclude qvizz-cli
 FROM debian:bookworm-slim AS runtime
 
 # Install runtime dependencies
-RUN apt-get update && apt-get install -y \
+# hadolint ignore=DL3008
+RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     libssl3 \
     libpq5 \
