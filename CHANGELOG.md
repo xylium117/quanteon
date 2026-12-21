@@ -2,7 +2,7 @@
 
 All notable changes to **Quanteon** are documented in this file.
 
-## [Unreleased]
+## [1.1.0] - 2026-12-21
 
 ### Added
 - **Baseline & Experimental Separation (`quantcore`, `qallocation`, `@quanteon/core`):** Quarantined reference textbook methods under `baselines/` (`thomas`, `heston_ft`, `crank_nicolson`, Duchi simplex projection, Markowitz, Ledoit–Wolf, HRP) and added `experimental/` implementations across both Rust and TypeScript: `hbpi`, `sclhr`, `gem_cn`, `msoe_mlmc` (`msoeMlmc.ts`), `sig_sde` (`sigSde.ts`), `wasserstein_dro` (`wassersteinDro.ts`), `cheb_tt_pde` (`chebTtPde.ts`), and `aad_vibrato` (`aadVibrato.ts`). See `docs/EXPERIMENTAL_ALGORITHMS.md`.

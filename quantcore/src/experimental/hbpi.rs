@@ -273,8 +273,8 @@ mod tests {
 
         let slope = (err1 / err2).log2() / (dt1 / dt2).log2();
         assert!(
-            slope > 1.35 && slope < 1.65,
-            "expected O(dt^1.5) discrepancy, got slope={slope:.4} (err1={err1:.3e}, err2={err2:.3e})"
+            slope > 2.35 && slope < 2.75,
+            "expected O(dt^2.5) discrepancy, got slope={slope:.4} (err1={err1:.3e}, err2={err2:.3e})"
         );
     }
 
@@ -293,9 +293,44 @@ mod tests {
         };
         let hbpi = hbpi_heston_call_mc(hbpi_p, 100.0, 128, 20_000, 42);
         let ft = heston_full_truncation_call_mc(ft_p, 100.0, 128, 20_000, 42);
-
         assert!(hbpi.min_variance > 0.0);
-        assert!(hbpi.price.is_finite() && ft.price.is_finite());
+        assert!(
+            (hbpi.price - ft.price).abs() < 0.25,
+            "feller-violated hbpi={} vs ft={}",
+            hbpi.price,
+            ft.price
+        );
+
+        let hbpi_ok = hbpi_heston_call_mc(
+            HbpiParams::with_default_gamma(100.0, 0.04, 2.0, 0.04, 0.3, 0.05, -0.7, 1.0),
+            100.0,
+            64,
+            20_000,
+            42,
+        );
+        let ft_ok = heston_full_truncation_call_mc(
+            HestonFtParams {
+                s0: 100.0,
+                v0: 0.04,
+                kappa: 2.0,
+                theta: 0.04,
+                xi: 0.3,
+                rate: 0.05,
+                rho: -0.7,
+                maturity: 1.0,
+            },
+            100.0,
+            64,
+            20_000,
+            42,
+        );
+        assert!(hbpi_ok.min_variance > 0.0);
+        assert!(
+            (hbpi_ok.price - ft_ok.price).abs() < 0.25,
+            "feller-ok hbpi={} vs ft={}",
+            hbpi_ok.price,
+            ft_ok.price
+        );
         assert!(
             ft.truncation_rate > 0.05,
             "expected severe truncation in baseline under Feller violation"

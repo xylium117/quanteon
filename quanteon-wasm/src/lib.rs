@@ -478,3 +478,27 @@ pub fn wasserstein_dro_solve_wasm(
     );
     to_js(&r)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_wasm_portfolio_and_pricing_kernels() {
+        let proj = portfolio::project_simplex_duchi(&[0.5, -0.2, 0.9, 0.4]);
+        let sum: f64 = proj.iter().sum();
+        assert!((sum - 1.0).abs() < 1e-12);
+        assert!(proj.iter().all(|&w| w >= 0.0));
+
+        let hbpi_p = HbpiParams::with_default_gamma(100.0, 0.04, 2.0, 0.04, 0.3, 0.05, -0.7, 1.0);
+        let r = rs_hbpi(hbpi_p, 100.0, 64, 10_000, 42);
+        assert!(r.price.is_finite() && r.price > 9.5 && r.price < 11.2);
+        assert!(r.min_variance > 0.0);
+
+        let returns = vec![0.01, -0.02, 0.015, 0.005, -0.01, 0.02, 0.008, -0.005];
+        let mu = vec![0.005, 0.004];
+        let sclhr = portfolio::sclhr_optimize(&returns, 4, 2, &mu, 2.0, 0.5, 0.1, 200, 1e-8);
+        let wsum: f64 = sclhr.weights.iter().sum();
+        assert!((wsum - 1.0).abs() < 1e-9);
+    }
+}

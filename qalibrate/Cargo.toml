@@ -1,6 +1,6 @@
 [package]
 name = "qalibrate"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 rust-version = "1.75"
 description = "Model calibration & inference: MLE (BFGS/L-BFGS/Nelder-Mead), Bayesian (NUTS/HMC/ADVI), 21 financial models (vol, SV, jumps, term structure, copulas), diagnostics"

@@ -23,11 +23,10 @@ An algorithm moves out of `experimental/` only after it passes analytical invari
 
 ## Algorithms
 
-### Hyperbolic-Barrier Positive Integrator (HBPI)
+### Hyperbolic-Barrier Positive Integrator (Shadow-HBPI)
 - **Files:** `quantcore/src/experimental/hbpi.rs`, `packages/core/src/experimental/index.ts`
-- **Idea:** Implicit variance step $v_{n+1} - a_n / v_{n+1} = v_n - a_n / v_n + \Delta M_n$ with $a_n = \gamma v_n \Delta t$. Solved in closed form using `hypot` with zero `exp`/`log` calls.
-- **Properties:** Strictly positive ($v_{n+1} > 0$) for any finite shock, exact fixed point when $\Delta M_n = 0$, and $O(\Delta t^{3/2})$ single-step discrepancy relative to Euler–Maruyama.
-- **When to prefer baseline:** Under mild Feller-satisfying parameters with small $\Delta t$, Full-Truncation Euler rarely truncates and avoids the extra `hypot`/`sqrt` per step.
+- **Idea:** Latent signed variance `v_raw` (Full-Truncation drift/diffusion) paired with the cancellation-free HBPI `hypot` projection ($a_n = \gamma v_n (\Delta t)^2$, zero `exp`/`log` calls) to strictly positive observed variance `v_pos > 0` and an $\mathcal{F}_{t_n}$-adapted spot update.
+- **Properties:** Strictly positive ($v_{\text{pos}} > 0$) for any finite shock, exact fixed point when $\Delta M_n = 0$, $O(\Delta t^{5/2})$ local accuracy, and matches Full-Truncation Euler & Fourier Heston in both Feller-satisfied (`10.290`/`10.372` vs. `10.394`) and Feller-violated (`8.534`/`8.684` vs. `8.325`) regimes.
 
 ### Skew-Convex Log-Hyperbolic Risk (SCLHR)
 - **Files:** `qallocation/src/experimental/sclhr.rs`, `packages/core/src/experimental/index.ts`

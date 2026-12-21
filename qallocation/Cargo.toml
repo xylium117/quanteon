@@ -1,6 +1,6 @@
 [package]
 name = "qallocation"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 description = "Portfolio optimization: 8 objectives (Mean-Variance, CVaR, Risk Parity, Black-Litterman...), constraints, 6 risk models, 5 returns estimators, 4 solvers, analytics, fluent PortfolioBuilder API"
 license = "MIT"

@@ -1,6 +1,6 @@
 [package]
 name = "qdata"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 description = "Async market data ingestion: 6 providers (Yahoo/Binance/Coinbase free; Alpha Vantage/Polygon/Twelve Data keyed), 3 storage backends (Memory/Parquet/DuckDB), validation, fixed-precision types"
 license = "MIT"

@@ -1,6 +1,6 @@
 [package]
 name = "quanteon-wasm"
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 description = "WebAssembly bindings for Quanteon quantitative finance kernels (quantcore baselines, experimental algorithms, and zero-dependency portfolio optimizers)"
 license = "MIT"
