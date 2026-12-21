@@ -4,7 +4,7 @@
  */
 
 /**
- * Quadratic Programming solver using active-set method
+ * Quadratic Programming solver using OSQP-style ADMM (D26).
  * Solves: min 0.5 * x' * H * x + f' * x
  * s.t. Aeq * x = beq, Aineq * x <= bineq, lb <= x <= ub
  */
@@ -24,155 +24,172 @@ export function solveQP(
   const { Aeq, beq, Aineq, bineq, lb, ub } = constraints;
   const nEq = beq.length;
   const nIneq = bineq.length;
+  const nConstraints = nEq + nIneq + nVars;
 
-  // Initialize with bounds
-  let x = new Float64Array(nVars);
-  for (let i = 0; i < nVars; i++) {
-    const lower = lb[i] === -Infinity ? -1e10 : lb[i];
-    const upper = ub[i] === Infinity ? 1e10 : ub[i];
-    x[i] = (lower + upper) / 2;
-  }
+  // Build stacked constraint matrix A (m x nVars) and bounds [l, u]
+  // Rows: [Aeq; Aineq; I_nVars]
+  const A = new Float64Array(nConstraints * nVars);
+  const l = new Float64Array(nConstraints);
+  const u = new Float64Array(nConstraints);
 
-  // Project onto bounds
-  projectBounds(x, lb, ub);
-
-  // Active set method
-  const maxIter = 1000;
-  const tol = 1e-8;
-
-  // Identify active constraints
-  let activeEq = new Array(nEq).fill(true);
-  let activeIneq = new Array(nIneq).fill(false);
-
-  // Check initial feasibility
-  for (let i = 0; i < nIneq; i++) {
-    let val = 0;
+  for (let i = 0; i < nEq; i++) {
     for (let j = 0; j < nVars; j++) {
-      val += Aineq[i * nVars + j] * x[j];
+      A[i * nVars + j] = Aeq[i * nVars + j] ?? 0;
     }
-    if (val > bineq[i] - tol) {
-      activeIneq[i] = true;
+    l[i] = beq[i]!;
+    u[i] = beq[i]!;
+  }
+  for (let i = 0; i < nIneq; i++) {
+    const r = nEq + i;
+    for (let j = 0; j < nVars; j++) {
+      A[r * nVars + j] = Aineq[i * nVars + j] ?? 0;
     }
+    l[r] = -Infinity;
+    u[r] = bineq[i]!;
+  }
+  for (let i = 0; i < nVars; i++) {
+    const r = nEq + nIneq + i;
+    A[r * nVars + i] = 1.0;
+    l[r] = lb[i] ?? -Infinity;
+    u[r] = ub[i] ?? Infinity;
   }
 
-  for (let iter = 0; iter < maxIter; iter++) {
-    // Build KKT system for active constraints
-    const nActiveEq = activeEq.filter((a: boolean) => a).length;
-    const nActiveIneq = activeIneq.filter((a: boolean) => a).length;
-    const nActive = nActiveEq + nActiveIneq;
+  // Scale penalty rho based on average diagonal curvature of H
+  let traceH = 0;
+  for (let i = 0; i < nVars; i++) traceH += Math.abs(H[i * nVars + i] ?? 0);
+  const avgH = nVars > 0 ? traceH / nVars : 1;
+  const sigma = Math.max(1e-8, 1e-8 * avgH);
+  let rho = Math.max(1e-3, Math.min(1e3, avgH > 0 ? avgH : 1.0));
+  const alpha = 1.6; // over-relaxation parameter
 
-    if (nActive === 0) {
-      // Unconstrained solution: H * x = -f
-      const xUnconstrained = solveLinearSystem(
-        H,
-        f.map((v: number) => -v),
-        nVars,
-      );
-      if (isFeasible(xUnconstrained, constraints, nVars, tol)) {
-        return xUnconstrained;
-      }
-    }
-
-    // Solve KKT system
-    // [ H   A_active' ] [ x ] = [ -f ]
-    // [ A_active  0   ] [ y ]   [ b_active ]
-    const kktSize = nVars + nActive;
-    const KKT = new Float64Array(kktSize * kktSize);
-    const rhs = new Float64Array(kktSize);
-
-    // Fill H block
+  // Precompute symmetric matrix M = H + sigma*I + rho*A'*A (recomputed only if rho changes)
+  const M = new Float64Array(nVars * nVars);
+  const buildM = (r: number) => {
     for (let i = 0; i < nVars; i++) {
       for (let j = 0; j < nVars; j++) {
-        KKT[i * kktSize + j] = H[i * nVars + j];
-      }
-      rhs[i] = -f[i];
-    }
-
-    // Fill constraint blocks
-    let row = nVars;
-    // Equality constraints
-    for (let i = 0; i < nEq; i++) {
-      if (activeEq[i]) {
-        for (let j = 0; j < nVars; j++) {
-          KKT[row * kktSize + j] = Aeq[i * nVars + j];
-          KKT[j * kktSize + row] = Aeq[i * nVars + j];
+        let sum = 0.5 * ((H[i * nVars + j] ?? 0) + (H[j * nVars + i] ?? 0));
+        if (i === j) sum += sigma;
+        let ata = 0;
+        for (let k = 0; k < nConstraints; k++) {
+          ata += A[k * nVars + i]! * A[k * nVars + j]!;
         }
-        rhs[row] = beq[i];
-        row++;
+        M[i * nVars + j] = sum + r * ata;
       }
     }
-    // Inequality constraints
-    for (let i = 0; i < nIneq; i++) {
-      if (activeIneq[i]) {
-        for (let j = 0; j < nVars; j++) {
-          KKT[row * kktSize + j] = Aineq[i * nVars + j];
-          KKT[j * kktSize + row] = Aineq[i * nVars + j];
-        }
-        rhs[row] = bineq[i];
-        row++;
-      }
-    }
+  };
+  buildM(rho);
 
-    // Solve KKT system
-    const sol = solveLinearSystem(KKT, rhs, kktSize);
-    const xNew = sol.slice(0, nVars);
+  const x = new Float64Array(nVars);
+  const z = new Float64Array(nConstraints);
+  const y = new Float64Array(nConstraints);
+  const ax = new Float64Array(nConstraints);
+  const rhs = new Float64Array(nVars);
+  const zOld = new Float64Array(nConstraints);
 
-    // Check if step improves objective
-    const objOld = computeObjective(H, f, x);
-    const objNew = computeObjective(H, f, xNew);
-
-    if (objNew < objOld - tol) {
-      x = xNew;
-
-      // Update active set
-      // Add violated constraints
-      for (let i = 0; i < nIneq; i++) {
-        if (!activeIneq[i]) {
-          let val = 0;
-          for (let j = 0; j < nVars; j++) {
-            val += Aineq[i * nVars + j] * x[j];
-          }
-          if (val > bineq[i] + tol) {
-            activeIneq[i] = true;
-          }
-        }
-      }
-
-      // Remove constraints with negative multipliers (for inequalities)
-      // This is simplified - full implementation needs multiplier computation
-    } else {
-      // Line search
-      let alpha = 1.0;
-      for (let ls = 0; ls < 20; ls++) {
-        const xTrial = new Float64Array(nVars);
-        for (let i = 0; i < nVars; i++) {
-          xTrial[i] = x[i] + alpha * (xNew[i] - x[i]);
-        }
-        projectBounds(xTrial, lb, ub);
-        const objTrial = computeObjective(H, f, xTrial);
-        if (objTrial < objOld) {
-          x = xTrial;
-          break;
-        }
-        alpha *= 0.5;
-      }
-    }
-
-    // Check convergence
-    const grad = computeGradient(H, f, x);
-    const maxGrad = Math.max(...grad.map((v: number) => Math.abs(v)));
-    if (maxGrad < tol) break;
+  // Warm start at clamped midpoint
+  for (let i = 0; i < nVars; i++) {
+    const lo = lb[i] === -Infinity ? -1 : (lb[i] ?? 0);
+    const hi = ub[i] === Infinity ? 1 : (ub[i] ?? 1);
+    x[i] = 0.5 * (lo + hi);
+  }
+  for (let k = 0; k < nConstraints; k++) {
+    let s = 0;
+    for (let j = 0; j < nVars; j++) s += A[k * nVars + j]! * x[j]!;
+    z[k] = Math.min(Math.max(s, l[k]!), u[k]!);
   }
 
-  // Final projection preserving box bounds AND equality budget constraint (Aeq * x = beq)
-  if (constraints.Aeq.length === nVars && constraints.beq.length === 1) {
-    const target = constraints.beq[0]!;
+  const maxIter = 5000;
+  const tolAbs = 1e-9;
+  const tolRel = 1e-9;
+
+  for (let iter = 0; iter < maxIter; iter++) {
+    zOld.set(z);
+
+    // rhs = sigma * x - f + A' * (rho * z - y)
+    for (let j = 0; j < nVars; j++) {
+      let at = 0;
+      for (let k = 0; k < nConstraints; k++) {
+        at += A[k * nVars + j]! * (rho * z[k]! - y[k]!);
+      }
+      rhs[j] = sigma * x[j]! - (f[j] ?? 0) + at;
+    }
+
+    const xTilde = solveLinearSystem(M, rhs, nVars);
+    for (let j = 0; j < nVars; j++) {
+      x[j] = alpha * xTilde[j]! + (1 - alpha) * x[j]!;
+    }
+
+    // ax = A * xTilde
+    for (let k = 0; k < nConstraints; k++) {
+      let s = 0;
+      for (let j = 0; j < nVars; j++) s += A[k * nVars + j]! * xTilde[j]!;
+      ax[k] = s;
+    }
+
+    // Over-relaxed z update projected onto [l, u] and dual y update
+    let normRP = 0;
+    let normRD = 0;
+    let normAX = 0;
+    let normZ = 0;
+    for (let k = 0; k < nConstraints; k++) {
+      const zHat = alpha * ax[k]! + (1 - alpha) * zOld[k]!;
+      const zk = Math.min(Math.max(zHat + y[k]! / rho, l[k]!), u[k]!);
+      z[k] = zk;
+      y[k] = y[k]! + rho * (zHat - zk);
+
+      const rp = Math.abs(ax[k]! - zk);
+      if (rp > normRP) normRP = rp;
+      const axAbs = Math.abs(ax[k]!);
+      if (axAbs > normAX) normAX = axAbs;
+      const zAbs = Math.abs(zk);
+      if (zAbs > normZ) normZ = zAbs;
+    }
+
+    // Dual residual: r_d = H*x + f + A'*y (infinity norm)
+    let normF = 0;
+    let normHX = 0;
+    let normATY = 0;
+    for (let j = 0; j < nVars; j++) {
+      let hx = 0;
+      for (let c = 0; c < nVars; c++) hx += (H[j * nVars + c] ?? 0) * xTilde[c]!;
+      let aty = 0;
+      for (let k = 0; k < nConstraints; k++) aty += A[k * nVars + j]! * y[k]!;
+      const fj = f[j] ?? 0;
+      const rd = Math.abs(hx + fj + aty);
+      if (rd > normRD) normRD = rd;
+      if (Math.abs(fj) > normF) normF = Math.abs(fj);
+      if (Math.abs(hx) > normHX) normHX = Math.abs(hx);
+      if (Math.abs(aty) > normATY) normATY = Math.abs(aty);
+    }
+
+    const epsP = tolAbs + tolRel * Math.max(normAX, normZ);
+    const epsD = tolAbs + tolRel * Math.max(normHX, normATY, normF);
+    if (normRP <= epsP && normRD <= epsD) {
+      x.set(xTilde);
+      break;
+    }
+
+    // Periodic rho adaptation (OSQP heuristic)
+    if (iter > 0 && iter % 25 === 0) {
+      const denomP = Math.max(normAX, normZ, 1e-12);
+      const denomD = Math.max(normHX, normATY, normF, 1e-12);
+      const ratio = Math.sqrt((normRP / denomP) / Math.max(normRD / denomD, 1e-16));
+      if (ratio > 5 || ratio < 0.2) {
+        rho = Math.min(1e6, Math.max(1e-6, rho * ratio));
+        buildM(rho);
+      }
+    }
+  }
+
+  // Final box+simplex polish only if single equality constraint is present
+  if (nEq === 1 && nIneq === 0) {
+    const target = beq[0]!;
     let lo = -1e12;
     let hi = 1e12;
     let minSum = 0;
     let maxSum = 0;
     for (let i = 0; i < nVars; i++) {
-      const a = constraints.Aeq[i]!;
+      const a = Aeq[i]!;
       if (a > 0) {
         minSum += a * (lb[i] ?? 0);
         maxSum += a * (ub[i] ?? 1);
@@ -183,17 +200,16 @@ export function solveQP(
       const mid = 0.5 * (lo + hi);
       let s = 0;
       for (let i = 0; i < nVars; i++) {
-        const a = constraints.Aeq[i]!;
-        const xi = Math.min(Math.max(x[i]! - mid * a, lb[i]!), ub[i]!);
-        s += a * xi;
+        const a = Aeq[i]!;
+        s += a * Math.min(Math.max(x[i]! - mid * a, lb[i]!), ub[i]!);
       }
       if (s > feasibleTarget) lo = mid;
       else hi = mid;
-      if (Math.abs(hi - lo) < 1e-13) break;
+      if (Math.abs(hi - lo) < 1e-14) break;
     }
     const lam = 0.5 * (lo + hi);
     for (let i = 0; i < nVars; i++) {
-      const a = constraints.Aeq[i]!;
+      const a = Aeq[i]!;
       x[i] = Math.min(Math.max(x[i]! - lam * a, lb[i]!), ub[i]!);
     }
   } else {

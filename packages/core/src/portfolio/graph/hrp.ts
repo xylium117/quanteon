@@ -104,9 +104,9 @@ export function hrpAllocation(
   const assetOrder = seriation(tree);
   const reorderedCov = quasiDiagonalize(cov, nAssets, assetOrder);
 
-  // Step 4: Recursive bisection
+  // Step 4: Recursive bisection (indexes `cov` by original asset labels in `assetOrder`, D25)
   const weights = recursiveBisection(
-    reorderedCov,
+    cov,
     nAssets,
     assetOrder,
     fullConfig.minClusterSize,
@@ -224,9 +224,9 @@ export function meanHRPAllocation(
     reorderedMean[i] = mean[assetOrder[i]];
   }
 
-  // Recursive bisection with mean adjustment
+  // Recursive bisection with mean adjustment (indexes `cov` by original asset labels, D25)
   const weights = recursiveBisectionWithMean(
-    reorderedCov,
+    cov,
     reorderedMean,
     nAssets,
     assetOrder,

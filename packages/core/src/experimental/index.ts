@@ -102,8 +102,9 @@ export function hbpiHestonCallMc(
       const zs = params.rho * z1 + oneMinusRho2 * z2;
 
       const vNext = hbpiVarianceStep(v, params.kappa, params.theta, params.xi, gamma, dt, sqrtDt, zv);
-      const vEff = 0.5 * (v + vNext);
-      logS += (params.rate - 0.5 * vEff) * dt + Math.sqrt(vEff) * sqrtDt * zs;
+      // Use the F_{t_n}-adapted left-endpoint variance `v` in the spot step
+      // to avoid the anticipating Stratonovich drift (1/4)*rho*xi*dt (D35).
+      logS += (params.rate - 0.5 * v) * dt + Math.sqrt(v) * sqrtDt * zs;
       v = vNext;
       if (v < minV) minV = v;
     }
@@ -363,7 +364,67 @@ function equidistributeMesh(
   }
 }
 
-/** American put priced via GEM-CN with implicit upwind-stabilized mesh advection. */
+/** Fritsch–Carlson monotone cubic Hermite (PCHIP) interpolation onto `xNew` (D36). */
+function interpPchip(
+  x: Float64Array,
+  y: Float64Array,
+  xNew: Float64Array,
+  out: Float64Array,
+): void {
+  const n = x.length;
+  const h = new Float64Array(n - 1);
+  const d = new Float64Array(n - 1);
+  for (let i = 0; i < n - 1; i++) {
+    h[i] = x[i + 1] - x[i];
+    d[i] = (y[i + 1] - y[i]) / h[i];
+  }
+  const m = new Float64Array(n);
+  if (n === 2) {
+    m[0] = d[0];
+    m[1] = d[0];
+  } else {
+    for (let i = 1; i < n - 1; i++) {
+      if (d[i - 1] * d[i] > 0) {
+        const w1 = 2 * h[i] + h[i - 1];
+        const w2 = h[i] + 2 * h[i - 1];
+        m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+      } else {
+        m[i] = 0;
+      }
+    }
+    const m0 = ((2 * h[0] + h[1]) * d[0] - h[0] * d[1]) / (h[0] + h[1]);
+    m[0] = m0 * d[0] <= 0 ? 0 : Math.abs(m0) > 3 * Math.abs(d[0]) ? 3 * d[0] : m0;
+    const mn =
+      ((2 * h[n - 2] + h[n - 3]) * d[n - 2] - h[n - 2] * d[n - 3]) / (h[n - 2] + h[n - 3]);
+    m[n - 1] =
+      mn * d[n - 2] <= 0 ? 0 : Math.abs(mn) > 3 * Math.abs(d[n - 2]) ? 3 * d[n - 2] : mn;
+  }
+
+  let idx = 0;
+  for (let k = 0; k < xNew.length; k++) {
+    const xq = xNew[k];
+    if (xq <= x[0]) {
+      out[k] = y[0];
+      continue;
+    }
+    if (xq >= x[n - 1]) {
+      out[k] = y[n - 1];
+      continue;
+    }
+    while (idx + 1 < n - 1 && x[idx + 1] < xq) idx++;
+    const hi = h[idx];
+    const t = (xq - x[idx]) / hi;
+    const t2 = t * t;
+    const t3 = t2 * t;
+    out[k] =
+      (2 * t3 - 3 * t2 + 1) * y[idx] +
+      (t3 - 2 * t2 + t) * hi * m[idx] +
+      (-2 * t3 + 3 * t2) * y[idx + 1] +
+      (t3 - t2) * hi * m[idx + 1];
+  }
+}
+
+/** American put priced via GEM-CN with monotone cubic (PCHIP) grid remapping (D36). */
 export function gemCnAmericanPut(cfg: GemCnConfig): GemCnResult {
   const n = cfg.spaceSteps;
   const m = cfg.timeSteps;
@@ -386,6 +447,7 @@ export function gemCnAmericanPut(cfg: GemCnConfig): GemCnResult {
   const rhs = new Float64Array(n + 1);
   const cPrime = new Float64Array(n + 1);
   const dPrime = new Float64Array(n + 1);
+  const vRemap = new Float64Array(n + 1);
   let minNodeGap = Infinity;
 
   for (let step = 0; step < m; step++) {
@@ -407,8 +469,10 @@ export function gemCnAmericanPut(cfg: GemCnConfig): GemCnResult {
         dPrime,
         gridNext,
       );
+      interpPchip(grid, v, gridNext, vRemap);
     } else {
       gridNext.set(grid);
+      vRemap.set(v);
     }
 
     for (let i = 1; i <= n; i++) {
@@ -424,24 +488,18 @@ export function gemCnAmericanPut(cfg: GemCnConfig): GemCnResult {
     for (let i = 1; i < n; i++) {
       const hm = gridNext[i] - gridNext[i - 1];
       const hp = gridNext[i + 1] - gridNext[i];
-      const sDot = (gridNext[i] - grid[i]) / dt;
-      const [aNext, bNext, gNext] = bsOperatorCoeffs(gridNext[i], hm, hp, cfg.rate, cfg.vol, sDot);
+      const [aNext, bNext, gNext] = bsOperatorCoeffs(gridNext[i], hm, hp, cfg.rate, cfg.vol, 0);
 
       sub[i] = -theta * dt * aNext;
       diag[i] = 1 - theta * dt * bNext;
       sup[i] = -theta * dt * gNext;
 
       if (theta < 1) {
-        const hmOld = grid[i] - grid[i - 1];
-        const hpOld = grid[i + 1] - grid[i];
-        const [aBsOld, bBsOld, gBsOld] = bsOperatorCoeffs(grid[i], hmOld, hpOld, cfg.rate, cfg.vol, 0);
-        const [aBsNew, bBsNew, gBsNew] = bsOperatorCoeffs(gridNext[i], hm, hp, cfg.rate, cfg.vol, 0);
-        sub[i] -= (1 - theta) * dt * (aNext - aBsNew);
-        diag[i] -= (1 - theta) * dt * (bNext - bBsNew);
-        sup[i] -= (1 - theta) * dt * (gNext - gBsNew);
-        rhs[i] = v[i] + (1 - theta) * dt * (aBsOld * v[i - 1] + bBsOld * v[i] + gBsOld * v[i + 1]);
+        rhs[i] =
+          vRemap[i] +
+          (1 - theta) * dt * (aNext * vRemap[i - 1] + bNext * vRemap[i] + gNext * vRemap[i + 1]);
       } else {
-        rhs[i] = v[i];
+        rhs[i] = vRemap[i];
       }
     }
 

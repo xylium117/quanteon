@@ -174,9 +174,9 @@ pub fn hbpi_heston_call_mc(
                 sqrt_dt,
                 zv,
             );
-            // Trapezoidal integrated variance approximation preserves O(dt) weak accuracy.
-            let v_eff = 0.5 * (v + v_next);
-            log_s += (params.rate - 0.5 * v_eff) * dt + v_eff.sqrt() * sqrt_dt * zs;
+            // Use the F_{t_n}-adapted left-endpoint variance `v` in the spot step
+            // to avoid the anticipating Stratonovich drift (1/4)*rho*xi*dt (D35).
+            log_s += (params.rate - 0.5 * v) * dt + v.sqrt() * sqrt_dt * zs;
             v = v_next;
             if v < min_v {
                 min_v = v;

@@ -115,23 +115,23 @@ function generateSobolDirectionNumbers(
     const s = primitivePolys[d]?.[0] || 1; // degree
     const a = primitivePolys[d]?.[1] || 0; // polynomial
 
-    // Initialize first s direction numbers
+    // Initialize first s direction numbers (unsigned 32-bit to avoid sign extension, D4)
     for (let i = 0; i < s && i < maxBits; i++) {
       // Simple initialization: odd integers < 2^{i+1}
-      V[d][i] = (2 * i + 1) << (maxBits - i - 1);
+      V[d][i] = ((2 * i + 1) << (maxBits - i - 1)) >>> 0;
     }
 
-    // Recurrence: V[d][i] = V[d][i-s] ^ (V[d][i-s] >> s)
+    // Recurrence: V[d][i] = V[d][i-s] ^ (V[d][i-s] >>> s)
     // For polynomial a = sum a_k * 2^k
     for (let i = s; i < maxBits; i++) {
-      let val = V[d][i - s];
-      val ^= val >> s;
+      let val = V[d][i - s]! >>> 0;
+      val = (val ^ (val >>> s)) >>> 0;
       for (let k = 1; k < s; k++) {
-        if ((a >> (s - 1 - k)) & 1) {
-          val ^= V[d][i - k];
+        if ((a >>> (s - 1 - k)) & 1) {
+          val = (val ^ V[d][i - k]!) >>> 0;
         }
       }
-      V[d][i] = val;
+      V[d][i] = val >>> 0;
     }
   }
 

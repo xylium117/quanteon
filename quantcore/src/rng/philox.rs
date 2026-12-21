@@ -56,20 +56,23 @@ const PHILOX4X32_ROUNDS: u32 = 10;
 const PHILOX4X32_MUL0: u64 = 0xD2511F53;
 const PHILOX4X32_MUL1: u64 = 0xCD9E8D57;
 
-/// Philox4x32 quarter round
+/// Canonical Philox4x32 single round (Random123 specification, D21).
 #[inline]
 fn philox4x32_round(counter: &mut [u32; 4], key: &[u32; 2]) {
-    let hi0 = (counter[0] as u64).wrapping_mul(PHILOX4X32_MUL0);
-    let hi1 = (counter[2] as u64).wrapping_mul(PHILOX4X32_MUL1);
+    let p0 = (counter[0] as u64).wrapping_mul(PHILOX4X32_MUL0);
+    let p1 = (counter[2] as u64).wrapping_mul(PHILOX4X32_MUL1);
 
-    // Low 32 bits of hi1 XORed with counter[1] and key[0]
-    counter[0] = (hi1 as u32) ^ counter[1] ^ key[0];
-    // High 32 bits of hi1 become counter[1]
-    counter[1] = (hi1 >> 32) as u32;
-    // Low 32 bits of hi0 XORed with counter[3] and key[1]
-    counter[2] = (hi0 as u32) ^ counter[3] ^ key[1];
-    // High 32 bits of hi0 become counter[3]
-    counter[3] = (hi0 >> 32) as u32;
+    let hi0 = (p0 >> 32) as u32;
+    let lo0 = p0 as u32;
+    let hi1 = (p1 >> 32) as u32;
+    let lo1 = p1 as u32;
+
+    *counter = [
+        hi1 ^ counter[1] ^ key[0],
+        lo1,
+        hi0 ^ counter[3] ^ key[1],
+        lo0,
+    ];
 }
 
 /// Philox4x64 constants (Random123 canonical Philox4x64-10)

@@ -105,7 +105,8 @@ fn main(@builtin(global_invocation_id) gid: vec3<u32>) {
       let vp = max(v, 0.0);
       let sv = sqrt(vp);
       s = s * exp((params.drift - 0.5 * vp) * params.dt + sv * params.sqrt_dt * (params.rho * z.x + rho_bar * z.y));
-      v = max(v + params.kappa * (params.theta - vp) * params.dt + params.xi * sv * params.sqrt_dt * z.x, 0.0);
+      // Full-Truncation Euler (Lord–Koekkoek–van Dijk 2010): keep stored v unclipped
+      v = v + params.kappa * (params.theta - vp) * params.dt + params.xi * sv * params.sqrt_dt * z.x;
     } else {
       let vp = max(v, 1e-8);
       s = s * exp((params.drift - 0.5 * vp) * params.dt + sqrt(vp) * params.sqrt_dt * (params.rho * z.x + rho_bar * z.y));
@@ -424,7 +425,7 @@ class WebGPUExecutor implements ComputeBackend {
       device,
       rngShader,
       "main",
-      [this.bindGroupLayout],
+      "auto",
       this.pipelineCache!,
       "rng-parallel",
     );
@@ -434,19 +435,9 @@ class WebGPUExecutor implements ComputeBackend {
       device,
       pathgenShader,
       "main",
-      [this.bindGroupLayout],
+      "auto",
       this.pipelineCache!,
       "pathgen",
-    );
-
-    // Terminal Value Pipeline (for European options)
-    const terminalPipeline = await createComputePipeline(
-      device,
-      pathgenShader,
-      "main_terminal",
-      [this.bindGroupLayout],
-      this.pipelineCache!,
-      "pathgen-terminal",
     );
 
     // Reduction Pipeline (Welford)
@@ -454,7 +445,7 @@ class WebGPUExecutor implements ComputeBackend {
       device,
       reduceShader,
       "main_reduce_welford",
-      [this.bindGroupLayout],
+      "auto",
       this.pipelineCache!,
       "reduce-welford",
     );

@@ -138,6 +138,77 @@ fn equidistribute_mesh(
     }
 }
 
+/// Fritsch–Carlson monotone cubic Hermite (PCHIP) interpolation onto `x_new`.
+/// Preserves monotonicity and avoids both the O(h) numerical diffusion of upwind
+/// ALE advection and the convex-kink upward bias of linear remapping (D36).
+fn interp_pchip(x: &[f64], y: &[f64], x_new: &[f64], out: &mut [f64]) {
+    let n = x.len();
+    assert!(n >= 2 && y.len() == n && out.len() == x_new.len());
+    let mut h = vec![0.0; n - 1];
+    let mut d = vec![0.0; n - 1];
+    for i in 0..(n - 1) {
+        h[i] = x[i + 1] - x[i];
+        d[i] = (y[i + 1] - y[i]) / h[i];
+    }
+    let mut m = vec![0.0; n];
+    if n == 2 {
+        m[0] = d[0];
+        m[1] = d[0];
+    } else {
+        for i in 1..(n - 1) {
+            if d[i - 1] * d[i] > 0.0 {
+                let w1 = 2.0 * h[i] + h[i - 1];
+                let w2 = h[i] + 2.0 * h[i - 1];
+                m[i] = (w1 + w2) / (w1 / d[i - 1] + w2 / d[i]);
+            } else {
+                m[i] = 0.0;
+            }
+        }
+        // One-sided shape-preserving endpoint slopes
+        let m0 = ((2.0 * h[0] + h[1]) * d[0] - h[0] * d[1]) / (h[0] + h[1]);
+        m[0] = if m0 * d[0] <= 0.0 {
+            0.0
+        } else if m0.abs() > 3.0 * d[0].abs() {
+            3.0 * d[0]
+        } else {
+            m0
+        };
+        let mn =
+            ((2.0 * h[n - 2] + h[n - 3]) * d[n - 2] - h[n - 2] * d[n - 3]) / (h[n - 2] + h[n - 3]);
+        m[n - 1] = if mn * d[n - 2] <= 0.0 {
+            0.0
+        } else if mn.abs() > 3.0 * d[n - 2].abs() {
+            3.0 * d[n - 2]
+        } else {
+            mn
+        };
+    }
+
+    let mut idx = 0usize;
+    for (k, &xq) in x_new.iter().enumerate() {
+        if xq <= x[0] {
+            out[k] = y[0];
+            continue;
+        }
+        if xq >= x[n - 1] {
+            out[k] = y[n - 1];
+            continue;
+        }
+        while idx + 1 < n - 1 && x[idx + 1] < xq {
+            idx += 1;
+        }
+        let hi = h[idx];
+        let t = (xq - x[idx]) / hi;
+        let t2 = t * t;
+        let t3 = t2 * t;
+        let h00 = 2.0 * t3 - 3.0 * t2 + 1.0;
+        let h10 = t3 - 2.0 * t2 + t;
+        let h01 = -2.0 * t3 + 3.0 * t2;
+        let h11 = t3 - t2;
+        out[k] = h00 * y[idx] + h10 * hi * m[idx] + h01 * y[idx + 1] + h11 * hi * m[idx + 1];
+    }
+}
+
 /// Prices an American put using the Gamma-Equidistributed Moving-Mesh Crank-Nicolson solver.
 pub fn gem_cn_american_put(cfg: GemCnConfig) -> GemCnResult {
     let n = cfg.space_steps;
@@ -192,11 +263,15 @@ pub fn gem_cn_american_put(cfg: GemCnConfig) -> GemCnResult {
             }
         }
 
-        // Moving-frame Crank-Nicolson step:
-        //   V_tau = L_BS(S) V + S_dot * V_S
-        // Diffusion and physical drift use Crank-Nicolson (theta = 0.5 after Rannacher);
-        // the mesh-velocity advection term S_dot * V_S is treated implicitly (theta_mesh = 1.0)
-        // with upwind stabilization so large single-step grid velocities never violate CFL.
+        // Remap solution from old grid to adapted grid via monotone cubic (PCHIP)
+        // interpolation and run a clean Crank-Nicolson step on `grid_next` (D36).
+        let mut v_remap = vec![0.0; n + 1];
+        if step >= 2 && cfg.eta > 0.0 {
+            interp_pchip(&grid, &v, &grid_next, &mut v_remap);
+        } else {
+            v_remap.copy_from_slice(&v);
+        }
+
         sub[0] = 0.0;
         diag[0] = 1.0;
         sup[0] = 0.0;
@@ -205,34 +280,19 @@ pub fn gem_cn_american_put(cfg: GemCnConfig) -> GemCnResult {
         for i in 1..n {
             let hm = grid_next[i] - grid_next[i - 1];
             let hp = grid_next[i + 1] - grid_next[i];
-            let s_dot = (grid_next[i] - grid[i]) / dt;
             let (a_next, b_next, g_next) =
-                bs_operator_coeffs(grid_next[i], hm, hp, cfg.rate, cfg.vol, s_dot);
+                bs_operator_coeffs(grid_next[i], hm, hp, cfg.rate, cfg.vol, 0.0);
 
             sub[i] = -theta * dt * a_next;
             diag[i] = 1.0 - theta * dt * b_next;
             sup[i] = -theta * dt * g_next;
 
             if theta < 1.0 {
-                // Split out pure physical operator at old grid for the explicit half-step.
-                let hm_old = grid[i] - grid[i - 1];
-                let hp_old = grid[i + 1] - grid[i];
-                let (a_bs_old, b_bs_old, g_bs_old) =
-                    bs_operator_coeffs(grid[i], hm_old, hp_old, cfg.rate, cfg.vol, 0.0);
-                let (a_bs_new, b_bs_new, g_bs_new) =
-                    bs_operator_coeffs(grid_next[i], hm, hp, cfg.rate, cfg.vol, 0.0);
-                // Add the remaining (1 - theta) * dt of mesh advection implicitly.
-                let a_adv = a_next - a_bs_new;
-                let b_adv = b_next - b_bs_new;
-                let g_adv = g_next - g_bs_new;
-                sub[i] -= (1.0 - theta) * dt * a_adv;
-                diag[i] -= (1.0 - theta) * dt * b_adv;
-                sup[i] -= (1.0 - theta) * dt * g_adv;
-
-                let explicit_l = a_bs_old * v[i - 1] + b_bs_old * v[i] + g_bs_old * v[i + 1];
-                rhs[i] = v[i] + (1.0 - theta) * dt * explicit_l;
+                let explicit_l =
+                    a_next * v_remap[i - 1] + b_next * v_remap[i] + g_next * v_remap[i + 1];
+                rhs[i] = v_remap[i] + (1.0 - theta) * dt * explicit_l;
             } else {
-                rhs[i] = v[i];
+                rhs[i] = v_remap[i];
             }
         }
 
@@ -348,6 +408,13 @@ pub fn gem_cn_barrier_discrete_div(
             }
         }
 
+        let mut v_remap = vec![0.0; n + 1];
+        if step >= 2 && cfg.eta > 0.0 {
+            interp_pchip(&grid, &v, &grid_next, &mut v_remap);
+        } else {
+            v_remap.copy_from_slice(&v);
+        }
+
         sub[0] = 0.0;
         diag[0] = 1.0;
         sup[0] = 0.0;
@@ -363,28 +430,19 @@ pub fn gem_cn_barrier_discrete_div(
             }
             let hm = grid_next[i] - grid_next[i - 1];
             let hp = grid_next[i + 1] - grid_next[i];
-            let s_dot = (grid_next[i] - grid[i]) / dt;
             let (a_next, b_next, g_next) =
-                bs_operator_coeffs(grid_next[i], hm, hp, cfg.rate, cfg.vol, s_dot);
+                bs_operator_coeffs(grid_next[i], hm, hp, cfg.rate, cfg.vol, 0.0);
 
             sub[i] = -theta * dt * a_next;
             diag[i] = 1.0 - theta * dt * b_next;
             sup[i] = -theta * dt * g_next;
 
             if theta < 1.0 {
-                let hm_old = grid[i] - grid[i - 1];
-                let hp_old = grid[i + 1] - grid[i];
-                let (a_bs_old, b_bs_old, g_bs_old) =
-                    bs_operator_coeffs(grid[i], hm_old, hp_old, cfg.rate, cfg.vol, 0.0);
-                let (a_bs_new, b_bs_new, g_bs_new) =
-                    bs_operator_coeffs(grid_next[i], hm, hp, cfg.rate, cfg.vol, 0.0);
-                sub[i] -= (1.0 - theta) * dt * (a_next - a_bs_new);
-                diag[i] -= (1.0 - theta) * dt * (b_next - b_bs_new);
-                sup[i] -= (1.0 - theta) * dt * (g_next - g_bs_new);
-                let explicit_l = a_bs_old * v[i - 1] + b_bs_old * v[i] + g_bs_old * v[i + 1];
-                rhs[i] = v[i] + (1.0 - theta) * dt * explicit_l;
+                let explicit_l =
+                    a_next * v_remap[i - 1] + b_next * v_remap[i] + g_next * v_remap[i + 1];
+                rhs[i] = v_remap[i] + (1.0 - theta) * dt * explicit_l;
             } else {
-                rhs[i] = v[i];
+                rhs[i] = v_remap[i];
             }
         }
 
@@ -530,7 +588,7 @@ mod tests {
         let u = cn_american_put_uniform(base_cfg);
         let s = cn_american_put_sinh(base_cfg);
         assert!(
-            (gem.price - s.price).abs() < 0.25,
+            (gem.price - s.price).abs() < 0.025,
             "gem={} vs sinh={} vs unif={}",
             gem.price,
             s.price,

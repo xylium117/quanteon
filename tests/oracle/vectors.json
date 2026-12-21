@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "description": "Shared cross-runtime JSON reference vectors for Quanteon (Rust + TypeScript)",
+  "philox4x32_kat": {
+    "key": [0, 0],
+    "counter": [0, 0, 0, 0],
+    "expected": [1713891541, 3781789069, 3159862348, 2600525272],
+    "expected_hex": ["6627e8d5", "e169c58d", "bc57ac4c", "9b00dbd8"]
+  },
+  "pcg64_multiplier_mod8": 5,
+  "heston_atm_call": {
+    "s0": 100.0,
+    "k": 100.0,
+    "r": 0.05,
+    "maturity": 1.0,
+    "v0": 0.04,
+    "feller_ok": {
+      "kappa": 2.0,
+      "theta": 0.04,
+      "xi": 0.3,
+      "rho": -0.7,
+      "fourier_price": 10.394
+    },
+    "feller_violated": {
+      "kappa": 0.5,
+      "theta": 0.04,
+      "xi": 1.0,
+      "rho": -0.7,
+      "fourier_price": 8.325
+    }
+  },
+  "american_put_1d_160": {
+    "s0": 100.0,
+    "k": 100.0,
+    "r": 0.05,
+    "vol": 0.2,
+    "maturity": 1.0,
+    "space_steps": 160,
+    "time_steps": 160,
+    "s_max": 400.0,
+    "reference_price": 6.090,
+    "tolerance": 0.03
+  },
+  "black_scholes_atm_call": {
+    "s": 100.0,
+    "k": 100.0,
+    "r": 0.05,
+    "q": 0.02,
+    "vol": 0.2,
+    "t": 1.0,
+    "price": 9.227005508154036,
+    "delta": 0.5869000592684664,
+    "gamma": 0.018952972364049984,
+    "vega": 37.90594472809997,
+    "rho": 49.4629994186926
+  },
+  "gpd_mle_sample": {
+    "xi": 0.25,
+    "beta": 1.78,
+    "xi_tol": 0.05,
+    "beta_tol": 0.15
+  },
+  "cir_zero_start": {
+    "v0": 0.0,
+    "kappa": 0.5,
+    "theta": 0.04,
+    "xi": 1.0,
+    "dt": 1.0,
+    "exact_mean": 0.015738748148204618
+  }
+}

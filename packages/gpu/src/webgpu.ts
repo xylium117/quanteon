@@ -176,7 +176,7 @@ export async function createComputePipeline(
   device: GPUDevice,
   shaderCode: string,
   entryPoint: string,
-  bindGroupLayouts: GPUBindGroupLayout[],
+  bindGroupLayouts: GPUBindGroupLayout[] | "auto",
   cache?: ComputePipelineCache,
   cacheKey?: string,
 ): Promise<GPUComputePipeline> {
@@ -190,9 +190,12 @@ export async function createComputePipeline(
   });
 
   const pipeline = await device.createComputePipelineAsync({
-    layout: device.createPipelineLayout({
-      bindGroupLayouts,
-    }),
+    layout:
+      bindGroupLayouts === "auto"
+        ? "auto"
+        : device.createPipelineLayout({
+            bindGroupLayouts,
+          }),
     compute: {
       module: shaderModule,
       entryPoint,

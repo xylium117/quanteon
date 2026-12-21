@@ -33,7 +33,7 @@ Quanteon is a dual-stack quantitative computing, stochastic simulation, portfoli
 ### Architectural Philosophy & Engineering Principles
 
 1. **Strict Layering & Acyclic Dependencies**: Both the Rust Cargo workspace and the TypeScript npm workspace enforce directed acyclic dependency graphs. Foundational mathematical primitives (`quantcore` in Rust, `@quanteon/core` in TypeScript) have zero upward dependencies on data ingestion, portfolio optimization, execution, or UI layers.
-2. **Deterministic Reproducibility**: Stochastic workloads—Monte Carlo simulations, quasi-Monte Carlo sequences, and event-driven backtests—are designed around explicit seedable PRNGs (`Xoshiro256**`, `PCG`, `SplitMix64`) and deterministic event ordering.
+2. **Deterministic Reproducibility**: Stochastic workloads—Monte Carlo simulations, quasi-Monte Carlo sequences, and event-driven backtests—are designed around explicit seedable PRNGs (`xoshiro128**`, `PCG64`, `SplitMix32`/`SplitMix64`, `Philox`, `ChaCha`) and deterministic event ordering.
 3. **Pure-Rust Numerical Independence**: Following the removal of external C/C++ solver bindings (such as `osqp`) in `qallocation` and `qdata`, the Rust numerical stack relies on pure-Rust linear algebra and optimization implementations to guarantee cross-platform builds (including Windows) without native CMake/C++ toolchain friction.
 4. **Separation of Concerns**:
    - **Mathematical foundations, proofs, and derivations** live in the [Quanteon Wiki](./docs/ts/content/01-overview.md).
@@ -131,7 +131,7 @@ flowchart TB
 | `@quanteon/backtest` | `packages/backtest/` | Binary min-heap event engine, order book, fill/cost models, multi-venue router, walk-forward/purged K-fold | `@quanteon/core` |
 | `@quanteon/gpu` | `packages/gpu/` | WebGPU device lifecycle, WGSL compute shaders (`rng`, `pathgen`, `reduce`), CPU fallback executor | `@quanteon/core` |
 | `@quanteon/wasm` | `packages/wasm/` | WebAssembly SIMD loader interface | None |
-| `@quanteon/app` | `packages/app/` | React 18 + Vite + Tailwind glassmorphic research workbench | `@quanteon/core`, `@quanteon/data`, `@quanteon/backtest`, `@quanteon/gpu` |
+| `@quanteon/app` | `packages/app/` | React 19 + Vite + Tailwind glassmorphic research workbench | `@quanteon/core`, `@quanteon/data`, `@quanteon/backtest`, `@quanteon/gpu` |
 
 ---
 
@@ -152,7 +152,7 @@ flowchart TB
 `@quanteon/core` mirrors and extends `quantcore` for browser and Node.js environments:
 
 - **`distributions/`**: Continuous and discrete distribution registry, parameter validation, and special math functions (`gamma`, `beta`, `erf`).
-- **`random/`**: `Xoshiro256**` PRNG implementation and seed management.
+- **`random/`**: `xoshiro128**` and `SplitMix32` PRNG implementations and seed management.
 - **`sampling/`**: Monte Carlo, Latin Hypercube Sampling (LHS), Stratified, Antithetic Variates, Importance Sampling, and Sobol/Halton quasi-Monte Carlo.
 - **`engine/`**: `SimulationExecutor` and `workerBridge.ts` for off-main-thread Web Worker execution.
 - **`expression/`**: Recursive descent mathematical expression parser and AST evaluator.

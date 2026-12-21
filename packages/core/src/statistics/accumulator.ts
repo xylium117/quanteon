@@ -124,13 +124,15 @@ export class StatisticalAccumulator {
     if (batchMin < this.minVal) this.minVal = batchMin;
     if (batchMax > this.maxVal) this.maxVal = batchMax;
 
-    // Buffer samples for quantile estimation (reservoir sampling)
+    // Buffer samples for quantile estimation (Algorithm R with per-element running count, D3)
+    const prevCount = this.n - len;
     for (let i = 0; i < len; i++) {
       const x = arr[i];
       if (this.samples.length < this.maxStoredSamples) {
         this.samples.push(x);
       } else {
-        const j = Math.floor(this.nextRandom() * this.n);
+        const runningN = prevCount + i + 1;
+        const j = Math.floor(this.nextRandom() * runningN);
         if (j < this.maxStoredSamples) {
           this.samples[j] = x;
         }

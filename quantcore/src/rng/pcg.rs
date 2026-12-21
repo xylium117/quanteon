@@ -52,8 +52,8 @@ pub struct Pcg64 {
 }
 
 impl Pcg64 {
-    /// The multiplier constant for PCG64
-    const MULTIPLIER: u128 = 0x2360ED051FC65DA443848884B0F839A3;
+    /// Canonical O'Neill 128-bit multiplier for PCG64 (a === 5 mod 8 -> full 2^128 period, D20).
+    const MULTIPLIER: u128 = 0x2360ED051FC65DA44385DF649FCCF645;
 
     /// Create a new PCG64 from raw state and increment.
     /// Forces `inc` to be odd (`inc | 1`) to guarantee the full `2^128` LCG period.

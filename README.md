@@ -54,7 +54,7 @@ Every component in Quanteon is governed by six architectural principles verified
 - **Mathematical Correctness & Explicit Hypotheses**: Estimators, solvers, and statistical tests are implemented from established primary literature rather than heuristic approximations. Where closed-form expressions are unavailable (e.g., incomplete Gamma/Beta CDFs, Broadie–Kaya Heston characteristic inversion), numerical algorithms explicitly bound approximation error.
 - **Numerical Stability by Construction**: Online moments use Terriberry–Pébay / Welford centered recurrences to prevent floating-point catastrophic cancellation; log-probabilities and Lanczos `ln Γ(z)` avoid underflow/overflow; and expression `exp(x)` evaluations clamp arguments to `[-700, 700]`.
 - **Deterministic Reproducibility**: Stochastic engines accept explicit integer or string seeds mapped into deterministic pseudo-random generators (`Xoshiro128**` / `SplitMix32` in TypeScript; `PCG64`, `ChaCha`, `Philox` in Rust) and deterministic tie-breaking event queues.
-- **Zero-Native-Dependency Portability in TypeScript**: All TypeScript solvers—including convex/robust portfolio optimization, `PAR1`-framed Parquet files, and embedded SQL OLAP storage—execute in pure TypeScript over `Float64Array`/`Float32Array` buffers without C/C++ native bindings (`OSQP` was explicitly removed from both `qallocation` and TypeScript).
+- **Zero-Native-Dependency Portability in TypeScript**: All TypeScript solvers—including convex/robust portfolio optimization, `.col.json` (`quanteon-columnar-v1`) columnar JSON storage, and in-memory SQL-subset query storage—execute in pure TypeScript over `Float64Array`/`Float32Array` buffers without C/C++ native bindings (`OSQP` was explicitly removed from both `qallocation` and TypeScript).
 - **Strict Causal Point-in-Time (PIT) Integrity**: Bitemporal timestamps (`eventTime` vs. `asOfTime`), trailing feature windows, binary min-heap event ordering, and Purged/Combinatorial Cross-Validation eliminate look-ahead bias.
 - **Explicit Distinction of Runtime Tiers**: Hardware acceleration bridges (`@quanteon/gpu`, `@quanteon/wasm`) probe host capabilities at runtime and fall back cleanly to verified CPU implementations.
 
@@ -166,9 +166,9 @@ flowchart LR
 | **Toolchain & Language** | Rust 1.89+ (Edition 2021) | TypeScript `~7.0.2`, Node.js 20+ / 22+ |
 | **Linear Algebra & Math** | `nalgebra`, `libm`, `num-traits` | Pure-TS `Float64Array` / `Float32Array` kernels |
 | **Parallelism & Concurrency** | `rayon`, `tokio` | Web Workers (`WorkerPool`), `SharedArrayBuffer` + `Atomics` |
-| **Data & Storage** | `arrow`, `parquet`, `object_store`, `rusqlite` | Pure-TS `MemoryStorage`, `PAR1` `ParquetStorage`, embedded `DuckDBStorage` |
+| **Data & Storage** | `arrow`, `parquet`, `object_store`, `rusqlite` | Pure-TS `MemoryStorage`, `.col.json` (`quanteon-columnar-v1`) `ParquetStorage`, in-memory SQL-subset `DuckDBStorage` |
 | **CLI, API & Frontend** | `clap`, `ratatui`, `axum`, `tonic` | React 19, Vite 8, Tailwind CSS v4, Recharts, KaTeX, Framer Motion |
-| **Testing & Linting** | `cargo test`, `cargo nextest`, `proptest`, `criterion` | `vitest`, `tsc -b`, `oxlint` |
+| **Testing & Linting** | `cargo test`, `cargo nextest`, `criterion` | `vitest`, `tsc -b`, `oxlint` |
 
 ---
 

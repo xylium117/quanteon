@@ -17,7 +17,10 @@ export interface FeatureDefinition {
 
 export interface FeatureRecord {
   symbol: string;
+  /** Event/bar timestamp (t_e) */
   timestamp: Date;
+  /** As-of / ingestion timestamp (t_a) for true bitemporal point-in-time queries (D31) */
+  asOfTime: Date;
   featureName: string;
   version: string;
   value: number;
@@ -147,7 +150,7 @@ export class FeatureStore {
    * Compute all registered features on a chronological bar series for a symbol
    * and materialize them in the store.
    */
-  computeAndStore(bars: MarketBar[]): number {
+  computeAndStore(bars: MarketBar[], asOfTime?: Date): number {
     if (bars.length === 0) return 0;
     const sorted = [...bars].sort(
       (a, b) => a.timestamp.getTime() - b.timestamp.getTime(),
@@ -165,9 +168,11 @@ export class FeatureStore {
       for (let i = 0; i < sorted.length; i++) {
         const val = def.compute(sorted, i);
         if (val !== null && Number.isFinite(val)) {
+          const ts = sorted[i]!.timestamp;
           records.push({
             symbol,
-            timestamp: sorted[i]!.timestamp,
+            timestamp: ts,
+            asOfTime: asOfTime ?? ts,
             featureName: def.name,
             version: def.version,
             value: val,
@@ -178,7 +183,11 @@ export class FeatureStore {
       // Append-only bitemporal history: preserve prior versions on restatements (D31).
       const existing = symbolMap.get(def.name) ?? [];
       existing.push(...records);
-      existing.sort((a, b) => a.timestamp.getTime() - b.timestamp.getTime());
+      existing.sort((a, b) => {
+        const dt = a.timestamp.getTime() - b.timestamp.getTime();
+        if (dt !== 0) return dt;
+        return a.asOfTime.getTime() - b.asOfTime.getTime();
+      });
       symbolMap.set(def.name, existing);
     }
 
@@ -186,8 +195,10 @@ export class FeatureStore {
   }
 
   /**
-   * Point-in-time feature vector lookup: returns the latest value of each feature
-   * for `symbol` with `timestamp <= asOf` (zero look-ahead).
+   * True bitemporal point-in-time feature vector lookup (D31):
+   * returns the latest value of each feature for `symbol` with
+   * `timestamp <= asOf` AND `asOfTime <= asOf` (restatements known after
+   * `asOf` never overwrite historical lookups).
    */
   getFeaturesAsOf(
     symbol: string,
@@ -205,21 +216,24 @@ export class FeatureStore {
       const series = symbolMap.get(name);
       if (!series || series.length === 0) continue;
 
-      // Binary search for last record with timestamp <= asOfMs
-      let lo = 0;
-      let hi = series.length - 1;
-      let matchIdx = -1;
-      while (lo <= hi) {
-        const mid = (lo + hi) >> 1;
-        if (series[mid]!.timestamp.getTime() <= asOfMs) {
-          matchIdx = mid;
-          lo = mid + 1;
-        } else {
-          hi = mid - 1;
+      let bestIdx = -1;
+      let bestTs = -Infinity;
+      let bestAsOf = -Infinity;
+      for (let i = 0; i < series.length; i++) {
+        const r = series[i]!;
+        const tsMs = r.timestamp.getTime();
+        if (tsMs > asOfMs) break; // series is sorted by timestamp
+        const rAsOfMs = r.asOfTime.getTime();
+        if (rAsOfMs <= asOfMs) {
+          if (tsMs > bestTs || (tsMs === bestTs && rAsOfMs >= bestAsOf)) {
+            bestTs = tsMs;
+            bestAsOf = rAsOfMs;
+            bestIdx = i;
+          }
         }
       }
-      if (matchIdx >= 0) {
-        result[name] = series[matchIdx]!.value;
+      if (bestIdx >= 0) {
+        result[name] = series[bestIdx]!.value;
       }
     }
 

@@ -269,7 +269,7 @@ export class TailRiskMetricsCalculator {
         } else {
           const logRatio = Math.log(ratio);
           s1 += logRatio / (xi * xi) - (1 + 1 / xi) * (y / beta) * invRatio;
-          s2 += -1 / beta + (1 + 1 / xi) * (y / (beta * beta)) * invRatio;
+          s2 += -1 / beta + (1 + xi) * (y / (beta * beta)) * invRatio;
         }
       }
 
@@ -286,24 +286,36 @@ export class TailRiskMetricsCalculator {
       const det = i11 * i22 - i12 * i12;
       if (Math.abs(det) < 1e-18 || !isFinite(det)) break;
 
-      // Fisher scoring step: delta = I^{-1} * score (backtrack if step leaves valid domain)
+      const gpdLogLik = (cXi: number, cBeta: number): number => {
+        if (cBeta <= 1e-12) return -Infinity;
+        let ll = -n * Math.log(cBeta);
+        if (Math.abs(cXi) < 1e-6) {
+          for (const y of exceedances) ll -= y / cBeta;
+        } else {
+          const factor = 1 + 1 / cXi;
+          for (const y of exceedances) {
+            const ratio = 1 + (cXi * y) / cBeta;
+            if (ratio <= 1e-12) return -Infinity;
+            ll -= factor * Math.log(ratio);
+          }
+        }
+        return ll;
+      };
+
+      const curLl = gpdLogLik(xi, beta);
+
+      // Fisher scoring step: delta = I^{-1} * score (backtrack until valid AND ll increases)
       const deltaXi = (i22 * s1 - i12 * s2) / det;
       const deltaBeta = (-i12 * s1 + i11 * s2) / det;
 
       let step = 1.0;
       let accepted = false;
-      for (let ls = 0; ls < 12; ls++) {
+      for (let ls = 0; ls < 24; ls++) {
         const candXi = Math.max(-0.45, Math.min(5.0, xi + step * deltaXi));
         const candBeta = beta + step * deltaBeta;
         if (candBeta > 1e-12) {
-          let ok = true;
-          for (const y of exceedances) {
-            if (1 + (candXi * y) / candBeta <= 1e-12) {
-              ok = false;
-              break;
-            }
-          }
-          if (ok) {
+          const candLl = gpdLogLik(candXi, candBeta);
+          if (candLl > curLl - 1e-12) {
             xi = candXi;
             beta = candBeta;
             accepted = true;

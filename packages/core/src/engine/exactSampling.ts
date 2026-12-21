@@ -89,13 +89,28 @@ export function sampleNonCentralChiSquared(
   ncp: number, // non-centrality parameter
   rng: () => number,
 ): number {
-  if (ncp === 0) {
-    // Central chi-squared: sum of df squared standard normals
-    let sum = 0;
-    for (let i = 0; i < df; i++) {
-      sum += boxMuller(rng) ** 2;
+  // Exact Gamma(shape, 1) via Marsaglia–Tsang for arbitrary real shape > 0 (D11)
+  const sampleGamma = (shape: number): number => {
+    if (shape <= 0) return 0;
+    if (shape < 1) {
+      const u = Math.max(rng(), 1e-16);
+      return sampleGamma(shape + 1) * Math.pow(u, 1 / shape);
     }
-    return sum;
+    const d = shape - 1 / 3;
+    const c = 1 / Math.sqrt(9 * d);
+    while (true) {
+      const x = boxMuller(rng);
+      const v = 1 + c * x;
+      if (v <= 0) continue;
+      const v3 = v * v * v;
+      const u = Math.max(rng(), 1e-16);
+      if (u < 1 - 0.0331 * x * x * x * x) return d * v3;
+      if (Math.log(u) < 0.5 * x * x + d * (1 - v3 + Math.log(v3))) return d * v3;
+    }
+  };
+
+  if (ncp <= 0) {
+    return df <= 0 ? 0 : 2 * sampleGamma(0.5 * df);
   }
 
   // For non-central: use Poisson mixture representation
@@ -122,26 +137,6 @@ export function sampleNonCentralChiSquared(
       Math.floor(lambda + Math.sqrt(lambda) * boxMuller(rng) + 0.5),
     );
   }
-
-  // Exact Gamma(shape, 1) via Marsaglia–Tsang for arbitrary real shape > 0
-  const sampleGamma = (shape: number): number => {
-    if (shape <= 0) return 0;
-    if (shape < 1) {
-      const u = Math.max(rng(), 1e-16);
-      return sampleGamma(shape + 1) * Math.pow(u, 1 / shape);
-    }
-    const d = shape - 1 / 3;
-    const c = 1 / Math.sqrt(9 * d);
-    while (true) {
-      const x = boxMuller(rng);
-      const v = 1 + c * x;
-      if (v <= 0) continue;
-      const v3 = v * v * v;
-      const u = Math.max(rng(), 1e-16);
-      if (u < 1 - 0.0331 * x * x * x * x) return d * v3;
-      if (Math.log(u) < 0.5 * x * x + d * (1 - v3 + Math.log(v3))) return d * v3;
-    }
-  };
 
   // Exact central chi-squared with real (possibly non-integer) df + 2*K degrees of freedom
   const totalDf = df + 2 * K;

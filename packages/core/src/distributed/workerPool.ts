@@ -355,7 +355,7 @@ export class WorkerPool {
   }
 
   private mergeResults(): SimulationResults {
-    // Merge batch outputs using exact Chan–Golub–LeVeque parallel moment aggregation (D27).
+    // Merge batch outputs using exact Pébay (2008) parallel moment aggregation up to M4 (D27).
     const totalTime = performance.now() - this.startTime;
     const outputMap = new Map<
       string,
@@ -363,6 +363,8 @@ export class WorkerPool {
         count: number;
         mean: number;
         m2: number;
+        m3: number;
+        m4: number;
         min: number;
         max: number;
         samples: number[];
@@ -377,6 +379,8 @@ export class WorkerPool {
           count: number;
           mean: number;
           m2: number;
+          m3?: number;
+          m4?: number;
           min: number;
           max: number;
           samples?: number[];
@@ -394,6 +398,8 @@ export class WorkerPool {
             count: bo.count,
             mean: bo.mean,
             m2: bo.m2,
+            m3: bo.m3 ?? 0,
+            m4: bo.m4 ?? 0,
             min: bo.min,
             max: bo.max,
             samples: bo.samples ? bo.samples.slice(0, 50_000) : [],
@@ -403,8 +409,32 @@ export class WorkerPool {
           const n2 = bo.count;
           const n = n1 + n2;
           const delta = bo.mean - acc.mean;
-          acc.m2 += bo.m2 + (delta * delta * n1 * n2) / n;
-          acc.mean = (n1 * acc.mean + n2 * bo.mean) / n;
+          const delta2 = delta * delta;
+          const delta3 = delta2 * delta;
+          const delta4 = delta2 * delta2;
+          const invN = 1 / n;
+          const invN2 = invN * invN;
+          const invN3 = invN2 * invN;
+          const m2A = acc.m2;
+          const m2B = bo.m2;
+          const m3A = acc.m3;
+          const m3B = bo.m3 ?? 0;
+          const m4A = acc.m4;
+          const m4B = bo.m4 ?? 0;
+
+          acc.m4 =
+            m4A +
+            m4B +
+            delta4 * n1 * n2 * (n1 * n1 - n1 * n2 + n2 * n2) * invN3 +
+            6 * delta2 * (n1 * n1 * m2B + n2 * n2 * m2A) * invN2 +
+            4 * delta * (n1 * m3B - n2 * m3A) * invN;
+          acc.m3 =
+            m3A +
+            m3B +
+            delta3 * n1 * n2 * (n1 - n2) * invN2 +
+            3 * delta * (n1 * m2B - n2 * m2A) * invN;
+          acc.m2 = m2A + m2B + delta2 * n1 * n2 * invN;
+          acc.mean = (n1 * acc.mean + n2 * bo.mean) * invN;
           acc.count = n;
           if (bo.min < acc.min) acc.min = bo.min;
           if (bo.max > acc.max) acc.max = bo.max;
@@ -419,9 +449,22 @@ export class WorkerPool {
     }
 
     const outputs = Array.from(outputMap.entries()).map(([symbol, acc]) => {
-      const variance = acc.count > 1 ? acc.m2 / (acc.count - 1) : 0;
+      const n = acc.count;
+      const variance = n > 1 ? acc.m2 / (n - 1) : 0;
       const std = Math.sqrt(Math.max(0, variance));
-      const se = acc.count > 0 ? std / Math.sqrt(acc.count) : 0;
+      const se = n > 0 ? std / Math.sqrt(n) : 0;
+      const skewness =
+        n >= 3 && acc.m2 > 0
+          ? (Math.sqrt(n * (n - 1)) / (n - 2)) *
+            (acc.m3 / Math.pow(acc.m2, 1.5)) *
+            Math.sqrt(n)
+          : 0;
+      const kurtosis =
+        n >= 4 && acc.m2 > 0
+          ? (((n - 1) * n * (n + 1) * acc.m4) / (acc.m2 * acc.m2) -
+              3 * (n - 1) * (n - 1)) /
+            ((n - 2) * (n - 3))
+          : 0;
       const sorted = [...acc.samples].sort((a, b) => a - b);
       const q = (p: number) => {
         if (sorted.length === 0) return acc.mean;
@@ -449,8 +492,8 @@ export class WorkerPool {
           q1: q(0.25),
           q3: q(0.75),
           iqr: q(0.75) - q(0.25),
-          skewness: 0,
-          kurtosis: 0,
+          skewness,
+          kurtosis,
           percentiles: {
             1: q(0.01),
             5: q(0.05),
