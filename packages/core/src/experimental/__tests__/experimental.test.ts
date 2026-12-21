@@ -13,7 +13,7 @@ import {
 } from "../index";
 
 describe("Experimental Algorithms (TypeScript parity)", () => {
-  it("HBPI maintains strict positivity, exact fixed point, and O(dt^1.5) step slope", () => {
+  it("HBPI maintains strict positivity, exact fixed point, and O(dt^2.5) step slope (D35)", () => {
     for (const v of [1e-12, 0.04, 1.0]) {
       for (const dt of [1e-6, 1e-2, 1.0]) {
         const sdt = Math.sqrt(dt);
@@ -36,8 +36,9 @@ describe("Experimental Algorithms (TypeScript parity)", () => {
     const e1 = Math.abs(hbpiFromDm(v, dm1, gamma, dt1) - v - dm1);
     const e2 = Math.abs(hbpiFromDm(v, dm2, gamma, dt2) - v - dm2);
     const slope = Math.log2(e1 / e2) / Math.log2(dt1 / dt2);
-    expect(slope).toBeGreaterThan(1.35);
-    expect(slope).toBeLessThan(1.65);
+    // D35 scales the barrier by dt^2, giving O(dt^2.5) local discrepancy vs. Euler-Maruyama.
+    expect(slope).toBeGreaterThan(2.35);
+    expect(slope).toBeLessThan(2.65);
 
     const h = hbpiHestonCallMc(
       { s0: 100, v0: 0.04, kappa: 0.5, theta: 0.04, xi: 1.0, rate: 0.05, rho: -0.7, maturity: 1.0 },
