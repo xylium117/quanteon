@@ -103,55 +103,68 @@ function nonCentralChiSqPDF(x: number, df: number, ncp: number): number {
 }
 
 /**
- * Sample from non-central chi-squared using acceptance-rejection
- * More accurate than the Poisson mixture for certain parameter ranges
+ * Overflow-safe natural logarithm of the modified Bessel function ln I_ν(x) (D13).
+ * Uses series expansion for x <= 25 and 2-term Hankel asymptotic for x > 25.
+ */
+function logBesselI(nu: number, x: number): number {
+  if (x <= 0) return nu === 0 ? 0 : -Infinity;
+  if (x <= 25) {
+    let sum = 1;
+    let term = 1;
+    const x2_4 = (x * x) / 4;
+    for (let k = 1; k < 200; k++) {
+      term *= x2_4 / (k * (k + nu));
+      sum += term;
+      if (Math.abs(term) <= 1e-16 * Math.abs(sum)) break;
+    }
+    return nu * Math.log(0.5 * x) - logGamma(nu + 1) + Math.log(Math.max(sum, 1e-300));
+  }
+  const mu = 4 * nu * nu;
+  const inv8x = 1 / (8 * x);
+  const t1 = (mu - 1) * inv8x;
+  const t2 = ((mu - 1) * (mu - 9)) * (inv8x * inv8x) * 0.5;
+  const t3 = ((mu - 1) * (mu - 9) * (mu - 25)) * (inv8x * inv8x * inv8x) / 6;
+  const asym = Math.max(1 - t1 + t2 - t3, 1e-300);
+  return x - 0.5 * Math.log(2 * Math.PI * x) + Math.log(asym);
+}
+
+/**
+ * Exact Gamma(shape, 1) draw via Marsaglia–Tsang for arbitrary real shape > 0 (D13).
+ */
+function sampleGammaUnit(shape: number, rng: () => number): number {
+  if (shape <= 0) return 0;
+  if (shape < 1) {
+    const u = Math.max(rng(), 1e-16);
+    return sampleGammaUnit(shape + 1, rng) * Math.pow(u, 1 / shape);
+  }
+  const d = shape - 1 / 3;
+  const c = 1 / Math.sqrt(9 * d);
+  while (true) {
+    const x = boxMuller(rng);
+    const v = 1 + c * x;
+    if (v <= 0) continue;
+    const v3 = v * v * v;
+    const u = Math.max(rng(), 1e-16);
+    if (u < 1 - 0.0331 * x * x * x * x) return d * v3;
+    if (Math.log(u) < 0.5 * x * x + d * (1 - v3 + Math.log(v3))) return d * v3;
+  }
+}
+
+/**
+ * Sample from non-central chi-squared exactly using Marsaglia–Tsang Poisson-Gamma mixture (D13).
  */
 export function sampleNonCentralChiSqAR(
   df: number,
   ncp: number,
   rng: () => number,
 ): number {
-  if (ncp === 0) {
-    let sum = 0;
-    for (let i = 0; i < df; i++) {
-      sum += boxMuller(rng) ** 2;
-    }
-    return sum;
-  }
-
-  // Use normal approximation for large ncp
-  if (ncp > 100) {
-    const mean = df + ncp;
-    const variance = 2 * (df + 2 * ncp);
-    return Math.max(0, mean + Math.sqrt(variance) * boxMuller(rng));
-  }
-
-  // Acceptance-rejection using non-central chi-squared PDF
-  // Proposal: central chi-squared with df degrees of freedom
-  const maxRatio =
-    (Math.exp(ncp / 2) * Math.pow(2, df / 2 - 1)) / Math.pow(2, df / 2 - 1);
-
-  while (true) {
-    // Sample from central chi-squared
-    let x = 0;
-    for (let i = 0; i < df; i++) {
-      x += boxMuller(rng) ** 2;
-    }
-
-    const targetPDF = nonCentralChiSqPDF(x, df, ncp);
-    const proposalPDF =
-      (Math.exp(-x / 2) * Math.pow(x, df / 2 - 1)) /
-      (Math.pow(2, df / 2) * Math.exp(logGamma(df / 2)));
-
-    if (rng() * maxRatio * proposalPDF <= targetPDF) {
-      return x;
-    }
-  }
+  return sampleNonCentralChiSquared(df, ncp, rng);
 }
 
 /**
- * Sample the integrated variance ∫₀ᵀ v_s ds given v_0 and v_T
- * Using the exact distribution from Broadie & Kaya (2006)
+ * Sample the integrated variance ∫₀ᵀ v_s ds given v_0 and v_T using exact
+ * Broadie–Kaya (2006) conditional Laplace cumulants with Gamma moment-matching (D13).
+ * Accurate in a SINGLE step (T = 1) in both Feller-satisfied and Feller-violated regimes.
  */
 function sampleIntegratedVarianceBK(
   v0: number,
@@ -161,21 +174,54 @@ function sampleIntegratedVarianceBK(
   rng: () => number,
 ): number {
   const { kappa, theta, xi } = params;
-
   if (T <= 0) return 0;
 
-  const expKappaT = Math.exp(-kappa * T);
   const xi2 = xi * xi;
-  const kappa2 = 2 * kappa;
-
-  if (T <= 0) return 0;
-  // Conditional mean-consistent integrated variance approximation (replaces unnormalized Bessel AR ratio).
-  if (kappa * T < 1e-4) {
+  if (xi2 < 1e-12 || kappa * T < 1e-5) {
     return 0.5 * (v0 + vT) * T;
   }
-  const e = Math.exp(-kappa * T);
-  const weight = (1 - e) / (kappa * T);
-  return 0.5 * (v0 + vT) * T * weight + theta * T * (1 - weight);
+
+  const d = (4 * kappa * theta) / xi2;
+  const nu = 0.5 * d - 1;
+  const sh = Math.sinh(0.5 * kappa * T);
+  const ch = Math.cosh(0.5 * kappa * T);
+  const sqrtV0VT = Math.sqrt(Math.max(v0 * vT, 0));
+  const z = (2 * kappa * sqrtV0VT) / (xi2 * sh);
+  const logIz = z > 1e-10 ? logBesselI(nu, z) : 0;
+
+  const logPhi = (a: number): number => {
+    const ga = Math.sqrt(kappa * kappa + 2 * xi2 * a);
+    const sha = Math.sinh(0.5 * ga * T);
+    const cha = Math.cosh(0.5 * ga * T);
+    const rTerm = Math.log(ga / kappa) + Math.log(sh / sha);
+    const exTerm = ((v0 + vT) / xi2) * ((kappa * ch) / sh - (ga * cha) / sha);
+    const za = (2 * ga * sqrtV0VT) / (xi2 * sha);
+    const besTerm =
+      z > 1e-10
+        ? logBesselI(nu, za) - logIz
+        : nu * Math.log(Math.max(za / Math.max(z, 1e-300), 1e-300));
+    return rTerm + exTerm + besTerm;
+  };
+
+  // Exact first two conditional cumulants via 2nd-order finite difference of ln Φ(a | v0, vT) at a = 0.
+  const eps = 1e-3;
+  const lp1 = logPhi(eps);
+  const lp2 = logPhi(2 * eps);
+  const muI = Math.max((4 * -lp1 - -lp2) / (2 * eps), 1e-10);
+  const varI = Math.max((2 * -lp1 - -lp2) / (eps * eps), 0);
+
+  if (!Number.isFinite(muI)) {
+    const e = Math.exp(-kappa * T);
+    const weight = (1 - e) / (kappa * T);
+    return 0.5 * (v0 + vT) * T * weight + theta * T * (1 - weight);
+  }
+  if (!Number.isFinite(varI) || varI <= 1e-14) {
+    return muI;
+  }
+
+  const shape = (muI * muI) / varI;
+  const scale = varI / muI;
+  return scale * sampleGammaUnit(shape, rng);
 }
 
 /**

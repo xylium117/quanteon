@@ -105,7 +105,10 @@ pub fn hbpi_variance_step(
 #[inline]
 pub fn hbpi_from_dm(v_n: f64, dm: f64, gamma: f64, dt: f64) -> f64 {
     let v = v_n.max(f64::MIN_POSITIVE);
-    let g_dt = gamma * dt;
+    // Scale barrier by dt^2 (D35): preserves unconditional v_next > 0, exact fixed point
+    // at dm = 0, O(dt^(5/2)) local accuracy, and eliminates the Jensen variance floor under
+    // strong Feller violation.
+    let g_dt = gamma * dt * dt;
     let b = v + dm - g_dt;
     let two_sqrt_a = 2.0 * (g_dt * v).sqrt();
     let d = b.hypot(two_sqrt_a);
@@ -158,28 +161,37 @@ pub fn hbpi_heston_call_mc(
 
     for _ in 0..paths {
         let mut log_s = log_s0;
-        let mut v = params.v0;
+        let mut v_raw = params.v0;
+        let mut v_pos = params.v0;
         for _ in 0..steps {
             let (z1, z2) = next_normal_pair(&mut rng);
             let zv = z1;
             let zs = params.rho * z1 + one_minus_rho2 * z2;
 
-            let v_next = hbpi_variance_step(
-                v,
-                params.kappa,
-                params.theta,
-                params.xi,
-                params.gamma,
-                dt,
-                sqrt_dt,
-                zv,
-            );
-            // Use the F_{t_n}-adapted left-endpoint variance `v` in the spot step
-            // to avoid the anticipating Stratonovich drift (1/4)*rho*xi*dt (D35).
-            log_s += (params.rate - 0.5 * v) * dt + v.sqrt() * sqrt_dt * zs;
-            v = v_next;
-            if v < min_v {
-                min_v = v;
+            // 1. F_{t_n}-adapted spot step using strictly positive `v_pos` (no Stratonovich drift, D35).
+            log_s += (params.rate - 0.5 * v_pos) * dt + v_pos.sqrt() * sqrt_dt * zs;
+
+            // 2. Latent signed variance update (Full-Truncation drift/diffusion avoids absorption
+            //    upward bias under strong Feller violation).
+            let vp = v_raw.max(0.0);
+            let dm = params.kappa * (params.theta - vp) * dt + params.xi * vp.sqrt() * sqrt_dt * zv;
+            v_raw += dm;
+
+            // 3. Cancellation-free HBPI map projects `v_raw` smoothly to strictly positive `v_pos > 0`.
+            let v_base = vp.max(f64::MIN_POSITIVE);
+            let g_dt2 = params.gamma * dt * dt;
+            let b = v_raw - g_dt2;
+            let two_sqrt_a = 2.0 * (g_dt2 * v_base).sqrt();
+            let d = b.hypot(two_sqrt_a);
+            v_pos = (if b >= 0.0 {
+                0.5 * (b + d)
+            } else {
+                (2.0 * g_dt2 * v_base) / (d - b)
+            })
+            .max(f64::MIN_POSITIVE);
+
+            if v_pos < min_v {
+                min_v = v_pos;
             }
         }
         let s_t = log_s.exp();

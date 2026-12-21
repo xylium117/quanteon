@@ -428,28 +428,37 @@ export class PurgedKFoldValidator {
 
       if (trainIndices.length === 0 || testIndices.length === 0) continue;
 
-      // Pick the longest contiguous training segment strictly disjoint from the test fold
-      // so trainConfig never spans across held-out test dates (D29).
+      // Evaluate ALL non-purged training bars (both before and after the test fold)
+      // while strictly excluding the purged/embargoed test interval (D29).
       const before = trainIndices.filter((i) => i < testStart);
       const after = trainIndices.filter((i) => i >= testEnd);
-      const activeTrain = before.length >= after.length ? before : after;
-      if (activeTrain.length === 0) continue;
+      const sortedTrain = [...trainIndices].sort((a, b) => a - b);
+      if (sortedTrain.length === 0) continue;
 
-      const trainStartDate = this.eventDates[activeTrain[0]!];
-      const trainEndDate =
-        this.eventDates[activeTrain[activeTrain.length - 1]!];
+      const trainStartDate = this.eventDates[sortedTrain[0]!];
+      const trainEndDate = this.eventDates[sortedTrain[sortedTrain.length - 1]!];
       const testStartDate = this.eventDates[testIndices[0]!];
       const testEndDate = this.eventDates[testIndices[testIndices.length - 1]!];
+      const purgeStartDate = this.eventDates[purgeStart] ?? testStartDate;
+      const purgeEndDate =
+        this.eventDates[Math.min(n - 1, Math.max(testEnd - 1, purgeEnd - 1))] ??
+        testEndDate;
 
       if (!trainStartDate || !trainEndDate || !testStartDate || !testEndDate) {
         continue;
       }
+
+      const excludedIntervals =
+        before.length > 0 && after.length > 0 && purgeStartDate && purgeEndDate
+          ? [{ startDate: purgeStartDate, endDate: purgeEndDate }]
+          : undefined;
 
       // Create configs
       const trainConfig: BacktestConfig = {
         ...this.baseConfig,
         startDate: trainStartDate,
         endDate: trainEndDate,
+        ...(excludedIntervals ? { excludedIntervals } : {}),
       };
 
       const testConfig: BacktestConfig = {
@@ -588,19 +597,32 @@ export class CombinatorialPurgedCV {
       if (purgedTrainDates.length === 0 || purgedTestDates.length === 0)
         continue;
 
-      // Pick the longest contiguous training interval strictly disjoint from testDates (D29).
-      const testStartMs = purgedTestDates[0]!.getTime();
-      const testEndMs = purgedTestDates[purgedTestDates.length - 1]!.getTime();
-      const beforeTrain = purgedTrainDates.filter((d) => d.getTime() < testStartMs);
-      const afterTrain = purgedTrainDates.filter((d) => d.getTime() > testEndMs);
-      const activeTrainDates =
-        beforeTrain.length >= afterTrain.length ? beforeTrain : afterTrain;
-      if (activeTrainDates.length === 0) continue;
+      // Evaluate ALL non-purged training dates while strictly excluding testDates (D29).
+      const sortedTrainDates = [...purgedTrainDates].sort(
+        (a, b) => a.getTime() - b.getTime(),
+      );
+      const sortedTestDates = [...purgedTestDates].sort(
+        (a, b) => a.getTime() - b.getTime(),
+      );
+      const testStartMs = sortedTestDates[0]!.getTime();
+      const testEndMs = sortedTestDates[sortedTestDates.length - 1]!.getTime();
+      const hasBefore = sortedTrainDates.some((d) => d.getTime() < testStartMs);
+      const hasAfter = sortedTrainDates.some((d) => d.getTime() > testEndMs);
 
       const trainConfig: BacktestConfig = {
         ...this.baseConfig,
-        startDate: activeTrainDates[0]!,
-        endDate: activeTrainDates[activeTrainDates.length - 1]!,
+        startDate: sortedTrainDates[0]!,
+        endDate: sortedTrainDates[sortedTrainDates.length - 1]!,
+        ...(hasBefore && hasAfter
+          ? {
+              excludedIntervals: [
+                {
+                  startDate: sortedTestDates[0]!,
+                  endDate: sortedTestDates[sortedTestDates.length - 1]!,
+                },
+              ],
+            }
+          : {}),
       };
 
       const testConfig: BacktestConfig = {

@@ -472,6 +472,8 @@ export interface BacktestConfig {
   positionLimitPct: number;
   sectorLimitPct: number;
   turnoverLimitPct: number;
+  /** Optional date intervals excluded from evaluation (used by Purged K-Fold & CPCV, D29) */
+  excludedIntervals?: Array<{ startDate: Date; endDate: Date }>;
 }
 
 export const DEFAULT_BACKTEST_CONFIG: BacktestConfig = {

@@ -505,10 +505,10 @@ class WebGPUExecutor implements ComputeBackend {
     ]);
     queue.writeBuffer(this.paramsBuffer, 0, paramsData);
 
-    // Create bind group
+    // Create bind group matching the auto-derived layout of rngPipeline (D33)
     const bindGroup = createSimulationBindGroup(
       device,
-      this.bindGroupLayout!,
+      this.rngPipeline.getBindGroupLayout(0),
       this.paramsBuffer,
       this.rngStatesBuffer,
       this.outputBuffer,
@@ -586,10 +586,10 @@ class WebGPUExecutor implements ComputeBackend {
     ]);
     queue.writeBuffer(this.paramsBuffer, 0, paramsData);
 
-    // Create bind group
+    // Create bind group matching the auto-derived layout of pathgenPipeline (D33)
     const bindGroup = createSimulationBindGroup(
       device,
-      this.bindGroupLayout!,
+      this.pathgenPipeline.getBindGroupLayout(0),
       this.paramsBuffer,
       this.rngStatesBuffer,
       this.outputBuffer,
@@ -646,7 +646,7 @@ class WebGPUExecutor implements ComputeBackend {
 
     const bindGroup = createSimulationBindGroup(
       device,
-      this.bindGroupLayout!,
+      this.rngPipeline.getBindGroupLayout(0),
       this.paramsBuffer!,
       this.rngStatesBuffer!,
       this.outputBuffer!, // Dummy output

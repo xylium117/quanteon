@@ -49,7 +49,9 @@ export interface HbpiResult {
 /** Overflow-safe, cancellation-free HBPI map given increment `dm`. */
 export function hbpiFromDm(vN: number, dm: number, gamma: number, dt: number): number {
   const v = Math.max(vN, Number.MIN_VALUE);
-  const gDt = gamma * dt;
+  // Scale barrier by dt^2 (D35) to preserve strict positivity and eliminate the Jensen
+  // variance floor under strong Feller violation.
+  const gDt = gamma * dt * dt;
   const b = v + dm - gDt;
   const twoSqrtA = 2 * Math.sqrt(gDt * v);
   const d = Math.hypot(b, twoSqrtA);
@@ -93,20 +95,35 @@ export function hbpiHestonCallMc(
   let sumSq = 0;
   let minV = params.v0;
 
+  const gDt2 = gamma * dt * dt;
   for (let p = 0; p < paths; p++) {
     let logS = logS0;
-    let v = params.v0;
+    let vRaw = params.v0;
+    let vPos = params.v0;
     for (let s = 0; s < steps; s++) {
       const [z1, z2] = rng.nextNormalPair();
       const zv = z1;
       const zs = params.rho * z1 + oneMinusRho2 * z2;
 
-      const vNext = hbpiVarianceStep(v, params.kappa, params.theta, params.xi, gamma, dt, sqrtDt, zv);
-      // Use the F_{t_n}-adapted left-endpoint variance `v` in the spot step
-      // to avoid the anticipating Stratonovich drift (1/4)*rho*xi*dt (D35).
-      logS += (params.rate - 0.5 * v) * dt + Math.sqrt(v) * sqrtDt * zs;
-      v = vNext;
-      if (v < minV) minV = v;
+      // 1. F_{t_n}-adapted spot step using strictly positive `vPos` (no Stratonovich drift, D35).
+      logS += (params.rate - 0.5 * vPos) * dt + Math.sqrt(vPos) * sqrtDt * zs;
+
+      // 2. Latent signed variance update (Full-Truncation drift/diffusion avoids absorption
+      //    upward bias under strong Feller violation).
+      const vp = Math.max(vRaw, 0);
+      const dm = params.kappa * (params.theta - vp) * dt + params.xi * Math.sqrt(vp) * sqrtDt * zv;
+      vRaw += dm;
+
+      // 3. Cancellation-free HBPI map projects `vRaw` smoothly to strictly positive `vPos > 0`.
+      const vBase = Math.max(vp, Number.MIN_VALUE);
+      const b = vRaw - gDt2;
+      const twoSqrtA = 2 * Math.sqrt(gDt2 * vBase);
+      const d = Math.hypot(b, twoSqrtA);
+      vPos = Math.max(
+        b >= 0 ? 0.5 * (b + d) : (2 * gDt2 * vBase) / (d - b),
+        Number.MIN_VALUE,
+      );
+      if (vPos < minV) minV = vPos;
     }
     const payoff = disc * Math.max(Math.exp(logS) - strike, 0);
     sum += payoff;

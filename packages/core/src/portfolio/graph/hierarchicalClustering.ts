@@ -206,7 +206,28 @@ export function hierarchicalClustering(
 
   // Agglomerative clustering
   while (activeIndices.length > 1) {
-    // Find closest pair of clusters
+    // Canonicalize left/right child order helper using a permutation-invariant key
+    // (cluster size, then sorted ascending leaf diagonal variances) (D25).
+    const clusterSig = (c: ClusterTreeNode): number[] =>
+      c.assets.map((idx) => matrix[idx * n + idx]!).sort((a, b) => a - b);
+    const cmpClusters = (a: ClusterTreeNode, b: ClusterTreeNode): number => {
+      if (a.size !== b.size) return a.size - b.size;
+      const sa = clusterSig(a);
+      const sb = clusterSig(b);
+      for (let k = 0; k < sa.length; k++) {
+        if (Math.abs(sa[k]! - sb[k]!) > 1e-13) return sa[k]! - sb[k]!;
+      }
+      return 0;
+    };
+    const cmpPairs = (a1: number, a2: number, b1: number, b2: number): number => {
+      const [al, ar] = cmpClusters(clusters[a1]!, clusters[a2]!) <= 0 ? [clusters[a1]!, clusters[a2]!] : [clusters[a2]!, clusters[a1]!];
+      const [bl, br] = cmpClusters(clusters[b1]!, clusters[b2]!) <= 0 ? [clusters[b1]!, clusters[b2]!] : [clusters[b2]!, clusters[b1]!];
+      const cl = cmpClusters(al, bl);
+      if (cl !== 0) return cl;
+      return cmpClusters(ar, br);
+    };
+
+    // Find closest pair of clusters with permutation-invariant floating-point tie-breaking (D25)
     let minDist = Infinity;
     let minI = -1;
     let minJ = -1;
@@ -216,7 +237,11 @@ export function hierarchicalClustering(
         const i = activeIndices[ii];
         const j = activeIndices[jj];
         const d = clusterDist[i * maxClusters + j];
-        if (d < minDist) {
+        if (
+          minI === -1 ||
+          d < minDist - 1e-12 ||
+          (Math.abs(d - minDist) <= 1e-12 && cmpPairs(i, j, minI, minJ) < 0)
+        ) {
           minDist = d;
           minI = i;
           minJ = j;
@@ -224,9 +249,10 @@ export function hierarchicalClustering(
       }
     }
 
-    // Merge clusters
-    const clusterI = clusters[minI];
-    const clusterJ = clusters[minJ];
+    const [clusterI, clusterJ] =
+      cmpClusters(clusters[minI]!, clusters[minJ]!) <= 0
+        ? [clusters[minI]!, clusters[minJ]!]
+        : [clusters[minJ]!, clusters[minI]!];
 
     const newCluster: ClusterTreeNode = {
       index: nextIndex,

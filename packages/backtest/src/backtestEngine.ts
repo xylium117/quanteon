@@ -645,9 +645,23 @@ export class BacktestEngine {
     const totalEvents = this.eventEngine.getEventCount();
     let lastProgress = 0;
 
+    const excluded = this.config.backtestConfig.excludedIntervals;
+    const isExcluded = (ts: Date): boolean => {
+      if (!excluded || excluded.length === 0) return false;
+      const ms = ts.getTime();
+      for (let i = 0; i < excluded.length; i++) {
+        const iv = excluded[i]!;
+        if (ms >= iv.startDate.getTime() && ms <= iv.endDate.getTime()) {
+          return true;
+        }
+      }
+      return false;
+    };
+
     while (this.eventEngine.hasEvents()) {
       const event = this.eventEngine.nextEvent();
       if (!event) break;
+      if (isExcluded(event.timestamp)) continue;
 
       this.allEvents.push(event);
       this.strategyContext!.timestamp = event.timestamp;
